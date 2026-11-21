@@ -1,0 +1,72 @@
+"""Local file store for raw activity data. Its content is personal and never committed."""
+
+import json
+from pathlib import Path
+from typing import Any
+
+from mycoach.quality import QualityIssue
+
+
+class LocalActivityStore:
+    """Writes raw payloads and activity files under one data directory, one file per activity.
+
+    Plausible activities go to `activities/`. Activities with quality issues go to
+    `quarantine/`, with their issues, so that no computation reads them by mistake.
+    Writing the same activity again overwrites it and removes it from the other folder,
+    so repeated fetches stay idempotent.
+    """
+
+    def __init__(self, root: Path, source: str) -> None:
+        """Set the directory layout for one source.
+
+        Args:
+            root: Data directory, such as `data/`.
+            source: Source name, used as a sub-directory.
+        """
+        self._payload_dir = root / source / "activities"
+        self._quarantine_dir = root / source / "quarantine"
+        self._file_dir = root / source / "files"
+
+    def save_payload(
+        self, source_id: str, payload: dict[str, Any], issues: list[QualityIssue]
+    ) -> Path:
+        """Save the raw payload of one activity as JSON, apart when it has issues.
+
+        Args:
+            source_id: Activity identifier on the source.
+            payload: Payload exactly as received.
+            issues: Quality issues found; empty for a plausible activity.
+
+        Returns:
+            Path of the written file.
+        """
+        name = f"{source_id}.json"
+        if issues:
+            target, other = self._quarantine_dir / name, self._payload_dir / name
+            document: dict[str, Any] = {
+                "issues": [str(issue) for issue in issues],
+                "payload": payload,
+            }
+        else:
+            target, other = self._payload_dir / name, self._quarantine_dir / name
+            document = payload
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(json.dumps(document, indent=2, ensure_ascii=False), encoding="utf-8")
+        other.unlink(missing_ok=True)
+        return target
+
+    def save_file(self, source_id: str, extension: str, content: bytes) -> Path:
+        """Save a downloaded activity file.
+
+        Args:
+            source_id: Activity identifier on the source.
+            extension: File extension without the dot, such as "zip".
+            content: File content.
+
+        Returns:
+            Path of the written file.
+        """
+        self._file_dir.mkdir(parents=True, exist_ok=True)
+        path = self._file_dir / f"{source_id}.{extension}"
+        path.write_bytes(content)
+        return path

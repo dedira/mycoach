@@ -1,0 +1,63 @@
+{
+  "activityId": 900000005,
+  "activityName": "running activity 5",
+  "startTimeLocal": "2030-01-06 12:12:15",
+  "startTimeGMT": "2030-01-06 10:12:15",
+  "activityType": {
+    "typeId": 1,
+    "typeKey": "running",
+    "parentTypeId": 17
+  },
+  "eventType": {
+    "typeId": 9,
+    "typeKey": "uncategorized"
+  },
+  "isFavorite": false,
+  "isPR": false,
+  "isAutoCalcCalories": false,
+  "isParent": false,
+  "distance": 8997.4404296875,
+  "duration": 3088.824951171875,
+  "elapsedDuration": 3138.97802734375,
+  "movingDuration": 3088.824951171875,
+  "elevationGain": 12598.736413955688,
+  "elevationLoss": 12583.248432159424,
+  "averageSpeed": 2.9130001068115234,
+  "maxSpeed": 3.7699999809265137,
+  "hasImages": false,
+  "calories": 728.0,
+  "averageRunningCadenceInStepsPerMinute": 152.609375,
+  "maxRunningCadenceInStepsPerMinute": 167.0,
+  "steps": 7856,
+  "privacy": {
+    "typeId": 3,
+    "typeKey": "subscribers"
+  },
+  "hasVideo": false,
+  "beginTimestamp": 1893924735000,
+  "sportTypeId": 1,
+  "avgStrideLength": 114.5237920711991,
+  "minElevation": 16.958913803100586,
+  "maxElevation": 6611.0,
+  "maxDoubleCadence": 167.0,
+  "isElevationCorrected": true,
+  "isDecoDive": false,
+  "summarizedDiveInfo": {
+    "summarizedDiveGases": []
+  },
+  "maxVerticalSpeed": 1084.3239301045735,
+  "manufacturer": "GARMIN",
+  "lapCount": 1,
+  "minActivityLapDuration": 3088.824951171875,
+  "splitSummaries": [],
+  "isManualActivity": false,
+  "endTimeGMT": "2030-01-06 11:04:33",
+  "qualifyingDive": false,
+  "favorite": false,
+  "elevationCorrected": true,
+  "autoCalcCalories": false,
+  "decoDive": false,
+  "parent": false,
+  "pr": false,
+  "manualActivity": false
+}

@@ -1,0 +1,69 @@
+# MyCoach
+
+An AI endurance coach for one athlete: me. Season 2027: two trail races (~43 km in April, ~58 km in June).
+
+MyCoach should do what a good human coach does. It plans training toward a target running race. It adapts the plan every week to real life and manages the load on the whole body across all the sports I practice. It also follows up with me in conversation, all without the cost and limited availability of a human coach.
+
+> **Status:** Proof of concept. The first building block reads activities from Garmin Connect.
+> Technology choices are recorded in [decisions](docs/decisions/), never in the requirement docs.
+
+## Documentation map
+
+| Document | Purpose |
+| --- | --- |
+| [Vision](docs/product/vision.md) | Problem, vision, guiding principles |
+| [Persona](docs/product/persona.md) | Who the user is: profile, sports, constraints |
+| [User needs](docs/product/user-needs.md) | Needs, user stories, priorities |
+| [User journeys](docs/product/user-journeys.md) | Key end-to-end scenarios |
+| [Domain model](docs/product/domain-model.md) | Conceptual vocabulary (not a data schema) |
+| [Scope](docs/product/scope.md) | In / out of scope, first-version hypothesis |
+| [Non-functional requirements](docs/product/non-functional.md) | Safety, privacy, portability, cost, quality |
+| [Success metrics](docs/product/success-metrics.md) | How we know it works |
+| [Open questions](docs/product/open-questions.md) | What is still undecided |
+| [Responsibilities](docs/architecture/responsibilities.md) | Separation of concerns: what code does, what models do |
+| [Knowledge base](knowledge/README.md) | Curated, sourced coaching knowledge the coach reasons from |
+| [POC definition](docs/poc/poc-definition.md) | Hypotheses, scope and success criteria of the proof of concept |
+| [Acceptance criteria](acceptance/README.md) | Living specification of behaviour, executed by functional tests |
+| [Practices](docs/practices/README.md) | How we develop and write |
+| [Glossary](docs/glossary.md) | Training and project terms |
+| [Decisions](docs/decisions/) | Architecture/Product Decision Records |
+
+## Fetch Garmin Connect activities
+
+Reads activities through the official, read-only [Garmin Connect Personal API](https://developer.garmin.com/gc-developer-program/personal/swagger-docs/) (choice in [ADR 0003](docs/decisions/0003-poc-technical-choices.md)) and stores them in `data/`, which git ignores. Needs Docker.
+
+Create a personal API key in [Garmin Connect settings](https://connect.garmin.com/app/settings/personalApiToken) and put it in `.env` as `GARMIN_PERSONAL_API_KEY` (template: `.env.example`, never commit `.env`). Each run exchanges the key for a 24-hour token. The key itself expires after at most one year.
+
+```bash
+mkdir -p data && docker compose run --rm fetch
+```
+
+Choose the window, and also download the original FIT files (zipped):
+
+```bash
+docker compose run --rm fetch --since 2026-09-01 --until 2026-11-20 --download-files
+```
+
+Output layout:
+
+- `data/garmin_connect/activities/<id>.json`: raw payload of each activity, as Garmin returned it.
+- `data/garmin_connect/files/<id>.zip`: original FIT file, zipped, with `--download-files`.
+- `data/garmin_connect/quarantine/<id>.json`: activities set aside because a measurement cannot be true (for example elevation below -100 m, or an elevation gain impossible for the distance and speed), with the reasons. Nothing is corrected; the checks are in `src/mycoach/quality.py`.
+
+## Development
+
+Python 3.14 (pinned with mise) and PDM.
+
+```bash
+mise install && pdm install && pdm run ruff check src tests && pdm run mypy src tests && pdm run pytest
+```
+
+Test fixtures are recorded payloads, anonymised before they are committed:
+
+```bash
+pdm run python scripts/anonymise_garmin_payload.py data/garmin_connect/activities/ID.json tests/fixtures/garmin_personal_api/NAME.json NUMBER
+```
+
+## Contributing (humans and agents)
+
+See [AGENTS.md](AGENTS.md).

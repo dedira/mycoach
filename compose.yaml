@@ -1,0 +1,12 @@
+services:
+  fetch:
+    build: .
+    image: mycoach:poc
+    user: "${MYCOACH_UID:-1000}:${MYCOACH_GID:-1000}"
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - ./data:/data
+    stdin_open: true
+    tty: true
