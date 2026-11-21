@@ -1,0 +1,22 @@
+# Local, tool-specific settings (never committed)
+.claude/settings.local.json
+
+# Secrets
+.env
+.env.*
+
+# Local athlete data and session tokens (personal, never committed)
+data/
+
+# Python
+__pycache__/
+.venv/
+.pdm-python
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+__pypackages__/
+.python-version
+
+# Personal athlete data (profile, health, races), never committed
+private/

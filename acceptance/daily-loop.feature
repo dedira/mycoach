@@ -1,0 +1,44 @@
+Feature: Daily coaching loop
+  As a busy athlete
+  I want a brief before and a debrief after each session
+  So that I get follow-up in less than a minute a day
+
+  @AC-300 @N-09 @J-04 @poc @deterministic
+  Scenario: A brief is shown on opening the app on a training day
+    Given a session is planned today
+    When the athlete opens the app
+    Then the coach shows the session goal, structure and target intensities
+
+  @AC-301 @N-06 @N-09 @J-04 @poc @deterministic
+  Scenario: A new activity triggers a debrief
+    Given a session was planned today
+    When the matching activity is imported
+    Then the coach compares planned and actual duration and intensity
+    And the coach asks for the perceived effort in a single question
+
+  @AC-302 @N-07 @J-04 @poc @deterministic
+  Scenario: A free-text check-in is understood
+    When the athlete writes "legs heavy, slept badly, RPE 7"
+    Then a check-in is stored with an effort of 7, heavy legs and poor sleep
+    And the coach does not ask again for information already given
+
+  @AC-303 @N-06 @J-09 @poc @deterministic
+  Scenario: A missing activity is flagged, not assumed
+    Given a session was planned yesterday
+    And no activity was imported for yesterday
+    When the athlete opens the app
+    Then the coach asks whether the session happened
+    And the session is not counted as done
+
+  @AC-304 @N-06 @J-09 @poc @deterministic
+  Scenario: A manual description replaces a missing activity
+    Given the coach asked whether yesterday's run happened
+    When the athlete answers "yes, 50 minutes easy, no watch"
+    Then an activity is recorded as manually described, 50 minutes, easy intensity
+    And it contributes to the load
+
+  @AC-305 @N-06 @poc @deterministic
+  Scenario: Fallback import from a file
+    Given the activity source is unavailable
+    When the athlete uploads a FIT or GPX file
+    Then the activity is imported with the same content as through the activity source

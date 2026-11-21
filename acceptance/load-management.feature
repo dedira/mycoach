@@ -1,0 +1,45 @@
+Feature: Global load management across sports
+  As a multi-sport athlete
+  I want every activity to count in my load
+  So that I avoid overload and injury
+
+  @AC-200 @N-02 @J-03 @poc @deterministic
+  Scenario: Every imported activity contributes to the load
+    Given activities in running, cycling, swimming and water-polo were imported this week
+    When the load is computed
+    Then each activity contributes to the weekly load
+    And the load is split into systemic and mechanical components
+
+  @AC-201 @N-02 @N-04 @J-03 @poc @deterministic
+  Scenario: A hard water-polo match softens the next day's intervals
+    Given a water-polo match took place on Tuesday evening
+    And intervals are planned on Wednesday morning
+    When the athlete reports an effort of 9 out of 10 for the match
+    Then the Wednesday session is softened or postponed
+    And the brief for Wednesday states the reason
+
+  @AC-202 @N-02 @N-04 @J-03 @poc @deterministic
+  Scenario: An easy water-polo match keeps the plan
+    Given a water-polo match took place on Tuesday evening
+    And intervals are planned on Wednesday morning
+    When the athlete reports an effort of 4 out of 10 for the match
+    Then the Wednesday intervals are kept
+
+  @AC-203 @N-18 @J-10 @poc @deterministic
+  Scenario: An announced group ride becomes the week's intensity
+    Given a tempo run is planned on Sunday
+    When the athlete announces a hard group mountain-bike ride on Saturday
+    Then Saturday is counted as a high-intensity session
+    And the Sunday tempo run is replaced by an easy session or rest
+
+  @AC-204 @N-18 @J-10 @poc @deterministic
+  Scenario: An unannounced group session is absorbed after the fact
+    Given no session was planned on Saturday
+    When a 3-hour road cycling activity with high heart rate is imported for Saturday
+    Then the activity is counted in the load
+    And the following days are rebalanced
+
+  @AC-205 @N-18 @J-10 @poc @evaluated
+  Scenario: The coach does not moralise about group sessions
+    When the athlete announces or completes an unplanned group session
+    Then the coach's message is supportive and focused on adapting the plan
