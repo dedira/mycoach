@@ -15,9 +15,15 @@ mycoach-fetch = "mycoach.cli:main"
 
 [dependency-groups]
 dev = [
+    "bandit>=1.9",
+    "detect-secrets>=1.5",
+    "import-linter>=2.17",
     "mypy>=1.18",
+    "pre-commit>=4.7",
     "pytest>=8.4",
+    "pytest-cov>=7.1",
     "ruff>=0.14",
+    "vulture>=2.16",
 ]
 
 [build-system]
@@ -47,3 +53,37 @@ mypy_path = "src"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.bandit]
+exclude_dirs = ["tests", ".venv"]
+
+[tool.vulture]
+paths = ["src", "scripts"]
+min_confidence = 80
+
+[tool.importlinter]
+root_package = "mycoach"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Only the entry point wires the application"
+type = "forbidden"
+source_modules = [
+    "mycoach.activities",
+    "mycoach.errors",
+    "mycoach.quality",
+    "mycoach.sources",
+    "mycoach.store",
+]
+forbidden_modules = ["mycoach.cli"]
+
+[[tool.importlinter.contracts]]
+name = "The domain does not depend on input or output"
+type = "forbidden"
+source_modules = ["mycoach.activities", "mycoach.errors", "mycoach.quality"]
+forbidden_modules = ["mycoach.sources", "mycoach.store", "httpx"]
+
+[[tool.importlinter.contracts]]
+name = "Activity sources and the store are independent"
+type = "independence"
+modules = ["mycoach.sources", "mycoach.store"]

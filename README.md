@@ -52,10 +52,16 @@ Output layout:
 
 ## Development
 
-Python 3.14 (pinned with mise) and PDM.
+Python 3.14 and PDM, both pinned with [mise](https://mise.jdx.dev). Install everything and the git hooks once:
 
 ```bash
-mise install && pdm install && pdm run ruff check src tests && pdm run mypy src tests && pdm run pytest
+mise install && mise run install
+```
+
+The hooks check staged files at each commit. Before calling a branch ready, run what CI runs (every hook on the whole tree, then the tests):
+
+```bash
+mise run check
 ```
 
 Test fixtures are recorded payloads, anonymised before they are committed:

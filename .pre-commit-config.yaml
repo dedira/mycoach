@@ -1,0 +1,68 @@
+default_install_hook_types: [pre-commit, commit-msg]
+default_stages: [pre-commit]
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-added-large-files
+      - id: check-merge-conflict
+      - id: check-toml
+      - id: check-yaml
+      - id: check-json
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+      - id: mixed-line-ending
+        args: [--fix=lf]
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
+
+  - repo: https://github.com/compilerla/conventional-pre-commit
+    rev: v4.5.0
+    hooks:
+      - id: conventional-pre-commit
+        stages: [commit-msg]
+        args: [feat, fix, docs, refactor, test, chore, ci, perf, build, style, revert]
+
+  - repo: local
+    hooks:
+      - id: detect-secrets
+        name: detect secrets
+        language: system
+        entry: pdm run detect-secrets-hook --baseline .secrets.baseline
+        exclude: ^pdm\.lock$
+      - id: no-unicode-dashes
+        name: no em dash, en dash or Unicode arrow
+        language: pygrep
+        entry: "–|—|←|→|↔"
+        types: [text]
+        exclude: ^\.pre-commit-config\.yaml$
+      - id: mypy
+        name: mypy
+        language: system
+        entry: pdm run mypy src tests scripts
+        types: [python]
+        pass_filenames: false
+      - id: bandit
+        name: bandit
+        language: system
+        entry: pdm run bandit -q -c pyproject.toml -r src scripts
+        types: [python]
+        pass_filenames: false
+      - id: vulture
+        name: vulture
+        language: system
+        entry: pdm run vulture
+        types: [python]
+        pass_filenames: false
+      - id: import-linter
+        name: import-linter
+        language: system
+        entry: pdm run lint-imports
+        types: [python]
+        pass_filenames: false
