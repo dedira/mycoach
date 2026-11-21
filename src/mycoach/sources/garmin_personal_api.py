@@ -6,7 +6,6 @@ Reference: https://developer.garmin.com/gc-developer-program/personal/swagger-do
 """
 
 from datetime import date, datetime
-from types import TracebackType
 from typing import Any, Self
 
 import httpx
@@ -25,7 +24,7 @@ SOURCE_NAME = "garmin_connect"
 BASE_URL = "https://personal.connectapi.garmin.com"
 """Personal API host for accounts outside China."""
 
-TOKEN_PATH = "/personalapitoken-service/personal-api/personal-api-key/token"  # noqa: S105
+TOKEN_PATH = "/personalapitoken-service/personal-api/personal-api-key/token"  # noqa: S105  # nosec B105
 """Endpoint exchanging the personal key for a bearer token."""
 
 ACTIVITY_SEARCH_PATH = "/activitylist-service/activities/search/activities"
@@ -171,18 +170,11 @@ class GarminPersonalApiSource:
         """
         return self
 
-    def __exit__(
-        self,
-        exc_type: type[BaseException] | None,
-        exc: BaseException | None,
-        traceback: TracebackType | None,
-    ) -> None:
-        """Close the HTTP connections.
+    def __exit__(self, *_: object) -> None:
+        """Close the HTTP connections, whatever happened in the block.
 
         Args:
-            exc_type: Type of the exception raised in the block, if any.
-            exc: The exception raised in the block, if any.
-            traceback: Its traceback, if any.
+            *_: Exception details passed by the `with` statement, unused.
         """
         self._http.close()
 

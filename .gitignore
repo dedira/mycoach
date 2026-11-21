@@ -20,3 +20,4 @@ __pypackages__/
 
 # Personal athlete data (profile, health, races), never committed
 private/
+.coverage

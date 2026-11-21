@@ -1,2 +1,19 @@
 [tools]
 python = "3.14"
+pdm = "2.29.7"
+
+[tasks."install"]
+description = "Install the project and its development tools, from the lockfile"
+run = "pdm install --frozen-lockfile && pdm run pre-commit install"
+
+[tasks."hooks:run"]
+description = "Run every git hook on the whole tree (same as CI)"
+run = "pdm run pre-commit run --all-files"
+
+[tasks."test:unit"]
+description = "Run the unit tests with coverage"
+run = "pdm run pytest --cov=mycoach --cov-report=term-missing"
+
+[tasks."check"]
+description = "Everything CI runs: hooks on the whole tree, then tests"
+run = [{ task = "hooks:run" }, { task = "test:unit" }]

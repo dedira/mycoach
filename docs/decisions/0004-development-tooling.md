@@ -12,7 +12,7 @@ The practices in `docs/practices/` require hooks, typing, secret detection, arch
 
 | Need | Tool | Alternatives considered |
 | --- | --- | --- |
-| Python version and task runner | **mise** (pins Python, runs named tasks: `hooks:run`, `test:unit`, `test:functional`, `eval:run`, …) | Makefile + pyenv, just |
+| Python version and task runner | **mise** (pins Python, runs named tasks: `install`, `hooks:run`, `test:unit`, `check`; later `test:functional` and `eval:run`) | Makefile + pyenv, just |
 | Python version | **3.14** (accepted; >= 3.12 required by the Garmin client) | 3.13 (wider library support today) |
 | Dependencies and lockfile | **PDM** (accepted; standard `pyproject.toml`, lockfile, manages environments, already familiar to the maintainer) | uv, Poetry |
 | Hooks | **pre-commit** | prek, lefthook |
@@ -32,7 +32,7 @@ The practices in `docs/practices/` require hooks, typing, secret detection, arch
 
 ## Decision
 
-Accepted on 2026-11-20: Python 3.14, PDM, Docker and httpx. The other tools are still to confirm at the start of the build. Versions are pinned in the configuration files, and the `pdm.lock` lockfile is committed.
+Accepted on 2026-11-20: Python 3.14, PDM, Docker and httpx. Accepted on 2026-11-21: mise, pre-commit, ruff, mypy, bandit, detect-secrets, vulture, conventional-pre-commit, import-linter, pytest with coverage, and GitHub Actions. Still to confirm when functional tests start: pytest-bdd. Versions are pinned in the configuration files, and the `pdm.lock` lockfile is committed.
 
 ## Consequences
 
