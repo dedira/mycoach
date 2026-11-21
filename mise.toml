@@ -1,5 +1,5 @@
 [tools]
-python = "3.14"
+python = "3.14.10"
 pdm = "2.29.7"
 
 [tasks."install"]
