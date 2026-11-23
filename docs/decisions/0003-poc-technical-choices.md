@@ -14,7 +14,7 @@ ADR 0001 kept the project solution-agnostic during discovery. To validate the co
 | --- | --- | --- | --- |
 | D-1 | Build phase | Opened **for the POC only** | Proposed |
 | D-3 | Language | **Python** | Accepted |
-| D-4 | AI model | **Mistral API, hosted in the EU**, behind a model-provider boundary. Revised 2026-11-23 by ADR 0005 (was: local model first) | Accepted |
+| D-4 | AI model | **Mistral API, hosted in the EU**, behind a model-provider boundary (was: local model first) | Accepted, revised 2026-11-23 by ADR 0005 |
 | D-5 | Runtime | The **athlete's own computer**, reached from the phone over the home network | Accepted |
 | D-2 | Activity data | **Garmin Connect Personal API** (official, read-only). Fallback: manual FIT/GPX export and import | Accepted |
 | D-6 | POC storage | Local files or an embedded database in open formats, outside the repository | Proposed |

@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-23
-- **Related needs:** N-13, N-14
+- **Related needs:** N-08, N-12, N-13, N-14
 - **Related:** ADR 0003 (revises D-4), ADR 0002, Q-07, [POC definition](../poc/poc-definition.md), [responsibilities](../architecture/responsibilities.md), NFR-P1, NFR-P2, NFR-P5, NFR-A1, NFR-C1, H-1, H-3, H-6
 
 > **TL;DR**
@@ -30,14 +30,14 @@ The three studies agree on the points that matter here:
 - **Only T3 needs strong reasoning.** T1, T2 and T4 are within reach of small and mid-size models, because code supplies the numbers, the schema and the safety rules.
 - **Privacy separates the options**: training on inputs, retention, processing location. Free tiers and consumer chat subscriptions are excluded for health data.
 - **No fine-tuning now.** Activity records are not labelled coaching examples, and the knowledge belongs in the cards, not in model weights.
-- **A local model is a later experiment.** A machine kept on for it likely costs more in electricity than the whole API bill, and a phone needs a private network to reach it.
+- **A local model is a later experiment.** A model good enough for T3 needs a GPU or unified memory well beyond an ordinary computer, and running that load likely costs more in electricity than the whole API bill.
 - **No public benchmark measures French endurance coaching.** The POC evaluation decides, not leaderboards.
 
 The study reports are not in the repository, and they disagreed on some facts. The provider facts below are as reported by the studies on 2026-11-23, unless they cite an official page checked that day.
 
 ## Options considered
 
-1. **Local open-weight model (ADR 0003, D-4).** Pros: data never leaves home, no provider terms. Cons: weak on T3 at consumer sizes, hardware and uptime to manage, a private network for the phone. Kept as a later experiment.
+1. **Local open-weight model (ADR 0003, D-4).** Pros: data never leaves home, no provider terms. Cons: weak on T3 at consumer sizes, and a T3-capable model needs hardware the athlete's computer (D-5) may not have. Kept as a later experiment.
 2. **Several providers, one per task.** Pros: the best model for each task. Cons: several accounts, contracts, retention policies and adapters for a cost difference of cents. Premature for a POC.
 3. **Anthropic only.** Pros: strong reasoning and tool use. Cons: reported without first-party EU processing, frontier tiers priced well above what T1, T2 and T4 need.
 4. **OpenAI only.** Pros: strong structured outputs, wide price range. Cons: reported EU processing and zero retention subject to eligibility, US provider.
@@ -54,11 +54,11 @@ A provider receives real athlete data only if every requirement below holds. Unt
 
 | Requirement | Mistral, from its help centre and terms (checked 2026-11-23) |
 | --- | --- |
-| Paid API, never a free mode or a consumer chat app | Pay-as-you-go mode in the console, with an API key created there. Free mode may use inputs and outputs for training |
-| No training on inputs | API training toggle disabled in the admin console (Privacy), separate from other products' toggles. Labs and preview models are excluded from the opt-out, so they are not used |
-| Zero retention | Zero data retention requested and granted. It is available on pay-as-you-go for stateless endpoints such as chat completions, granted at Mistral's discretion. Without it, the API retention period is not documented, so the gate is not met |
-| EU processing | EU hosting by default. The US endpoint is never used. Temporary transfers to listed subprocessors remain possible |
-| Data minimisation (NFR-P5) | Payloads carry metrics, dates and injury labels only: no name, birth date, location trace or free-text medical document. Checked by a test |
+| Paid API, never a free mode or a consumer chat app | Pay-as-you-go mode in the console, with an API key created there. Free mode may use inputs and outputs for training ([training](https://help.mistral.ai/en/articles/347617)) |
+| No training on inputs | API training toggle disabled in the admin console (Privacy), separate from other products' toggles. Labs and preview models are excluded from the opt-out, so they are not used ([opt-out](https://help.mistral.ai/en/articles/455207), [terms](https://legal.mistral.ai/terms/commercial-terms-of-service) section 4.2) |
+| Zero retention | Zero data retention requested and granted. It is available on pay-as-you-go for stateless endpoints such as chat completions, granted at Mistral's discretion. Without it, the API retention period is not documented, so the gate is not met ([zero retention](https://help.mistral.ai/en/articles/347612)) |
+| EU processing | EU hosting by default. The US endpoint is never used. Temporary transfers to listed subprocessors remain possible ([data location](https://help.mistral.ai/en/articles/347629)) |
+| Data minimisation (NFR-P5) | Context built by code carries metrics, dates and injury labels only, never a location trace or a medical document. T1 and T4 also send the athlete's own message text: before sending, code removes the identifiers known from the profile (name, birth date, home location). A test asserts that no stored identifier appears in any payload |
 
 Copies processed by the provider are part of the data location question (NFR-P2, Q-07, ADR 0002): with zero retention, none is kept after the response.
 
@@ -75,7 +75,7 @@ Each task calls a **logical model name**. Configuration maps it to a pinned prov
 
 T4 escalation is triggered by code, never by the model: conflicting constraints, repeated validation failures, a request that changes the plan. A pain or red-flag report triggers the safety response first, not a stronger model.
 
-Prices on the official pricing page on 2026-11-23, per million tokens: Mistral Small 4 at 0.15 USD input and 0.60 USD output, Mistral Large 4 at 0.70 USD and 2.10 USD, cached input at a tenth of the input price.
+Prices on the [official pricing page](https://docs.mistral.ai/inference/pricing) on 2026-11-23, per million tokens: Mistral Small 4 at 0.15 USD input and 0.60 USD output, Mistral Large 4 at 0.70 USD and 2.10 USD, cached input at a tenth of the input price.
 
 ### Model client
 
