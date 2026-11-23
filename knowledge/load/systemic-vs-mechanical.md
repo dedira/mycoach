@@ -31,7 +31,7 @@ Training stresses two pathways that adapt and fail separately: the physiological
 ## How the coach uses it
 - Systemic load: every sport, through sRPE (see `load/session-load-methods`).
 - Mechanical load: activities on foot only (running, trail, hiking), as raw exposure: distance, elevation gain, elevation loss and duration, without a weighted index. Cycling and swimming add no running mechanical load [3][4]; water-polo and strength are treated alike (practice: jumps and heavy lower-body work do load the legs, not tracked yet).
-- Each run (running or trail) longer than the ratio of `rules/running-session-spike.toml` times the longest run in its look-back window is flagged, with the numbers. Hiking counts as exposure but is neither flagged nor used as the reference: the source studied runners only. The flag informs the coach; it is not an injury prediction.
+- Each run (running or trail) longer than the ratio of `rules/running-session-spike.toml` times the longest run in its look-back window is flagged, with the numbers. Hiking counts as exposure but is neither flagged nor used as the reference: the source studied runners only. With no run in the look-back window there is no reference: the run is not flagged, and the missing reference is shown. The flag informs the coach; it is not an injury prediction.
 - Elevation loss is shown as its own trail exposure, never weighted.
 
 ## Safety notes

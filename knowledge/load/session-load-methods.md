@@ -34,7 +34,7 @@ The session rating of perceived exertion (sRPE) method, minutes multiplied by a 
 - Systemic load of a session = sRPE, summed across all sports.
 - The RPE comes from the athlete's rating. Without one, the systemic load is unknown and flagged, and the debrief asks for it.
 - An imported activity without a rating still counts: its duration, its heart rate (the TRIMP cross-check, its imported intensity) and its running exposure are shown; only its sRPE waits for the rating.
-- A verbal level the athlete gives about a session done, with no activity recorded for it, maps to the scale anchors in `rules/rpe-category-anchors.toml`, and the load is marked as estimated from a level, with its range. A level announced before a session is what was expected, not what was felt: it never becomes an effort, and never replaces the values of an imported activity.
+- A verbal level the athlete gives about a session done, with no activity recorded for it, maps to the scale anchors in `rules/rpe-category-anchors.toml`, and the load is marked as estimated from a level, with its range. A level announced before a session is what was expected, not what was felt: it may shape the plan (AC-203) but never becomes an effort, adds no load until the session is imported or reported, and never replaces the values of an imported activity.
 - Banister TRIMP, with the coefficients of `rules/banister-trimp.toml`, is computed apart, as a cross-check, only for activities with an average heart rate and when the athlete's maximum and resting heart rates and coefficient set are known. It is never added to sRPE and never compared across sports.
 - TSS is not used.
 

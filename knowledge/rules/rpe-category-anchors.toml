@@ -1,7 +1,7 @@
 id = "rpe-category-anchors"
 card = "load/session-load-methods"
 evidence = "practice"
-summary = "Effort used when the athlete gives only a level, from the words of the CR-10 scale; the load is then marked as estimated, with its range."
+summary = "Effort used when the athlete gives only a level for a session done with no recorded activity, from the words of the CR-10 scale; the load is then marked as estimated, with its range."
 
 [easy]
 rpe = 2
