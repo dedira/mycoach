@@ -1,5 +1,7 @@
 # Coaching rules
 
+The numbers the coach's code must not invent, each traced to the knowledge card that justifies it.
+
 > **TL;DR**
 > - Hard numbers the code applies: limits, ratios, windows, scale anchors.
 > - One TOML file per rule, each linked to the knowledge card that justifies it.

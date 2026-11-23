@@ -18,7 +18,7 @@ Training stresses two pathways that adapt and fail separately: the physiological
 - **Two channels.** Physiological and biomechanical load-adaptation pathways, each with internal and external measures [1].
 - **Running injury model.** Injury follows when the cumulative load on one structure during a session exceeds its capacity, which itself drops during the session [2].
 - **Low impact elsewhere.** Road cycling brings no bone-building benefit and swimmers have bone density close to sedentary people, attributed to the absence of impact [3][4]. This is indirect evidence for tendons and muscles.
-- **Running exposure is what the evidence measures.** In 5,205 runners, a single run longer than 110 % of the longest run of the previous 30 days raised the overuse injury rate (hazard ratios 1.64, 1.52 and 2.28 for spikes of more than 10-30 %, 30-100 % and 100 %); week-to-week ratios showed no link [5]. A weekly distance increase above 30 % was associated with injury without reaching significance [6].
+- **Running exposure is what the evidence measures.** In a single cohort of 5,205 runners (limited evidence for this number), a single run longer than 110 % of the longest run of the previous 30 days raised the overuse injury rate (hazard ratios 1.64, 1.52 and 2.28 for spikes of more than 10-30 %, 30-100 % and 100 %); week-to-week ratios showed no link [5]. A weekly distance increase above 30 % was associated with injury without reaching significance [6].
 - **Downhill running** is the standard model of eccentric muscle damage, and repeated exposure protects [7]; it changes step mechanics [8]. No validated formula weights metres of descent into a load (practice only).
 - **Watch impact metrics** correlate weakly with tibial bone load across speeds and slopes [9]: not a measure of tissue load.
 - **Effort-adjusted distance** (ITRA km-effort = km + D+/100, grade-adjusted pace from Minetti) describes metabolic cost or race difficulty, not mechanical load [10][11].
@@ -30,8 +30,8 @@ Training stresses two pathways that adapt and fail separately: the physiological
 
 ## How the coach uses it
 - Systemic load: every sport, through sRPE (see `load/session-load-methods`).
-- Mechanical load: running and trail only, as raw exposure: distance, elevation gain, elevation loss and duration, without a weighted index. Cycling, swimming, water-polo and strength add no running mechanical load.
-- Each running activity longer than the ratio of `rules/running-session-spike.toml` times the longest run in its look-back window is flagged, with the numbers. The flag informs the coach; it is not an injury prediction.
+- Mechanical load: activities on foot only (running, trail, hiking), as raw exposure: distance, elevation gain, elevation loss and duration, without a weighted index. Cycling, swimming, water-polo and strength add no running mechanical load.
+- Each activity on foot longer than the ratio of `rules/running-session-spike.toml` times the longest run in its look-back window is flagged, with the numbers. The flag informs the coach; it is not an injury prediction.
 - Elevation loss is shown as its own trail exposure, never weighted.
 
 ## Safety notes

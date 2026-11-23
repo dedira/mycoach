@@ -12,20 +12,27 @@ last_reviewed: null
 # Monitoring load over weeks for one athlete
 
 ## Summary
-Plain sums of each load channel over the last 7 and 28 days, kept apart and never coupled, are enough to see what one athlete is doing [1]. The acute:chronic workload ratio, popular after 2016 [2][3], has fundamental flaws and shows no useful signal in runners [4][5][6][7]. The "10 % rule" did not prevent injuries in a randomised trial [8].
+Plain sums of each load channel over the last 7 and 28 days, kept apart and never coupled, show what one athlete is doing; monitoring internal and external load is the consensus [1], the sums themselves are practice. The acute:chronic workload ratio, popular after 2016 [2][3], has fundamental flaws and shows no useful signal in runners [4][5][6][7]. The "10 % rule" did not prevent injuries in a randomised trial [8].
 
 ## Key points
 - **IOC consensus.** Load must be monitored, internal and external, and changes should be gradual [1].
 - **Acute:chronic workload ratio.** Linked to injuries in one rugby league club [2][3], but the coupled ratio creates a spurious correlation that falls to about zero once uncoupled [4]; it has no causal estimate [5]; made-up chronic loads give similar associations [6]; in 5,205 runners it showed no useful signal [7].
-- **Rolling sums or EWMA.** No evidence that either is better [9][10]; EWMA has a start-up problem [11].
+- **Rolling sums or EWMA.** Murray et al. report EWMA as more sensitive [9], but this rests on the acute:chronic ratio, itself flawed [4][5], and the question remains open [10]; EWMA has a start-up problem [11].
 - **Monotony and strain** (weekly mean / standard deviation of daily load; weekly load x monotony) clustered with illness in one study [12]: limited evidence, unstable with uniform rest days.
 - **Fitness-fatigue models** (Banister, CTL/ATL) need time constants fitted to each athlete [13]; generic constants are practice.
 - **The 10 % rule.** A graded programme gave 20.8 % injured against 20.3 % with a standard one in 532 novices [8].
 
+## Nuances and limits
+- All the evidence on load and injury is observational, in groups; it does not predict one athlete's injury.
+- Sums hide how load is spread within the week.
+
 ## How the coach uses it
-- For each channel, sum the last 7 and the last 28 days, using the windows of `rules/load-windows.toml`, and show how much of the period has an unknown load.
+- For each channel, sum the last 7 and the last 28 days, using the windows of `rules/load-windows.toml` (the usual convention, practice), and show how much of the period has an unknown load.
 - No acute:chronic ratio, no injury-risk score, no fitness-fatigue prediction.
 - Running progression is watched session by session (see `load/systemic-vs-mechanical`), not with a weekly percentage.
+
+## Safety notes
+Load figures never stand for an injury risk score. Pain or unusual fatigue reported by the athlete takes precedence over any load figure.
 
 ## Sources
 1. Soligard T et al., *How much is too much? (Part 1) International Olympic Committee consensus statement on load in sport and risk of injury*, Br J Sports Med, 2016, 50(17):1030-1041. doi:10.1136/bjsports-2016-096581

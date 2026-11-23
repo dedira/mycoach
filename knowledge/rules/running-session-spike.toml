@@ -1,6 +1,6 @@
 id = "running-session-spike"
 card = "load/systemic-vs-mechanical"
-evidence = "moderate"
+evidence = "limited"
 summary = "Flag a running activity longer than this ratio times the longest run of the look-back window before it."
 
 distance_ratio = 1.10
