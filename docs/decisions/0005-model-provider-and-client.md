@@ -70,7 +70,7 @@ Each task calls a **logical model name**. Configuration maps it to a pinned prov
 | --- | --- | --- | --- |
 | T1 Extraction | `extraction` | Mistral Small 4 | Structured output |
 | T2 Brief and debrief | `writing` | Mistral Small 4 | Mistral Large 4 if the French quality score falls short |
-| T3 Weekly plan | `reasoning` | Mistral Large 4 | Structured output, validated by the guardrails |
+| T3 Weekly plan | `reasoning` | Mistral Large 4 | Structured output, validated by the guardrails. On 2026-11-23 the project's key did not list it, while the account was not yet on pay-as-you-go: to confirm before T3 is built |
 | T4 Conversation | `conversation` | Mistral Small 4 | Escalates to `reasoning` on rules decided by code |
 
 T4 escalation is triggered by code, never by the model: conflicting constraints, repeated validation failures, a request that changes the plan. A pain or red-flag report triggers the safety response first, not a stronger model.

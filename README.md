@@ -50,6 +50,18 @@ Output layout:
 - `data/garmin_connect/files/<id>.zip`: original FIT file, zipped, with `--download-files`.
 - `data/garmin_connect/quarantine/<id>.json`: activities set aside because a measurement cannot be true (for example elevation below -100 m, or an elevation gain impossible for the distance and speed), with the reasons. Nothing is corrected; the checks are in `src/mycoach/quality.py`.
 
+## Language model
+
+The coach calls Mistral models through the EU endpoint (choice in [ADR 0005](docs/decisions/0005-model-provider-and-client.md)). Every call goes through one gateway that removes the athlete's identifiers, enforces a monthly token budget and logs tokens in `data/usage/model_usage.jsonl`.
+
+Before any call with real data, in the Mistral admin console: enable pay-as-you-go, disable training on API data, and request zero data retention. Then put the API key in `.env` as `MISTRAL_API_KEY`, and list the identifiers to remove (name, birth date, home town...) in `private/identifiers.json`, shaped like `{"identifiers": ["...", "..."]}`.
+
+Test fixtures are real answers to an invented message, recorded with:
+
+```bash
+set -a && . ./.env && set +a && PYTHONPATH=. pdm run python scripts/record_mistral_response.py tests/fixtures/mistral/structured_answer.json
+```
+
 ## Development
 
 Python 3.14 and PDM, both pinned with [mise](https://mise.jdx.dev). Install everything and the git hooks once:

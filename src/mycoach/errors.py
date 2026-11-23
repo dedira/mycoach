@@ -19,3 +19,23 @@ class ActivitySourceAuthError(ActivitySourceError):
 
 class ActivitySourceRateLimitError(ActivitySourceError):
     """The activity source refused the request because of too many calls."""
+
+
+class LanguageModelError(MyCoachError):
+    """The language model could not be reached or did not return a usable answer."""
+
+
+class LanguageModelAuthError(LanguageModelError):
+    """The language model provider rejected the API key."""
+
+
+class LanguageModelRateLimitError(LanguageModelError):
+    """The language model provider refused the request because of too many calls."""
+
+
+class LanguageModelBudgetError(LanguageModelError):
+    """The monthly token budget is spent, so no further call is made."""
+
+
+class PersonalDataLeakError(MyCoachError):
+    """An outgoing payload still contains a personal identifier."""

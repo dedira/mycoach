@@ -1,0 +1,29 @@
+{
+  "id": "fixture-response",
+  "created": 1900000000,
+  "model": "ministral-8b-2512",
+  "usage": {
+    "prompt_tokens": 30,
+    "total_tokens": 71,
+    "completion_tokens": 41,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "service_tier": "standard"
+  },
+  "object": "chat.completion",
+  "choices": [
+    {
+      "index": 0,
+      "finish_reason": "stop",
+      "message": {
+        "role": "assistant",
+        "tool_calls": null,
+        "content": "{\n  \"sport\": \"VTT\",\n  \"days_from_today\": 1,\n  \"duration_minutes\": 180,\n  \"with_friends\": true\n}"
+      }
+    }
+  ]
+}

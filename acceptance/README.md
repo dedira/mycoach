@@ -29,7 +29,8 @@ The living specification of MyCoach's behaviour, written in Gherkin so that func
 | [memory.feature](memory.feature) | What the coach remembers, and editing it |
 | [weekly-review.feature](weekly-review.feature) | End-of-week review and next week |
 | [activity-source.feature](activity-source.feature) | Reading activities from the activity source |
+| [privacy.feature](privacy.feature) | What may leave the athlete's computer, model budget |
 
 ## ID ranges
 
-Each file owns a range so IDs stay stable: onboarding 001-099, replanning 100-199, load management 200-299, daily loop 300-399, safety 400-499, memory 500-599, weekly review 600-699, activity source 700-799.
+Each file owns a range so IDs stay stable: onboarding 001-099, replanning 100-199, load management 200-299, daily loop 300-399, safety 400-499, memory 500-599, weekly review 600-699, activity source 700-799, privacy 800-899.
