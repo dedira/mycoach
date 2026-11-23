@@ -26,6 +26,8 @@ dev = [
     "pytest-cov>=7.1",
     "ruff>=0.14",
     "vulture>=2.16",
+    "pytest-bdd>=8",
+    "respx>=0.22",
 ]
 
 [build-system]
@@ -55,6 +57,15 @@ mypy_path = "src"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+bdd_features_base_dir = "acceptance/"
+markers = [
+    "draft: acceptance scenario written, not yet agreed",
+    "poc: acceptance scenario in POC scope",
+    "active: acceptance scenario in product scope",
+    "deprecated: acceptance scenario kept until nothing references it",
+    "deterministic: acceptance scenario verified by exact assertions",
+    "evaluated: acceptance scenario scored by the evaluation harness",
+]
 
 [tool.bandit]
 exclude_dirs = ["tests", ".venv"]

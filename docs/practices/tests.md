@@ -13,6 +13,8 @@ The metrics engine and the guardrails are where a bug harms the athlete silently
 ### Functional tests follow the acceptance criteria
 **Condensed:** Functional tests execute the `acceptance/` scenarios through the product's public entry points. See [acceptance.md](acceptance.md).
 
+pytest-bdd binds every scenario of `acceptance/` to a test. Only `@poc` and `@active` scenarios tagged `@deterministic` run. Step definitions live in `tests/functional/steps/`, one module per feature file, and external services are replaced at the HTTP level by recorded data. A scenario with a step that has no definition yet is reported as an expected failure, "not built yet", so `mise run test:functional` always lists the behaviour still to build. A step whose wording does not match its scenario also shows up there, so read that list when a scenario should already pass.
+
 ### Recorded examples, not written ones
 **Condensed:** Test data from external sources (activity-source responses, FIT/GPX files) is captured from real calls, then anonymised. It is never invented by hand and never contains personal data.
 

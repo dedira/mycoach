@@ -12,8 +12,12 @@ run = "pdm run pre-commit run --all-files"
 
 [tasks."test:unit"]
 description = "Run the unit tests with coverage"
-run = "pdm run pytest --cov=mycoach --cov-report=term-missing"
+run = "pdm run pytest tests/unit --cov=mycoach --cov-report=term-missing"
+
+[tasks."test:functional"]
+description = "Run the @poc and @active deterministic acceptance scenarios; unbuilt ones show as xfail"
+run = "pdm run pytest tests/functional -rx"
 
 [tasks."check"]
-description = "Everything CI runs: hooks on the whole tree, then tests"
-run = [{ task = "hooks:run" }, { task = "test:unit" }]
+description = "Everything CI runs: hooks on the whole tree, then unit and functional tests"
+run = [{ task = "hooks:run" }, { task = "test:unit" }, { task = "test:functional" }]
