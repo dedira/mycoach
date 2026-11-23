@@ -97,6 +97,34 @@ def test_an_answer_without_text_is_returned_with_its_usage() -> None:
     assert answer.usage.output_tokens == body["usage"]["completion_tokens"]
 
 
+def test_an_answer_cut_at_the_cap_is_flagged() -> None:
+    """The finish reason tells the gateway not to repair."""
+    body = copy.deepcopy(load_mistral_response("structured_answer"))
+    body["choices"][0]["finish_reason"] = "length"
+
+    answer = _replying(body).complete_json(ModelRole.EXTRACTION, MESSAGES, SyntheticAnnouncement)
+
+    assert answer.is_truncated
+
+
+def test_a_complete_answer_is_not_flagged() -> None:
+    """The recorded answer stopped normally."""
+    body = load_mistral_response("structured_answer")
+
+    answer = _replying(body).complete_json(ModelRole.EXTRACTION, MESSAGES, SyntheticAnnouncement)
+
+    assert not answer.is_truncated
+
+
+def test_an_unreadable_body_is_named_as_such() -> None:
+    """A 200 response the SDK cannot read is not reported as a status failure."""
+    body = copy.deepcopy(load_mistral_response("structured_answer"))
+    del body["choices"]
+
+    with pytest.raises(LanguageModelError, match="could not read"):
+        _replying(body).complete_json(ModelRole.EXTRACTION, MESSAGES, SyntheticAnnouncement)
+
+
 def test_a_response_without_usage_is_an_error() -> None:
     """Missing token counts are never read as zero."""
     body = copy.deepcopy(load_mistral_response("structured_answer"))

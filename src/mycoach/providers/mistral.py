@@ -12,7 +12,7 @@ from types import MappingProxyType
 
 import httpx2
 from mistralai.client import Mistral
-from mistralai.client.errors import MistralError, NoResponseError
+from mistralai.client.errors import MistralError, NoResponseError, ResponseValidationError
 from mistralai.client.models import ChatCompletionResponse
 from mistralai.extra.utils.response_format import response_format_from_pydantic_model
 from pydantic import BaseModel
@@ -56,6 +56,9 @@ MAX_OUTPUT_TOKENS: Mapping[ModelRole, int] = MappingProxyType(
 
 Several times the expected size of each answer: a short record, a short text, a
 structured weekly plan, a chat turn."""
+
+CUT_AT_CAP = "length"
+"""Finish reason of an answer stopped by the output token cap."""
 
 REQUEST_TIMEOUT_MS = 60_000
 """Upper bound for one call. Long reasoning answers can take tens of seconds."""
@@ -114,8 +117,11 @@ class MistralLanguageModel:
         """
         model_id = self._model_ids[role]
         response = self._call(model_id, role, messages, output_type)
+        is_truncated = bool(response.choices) and response.choices[0].finish_reason == CUT_AT_CAP
         return ModelAnswer(
-            content=self._content(response), usage=self._usage(role, model_id, response)
+            content=self._content(response),
+            usage=self._usage(role, model_id, response),
+            is_truncated=is_truncated,
         )
 
     def _call(
@@ -148,6 +154,10 @@ class MistralLanguageModel:
                 response_format=response_format_from_pydantic_model(output_type),
                 max_tokens=MAX_OUTPUT_TOKENS[role],
             )
+        except ResponseValidationError as error:
+            raise LanguageModelError(
+                "Mistral answered with a body the SDK could not read; it may still be billed"
+            ) from error
         except MistralError as error:
             if error.status_code == HTTPStatus.UNAUTHORIZED:
                 raise LanguageModelAuthError("Mistral rejected the API key") from error

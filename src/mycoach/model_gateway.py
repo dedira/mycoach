@@ -116,6 +116,9 @@ class ModelGateway:
             answer = self._model.complete_json(role, conversation, output_type)
             self._usage_log.record([answer.usage])
             usages.append(answer.usage)
+            if answer.is_truncated:
+                problem = "answer cut at the output token cap"
+                break
             if answer.content is None:
                 problem = "no text answer"
                 continue
@@ -148,7 +151,11 @@ class ModelGateway:
             )
 
     def _protect(self, message: ChatMessage) -> ChatMessage:
-        """Redact an athlete message, then check that no identifier is left.
+        """Redact a conversation turn, then check that no identifier is left.
+
+        Athlete and model turns are redacted: the model may write a word that is also an
+        identifier, such as a town name. System messages are only checked, because code
+        built them and an identifier there is a bug.
 
         Args:
             message: Message about to be sent.
@@ -156,7 +163,9 @@ class ModelGateway:
         Returns:
             The message to send.
         """
-        is_from_athlete = message.role is MessageRole.USER
-        content = self._identifiers.redact(message.content) if is_from_athlete else message.content
+        is_conversation_turn = message.role is not MessageRole.SYSTEM
+        content = (
+            self._identifiers.redact(message.content) if is_conversation_turn else message.content
+        )
         self._identifiers.ensure_absent(content)
         return ChatMessage(role=message.role, content=content)

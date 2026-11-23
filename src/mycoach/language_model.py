@@ -77,10 +77,12 @@ class ModelAnswer:
     Attributes:
         content: Text of the answer, None when the model returned none.
         usage: Tokens billed for the call, whatever the content.
+        is_truncated: True when the answer was cut at the output token cap.
     """
 
     content: str | None
     usage: TokenUsage
+    is_truncated: bool
 
 
 @dataclass(frozen=True)
@@ -89,7 +91,8 @@ class StructuredReply[T: BaseModel]:
 
     Attributes:
         value: The validated answer.
-        usages: One entry per model call made to get it, repair attempts included.
+        usages: One entry per model call made to get it, repair attempts included. The
+            gateway has already logged them: recording them again would count them twice.
     """
 
     value: T

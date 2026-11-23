@@ -6,7 +6,8 @@ under `private/`, never in the repository.
 Matching ignores case and accents, whatever the Unicode form of the text, and accepts any
 punctuation or spacing between the words of an identifier ("Jean-Pierre", "jean pierre",
 "JEANPIERRE"). It only matches whole words, so a short identifier never hits the inside
-of another word. Different written forms, such as a date written "12/03/1985" or
+of another word, and a name glued to digits ("Camille85") is not matched. Different
+written forms, such as a date written "12/03/1985" or
 "12 mars 1985", are different identifiers and must each be listed.
 """
 
@@ -27,6 +28,9 @@ MIN_IDENTIFIER_LENGTH = 2
 WORD = re.compile(r"[^\W_]+")
 """A run of letters or digits."""
 
+INVISIBLE_FORMAT = "Cf"
+"""Unicode category of invisible format characters, which can hide inside a word."""
+
 BETWEEN_WORDS = r"[\W_]*"
 """Any punctuation or spacing, or none, between the words of an identifier."""
 
@@ -38,10 +42,15 @@ def _fold(char: str) -> str:
         char: One character of the original text.
 
     Returns:
-        Zero, one or several characters (a combining accent folds to nothing).
+        Zero, one or several characters. A combining accent or an invisible format
+        character (soft hyphen, zero-width space) folds to nothing.
     """
     decomposed = unicodedata.normalize("NFKD", char)
-    return "".join(part for part in decomposed if not unicodedata.combining(part)).casefold()
+    return "".join(
+        part
+        for part in decomposed
+        if not unicodedata.combining(part) and unicodedata.category(part) != INVISIBLE_FORMAT
+    ).casefold()
 
 
 def _fold_text(text: str) -> tuple[str, list[int]]:
@@ -150,6 +159,8 @@ class PersonalIdentifiers(BaseModel):
         for match in reversed(list(self._pattern.finditer(folded))):
             start = positions[match.start()]
             end = positions[match.end() - 1] + 1
+            while end < len(text) and not _fold(text[end]):
+                end += 1
             redacted = redacted[:start] + REDACTION_MARK + redacted[end:]
         return redacted
 

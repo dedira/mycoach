@@ -25,6 +25,7 @@ IDENTIFIERS = PersonalIdentifiers(
         ("né le 1985/03/12", f"né le {REDACTION_MARK}"),
         ("à Lyon, pas Lyonnais", f"à {REDACTION_MARK}, pas Lyonnais"),
         ("speed and Ed", f"speed and {REDACTION_MARK}"),
+        ("He\u00adlène et Ly\u200bon", f"{REDACTION_MARK} et {REDACTION_MARK}"),
     ],
 )
 def test_redact_matches_variants_of_whole_words(text: str, expected: str) -> None:

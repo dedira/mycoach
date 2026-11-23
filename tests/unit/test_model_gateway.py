@@ -44,10 +44,22 @@ MESSAGES = (
 """Conversation sent in most tests."""
 
 
+class Cut:
+    """A scripted answer stopped by the output token cap."""
+
+    def __init__(self, content: str) -> None:
+        """Keep the truncated text.
+
+        Args:
+            content: Text returned before the cap.
+        """
+        self.content = content
+
+
 class FakeModel:
     """Returns scripted answers in order and records what it receives."""
 
-    def __init__(self, *answers: str | None | Exception) -> None:
+    def __init__(self, *answers: str | None | Cut | Exception) -> None:
         """Script the answers.
 
         Args:
@@ -83,7 +95,9 @@ class FakeModel:
             output_tokens=OUTPUT_TOKENS,
             called_at=NOW,
         )
-        return ModelAnswer(content=answer, usage=usage)
+        if isinstance(answer, Cut):
+            return ModelAnswer(content=answer.content, usage=usage, is_truncated=True)
+        return ModelAnswer(content=answer, usage=usage, is_truncated=False)
 
 
 def _log(tmp_path: Path) -> LocalUsageLog:
@@ -205,3 +219,22 @@ def test_the_budget_stops_a_repair_attempt(tmp_path: Path) -> None:
     with pytest.raises(LanguageModelBudgetError):
         _ask(_gateway(tmp_path, model, budget=INPUT_TOKENS + OUTPUT_TOKENS))
     assert len(model.calls) == 1
+
+
+def test_a_truncated_answer_fails_without_repair(tmp_path: Path) -> None:
+    """Repairing an answer cut at the cap would most likely be cut again."""
+    model = FakeModel(Cut('{"sport": "mt'), RECORDED_CONTENT)
+
+    with pytest.raises(LanguageModelError, match="output token cap"):
+        _ask(_gateway(tmp_path, model))
+    assert len(model.calls) == 1
+    assert _log(tmp_path).tokens_in_month(NOW) == INPUT_TOKENS + OUTPUT_TOKENS
+
+
+def test_a_model_answer_replayed_for_repair_is_redacted(tmp_path: Path) -> None:
+    """A model word that is also an identifier is redacted, not a false leak."""
+    model = FakeModel('{"sport": "Camille"}', RECORDED_CONTENT)
+
+    _ask(_gateway(tmp_path, model))
+
+    assert model.calls[1][-2].content == f'{{"sport": "{REDACTION_MARK}"}}'
