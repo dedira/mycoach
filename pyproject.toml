@@ -8,6 +8,8 @@ license = { text = "Proprietary" }
 dependencies = [
     "httpx>=0.28,<1",
     "pydantic>=2.12,<3",
+    "mistralai>=3.8,<4",
+    "httpx2>=2.16,<3",
 ]
 
 [project.scripts]
@@ -67,23 +69,43 @@ include_external_packages = true
 
 [[tool.importlinter.contracts]]
 name = "Only the entry point wires the application"
-type = "forbidden"
-source_modules = [
-    "mycoach.activities",
-    "mycoach.errors",
-    "mycoach.quality",
-    "mycoach.sources",
-    "mycoach.store",
-]
-forbidden_modules = ["mycoach.cli"]
+type = "protected"
+protected_modules = ["mycoach.cli"]
+allowed_importers = []
 
 [[tool.importlinter.contracts]]
 name = "The domain does not depend on input or output"
 type = "forbidden"
-source_modules = ["mycoach.activities", "mycoach.errors", "mycoach.quality"]
-forbidden_modules = ["mycoach.sources", "mycoach.store", "httpx"]
+source_modules = [
+    "mycoach.activities",
+    "mycoach.errors",
+    "mycoach.language_model",
+    "mycoach.privacy",
+    "mycoach.quality",
+]
+forbidden_modules = [
+    "mycoach.providers",
+    "mycoach.sources",
+    "mycoach.store",
+    "mycoach.usage_log",
+    "httpx",
+    "httpx2",
+    "mistralai",
+]
 
 [[tool.importlinter.contracts]]
-name = "Activity sources and the store are independent"
+name = "The gateway depends on the model boundary, never on a provider"
+type = "forbidden"
+source_modules = ["mycoach.model_gateway"]
+forbidden_modules = ["mycoach.providers", "httpx", "httpx2", "mistralai"]
+
+[[tool.importlinter.contracts]]
+name = "Only the entry point reaches a model provider, so every call goes through the gateway"
+type = "protected"
+protected_modules = ["mycoach.providers"]
+allowed_importers = ["mycoach.cli"]
+
+[[tool.importlinter.contracts]]
+name = "Adapters and stores are independent"
 type = "independence"
-modules = ["mycoach.sources", "mycoach.store"]
+modules = ["mycoach.providers", "mycoach.sources", "mycoach.store", "mycoach.usage_log"]
