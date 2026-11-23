@@ -19,7 +19,7 @@ import pytest
 import respx
 from pytest_bdd import given, parsers, then, when
 
-from mycoach.cli import API_KEY_ENV, DATA_DIR_ENV, EXIT_ERROR, main
+from mycoach.cli import API_KEY_ENV, DATA_DIR_ENV, EXIT_ERROR, EXIT_OK, main
 from mycoach.quality import QualityIssue
 from mycoach.sources.garmin_personal_api import (
     ACTIVITY_SEARCH_PATH,
@@ -47,9 +47,6 @@ WINDOW_START = "2030-01-01"
 
 WINDOW_END = "2030-01-31"
 """Last day of a window holding every recorded activity."""
-
-EXIT_OK = 0
-"""Exit code of a successful fetch."""
 
 HEART_RATE_FIELD = "average_hr_bpm"
 """Name of the average heart rate in the missing measurements summary."""
@@ -223,7 +220,10 @@ def _serve(garmin: respx.MockRouter, fetch_run: FetchRun, names: tuple[str, ...]
     garmin.post(TOKEN_PATH).respond(200, text=BEARER_TOKEN)
 
     def search(request: httpx.Request) -> httpx.Response:
-        """Answer an activity search like Garmin: by start date window, then by page.
+        """Answer an activity search by start date window, both days included, then by page.
+
+        The inclusive window is the documented behaviour the adapter relies on, not a
+        recorded one: the recorded fixtures are activity payloads, not search calls.
 
         Args:
             request: Search request.
@@ -432,7 +432,6 @@ def heart_rate_empty(fetch_run: FetchRun) -> None:
         fetch_run: Run of the scenario.
     """
     expected = EXPECTED_SUMMARY[WITHOUT_HEART_RATE]
-    assert expected.average_heart_rate == "-"
     assert _summary_line(fetch_run, WITHOUT_HEART_RATE) == expected.as_line()
 
 

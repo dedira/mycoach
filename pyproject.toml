@@ -65,6 +65,7 @@ markers = [
     "deprecated: acceptance scenario kept until nothing references it",
     "deterministic: acceptance scenario verified by exact assertions",
     "evaluated: acceptance scenario scored by the evaluation harness",
+    "acceptance_criterion(id): AC-xxx ID of the scenario a functional test verifies",
 ]
 
 [tool.bandit]

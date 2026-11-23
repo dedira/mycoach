@@ -28,6 +28,8 @@ Model output is not deterministic. Scenarios split as follows:
 ### Traceability from tests to criteria
 **Condensed:** A functional test names the `AC-xxx` it verifies. This is the one planning-style reference allowed in code, because criteria are a specification, not a plan.
 
+With pytest-bdd, a scenario's `@AC-xxx` tag becomes the `acceptance_criterion` marker of its test, and each step module lists the IDs it fully builds in `BUILT_SCENARIOS`. A built ID that no running test carries stops the run, so a tag change cannot drop a scenario silently.
+
 ### Status lifecycle
 `@draft` (written, not yet agreed), then `@poc` (in POC scope), then `@active` (product scope), then `@deprecated`.
 

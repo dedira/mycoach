@@ -25,20 +25,32 @@ VERIFIED_HERE = "deterministic"
 """Verification tag of the scenarios run here, with exact assertions."""
 
 MARKER_TAGS = RUN_STATUSES | {"draft", "deprecated", "evaluated", VERIFIED_HERE}
-"""Tags turned into pytest markers. ID tags (AC, N, J) only trace and are not markers."""
+"""Tags turned into pytest markers of the same name."""
+
+CRITERION_PREFIX = "AC-"
+"""Prefix of an acceptance criterion ID tag."""
+
+CRITERION_MARKER = "acceptance_criterion"
+"""Marker carrying the `AC-xxx` ID of a scenario, so a test names what it verifies."""
 
 
 def pytest_bdd_apply_tag(tag: str, function: Callable[..., object]) -> bool | None:
-    """Turn only the status and verification tags into markers.
+    """Turn status and verification tags into markers, and the AC ID into a marker argument.
+
+    Need and journey tags only trace and are not markers.
 
     Args:
         tag: Tag of the scenario, without `@`.
         function: Test function of the scenario.
 
     Returns:
-        None to let pytest-bdd mark the function, True to skip an ID tag.
+        None to let pytest-bdd mark the function, True when the tag is handled here.
     """
-    return None if tag in MARKER_TAGS else True
+    if tag in MARKER_TAGS:
+        return None
+    if tag.startswith(CRITERION_PREFIX):
+        getattr(pytest.mark, CRITERION_MARKER)(tag)(function)
+    return True
 
 
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
@@ -59,6 +71,12 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
     if dropped:
         config.hook.pytest_deselected(items=dropped)
         items[:] = kept
+    running = {marker.args[0] for item in kept for marker in item.iter_markers(CRITERION_MARKER)}
+    not_running = built_scenarios() - running
+    if not_running:
+        raise pytest.UsageError(
+            f"built scenarios not run, check their tags: {', '.join(sorted(not_running))}"
+        )
 
 
 def pytest_bdd_step_func_lookup_error(
