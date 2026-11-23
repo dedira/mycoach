@@ -131,7 +131,7 @@ class RpeCategoryAnchors(Rule):
 
 
 class RunningSessionSpike(Rule):
-    """When an activity on foot is flagged as much longer than recent ones."""
+    """When a run (running or trail, not hiking) is flagged as much longer than recent ones."""
 
     FILE_NAME = "running-session-spike"
 
@@ -208,7 +208,7 @@ class LoadRules(BaseModel):
 
     Attributes:
         anchors: Efforts of verbal levels.
-        spike: Flag on activities on foot.
+        spike: Flag on runs.
         windows: Summing windows.
         trimp: Banister coefficients.
     """

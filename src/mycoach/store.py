@@ -72,7 +72,7 @@ class LocalActivityStore:
             The payloads, in file name order.
 
         Raises:
-            ConfigurationError: A stored file is not valid JSON.
+            ConfigurationError: A stored file cannot be read or is not valid JSON.
         """
         if not self._payload_dir.is_dir():
             return []
@@ -80,7 +80,7 @@ class LocalActivityStore:
         for path in sorted(self._payload_dir.glob("*.json")):
             try:
                 payloads.append(json.loads(path.read_text(encoding="utf-8")))
-            except json.JSONDecodeError:
+            except OSError, json.JSONDecodeError:
                 raise ConfigurationError(f"Invalid stored activity {path}") from None
         return payloads
 

@@ -10,7 +10,7 @@ Feature: Global load management across sports
     When the load is computed
     Then each activity and the match contribute to the weekly load
     And the load is split into systemic and mechanical components
-    And only the running activities add mechanical load
+    And only the activities on foot add mechanical load
 
   @AC-201 @N-02 @N-04 @J-03 @poc @deterministic
   Scenario: A hard water-polo match softens the next day's intervals

@@ -61,7 +61,8 @@ class SessionLoad(BaseModel):
 
     Attributes:
         day: Day of the session.
-        sport: Sport key of the activity, or the sport the athlete named.
+        sport: Sport key of the activity, or the sport the athlete named; None when the
+            athlete named none.
         on_foot: True for running, trail or hiking.
         is_run: True for running or trail, the only activities the spike flag compares.
         origin: Recorded by a device, or only reported by the athlete.
@@ -72,7 +73,10 @@ class SessionLoad(BaseModel):
         lowest_effort: Lowest effort a verbal level may mean, None otherwise.
         highest_effort: Highest effort a verbal level may mean, None otherwise.
         systemic_load: Duration x effort (sRPE), None when either is unknown.
-        trimp: Banister heart rate impulse, None without heart rate or profile.
+        trimp: Banister heart rate impulse of this session alone, never summed across
+            sports. None without heart rate or profile.
+        heart_rate_outside_profile: True when the average heart rate lies outside the
+            profile's reserve, which points to a wrong profile.
         distance_km: Distance on foot.
         elevation_gain_m: Elevation gain on foot.
         elevation_loss_m: Elevation loss on foot.
@@ -81,7 +85,7 @@ class SessionLoad(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     day: date
-    sport: str
+    sport: str | None
     on_foot: bool
     is_run: bool
     origin: LoadOrigin
@@ -93,6 +97,7 @@ class SessionLoad(BaseModel):
     highest_effort: int | None
     systemic_load: float | None
     trimp: float | None
+    heart_rate_outside_profile: bool
     distance_km: float | None
     elevation_gain_m: float | None
     elevation_loss_m: float | None
@@ -116,8 +121,26 @@ class Spike(BaseModel):
     previous_longest_km: float
 
 
+class UnassignedReport(BaseModel):
+    """A report the coach could not tie to one session, so it adds nothing.
+
+    Attributes:
+        day: Day the athlete named.
+        sport: Sport the athlete named, None when none.
+        candidates: Activities of that day it could belong to.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    day: date
+    sport: str | None
+    candidates: int
+
+
 class WindowTotals(BaseModel):
     """Load of one window, channel by channel, with what is unknown.
+
+    Sums cover the sessions whose value is known; the counts say how many are not.
 
     Attributes:
         days: Length of the window, ending on the day of the summary.
@@ -126,12 +149,14 @@ class WindowTotals(BaseModel):
         level_load: Systemic load of sessions whose effort comes from a verbal level.
         level_load_highest: Same, at the highest effort each level may mean.
         sessions_without_load: Sessions whose systemic load is unknown.
-        trimp: Sum of the heart rate cross-check, over the sessions that have one.
-        sessions_without_trimp: Sessions without a heart rate cross-check.
+        foot_sessions: Sessions on foot.
         foot_minutes: Duration on foot.
+        foot_sessions_without_duration: Sessions on foot without duration.
         foot_distance_km: Distance on foot.
+        foot_sessions_without_distance: Sessions on foot without distance.
         foot_elevation_gain_m: Elevation gain on foot.
         foot_elevation_loss_m: Elevation loss on foot.
+        foot_sessions_without_elevation: Sessions on foot without elevation gain or loss.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -142,12 +167,14 @@ class WindowTotals(BaseModel):
     level_load: float
     level_load_highest: float
     sessions_without_load: int
-    trimp: float
-    sessions_without_trimp: int
+    foot_sessions: int
     foot_minutes: float
+    foot_sessions_without_duration: int
     foot_distance_km: float
+    foot_sessions_without_distance: int
     foot_elevation_gain_m: float
     foot_elevation_loss_m: float
+    foot_sessions_without_elevation: int
 
 
 class LoadSummary(BaseModel):
@@ -161,6 +188,8 @@ class LoadSummary(BaseModel):
         spikes: Runs of the short window flagged as spikes.
         runs_without_reference: Runs of the short window with no earlier run in their
             look-back window, so they could not be checked.
+        unassigned_reports: Reports of the long window that fit no single session.
+        undated_reports: Reported sessions without a day, which cannot count.
         heart_rate_profile_known: False when the cross-check is off for lack of a profile.
     """
 
@@ -172,7 +201,40 @@ class LoadSummary(BaseModel):
     long: WindowTotals
     spikes: list[Spike]
     runs_without_reference: list[str]
+    unassigned_reports: list[UnassignedReport]
+    undated_reports: int
     heart_rate_profile_known: bool
+
+
+class _HeartRate(BaseModel):
+    """Heart rate cross-check of one activity."""
+
+    trimp: float | None
+    outside_profile: bool
+
+
+class _Effort(BaseModel):
+    """Effort of a session and where it comes from."""
+
+    value: int | None
+    source: EffortSource
+    lowest: int | None
+    highest: int | None
+
+
+class _Group(BaseModel):
+    """Reports of one day and sport family, in the order they were made."""
+
+    day: date
+    family: SportFamily | None
+    reports: list[SessionFact]
+
+
+class _Matching(BaseModel):
+    """Loads built from activities and reports, and the reports that fit nothing."""
+
+    loads: list[SessionLoad]
+    unassigned: list[UnassignedReport]
 
 
 def _fact_family(fact: SessionFact) -> SportFamily | None:
@@ -187,7 +249,9 @@ def _fact_family(fact: SessionFact) -> SportFamily | None:
     return None if fact.sport is None else FACT_SPORT_FAMILIES[fact.sport]
 
 
-def _trimp(activity: Activity, profile: HeartRateProfile | None, rules: LoadRules) -> float | None:
+def _heart_rate(
+    activity: Activity, profile: HeartRateProfile | None, rules: LoadRules
+) -> _HeartRate:
     """Compute the Banister heart rate impulse of an activity.
 
     Args:
@@ -196,28 +260,20 @@ def _trimp(activity: Activity, profile: HeartRateProfile | None, rules: LoadRule
         rules: Coaching rules, for the coefficients.
 
     Returns:
-        The impulse, None without average heart rate or profile, or when the average
-        lies outside the athlete's heart rate reserve.
+        The impulse, None without average heart rate or profile; also None, and
+        flagged, when the average lies outside the athlete's heart rate reserve.
     """
     if profile is None or activity.average_hr_bpm is None:
-        return None
+        return _HeartRate(trimp=None, outside_profile=False)
     reserve = (activity.average_hr_bpm - profile.resting_bpm) / (
         profile.max_bpm - profile.resting_bpm
     )
     if not 0 <= reserve <= 1:
-        return None
+        return _HeartRate(trimp=None, outside_profile=True)
     coefficients = rules.trimp.coefficients(profile.coefficient_set)
     minutes = activity.duration_s / SECONDS_PER_MINUTE
-    return minutes * reserve * coefficients.weight * math.exp(coefficients.exponent * reserve)
-
-
-class _Effort(BaseModel):
-    """Effort of a session and where it comes from."""
-
-    value: int | None
-    source: EffortSource
-    lowest: int | None
-    highest: int | None
+    trimp = minutes * reserve * coefficients.weight * math.exp(coefficients.exponent * reserve)
+    return _HeartRate(trimp=trimp, outside_profile=False)
 
 
 def _effort(reports: Sequence[SessionFact], rules: LoadRules) -> _Effort:
@@ -227,7 +283,7 @@ def _effort(reports: Sequence[SessionFact], rules: LoadRules) -> _Effort:
     the athlete expected is not what they felt.
 
     Args:
-        reports: Reported sessions matched to this session, oldest first.
+        reports: Reports of this session, oldest first.
         rules: Coaching rules, for the verbal level anchors.
 
     Returns:
@@ -264,26 +320,6 @@ def _systemic(minutes: float | None, effort: int | None) -> float | None:
     return None if minutes is None or effort is None else minutes * effort
 
 
-def _matches(fact: SessionFact, activity: Activity, same_day: Sequence[Activity]) -> bool:
-    """Tell whether a reported session is a recorded activity.
-
-    Args:
-        fact: The reported session.
-        activity: The activity.
-        same_day: Every activity of the activity's day.
-
-    Returns:
-        True on the same day and sport family; a session without sport matches only
-        when it is the only activity of the day.
-    """
-    if fact.day != activity.start_local.date():
-        return False
-    family = _fact_family(fact)
-    if family is None:
-        return len(same_day) == 1
-    return family is activity.sport_family
-
-
 def _recorded(
     activity: Activity,
     reports: Sequence[SessionFact],
@@ -294,7 +330,7 @@ def _recorded(
 
     Args:
         activity: The activity.
-        reports: Reported sessions matched to it, oldest first.
+        reports: Reports tied to it, oldest first.
         profile: The athlete's heart rate parameters.
         rules: Coaching rules.
 
@@ -303,6 +339,7 @@ def _recorded(
     """
     minutes = activity.duration_s / SECONDS_PER_MINUTE
     effort = _effort(reports, rules)
+    heart_rate = _heart_rate(activity, profile, rules)
     on_foot = activity.sport_family in ON_FOOT
     distance = activity.distance_m
     return SessionLoad(
@@ -318,31 +355,39 @@ def _recorded(
         lowest_effort=effort.lowest,
         highest_effort=effort.highest,
         systemic_load=_systemic(minutes, effort.value),
-        trimp=_trimp(activity, profile, rules),
+        trimp=heart_rate.trimp,
+        heart_rate_outside_profile=heart_rate.outside_profile,
         distance_km=None if not on_foot or distance is None else distance / METRES_PER_KILOMETRE,
         elevation_gain_m=activity.elevation_gain_m if on_foot else None,
         elevation_loss_m=activity.elevation_loss_m if on_foot else None,
     )
 
 
-def _reported(fact: SessionFact, day: date, rules: LoadRules) -> SessionLoad:
+def _reported(group: _Group, rules: LoadRules) -> SessionLoad | None:
     """Build the load of a session only the athlete reported.
 
+    The latest report naming each detail wins, so a session told twice counts once.
+
     Args:
-        fact: The reported session.
-        day: Its day.
+        group: Reports of the session, oldest first.
         rules: Coaching rules.
 
     Returns:
-        The load, with no heart rate and no distance.
+        The load, with no heart rate and no distance, or None when every report of the
+        group is only an announcement.
     """
-    effort = _effort([fact], rules)
-    minutes = None if fact.duration_minutes is None else float(fact.duration_minutes)
+    done = [report for report in group.reports if report.status is SessionStatus.REPORTED]
+    if not done:
+        return None
+    durations = [report.duration_minutes for report in done if report.duration_minutes is not None]
+    sports = [report.sport for report in done if report.sport is not None]
+    effort = _effort(done, rules)
+    minutes = float(durations[-1]) if durations else None
     return SessionLoad(
-        day=day,
-        sport=fact.sport or Sport.OTHER,
-        on_foot=_fact_family(fact) in ON_FOOT,
-        is_run=_fact_family(fact) is SportFamily.RUNNING,
+        day=group.day,
+        sport=sports[-1] if sports else None,
+        on_foot=group.family in ON_FOOT,
+        is_run=group.family is SportFamily.RUNNING,
         origin=LoadOrigin.REPORTED,
         activity_id=None,
         duration_minutes=minutes,
@@ -352,10 +397,94 @@ def _reported(fact: SessionFact, day: date, rules: LoadRules) -> SessionLoad:
         highest_effort=effort.highest,
         systemic_load=_systemic(minutes, effort.value),
         trimp=None,
+        heart_rate_outside_profile=False,
         distance_km=None,
         elevation_gain_m=None,
         elevation_loss_m=None,
     )
+
+
+def _groups(facts: Iterable[Fact]) -> list[_Group]:
+    """Group the dated session reports by day and sport family, keeping their order.
+
+    Args:
+        facts: Facts recorded from the athlete's messages, oldest first.
+
+    Returns:
+        One group per day and family; reports without sport form their own group.
+    """
+    groups: dict[tuple[date, SportFamily | None], _Group] = {}
+    for fact in facts:
+        if isinstance(fact, SessionFact) and fact.day is not None:
+            key = (fact.day, _fact_family(fact))
+            group = groups.setdefault(key, _Group(day=fact.day, family=key[1], reports=[]))
+            group.reports.append(fact)
+    return list(groups.values())
+
+
+def _candidates(group: _Group, same_day: Sequence[Activity]) -> list[Activity]:
+    """List the activities a group of reports may describe.
+
+    Args:
+        group: Reports of one day and family.
+        same_day: Activities of that day.
+
+    Returns:
+        The activities of the group's family, or every activity of the day when the
+        athlete named no sport.
+    """
+    if group.family is None:
+        return list(same_day)
+    return [activity for activity in same_day if activity.sport_family is group.family]
+
+
+def _match(
+    activities: Sequence[Activity],
+    facts: Iterable[Fact],
+    profile: HeartRateProfile | None,
+    rules: LoadRules,
+) -> _Matching:
+    """Tie each group of reports to the one activity it describes, if there is one.
+
+    Args:
+        activities: Recorded activities.
+        facts: Facts, oldest first.
+        profile: The athlete's heart rate parameters.
+        rules: Coaching rules.
+
+    Returns:
+        One load per activity and per reported session without activity, by day,
+        recorded before reported, and the groups that fit several activities, which
+        add nothing.
+    """
+    by_day: dict[date, list[Activity]] = {}
+    for activity in activities:
+        by_day.setdefault(activity.start_local.date(), []).append(activity)
+    reports_of: dict[str, list[SessionFact]] = {a.source_id: [] for a in activities}
+    loads: list[SessionLoad] = []
+    unassigned: list[UnassignedReport] = []
+    for group in _groups(facts):
+        candidates = _candidates(group, by_day.get(group.day, []))
+        if len(candidates) == 1:
+            reports_of[candidates[0].source_id].extend(group.reports)
+            continue
+        if not candidates:
+            reported = _reported(group, rules)
+            if reported is not None:
+                loads.append(reported)
+            continue
+        sports = [report.sport for report in group.reports if report.sport is not None]
+        unassigned.append(
+            UnassignedReport(
+                day=group.day, sport=sports[-1] if sports else None, candidates=len(candidates)
+            )
+        )
+    loads.extend(
+        _recorded(activity, reports_of[activity.source_id], profile, rules)
+        for activity in activities
+    )
+    ordered = sorted(loads, key=lambda load: (load.day, load.origin is LoadOrigin.REPORTED))
+    return _Matching(loads=ordered, unassigned=unassigned)
 
 
 def session_loads(
@@ -366,9 +495,10 @@ def session_loads(
 ) -> list[SessionLoad]:
     """Compute the load of every session, recorded or only reported.
 
-    A reported session on the day and in the sport family of an activity is that
-    activity: it gives its effort, and the activity gives duration and measurements. A
-    reported session with no activity counts on the athlete's own values. Announced
+    Reports are grouped by day and sport family. A group that fits exactly one activity
+    of its day gives it its effort, and the activity gives duration and measurements. A
+    group with no activity is a session on the athlete's own values. A group that fits
+    several activities is ambiguous and adds nothing (see `load_summary`). Announced
     sessions count only through the activity that confirms them.
 
     Args:
@@ -380,25 +510,19 @@ def session_loads(
     Returns:
         The loads, oldest first.
     """
-    recorded = sorted(activities, key=lambda activity: activity.start_local)
-    sessions = [fact for fact in facts if isinstance(fact, SessionFact) and fact.day is not None]
-    by_day: dict[date, list[Activity]] = {}
-    for activity in recorded:
-        by_day.setdefault(activity.start_local.date(), []).append(activity)
-    matched: set[int] = set()
-    loads: list[SessionLoad] = []
-    for activity in recorded:
-        same_day = by_day[activity.start_local.date()]
-        reports = [fact for fact in sessions if _matches(fact, activity, same_day)]
-        matched.update(id(fact) for fact in reports)
-        loads.append(_recorded(activity, reports, profile, rules))
-    unmatched = [
-        fact
-        for fact in sessions
-        if id(fact) not in matched and fact.status is SessionStatus.REPORTED and fact.day
-    ]
-    loads.extend(_reported(fact, fact.day, rules) for fact in unmatched if fact.day is not None)
-    return sorted(loads, key=lambda load: load.day)
+    return _match(list(activities), facts, profile, rules).loads
+
+
+def _known_sum(values: Iterable[float | None]) -> float:
+    """Sum the known values.
+
+    Args:
+        values: Values, None when unknown.
+
+    Returns:
+        The sum of the known ones; callers count the unknown ones apart.
+    """
+    return sum(value for value in values if value is not None)
 
 
 def _totals(sessions: Sequence[SessionLoad], days: int) -> WindowTotals:
@@ -411,24 +535,28 @@ def _totals(sessions: Sequence[SessionLoad], days: int) -> WindowTotals:
     Returns:
         The totals.
     """
-    on_foot = [session for session in sessions if session.on_foot]
-    rated = [s for s in sessions if s.effort_source is EffortSource.RATED]
+    on_foot = [s for s in sessions if s.on_foot]
     level = [s for s in sessions if s.effort_source is EffortSource.LEVEL]
+    rated = [s for s in sessions if s.effort_source is EffortSource.RATED]
     return WindowTotals(
         days=days,
         sessions=len(sessions),
-        rated_load=sum(s.systemic_load or 0.0 for s in rated),
-        level_load=sum(s.systemic_load or 0.0 for s in level),
-        level_load_highest=sum(
-            (s.duration_minutes or 0.0) * (s.highest_effort or 0) for s in level
+        rated_load=_known_sum(s.systemic_load for s in rated),
+        level_load=_known_sum(s.systemic_load for s in level),
+        level_load_highest=_known_sum(
+            _systemic(s.duration_minutes, s.highest_effort) for s in level
         ),
         sessions_without_load=sum(1 for s in sessions if s.systemic_load is None),
-        trimp=sum(s.trimp for s in sessions if s.trimp is not None),
-        sessions_without_trimp=sum(1 for s in sessions if s.trimp is None),
-        foot_minutes=sum(s.duration_minutes or 0.0 for s in on_foot),
-        foot_distance_km=sum(s.distance_km or 0.0 for s in on_foot),
-        foot_elevation_gain_m=sum(s.elevation_gain_m or 0.0 for s in on_foot),
-        foot_elevation_loss_m=sum(s.elevation_loss_m or 0.0 for s in on_foot),
+        foot_sessions=len(on_foot),
+        foot_minutes=_known_sum(s.duration_minutes for s in on_foot),
+        foot_sessions_without_duration=sum(1 for s in on_foot if s.duration_minutes is None),
+        foot_distance_km=_known_sum(s.distance_km for s in on_foot),
+        foot_sessions_without_distance=sum(1 for s in on_foot if s.distance_km is None),
+        foot_elevation_gain_m=_known_sum(s.elevation_gain_m for s in on_foot),
+        foot_elevation_loss_m=_known_sum(s.elevation_loss_m for s in on_foot),
+        foot_sessions_without_elevation=sum(
+            1 for s in on_foot if s.elevation_gain_m is None or s.elevation_loss_m is None
+        ),
     )
 
 
@@ -440,11 +568,14 @@ class _SpikeCheck(BaseModel):
 
 
 def _spikes(sessions: Sequence[SessionLoad], since: date, rules: LoadRules) -> _SpikeCheck:
-    """Flag the recorded runs much longer than the longest run before them.
+    """Flag the recorded runs much longer than the longest run of the days before.
+
+    Runs of the same day are not compared with each other: the look-back window ends the
+    day before.
 
     Args:
         sessions: Every session, oldest first.
-        since: First day whose activities are checked.
+        since: First day whose runs are checked.
         rules: Coaching rules, for the ratio and the look-back window.
 
     Returns:
@@ -497,14 +628,22 @@ def load_summary(
         day: Last day of the summary, included.
 
     Returns:
-        Sessions of the long window, totals of both windows and spikes of the short one.
+        Sessions of the long window, totals of both windows, spikes of the short one,
+        and the reports that could not count.
     """
-    every = [s for s in session_loads(activities, facts, profile, rules) if s.day <= day]
+    every_fact = list(facts)
+    matching = _match(list(activities), every_fact, profile, rules)
+    every = [s for s in matching.loads if s.day <= day]
     long_start = day - timedelta(days=rules.windows.long_days - 1)
     short_start = day - timedelta(days=rules.windows.short_days - 1)
     long_sessions = [s for s in every if s.day >= long_start]
     short_sessions = [s for s in long_sessions if s.day >= short_start]
     check = _spikes(every, short_start, rules)
+    undated = [
+        f
+        for f in every_fact
+        if isinstance(f, SessionFact) and f.day is None and f.status is SessionStatus.REPORTED
+    ]
     return LoadSummary(
         day=day,
         sessions=long_sessions,
@@ -512,5 +651,7 @@ def load_summary(
         long=_totals(long_sessions, rules.windows.long_days),
         spikes=check.spikes,
         runs_without_reference=check.without_reference,
+        unassigned_reports=[r for r in matching.unassigned if long_start <= r.day <= day],
+        undated_reports=len(undated),
         heart_rate_profile_known=profile is not None,
     )

@@ -353,14 +353,19 @@ def split(load_run: LoadRun) -> None:
     Args:
         load_run: Run of the scenario.
     """
-    totals = load_run.result().short
-    match = _on(load_run.result(), MATCH_DAY_IN_RECORDED_WEEK)
-    assert totals.level_load == match.systemic_load
-    assert totals.trimp > 0
-    assert totals.foot_distance_km > 0
+    summary = load_run.result()
+    match = _on(summary, MATCH_DAY_IN_RECORDED_WEEK)
+    assert summary.short.level_load == match.systemic_load
+    with_heart_rate = {
+        str(payload["activityId"])
+        for payload in load_run.served.values()
+        if payload.get("averageHR") is not None
+    }
+    assert {s.activity_id for s in summary.sessions if s.trimp is not None} == with_heart_rate
+    assert summary.short.foot_distance_km > 0
 
 
-@then("only the running activities add mechanical load")
+@then("only the activities on foot add mechanical load")
 def only_runs_on_foot(load_run: LoadRun) -> None:
     """Distance on foot is exactly the distance of the runs.
 

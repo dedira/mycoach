@@ -148,7 +148,8 @@ def test_report_without_sport_matches_only_a_single_activity() -> None:
     )
 
     assert alone[0].effort == RATED_EFFORT
-    assert [load.effort for load in two if load.origin is LoadOrigin.RECORDED] == [None, None]
+    assert [load.origin for load in two] == [LoadOrigin.RECORDED, LoadOrigin.RECORDED]
+    assert [load.effort for load in two] == [None, None]
 
 
 def test_reported_level_without_activity_is_estimated_with_its_range() -> None:
@@ -235,5 +236,84 @@ def test_windows_sum_each_channel_and_count_what_is_unknown() -> None:
     assert summary.long.sessions == 2
     assert summary.long.sessions_without_load == 1
     assert summary.long.foot_distance_km == 10
-    assert summary.long.sessions_without_trimp == 2
     assert not summary.heart_rate_profile_known
+
+
+def test_session_told_twice_counts_once_with_the_latest_values() -> None:
+    """A match reported, then rated later, is one session with the rated effort."""
+    facts: list[Fact] = [
+        _fact(TODAY, sport=Sport.WATER_POLO, intensity=Intensity.MODERATE, minutes=60),
+        _fact(TODAY, sport=Sport.WATER_POLO, effort=RATED_EFFORT),
+    ]
+
+    (load,) = session_loads([], facts, None, RULES)
+
+    assert load.duration_minutes == 60
+    assert load.effort == RATED_EFFORT
+    assert load.systemic_load == 60 * RATED_EFFORT
+
+
+def test_report_fitting_two_runs_counts_nowhere_and_is_listed() -> None:
+    """One rating for a day with two runs is not copied to both: it is listed instead."""
+    activities = [_activity(TODAY, identifier="am"), _activity(TODAY, identifier="pm")]
+    facts: list[Fact] = [_fact(TODAY, effort=RATED_EFFORT)]
+
+    summary = load_summary(activities, facts, None, RULES, TODAY)
+
+    assert [s.effort for s in summary.sessions] == [None, None]
+    assert [(r.day, r.candidates) for r in summary.unassigned_reports] == [(TODAY, 2)]
+
+
+def test_reported_session_without_day_is_counted_as_undated() -> None:
+    """A session the athlete did not date adds nothing, and is counted."""
+    summary = load_summary([], [_fact(None, effort=RATED_EFFORT, minutes=30)], None, RULES, TODAY)
+
+    assert summary.sessions == []
+    assert summary.undated_reports == 1
+
+
+def test_unknown_values_on_foot_are_counted_not_summed_as_zero() -> None:
+    """A reported run has no distance: the total counts it as unknown."""
+    facts: list[Fact] = [_fact(TODAY - timedelta(days=1), minutes=40, effort=RATED_EFFORT)]
+
+    summary = load_summary([_activity(TODAY, km=None)], facts, None, RULES, TODAY)
+
+    assert summary.short.foot_sessions == 2
+    assert summary.short.foot_distance_km == 0
+    assert summary.short.foot_sessions_without_distance == 2
+    assert summary.short.foot_sessions_without_elevation == 1
+    assert summary.short.foot_minutes == 100
+
+
+def test_trimp_outside_the_profile_is_flagged() -> None:
+    """An average heart rate below rest points to a wrong profile."""
+    (load,) = session_loads([_activity(TODAY, average_hr=40)], [], PROFILE, RULES)
+
+    assert load.trimp is None
+    assert load.heart_rate_outside_profile
+
+
+@pytest.mark.parametrize(
+    ("days_ago", "in_short", "in_long"),
+    [(6, True, True), (7, False, True), (27, False, True), (28, False, False)],
+)
+def test_windows_end_today_and_include_it(days_ago: int, in_short: bool, in_long: bool) -> None:
+    """The 7 day window covers today and the 6 days before; the 28 day one, 27 before."""
+    summary = load_summary([_activity(TODAY - timedelta(days=days_ago))], [], None, RULES, TODAY)
+
+    assert summary.short.sessions == int(in_short)
+    assert summary.long.sessions == int(in_long)
+
+
+@pytest.mark.parametrize(("days_ago", "flagged"), [(30, True), (31, False)])
+def test_spike_looks_back_exactly_the_rule_window(days_ago: int, flagged: bool) -> None:
+    """A run 30 days before is the reference; 31 days before is too old."""
+    activities = [
+        _activity(TODAY - timedelta(days=days_ago), km=10, identifier="old"),
+        _activity(TODAY, km=12, identifier="new"),
+    ]
+
+    summary = load_summary(activities, [], None, RULES, TODAY)
+
+    assert bool(summary.spikes) is flagged
+    assert summary.runs_without_reference == ([] if flagged else ["new"])

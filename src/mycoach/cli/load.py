@@ -44,34 +44,36 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--json", action="store_true", help="print the summary as JSON")
     arguments = parser.parse_args(argv)
     data_dir = data_directory()
+    heart_rate_path = Path(os.environ.get(HEART_RATE_ENV, DEFAULT_HEART_RATE))
     try:
         payloads = LocalActivityStore(data_dir, SOURCE_NAME).plausible_payloads()
         summary = load_summary(
             [parse_activity(payload) for payload in payloads],
             LocalJournal(data_dir).facts(),
-            HeartRateProfile.load(Path(os.environ.get(HEART_RATE_ENV, DEFAULT_HEART_RATE))),
+            HeartRateProfile.load(heart_rate_path),
             LoadRules.load(rules_directory()),
             datetime.now().astimezone().date(),
         )
     except MyCoachError as error:
         print(f"error: {error}", file=sys.stderr)
         return EXIT_ERROR
-    print(summary.model_dump_json(indent=2) if arguments.json else _text(summary))
+    print(summary.model_dump_json(indent=2) if arguments.json else _text(summary, heart_rate_path))
     return EXIT_OK
 
 
-def _text(summary: LoadSummary) -> str:
+def _text(summary: LoadSummary, heart_rate_path: Path) -> str:
     """Write the summary for a person.
 
     Args:
         summary: The summary.
+        heart_rate_path: Where the heart rate profile is read from.
 
     Returns:
         Lines: the sessions, the totals of each window, the spikes.
     """
     lines = [f"Load up to {summary.day:%A %Y-%m-%d}"]
     if not summary.heart_rate_profile_known:
-        lines.append(f"Heart rate cross-check off: no profile in {DEFAULT_HEART_RATE}")
+        lines.append(f"Heart rate cross-check off: no profile in {heart_rate_path}")
     lines.append(f"Sessions of the last {summary.long.days} days:")
     lines.extend(f"  {_session(session)}" for session in summary.sessions)
     lines.extend(_window(totals) for totals in (summary.short, summary.long))
@@ -80,6 +82,13 @@ def _text(summary: LoadSummary) -> str:
             f"Spike: {spike.day} run of {spike.distance_km:.1f} km, longest run before it "
             f"{spike.previous_longest_km:.1f} km"
         )
+    for report in summary.unassigned_reports:
+        lines.append(
+            f"Report of {report.day} ({report.sport or 'no sport'}) not counted: it fits "
+            f"{report.candidates} activities of that day"
+        )
+    if summary.undated_reports:
+        lines.append(f"Reported sessions without a day, not counted: {summary.undated_reports}")
     if summary.runs_without_reference:
         lines.append(
             "Runs not checked for a spike, no earlier run in the look-back window: "
@@ -119,12 +128,17 @@ def _session(session: SessionLoad) -> str:
         effort += f", range {session.lowest_effort}-{session.highest_effort}"
     parts = [
         f"{session.day}",
-        session.sport,
+        session.sport or f"sport {UNKNOWN}",
         session.origin,
         f"{_number(session.duration_minutes, ' min')}",
         effort,
         f"sRPE {_number(session.systemic_load)}",
-        f"TRIMP {_number(session.trimp)}",
+        f"TRIMP {_number(session.trimp)}"
+        + (
+            " (average heart rate outside the profile)"
+            if session.heart_rate_outside_profile
+            else ""
+        ),
     ]
     if session.on_foot:
         parts.append(
@@ -147,9 +161,11 @@ def _window(totals: WindowTotals) -> str:
         f"Last {totals.days} days: {totals.sessions} sessions; "
         f"sRPE rated {totals.rated_load:.0f}, from levels {totals.level_load:.0f} "
         f"(up to {totals.level_load_highest:.0f}), {totals.sessions_without_load} without; "
-        f"TRIMP {totals.trimp:.0f}, {totals.sessions_without_trimp} without; "
-        f"on foot {totals.foot_minutes:.0f} min, {totals.foot_distance_km:.1f} km, "
-        f"+{totals.foot_elevation_gain_m:.0f} m, -{totals.foot_elevation_loss_m:.0f} m"
+        f"on foot {totals.foot_sessions} sessions, {totals.foot_minutes:.0f} min "
+        f"({totals.foot_sessions_without_duration} without), {totals.foot_distance_km:.1f} km "
+        f"({totals.foot_sessions_without_distance} without), "
+        f"+{totals.foot_elevation_gain_m:.0f} m -{totals.foot_elevation_loss_m:.0f} m "
+        f"({totals.foot_sessions_without_elevation} without)"
     )
 
 
