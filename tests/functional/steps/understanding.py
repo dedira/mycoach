@@ -189,17 +189,14 @@ def say_run() -> SayRun:
 
 
 @pytest.fixture
-def freeze_day(monkeypatch: pytest.MonkeyPatch) -> Iterator[Callable[[date], None]]:
+def freeze_day() -> Iterator[Callable[[date], None]]:
     """Freeze the clock on a day in the athlete's time zone, until the end of the scenario.
 
-    Args:
-        monkeypatch: Pytest helper to set the time zone.
+    The time zone is set in its own patch scope, so restoring it touches nothing else.
 
     Yields:
         A function that freezes the clock at noon UTC on the given day.
     """
-    monkeypatch.setenv("TZ", ATHLETE_TIME_ZONE)
-    time.tzset()
     travellers: list[time_machine.travel] = []
 
     def freeze(day: date) -> None:
@@ -212,10 +209,12 @@ def freeze_day(monkeypatch: pytest.MonkeyPatch) -> Iterator[Callable[[date], Non
         traveller.start()
         travellers.append(traveller)
 
-    yield freeze
-    for traveller in travellers:
-        traveller.stop()
-    monkeypatch.undo()
+    with pytest.MonkeyPatch.context() as time_zone:
+        time_zone.setenv("TZ", ATHLETE_TIME_ZONE)
+        time.tzset()
+        yield freeze
+        for traveller in travellers:
+            traveller.stop()
     time.tzset()
 
 
