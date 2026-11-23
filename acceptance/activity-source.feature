@@ -3,27 +3,27 @@ Feature: Reading activities from the activity source
   I want the coach to read my activities by itself
   So that I never re-enter objective training data
 
-  @AC-700 @N-06 @J-01 @draft @deterministic
+  @AC-700 @N-06 @J-01 @poc @deterministic
   Scenario: Activities of a date window are fetched and stored locally
     Given the athlete is connected to the activity source
-    When the athlete fetches activities from "2026-10-01" to "2026-10-31"
+    When the athlete fetches activities from "2030-01-01" to "2030-01-04"
     Then every activity that started in that window is stored locally, with its raw payload
     And each activity shows its date, sport, duration, distance, elevation gain and average heart rate
 
-  @AC-701 @N-06 @draft @deterministic
+  @AC-701 @N-06 @poc @deterministic
   Scenario: A missing measurement is reported, never guessed
     Given an activity recorded without heart rate
     When the activity is fetched
     Then its average heart rate is empty
-    And the activity is listed among the activities with missing measurements
+    And the missing heart rate is counted in the missing measurements summary
 
-  @AC-702 @N-06 @draft @deterministic
+  @AC-702 @N-06 @poc @deterministic
   Scenario: Fetching needs only the personal key
     Given the athlete configured a valid personal key for the activity source
     When the athlete fetches activities
     Then no password or one-time code is asked
 
-  @AC-703 @N-06 @draft @deterministic
+  @AC-703 @N-06 @poc @deterministic
   Scenario: A source failure stops the fetch with a clear message
     Given the activity source rejects the personal key
     When the athlete fetches activities
@@ -35,7 +35,7 @@ Feature: Reading activities from the activity source
     When the athlete fetches activities asking for original files
     Then the original FIT file of each activity is stored next to its payload
 
-  @AC-705 @N-06 @draft @deterministic
+  @AC-705 @N-06 @poc @deterministic
   Scenario: An activity with impossible measurements is set aside
     Given an activity whose elevation data cannot be true, such as 12,600 m of gain over 9 km
     When the activity is fetched

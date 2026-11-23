@@ -76,6 +76,12 @@ The hooks check staged files at each commit. Before calling a branch ready, run 
 mise run check
 ```
 
+To see which acceptance scenarios pass and which are not built yet:
+
+```bash
+mise run test:functional
+```
+
 Test fixtures are recorded payloads, anonymised before they are committed:
 
 ```bash

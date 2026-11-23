@@ -6,6 +6,15 @@ from typing import Any
 
 from mycoach.quality import QualityIssue
 
+ACTIVITIES_DIR = "activities"
+"""Folder of the plausible activities, under the source folder."""
+
+QUARANTINE_DIR = "quarantine"
+"""Folder of the activities set aside for quality issues, under the source folder."""
+
+FILES_DIR = "files"
+"""Folder of the original activity files, under the source folder."""
+
 
 class LocalActivityStore:
     """Writes raw payloads and activity files under one data directory, one file per activity.
@@ -23,9 +32,9 @@ class LocalActivityStore:
             root: Data directory, such as `data/`.
             source: Source name, used as a sub-directory.
         """
-        self._payload_dir = root / source / "activities"
-        self._quarantine_dir = root / source / "quarantine"
-        self._file_dir = root / source / "files"
+        self._payload_dir = root / source / ACTIVITIES_DIR
+        self._quarantine_dir = root / source / QUARANTINE_DIR
+        self._file_dir = root / source / FILES_DIR
 
     def save_payload(
         self, source_id: str, payload: dict[str, Any], issues: list[QualityIssue]

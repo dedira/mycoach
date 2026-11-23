@@ -32,6 +32,9 @@ API_KEY_ENV = "GARMIN_PERSONAL_API_KEY"
 ORIGINAL_FILE_EXTENSION = "zip"
 """Extension of downloaded original files: Garmin zips the FIT file."""
 
+EXIT_OK = 0
+"""Process exit code when the fetch succeeds."""
+
 EXIT_ERROR = 1
 """Process exit code when the fetch fails."""
 
@@ -63,7 +66,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {error}", file=sys.stderr)
         return EXIT_ERROR
     _print_summary(activities, issues, arguments.since, arguments.until, data_dir)
-    return 0
+    return EXIT_OK
 
 
 def _parse_arguments(argv: list[str] | None) -> argparse.Namespace:
