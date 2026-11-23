@@ -2,8 +2,8 @@
 
 Usage, one line: pdm run python scripts/record_mistral_response.py TARGET.json [MODEL_ID]
 
-Needs `MISTRAL_API_KEY`. MODEL_ID replaces the pinned extraction model, for an account
-that cannot call it yet: the fixtures test the adapter, not the model. Only the invented
+Needs `MISTRAL_API_KEY`. MODEL_ID replaces the pinned extraction model, for instance to
+record from another model: the fixtures test the adapter, not the model. Only the invented
 message of the test fixtures is sent, never athlete data. The response identifier and
 timestamp are replaced by fixed values.
 """

@@ -1,11 +1,11 @@
 {
   "id": "fixture-response",
   "created": 1900000000,
-  "model": "ministral-8b-2512",
+  "model": "mistral-small-2603",
   "usage": {
-    "prompt_tokens": 30,
-    "total_tokens": 71,
-    "completion_tokens": 41,
+    "prompt_tokens": 42,
+    "total_tokens": 77,
+    "completion_tokens": 35,
     "prompt_tokens_details": {
       "cached_tokens": 0
     },
@@ -22,7 +22,7 @@
       "message": {
         "role": "assistant",
         "tool_calls": null,
-        "content": "{\n  \"sport\": \"VTT\",\n  \"days_from_today\": 1,\n  \"duration_minutes\": 180,\n  \"with_friends\": true\n}"
+        "content": "{\"sport\": \"VTT\", \"days_from_today\": 1, \"duration_minutes\": 180, \"with_friends\": true}"
       }
     }
   ]
