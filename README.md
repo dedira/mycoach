@@ -52,11 +52,27 @@ Output layout:
 
 ## Language model
 
-The coach will call Mistral models through the EU endpoint (choice in [ADR 0005](docs/decisions/0005-model-provider-and-client.md)). Every call goes through one gateway that removes the athlete's identifiers, enforces a monthly token budget and logs tokens in `data/usage/model_usage.jsonl`.
+The coach calls Mistral models through the EU endpoint (choice in [ADR 0005](docs/decisions/0005-model-provider-and-client.md)). Every call goes through one gateway that removes the athlete's identifiers, enforces a monthly token budget and logs tokens in `data/usage/model_usage.jsonl`.
 
 Before any call with real data, in the Mistral admin console: enable pay-as-you-go, disable training on API data, and request zero data retention. Then put the API key in `.env` as `MISTRAL_API_KEY`, and list the identifiers to remove (name, birth date, home town...) in `private/identifiers.json`, shaped like `{"identifiers": ["...", "..."]}`. Matching ignores case, accents and separators, but each written form of a date is a separate identifier.
 
-Test fixtures are real answers to an invented message, recorded with (an optional last argument replaces the model, for an account that cannot call the pinned one):
+## Talk to the coach
+
+Send a message; the coach records what it states (sessions done or announced, check-in, days you cannot train) in `data/coach/` and prints it. The message is saved first, so a model failure never loses it, and the command says whether to send it again later or to rephrase it:
+
+```bash
+set -a && . ./.env && set +a && pdm run mycoach-say "Sortie VTT demain avec les copains, environ trois heures"
+```
+
+Details you did not give stay unknown, and dates are computed by code from today's date, never by the model. The coach does not answer yet.
+
+The functional tests replay real answers of the extraction model to the messages of the acceptance scenarios, sent with invented identifiers. Record them again after any change of prompt, schema or model:
+
+```bash
+set -a && . ./.env && set +a && PYTHONPATH=. pdm run python scripts/record_extraction_responses.py
+```
+
+Unit test fixtures are real answers to an invented message, recorded with (an optional last argument replaces the model, for an account that cannot call the pinned one):
 
 ```bash
 set -a && . ./.env && set +a && PYTHONPATH=. pdm run python scripts/record_mistral_response.py tests/fixtures/mistral/structured_answer.json

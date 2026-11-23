@@ -50,12 +50,12 @@ Feature: Understanding the athlete's messages
     And the coach still answers it
 
   @AC-905 @N-06 @poc @deterministic
-  Scenario: A message the coach fails to understand records nothing
-    Given the language model cannot return a valid answer
+  Scenario: A message sent while the language model is unavailable records nothing
+    Given the language model is temporarily unavailable
     When the athlete writes "MTB ride tomorrow with friends, about three hours"
     Then nothing is recorded from the message
     And the message is kept in the conversation
-    And the athlete is told the message could not be processed and can be sent again
+    And the athlete is told the message could not be processed and can be sent again later
 
   @AC-907 @N-06 @N-18 @J-10 @poc @deterministic
   Scenario: An imported activity confirms the announced details
@@ -71,6 +71,14 @@ Feature: Understanding the athlete's messages
     When the load is computed
     Then the match counts in the load with 90 minutes at high intensity
     And these values are marked as reported by the athlete
+
+  @AC-909 @N-06 @poc @deterministic
+  Scenario: A message the coach cannot understand records nothing
+    Given the language model never returns a valid answer to the message
+    When the athlete writes "MTB ride tomorrow with friends, about three hours"
+    Then nothing is recorded from the message
+    And the message is kept in the conversation
+    And the athlete is asked to rephrase the message
 
   @AC-906 @N-06 @N-07 @poc @evaluated
   Scenario: Messages written in French are understood reliably

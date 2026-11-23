@@ -14,6 +14,7 @@ import httpx2
 from mistralai.client import Mistral
 from mistralai.client.errors import MistralError, NoResponseError, ResponseValidationError
 from mistralai.client.models import ChatCompletionResponse
+from mistralai.client.types import UNSET
 from mistralai.extra.utils.response_format import response_format_from_pydantic_model
 from pydantic import BaseModel
 
@@ -21,6 +22,7 @@ from mycoach.errors import (
     LanguageModelAuthError,
     LanguageModelError,
     LanguageModelRateLimitError,
+    LanguageModelUnavailableError,
 )
 from mycoach.language_model import ChatMessage, ModelAnswer, ModelRole, TokenUsage
 
@@ -55,6 +57,13 @@ MAX_OUTPUT_TOKENS: Mapping[ModelRole, int] = MappingProxyType(
 
 Several times the expected size of each answer: a short record, a short text, a
 structured weekly plan, a chat turn."""
+
+REPEATABLE_ROLES = frozenset({ModelRole.EXTRACTION})
+"""Tasks whose answer must not vary from one call to the next: they run at temperature 0.
+Other tasks keep the provider's default temperature."""
+
+REPEATABLE_TEMPERATURE = 0.0
+"""Temperature of the repeatable tasks: always the most likely answer."""
 
 CUT_AT_CAP = "length"
 """Finish reason of an answer stopped by the output token cap."""
@@ -112,6 +121,7 @@ class MistralLanguageModel:
         Raises:
             LanguageModelAuthError: The key was rejected.
             LanguageModelRateLimitError: Too many requests.
+            LanguageModelUnavailableError: Mistral could not be reached or failed on its side.
             LanguageModelError: Any other failure, or a response without token usage.
         """
         model_id = self._model_ids[role]
@@ -144,6 +154,7 @@ class MistralLanguageModel:
         Raises:
             LanguageModelAuthError: The key was rejected.
             LanguageModelRateLimitError: Too many requests.
+            LanguageModelUnavailableError: Mistral could not be reached or failed on its side.
             LanguageModelError: Any other failure.
         """
         try:
@@ -152,6 +163,7 @@ class MistralLanguageModel:
                 messages=[message.model_dump(mode="json") for message in messages],  # type: ignore[arg-type]
                 response_format=response_format_from_pydantic_model(output_type),
                 max_tokens=MAX_OUTPUT_TOKENS[role],
+                temperature=REPEATABLE_TEMPERATURE if role in REPEATABLE_ROLES else UNSET,
             )
         except ResponseValidationError as error:
             raise LanguageModelError(
@@ -162,11 +174,15 @@ class MistralLanguageModel:
                 raise LanguageModelAuthError("Mistral rejected the API key") from error
             if error.status_code == HTTPStatus.TOO_MANY_REQUESTS:
                 raise LanguageModelRateLimitError("Mistral rate limit reached") from error
+            if error.status_code >= HTTPStatus.INTERNAL_SERVER_ERROR:
+                raise LanguageModelUnavailableError(
+                    f"Mistral failed on its side with status {error.status_code}"
+                ) from error
             raise LanguageModelError(
                 f"Mistral call failed with status {error.status_code}"
             ) from error
         except (httpx2.HTTPError, NoResponseError) as error:
-            raise LanguageModelError("Mistral could not be reached") from error
+            raise LanguageModelUnavailableError("Mistral could not be reached") from error
 
     @staticmethod
     def _content(response: ChatCompletionResponse) -> str | None:

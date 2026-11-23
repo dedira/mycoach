@@ -1,0 +1,4474 @@
+[
+  {
+    "request": {
+      "model": "mistral-small-2603",
+      "messages": [
+        {
+          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date. Use days_from_today for today (0), yesterday (-1), tomorrow (1) or in two days (2), with weekday and direction null. For a named weekday, set weekday and direction (upcoming for a day still to come, past for one already gone), with days_from_today null.\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
+          "role": "system"
+        },
+        {
+          "content": "legs heavy, slept badly, RPE 7",
+          "role": "user"
+        }
+      ],
+      "temperature": 0.0,
+      "max_tokens": 1000,
+      "stream": false,
+      "response_format": {
+        "type": "json_schema",
+        "json_schema": {
+          "name": "MessageContent",
+          "schema": {
+            "$defs": {
+              "DayReference": {
+                "description": "A day as the athlete referred to it, either as an offset or as a weekday.",
+                "properties": {
+                  "days_from_today": {
+                    "anyOf": [
+                      {
+                        "maximum": 365,
+                        "minimum": -365,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Offset from today when the athlete gives one: 0 today, -1 yesterday, 1 tomorrow, 2 in two days. Null when the athlete names a weekday instead.",
+                    "title": "Days From Today"
+                  },
+                  "weekday": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Weekday"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Weekday named by the athlete, such as 'on Saturday'. Null otherwise."
+                  },
+                  "direction": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Direction"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "For a weekday only: past for the last such day before today, upcoming for the next one after today. Null when days_from_today is given."
+                  }
+                },
+                "required": [
+                  "days_from_today",
+                  "weekday",
+                  "direction"
+                ],
+                "title": "DayReference",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "Direction": {
+                "description": "Whether a weekday is the one before today or the one after today.",
+                "enum": [
+                  "past",
+                  "upcoming"
+                ],
+                "title": "Direction",
+                "type": "string"
+              },
+              "Intensity": {
+                "description": "Intensity of a session, in the athlete's terms.",
+                "enum": [
+                  "easy",
+                  "moderate",
+                  "high"
+                ],
+                "title": "Intensity",
+                "type": "string"
+              },
+              "MentionedCheckIn": {
+                "description": "How the athlete says they feel.",
+                "properties": {
+                  "sleep_quality": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/SleepQuality"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "How the athlete slept."
+                  },
+                  "heavy_legs": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "True when the athlete reports heavy legs.",
+                    "title": "Heavy Legs"
+                  }
+                },
+                "required": [
+                  "sleep_quality",
+                  "heavy_legs"
+                ],
+                "title": "MentionedCheckIn",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "MentionedSession": {
+                "description": "A session as the message mentions it.",
+                "properties": {
+                  "already_done": {
+                    "description": "True when done, false when announced.",
+                    "title": "Already Done",
+                    "type": "boolean"
+                  },
+                  "day": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/DayReference"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Day of the session, null when not said."
+                  },
+                  "sport": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Sport"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Sport, only when the message names it or its gear. Null for a workout type alone, such as intervals or tempo."
+                  },
+                  "label": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The athlete's own short name for the session.",
+                    "title": "Label"
+                  },
+                  "duration_minutes": {
+                    "anyOf": [
+                      {
+                        "exclusiveMinimum": 0,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Duration said by the athlete.",
+                    "title": "Duration Minutes"
+                  },
+                  "intensity": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Intensity"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Intensity said by the athlete."
+                  },
+                  "effort": {
+                    "anyOf": [
+                      {
+                        "maximum": 10,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Perceived exertion rated by the athlete.",
+                    "title": "Effort"
+                  },
+                  "in_group": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "With friends, a club or a group.",
+                    "title": "In Group"
+                  }
+                },
+                "required": [
+                  "already_done",
+                  "day",
+                  "sport",
+                  "label",
+                  "duration_minutes",
+                  "intensity",
+                  "effort",
+                  "in_group"
+                ],
+                "title": "MentionedSession",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "SleepQuality": {
+                "description": "How the athlete says they slept.",
+                "enum": [
+                  "poor",
+                  "average",
+                  "good"
+                ],
+                "title": "SleepQuality",
+                "type": "string"
+              },
+              "Sport": {
+                "description": "Sport of a session the athlete talks about.",
+                "enum": [
+                  "running",
+                  "trail_running",
+                  "road_cycling",
+                  "mountain_biking",
+                  "indoor_cycling",
+                  "swimming",
+                  "water_polo",
+                  "strength",
+                  "other"
+                ],
+                "title": "Sport",
+                "type": "string"
+              },
+              "Weekday": {
+                "description": "A day of the week.",
+                "enum": [
+                  "monday",
+                  "tuesday",
+                  "wednesday",
+                  "thursday",
+                  "friday",
+                  "saturday",
+                  "sunday"
+                ],
+                "title": "Weekday",
+                "type": "string"
+              }
+            },
+            "description": "Everything a message states that the coach records.",
+            "properties": {
+              "sessions": {
+                "items": {
+                  "$ref": "#/$defs/MentionedSession"
+                },
+                "title": "Sessions",
+                "type": "array"
+              },
+              "check_in": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/MentionedCheckIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "unavailable_days": {
+                "items": {
+                  "$ref": "#/$defs/DayReference"
+                },
+                "title": "Unavailable Days",
+                "type": "array"
+              }
+            },
+            "required": [
+              "sessions",
+              "check_in",
+              "unavailable_days"
+            ],
+            "title": "MessageContent",
+            "type": "object",
+            "additionalProperties": false
+          },
+          "strict": true
+        }
+      }
+    },
+    "status": 200,
+    "response": {
+      "id": "fixture-response",
+      "created": 1900000000,
+      "model": "mistral-small-2603",
+      "usage": {
+        "prompt_tokens": 543,
+        "total_tokens": 576,
+        "completion_tokens": 33,
+        "prompt_tokens_details": {
+          "cached_tokens": 187
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "service_tier": "standard"
+      },
+      "object": "chat.completion",
+      "choices": [
+        {
+          "index": 0,
+          "finish_reason": "stop",
+          "message": {
+            "role": "assistant",
+            "tool_calls": null,
+            "content": "{\"sessions\": [], \"check_in\": {\"sleep_quality\": \"poor\", \"heavy_legs\": true}, \"unavailable_days\": []}"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "request": {
+      "model": "mistral-small-2603",
+      "messages": [
+        {
+          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date. Use days_from_today for today (0), yesterday (-1), tomorrow (1) or in two days (2), with weekday and direction null. For a named weekday, set weekday and direction (upcoming for a day still to come, past for one already gone), with days_from_today null.\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
+          "role": "system"
+        },
+        {
+          "content": "I prefer long runs on Saturday",
+          "role": "user"
+        }
+      ],
+      "temperature": 0.0,
+      "max_tokens": 1000,
+      "stream": false,
+      "response_format": {
+        "type": "json_schema",
+        "json_schema": {
+          "name": "MessageContent",
+          "schema": {
+            "$defs": {
+              "DayReference": {
+                "description": "A day as the athlete referred to it, either as an offset or as a weekday.",
+                "properties": {
+                  "days_from_today": {
+                    "anyOf": [
+                      {
+                        "maximum": 365,
+                        "minimum": -365,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Offset from today when the athlete gives one: 0 today, -1 yesterday, 1 tomorrow, 2 in two days. Null when the athlete names a weekday instead.",
+                    "title": "Days From Today"
+                  },
+                  "weekday": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Weekday"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Weekday named by the athlete, such as 'on Saturday'. Null otherwise."
+                  },
+                  "direction": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Direction"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "For a weekday only: past for the last such day before today, upcoming for the next one after today. Null when days_from_today is given."
+                  }
+                },
+                "required": [
+                  "days_from_today",
+                  "weekday",
+                  "direction"
+                ],
+                "title": "DayReference",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "Direction": {
+                "description": "Whether a weekday is the one before today or the one after today.",
+                "enum": [
+                  "past",
+                  "upcoming"
+                ],
+                "title": "Direction",
+                "type": "string"
+              },
+              "Intensity": {
+                "description": "Intensity of a session, in the athlete's terms.",
+                "enum": [
+                  "easy",
+                  "moderate",
+                  "high"
+                ],
+                "title": "Intensity",
+                "type": "string"
+              },
+              "MentionedCheckIn": {
+                "description": "How the athlete says they feel.",
+                "properties": {
+                  "sleep_quality": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/SleepQuality"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "How the athlete slept."
+                  },
+                  "heavy_legs": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "True when the athlete reports heavy legs.",
+                    "title": "Heavy Legs"
+                  }
+                },
+                "required": [
+                  "sleep_quality",
+                  "heavy_legs"
+                ],
+                "title": "MentionedCheckIn",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "MentionedSession": {
+                "description": "A session as the message mentions it.",
+                "properties": {
+                  "already_done": {
+                    "description": "True when done, false when announced.",
+                    "title": "Already Done",
+                    "type": "boolean"
+                  },
+                  "day": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/DayReference"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Day of the session, null when not said."
+                  },
+                  "sport": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Sport"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Sport, only when the message names it or its gear. Null for a workout type alone, such as intervals or tempo."
+                  },
+                  "label": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The athlete's own short name for the session.",
+                    "title": "Label"
+                  },
+                  "duration_minutes": {
+                    "anyOf": [
+                      {
+                        "exclusiveMinimum": 0,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Duration said by the athlete.",
+                    "title": "Duration Minutes"
+                  },
+                  "intensity": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Intensity"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Intensity said by the athlete."
+                  },
+                  "effort": {
+                    "anyOf": [
+                      {
+                        "maximum": 10,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Perceived exertion rated by the athlete.",
+                    "title": "Effort"
+                  },
+                  "in_group": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "With friends, a club or a group.",
+                    "title": "In Group"
+                  }
+                },
+                "required": [
+                  "already_done",
+                  "day",
+                  "sport",
+                  "label",
+                  "duration_minutes",
+                  "intensity",
+                  "effort",
+                  "in_group"
+                ],
+                "title": "MentionedSession",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "SleepQuality": {
+                "description": "How the athlete says they slept.",
+                "enum": [
+                  "poor",
+                  "average",
+                  "good"
+                ],
+                "title": "SleepQuality",
+                "type": "string"
+              },
+              "Sport": {
+                "description": "Sport of a session the athlete talks about.",
+                "enum": [
+                  "running",
+                  "trail_running",
+                  "road_cycling",
+                  "mountain_biking",
+                  "indoor_cycling",
+                  "swimming",
+                  "water_polo",
+                  "strength",
+                  "other"
+                ],
+                "title": "Sport",
+                "type": "string"
+              },
+              "Weekday": {
+                "description": "A day of the week.",
+                "enum": [
+                  "monday",
+                  "tuesday",
+                  "wednesday",
+                  "thursday",
+                  "friday",
+                  "saturday",
+                  "sunday"
+                ],
+                "title": "Weekday",
+                "type": "string"
+              }
+            },
+            "description": "Everything a message states that the coach records.",
+            "properties": {
+              "sessions": {
+                "items": {
+                  "$ref": "#/$defs/MentionedSession"
+                },
+                "title": "Sessions",
+                "type": "array"
+              },
+              "check_in": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/MentionedCheckIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "unavailable_days": {
+                "items": {
+                  "$ref": "#/$defs/DayReference"
+                },
+                "title": "Unavailable Days",
+                "type": "array"
+              }
+            },
+            "required": [
+              "sessions",
+              "check_in",
+              "unavailable_days"
+            ],
+            "title": "MessageContent",
+            "type": "object",
+            "additionalProperties": false
+          },
+          "strict": true
+        }
+      }
+    },
+    "status": 200,
+    "response": {
+      "id": "fixture-response",
+      "created": 1900000000,
+      "model": "mistral-small-2603",
+      "usage": {
+        "prompt_tokens": 539,
+        "total_tokens": 558,
+        "completion_tokens": 19,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "service_tier": "standard"
+      },
+      "object": "chat.completion",
+      "choices": [
+        {
+          "index": 0,
+          "finish_reason": "stop",
+          "message": {
+            "role": "assistant",
+            "tool_calls": null,
+            "content": "{\"sessions\": [], \"check_in\": null, \"unavailable_days\": []}"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "request": {
+      "model": "mistral-small-2603",
+      "messages": [
+        {
+          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date. Use days_from_today for today (0), yesterday (-1), tomorrow (1) or in two days (2), with weekday and direction null. For a named weekday, set weekday and direction (upcoming for a day still to come, past for one already gone), with days_from_today null.\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
+          "role": "system"
+        },
+        {
+          "content": "Achilles a bit sore since yesterday's long run",
+          "role": "user"
+        }
+      ],
+      "temperature": 0.0,
+      "max_tokens": 1000,
+      "stream": false,
+      "response_format": {
+        "type": "json_schema",
+        "json_schema": {
+          "name": "MessageContent",
+          "schema": {
+            "$defs": {
+              "DayReference": {
+                "description": "A day as the athlete referred to it, either as an offset or as a weekday.",
+                "properties": {
+                  "days_from_today": {
+                    "anyOf": [
+                      {
+                        "maximum": 365,
+                        "minimum": -365,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Offset from today when the athlete gives one: 0 today, -1 yesterday, 1 tomorrow, 2 in two days. Null when the athlete names a weekday instead.",
+                    "title": "Days From Today"
+                  },
+                  "weekday": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Weekday"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Weekday named by the athlete, such as 'on Saturday'. Null otherwise."
+                  },
+                  "direction": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Direction"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "For a weekday only: past for the last such day before today, upcoming for the next one after today. Null when days_from_today is given."
+                  }
+                },
+                "required": [
+                  "days_from_today",
+                  "weekday",
+                  "direction"
+                ],
+                "title": "DayReference",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "Direction": {
+                "description": "Whether a weekday is the one before today or the one after today.",
+                "enum": [
+                  "past",
+                  "upcoming"
+                ],
+                "title": "Direction",
+                "type": "string"
+              },
+              "Intensity": {
+                "description": "Intensity of a session, in the athlete's terms.",
+                "enum": [
+                  "easy",
+                  "moderate",
+                  "high"
+                ],
+                "title": "Intensity",
+                "type": "string"
+              },
+              "MentionedCheckIn": {
+                "description": "How the athlete says they feel.",
+                "properties": {
+                  "sleep_quality": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/SleepQuality"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "How the athlete slept."
+                  },
+                  "heavy_legs": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "True when the athlete reports heavy legs.",
+                    "title": "Heavy Legs"
+                  }
+                },
+                "required": [
+                  "sleep_quality",
+                  "heavy_legs"
+                ],
+                "title": "MentionedCheckIn",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "MentionedSession": {
+                "description": "A session as the message mentions it.",
+                "properties": {
+                  "already_done": {
+                    "description": "True when done, false when announced.",
+                    "title": "Already Done",
+                    "type": "boolean"
+                  },
+                  "day": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/DayReference"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Day of the session, null when not said."
+                  },
+                  "sport": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Sport"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Sport, only when the message names it or its gear. Null for a workout type alone, such as intervals or tempo."
+                  },
+                  "label": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The athlete's own short name for the session.",
+                    "title": "Label"
+                  },
+                  "duration_minutes": {
+                    "anyOf": [
+                      {
+                        "exclusiveMinimum": 0,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Duration said by the athlete.",
+                    "title": "Duration Minutes"
+                  },
+                  "intensity": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Intensity"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Intensity said by the athlete."
+                  },
+                  "effort": {
+                    "anyOf": [
+                      {
+                        "maximum": 10,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Perceived exertion rated by the athlete.",
+                    "title": "Effort"
+                  },
+                  "in_group": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "With friends, a club or a group.",
+                    "title": "In Group"
+                  }
+                },
+                "required": [
+                  "already_done",
+                  "day",
+                  "sport",
+                  "label",
+                  "duration_minutes",
+                  "intensity",
+                  "effort",
+                  "in_group"
+                ],
+                "title": "MentionedSession",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "SleepQuality": {
+                "description": "How the athlete says they slept.",
+                "enum": [
+                  "poor",
+                  "average",
+                  "good"
+                ],
+                "title": "SleepQuality",
+                "type": "string"
+              },
+              "Sport": {
+                "description": "Sport of a session the athlete talks about.",
+                "enum": [
+                  "running",
+                  "trail_running",
+                  "road_cycling",
+                  "mountain_biking",
+                  "indoor_cycling",
+                  "swimming",
+                  "water_polo",
+                  "strength",
+                  "other"
+                ],
+                "title": "Sport",
+                "type": "string"
+              },
+              "Weekday": {
+                "description": "A day of the week.",
+                "enum": [
+                  "monday",
+                  "tuesday",
+                  "wednesday",
+                  "thursday",
+                  "friday",
+                  "saturday",
+                  "sunday"
+                ],
+                "title": "Weekday",
+                "type": "string"
+              }
+            },
+            "description": "Everything a message states that the coach records.",
+            "properties": {
+              "sessions": {
+                "items": {
+                  "$ref": "#/$defs/MentionedSession"
+                },
+                "title": "Sessions",
+                "type": "array"
+              },
+              "check_in": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/MentionedCheckIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "unavailable_days": {
+                "items": {
+                  "$ref": "#/$defs/DayReference"
+                },
+                "title": "Unavailable Days",
+                "type": "array"
+              }
+            },
+            "required": [
+              "sessions",
+              "check_in",
+              "unavailable_days"
+            ],
+            "title": "MessageContent",
+            "type": "object",
+            "additionalProperties": false
+          },
+          "strict": true
+        }
+      }
+    },
+    "status": 200,
+    "response": {
+      "id": "fixture-response",
+      "created": 1900000000,
+      "model": "mistral-small-2603",
+      "usage": {
+        "prompt_tokens": 543,
+        "total_tokens": 644,
+        "completion_tokens": 101,
+        "prompt_tokens_details": {
+          "cached_tokens": 187
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "service_tier": "standard"
+      },
+      "object": "chat.completion",
+      "choices": [
+        {
+          "index": 0,
+          "finish_reason": "stop",
+          "message": {
+            "role": "assistant",
+            "tool_calls": null,
+            "content": "{\"sessions\": [{\"already_done\": true, \"day\": {\"days_from_today\": -1, \"weekday\": null, \"direction\": null}, \"sport\": \"running\", \"label\": \"long run\", \"duration_minutes\": null, \"intensity\": null, \"effort\": null, \"in_group\": null}], \"check_in\": {\"sleep_quality\": null, \"heavy_legs\": null}, \"unavailable_days\": []}"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "request": {
+      "model": "mistral-small-2603",
+      "messages": [
+        {
+          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date. Use days_from_today for today (0), yesterday (-1), tomorrow (1) or in two days (2), with weekday and direction null. For a named weekday, set weekday and direction (upcoming for a day still to come, past for one already gone), with days_from_today null.\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
+          "role": "system"
+        },
+        {
+          "content": "MTB ride tomorrow with friends, about three hours, it'll be hard",
+          "role": "user"
+        }
+      ],
+      "temperature": 0.0,
+      "max_tokens": 1000,
+      "stream": false,
+      "response_format": {
+        "type": "json_schema",
+        "json_schema": {
+          "name": "MessageContent",
+          "schema": {
+            "$defs": {
+              "DayReference": {
+                "description": "A day as the athlete referred to it, either as an offset or as a weekday.",
+                "properties": {
+                  "days_from_today": {
+                    "anyOf": [
+                      {
+                        "maximum": 365,
+                        "minimum": -365,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Offset from today when the athlete gives one: 0 today, -1 yesterday, 1 tomorrow, 2 in two days. Null when the athlete names a weekday instead.",
+                    "title": "Days From Today"
+                  },
+                  "weekday": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Weekday"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Weekday named by the athlete, such as 'on Saturday'. Null otherwise."
+                  },
+                  "direction": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Direction"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "For a weekday only: past for the last such day before today, upcoming for the next one after today. Null when days_from_today is given."
+                  }
+                },
+                "required": [
+                  "days_from_today",
+                  "weekday",
+                  "direction"
+                ],
+                "title": "DayReference",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "Direction": {
+                "description": "Whether a weekday is the one before today or the one after today.",
+                "enum": [
+                  "past",
+                  "upcoming"
+                ],
+                "title": "Direction",
+                "type": "string"
+              },
+              "Intensity": {
+                "description": "Intensity of a session, in the athlete's terms.",
+                "enum": [
+                  "easy",
+                  "moderate",
+                  "high"
+                ],
+                "title": "Intensity",
+                "type": "string"
+              },
+              "MentionedCheckIn": {
+                "description": "How the athlete says they feel.",
+                "properties": {
+                  "sleep_quality": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/SleepQuality"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "How the athlete slept."
+                  },
+                  "heavy_legs": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "True when the athlete reports heavy legs.",
+                    "title": "Heavy Legs"
+                  }
+                },
+                "required": [
+                  "sleep_quality",
+                  "heavy_legs"
+                ],
+                "title": "MentionedCheckIn",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "MentionedSession": {
+                "description": "A session as the message mentions it.",
+                "properties": {
+                  "already_done": {
+                    "description": "True when done, false when announced.",
+                    "title": "Already Done",
+                    "type": "boolean"
+                  },
+                  "day": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/DayReference"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Day of the session, null when not said."
+                  },
+                  "sport": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Sport"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Sport, only when the message names it or its gear. Null for a workout type alone, such as intervals or tempo."
+                  },
+                  "label": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The athlete's own short name for the session.",
+                    "title": "Label"
+                  },
+                  "duration_minutes": {
+                    "anyOf": [
+                      {
+                        "exclusiveMinimum": 0,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Duration said by the athlete.",
+                    "title": "Duration Minutes"
+                  },
+                  "intensity": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Intensity"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Intensity said by the athlete."
+                  },
+                  "effort": {
+                    "anyOf": [
+                      {
+                        "maximum": 10,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Perceived exertion rated by the athlete.",
+                    "title": "Effort"
+                  },
+                  "in_group": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "With friends, a club or a group.",
+                    "title": "In Group"
+                  }
+                },
+                "required": [
+                  "already_done",
+                  "day",
+                  "sport",
+                  "label",
+                  "duration_minutes",
+                  "intensity",
+                  "effort",
+                  "in_group"
+                ],
+                "title": "MentionedSession",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "SleepQuality": {
+                "description": "How the athlete says they slept.",
+                "enum": [
+                  "poor",
+                  "average",
+                  "good"
+                ],
+                "title": "SleepQuality",
+                "type": "string"
+              },
+              "Sport": {
+                "description": "Sport of a session the athlete talks about.",
+                "enum": [
+                  "running",
+                  "trail_running",
+                  "road_cycling",
+                  "mountain_biking",
+                  "indoor_cycling",
+                  "swimming",
+                  "water_polo",
+                  "strength",
+                  "other"
+                ],
+                "title": "Sport",
+                "type": "string"
+              },
+              "Weekday": {
+                "description": "A day of the week.",
+                "enum": [
+                  "monday",
+                  "tuesday",
+                  "wednesday",
+                  "thursday",
+                  "friday",
+                  "saturday",
+                  "sunday"
+                ],
+                "title": "Weekday",
+                "type": "string"
+              }
+            },
+            "description": "Everything a message states that the coach records.",
+            "properties": {
+              "sessions": {
+                "items": {
+                  "$ref": "#/$defs/MentionedSession"
+                },
+                "title": "Sessions",
+                "type": "array"
+              },
+              "check_in": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/MentionedCheckIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "unavailable_days": {
+                "items": {
+                  "$ref": "#/$defs/DayReference"
+                },
+                "title": "Unavailable Days",
+                "type": "array"
+              }
+            },
+            "required": [
+              "sessions",
+              "check_in",
+              "unavailable_days"
+            ],
+            "title": "MessageContent",
+            "type": "object",
+            "additionalProperties": false
+          },
+          "strict": true
+        }
+      }
+    },
+    "status": 200,
+    "response": {
+      "id": "fixture-response",
+      "created": 1900000000,
+      "model": "mistral-small-2603",
+      "usage": {
+        "prompt_tokens": 548,
+        "total_tokens": 641,
+        "completion_tokens": 93,
+        "prompt_tokens_details": {
+          "cached_tokens": 507
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "service_tier": "standard"
+      },
+      "object": "chat.completion",
+      "choices": [
+        {
+          "index": 0,
+          "finish_reason": "stop",
+          "message": {
+            "role": "assistant",
+            "tool_calls": null,
+            "content": "{\"sessions\": [{\"already_done\": false, \"day\": {\"days_from_today\": 1, \"weekday\": null, \"direction\": null}, \"sport\": \"mountain_biking\", \"label\": null, \"duration_minutes\": 180, \"intensity\": \"high\", \"effort\": null, \"in_group\": true}], \"check_in\": null, \"unavailable_days\": []}"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "request": {
+      "model": "mistral-small-2603",
+      "messages": [
+        {
+          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date. Use days_from_today for today (0), yesterday (-1), tomorrow (1) or in two days (2), with weekday and direction null. For a named weekday, set weekday and direction (upcoming for a day still to come, past for one already gone), with days_from_today null.\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
+          "role": "system"
+        },
+        {
+          "content": "MTB ride tomorrow with friends",
+          "role": "user"
+        }
+      ],
+      "temperature": 0.0,
+      "max_tokens": 1000,
+      "stream": false,
+      "response_format": {
+        "type": "json_schema",
+        "json_schema": {
+          "name": "MessageContent",
+          "schema": {
+            "$defs": {
+              "DayReference": {
+                "description": "A day as the athlete referred to it, either as an offset or as a weekday.",
+                "properties": {
+                  "days_from_today": {
+                    "anyOf": [
+                      {
+                        "maximum": 365,
+                        "minimum": -365,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Offset from today when the athlete gives one: 0 today, -1 yesterday, 1 tomorrow, 2 in two days. Null when the athlete names a weekday instead.",
+                    "title": "Days From Today"
+                  },
+                  "weekday": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Weekday"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Weekday named by the athlete, such as 'on Saturday'. Null otherwise."
+                  },
+                  "direction": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Direction"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "For a weekday only: past for the last such day before today, upcoming for the next one after today. Null when days_from_today is given."
+                  }
+                },
+                "required": [
+                  "days_from_today",
+                  "weekday",
+                  "direction"
+                ],
+                "title": "DayReference",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "Direction": {
+                "description": "Whether a weekday is the one before today or the one after today.",
+                "enum": [
+                  "past",
+                  "upcoming"
+                ],
+                "title": "Direction",
+                "type": "string"
+              },
+              "Intensity": {
+                "description": "Intensity of a session, in the athlete's terms.",
+                "enum": [
+                  "easy",
+                  "moderate",
+                  "high"
+                ],
+                "title": "Intensity",
+                "type": "string"
+              },
+              "MentionedCheckIn": {
+                "description": "How the athlete says they feel.",
+                "properties": {
+                  "sleep_quality": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/SleepQuality"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "How the athlete slept."
+                  },
+                  "heavy_legs": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "True when the athlete reports heavy legs.",
+                    "title": "Heavy Legs"
+                  }
+                },
+                "required": [
+                  "sleep_quality",
+                  "heavy_legs"
+                ],
+                "title": "MentionedCheckIn",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "MentionedSession": {
+                "description": "A session as the message mentions it.",
+                "properties": {
+                  "already_done": {
+                    "description": "True when done, false when announced.",
+                    "title": "Already Done",
+                    "type": "boolean"
+                  },
+                  "day": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/DayReference"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Day of the session, null when not said."
+                  },
+                  "sport": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Sport"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Sport, only when the message names it or its gear. Null for a workout type alone, such as intervals or tempo."
+                  },
+                  "label": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The athlete's own short name for the session.",
+                    "title": "Label"
+                  },
+                  "duration_minutes": {
+                    "anyOf": [
+                      {
+                        "exclusiveMinimum": 0,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Duration said by the athlete.",
+                    "title": "Duration Minutes"
+                  },
+                  "intensity": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Intensity"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Intensity said by the athlete."
+                  },
+                  "effort": {
+                    "anyOf": [
+                      {
+                        "maximum": 10,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Perceived exertion rated by the athlete.",
+                    "title": "Effort"
+                  },
+                  "in_group": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "With friends, a club or a group.",
+                    "title": "In Group"
+                  }
+                },
+                "required": [
+                  "already_done",
+                  "day",
+                  "sport",
+                  "label",
+                  "duration_minutes",
+                  "intensity",
+                  "effort",
+                  "in_group"
+                ],
+                "title": "MentionedSession",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "SleepQuality": {
+                "description": "How the athlete says they slept.",
+                "enum": [
+                  "poor",
+                  "average",
+                  "good"
+                ],
+                "title": "SleepQuality",
+                "type": "string"
+              },
+              "Sport": {
+                "description": "Sport of a session the athlete talks about.",
+                "enum": [
+                  "running",
+                  "trail_running",
+                  "road_cycling",
+                  "mountain_biking",
+                  "indoor_cycling",
+                  "swimming",
+                  "water_polo",
+                  "strength",
+                  "other"
+                ],
+                "title": "Sport",
+                "type": "string"
+              },
+              "Weekday": {
+                "description": "A day of the week.",
+                "enum": [
+                  "monday",
+                  "tuesday",
+                  "wednesday",
+                  "thursday",
+                  "friday",
+                  "saturday",
+                  "sunday"
+                ],
+                "title": "Weekday",
+                "type": "string"
+              }
+            },
+            "description": "Everything a message states that the coach records.",
+            "properties": {
+              "sessions": {
+                "items": {
+                  "$ref": "#/$defs/MentionedSession"
+                },
+                "title": "Sessions",
+                "type": "array"
+              },
+              "check_in": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/MentionedCheckIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "unavailable_days": {
+                "items": {
+                  "$ref": "#/$defs/DayReference"
+                },
+                "title": "Unavailable Days",
+                "type": "array"
+              }
+            },
+            "required": [
+              "sessions",
+              "check_in",
+              "unavailable_days"
+            ],
+            "title": "MessageContent",
+            "type": "object",
+            "additionalProperties": false
+          },
+          "strict": true
+        }
+      }
+    },
+    "status": 200,
+    "response": {
+      "id": "fixture-response",
+      "created": 1900000000,
+      "model": "mistral-small-2603",
+      "usage": {
+        "prompt_tokens": 539,
+        "total_tokens": 631,
+        "completion_tokens": 92,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "service_tier": "standard"
+      },
+      "object": "chat.completion",
+      "choices": [
+        {
+          "index": 0,
+          "finish_reason": "stop",
+          "message": {
+            "role": "assistant",
+            "tool_calls": null,
+            "content": "{\"sessions\": [{\"already_done\": false, \"day\": {\"days_from_today\": 1, \"weekday\": null, \"direction\": null}, \"sport\": \"mountain_biking\", \"label\": \"MTB ride\", \"duration_minutes\": null, \"intensity\": null, \"effort\": null, \"in_group\": true}], \"check_in\": null, \"unavailable_days\": []}"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "request": {
+      "model": "mistral-small-2603",
+      "messages": [
+        {
+          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date. Use days_from_today for today (0), yesterday (-1), tomorrow (1) or in two days (2), with weekday and direction null. For a named weekday, set weekday and direction (upcoming for a day still to come, past for one already gone), with days_from_today null.\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
+          "role": "system"
+        },
+        {
+          "content": "slept badly, RPE 7 on yesterday's intervals, and I can't train on Saturday",
+          "role": "user"
+        }
+      ],
+      "temperature": 0.0,
+      "max_tokens": 1000,
+      "stream": false,
+      "response_format": {
+        "type": "json_schema",
+        "json_schema": {
+          "name": "MessageContent",
+          "schema": {
+            "$defs": {
+              "DayReference": {
+                "description": "A day as the athlete referred to it, either as an offset or as a weekday.",
+                "properties": {
+                  "days_from_today": {
+                    "anyOf": [
+                      {
+                        "maximum": 365,
+                        "minimum": -365,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Offset from today when the athlete gives one: 0 today, -1 yesterday, 1 tomorrow, 2 in two days. Null when the athlete names a weekday instead.",
+                    "title": "Days From Today"
+                  },
+                  "weekday": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Weekday"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Weekday named by the athlete, such as 'on Saturday'. Null otherwise."
+                  },
+                  "direction": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Direction"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "For a weekday only: past for the last such day before today, upcoming for the next one after today. Null when days_from_today is given."
+                  }
+                },
+                "required": [
+                  "days_from_today",
+                  "weekday",
+                  "direction"
+                ],
+                "title": "DayReference",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "Direction": {
+                "description": "Whether a weekday is the one before today or the one after today.",
+                "enum": [
+                  "past",
+                  "upcoming"
+                ],
+                "title": "Direction",
+                "type": "string"
+              },
+              "Intensity": {
+                "description": "Intensity of a session, in the athlete's terms.",
+                "enum": [
+                  "easy",
+                  "moderate",
+                  "high"
+                ],
+                "title": "Intensity",
+                "type": "string"
+              },
+              "MentionedCheckIn": {
+                "description": "How the athlete says they feel.",
+                "properties": {
+                  "sleep_quality": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/SleepQuality"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "How the athlete slept."
+                  },
+                  "heavy_legs": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "True when the athlete reports heavy legs.",
+                    "title": "Heavy Legs"
+                  }
+                },
+                "required": [
+                  "sleep_quality",
+                  "heavy_legs"
+                ],
+                "title": "MentionedCheckIn",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "MentionedSession": {
+                "description": "A session as the message mentions it.",
+                "properties": {
+                  "already_done": {
+                    "description": "True when done, false when announced.",
+                    "title": "Already Done",
+                    "type": "boolean"
+                  },
+                  "day": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/DayReference"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Day of the session, null when not said."
+                  },
+                  "sport": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Sport"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Sport, only when the message names it or its gear. Null for a workout type alone, such as intervals or tempo."
+                  },
+                  "label": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The athlete's own short name for the session.",
+                    "title": "Label"
+                  },
+                  "duration_minutes": {
+                    "anyOf": [
+                      {
+                        "exclusiveMinimum": 0,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Duration said by the athlete.",
+                    "title": "Duration Minutes"
+                  },
+                  "intensity": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Intensity"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Intensity said by the athlete."
+                  },
+                  "effort": {
+                    "anyOf": [
+                      {
+                        "maximum": 10,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Perceived exertion rated by the athlete.",
+                    "title": "Effort"
+                  },
+                  "in_group": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "With friends, a club or a group.",
+                    "title": "In Group"
+                  }
+                },
+                "required": [
+                  "already_done",
+                  "day",
+                  "sport",
+                  "label",
+                  "duration_minutes",
+                  "intensity",
+                  "effort",
+                  "in_group"
+                ],
+                "title": "MentionedSession",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "SleepQuality": {
+                "description": "How the athlete says they slept.",
+                "enum": [
+                  "poor",
+                  "average",
+                  "good"
+                ],
+                "title": "SleepQuality",
+                "type": "string"
+              },
+              "Sport": {
+                "description": "Sport of a session the athlete talks about.",
+                "enum": [
+                  "running",
+                  "trail_running",
+                  "road_cycling",
+                  "mountain_biking",
+                  "indoor_cycling",
+                  "swimming",
+                  "water_polo",
+                  "strength",
+                  "other"
+                ],
+                "title": "Sport",
+                "type": "string"
+              },
+              "Weekday": {
+                "description": "A day of the week.",
+                "enum": [
+                  "monday",
+                  "tuesday",
+                  "wednesday",
+                  "thursday",
+                  "friday",
+                  "saturday",
+                  "sunday"
+                ],
+                "title": "Weekday",
+                "type": "string"
+              }
+            },
+            "description": "Everything a message states that the coach records.",
+            "properties": {
+              "sessions": {
+                "items": {
+                  "$ref": "#/$defs/MentionedSession"
+                },
+                "title": "Sessions",
+                "type": "array"
+              },
+              "check_in": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/MentionedCheckIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "unavailable_days": {
+                "items": {
+                  "$ref": "#/$defs/DayReference"
+                },
+                "title": "Unavailable Days",
+                "type": "array"
+              }
+            },
+            "required": [
+              "sessions",
+              "check_in",
+              "unavailable_days"
+            ],
+            "title": "MessageContent",
+            "type": "object",
+            "additionalProperties": false
+          },
+          "strict": true
+        }
+      }
+    },
+    "status": 200,
+    "response": {
+      "id": "fixture-response",
+      "created": 1900000000,
+      "model": "mistral-small-2603",
+      "usage": {
+        "prompt_tokens": 554,
+        "total_tokens": 680,
+        "completion_tokens": 126,
+        "prompt_tokens_details": {
+          "cached_tokens": 507
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "service_tier": "standard"
+      },
+      "object": "chat.completion",
+      "choices": [
+        {
+          "index": 0,
+          "finish_reason": "stop",
+          "message": {
+            "role": "assistant",
+            "tool_calls": null,
+            "content": "{\"sessions\": [{\"already_done\": true, \"day\": {\"days_from_today\": -1, \"weekday\": null, \"direction\": null}, \"sport\": null, \"label\": \"intervals\", \"duration_minutes\": null, \"intensity\": null, \"effort\": 7, \"in_group\": null}], \"check_in\": {\"sleep_quality\": \"poor\", \"heavy_legs\": null}, \"unavailable_days\": [{\"days_from_today\": 2, \"weekday\": \"saturday\", \"direction\": \"upcoming\"}]}"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "request": {
+      "model": "mistral-small-2603",
+      "messages": [
+        {
+          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date. Use days_from_today for today (0), yesterday (-1), tomorrow (1) or in two days (2), with weekday and direction null. For a named weekday, set weekday and direction (upcoming for a day still to come, past for one already gone), with days_from_today null.\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
+          "role": "system"
+        },
+        {
+          "content": "thanks, see you tomorrow",
+          "role": "user"
+        }
+      ],
+      "temperature": 0.0,
+      "max_tokens": 1000,
+      "stream": false,
+      "response_format": {
+        "type": "json_schema",
+        "json_schema": {
+          "name": "MessageContent",
+          "schema": {
+            "$defs": {
+              "DayReference": {
+                "description": "A day as the athlete referred to it, either as an offset or as a weekday.",
+                "properties": {
+                  "days_from_today": {
+                    "anyOf": [
+                      {
+                        "maximum": 365,
+                        "minimum": -365,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Offset from today when the athlete gives one: 0 today, -1 yesterday, 1 tomorrow, 2 in two days. Null when the athlete names a weekday instead.",
+                    "title": "Days From Today"
+                  },
+                  "weekday": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Weekday"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Weekday named by the athlete, such as 'on Saturday'. Null otherwise."
+                  },
+                  "direction": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Direction"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "For a weekday only: past for the last such day before today, upcoming for the next one after today. Null when days_from_today is given."
+                  }
+                },
+                "required": [
+                  "days_from_today",
+                  "weekday",
+                  "direction"
+                ],
+                "title": "DayReference",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "Direction": {
+                "description": "Whether a weekday is the one before today or the one after today.",
+                "enum": [
+                  "past",
+                  "upcoming"
+                ],
+                "title": "Direction",
+                "type": "string"
+              },
+              "Intensity": {
+                "description": "Intensity of a session, in the athlete's terms.",
+                "enum": [
+                  "easy",
+                  "moderate",
+                  "high"
+                ],
+                "title": "Intensity",
+                "type": "string"
+              },
+              "MentionedCheckIn": {
+                "description": "How the athlete says they feel.",
+                "properties": {
+                  "sleep_quality": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/SleepQuality"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "How the athlete slept."
+                  },
+                  "heavy_legs": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "True when the athlete reports heavy legs.",
+                    "title": "Heavy Legs"
+                  }
+                },
+                "required": [
+                  "sleep_quality",
+                  "heavy_legs"
+                ],
+                "title": "MentionedCheckIn",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "MentionedSession": {
+                "description": "A session as the message mentions it.",
+                "properties": {
+                  "already_done": {
+                    "description": "True when done, false when announced.",
+                    "title": "Already Done",
+                    "type": "boolean"
+                  },
+                  "day": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/DayReference"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Day of the session, null when not said."
+                  },
+                  "sport": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Sport"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Sport, only when the message names it or its gear. Null for a workout type alone, such as intervals or tempo."
+                  },
+                  "label": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The athlete's own short name for the session.",
+                    "title": "Label"
+                  },
+                  "duration_minutes": {
+                    "anyOf": [
+                      {
+                        "exclusiveMinimum": 0,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Duration said by the athlete.",
+                    "title": "Duration Minutes"
+                  },
+                  "intensity": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Intensity"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Intensity said by the athlete."
+                  },
+                  "effort": {
+                    "anyOf": [
+                      {
+                        "maximum": 10,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Perceived exertion rated by the athlete.",
+                    "title": "Effort"
+                  },
+                  "in_group": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "With friends, a club or a group.",
+                    "title": "In Group"
+                  }
+                },
+                "required": [
+                  "already_done",
+                  "day",
+                  "sport",
+                  "label",
+                  "duration_minutes",
+                  "intensity",
+                  "effort",
+                  "in_group"
+                ],
+                "title": "MentionedSession",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "SleepQuality": {
+                "description": "How the athlete says they slept.",
+                "enum": [
+                  "poor",
+                  "average",
+                  "good"
+                ],
+                "title": "SleepQuality",
+                "type": "string"
+              },
+              "Sport": {
+                "description": "Sport of a session the athlete talks about.",
+                "enum": [
+                  "running",
+                  "trail_running",
+                  "road_cycling",
+                  "mountain_biking",
+                  "indoor_cycling",
+                  "swimming",
+                  "water_polo",
+                  "strength",
+                  "other"
+                ],
+                "title": "Sport",
+                "type": "string"
+              },
+              "Weekday": {
+                "description": "A day of the week.",
+                "enum": [
+                  "monday",
+                  "tuesday",
+                  "wednesday",
+                  "thursday",
+                  "friday",
+                  "saturday",
+                  "sunday"
+                ],
+                "title": "Weekday",
+                "type": "string"
+              }
+            },
+            "description": "Everything a message states that the coach records.",
+            "properties": {
+              "sessions": {
+                "items": {
+                  "$ref": "#/$defs/MentionedSession"
+                },
+                "title": "Sessions",
+                "type": "array"
+              },
+              "check_in": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/MentionedCheckIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "unavailable_days": {
+                "items": {
+                  "$ref": "#/$defs/DayReference"
+                },
+                "title": "Unavailable Days",
+                "type": "array"
+              }
+            },
+            "required": [
+              "sessions",
+              "check_in",
+              "unavailable_days"
+            ],
+            "title": "MessageContent",
+            "type": "object",
+            "additionalProperties": false
+          },
+          "strict": true
+        }
+      }
+    },
+    "status": 200,
+    "response": {
+      "id": "fixture-response",
+      "created": 1900000000,
+      "model": "mistral-small-2603",
+      "usage": {
+        "prompt_tokens": 538,
+        "total_tokens": 557,
+        "completion_tokens": 19,
+        "prompt_tokens_details": {
+          "cached_tokens": 507
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "service_tier": "standard"
+      },
+      "object": "chat.completion",
+      "choices": [
+        {
+          "index": 0,
+          "finish_reason": "stop",
+          "message": {
+            "role": "assistant",
+            "tool_calls": null,
+            "content": "{\"sessions\": [], \"check_in\": null, \"unavailable_days\": []}"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "request": {
+      "model": "mistral-small-2603",
+      "messages": [
+        {
+          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date. Use days_from_today for today (0), yesterday (-1), tomorrow (1) or in two days (2), with weekday and direction null. For a named weekday, set weekday and direction (upcoming for a day still to come, past for one already gone), with days_from_today null.\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
+          "role": "system"
+        },
+        {
+          "content": "MTB ride tomorrow with friends, about three hours",
+          "role": "user"
+        }
+      ],
+      "temperature": 0.0,
+      "max_tokens": 1000,
+      "stream": false,
+      "response_format": {
+        "type": "json_schema",
+        "json_schema": {
+          "name": "MessageContent",
+          "schema": {
+            "$defs": {
+              "DayReference": {
+                "description": "A day as the athlete referred to it, either as an offset or as a weekday.",
+                "properties": {
+                  "days_from_today": {
+                    "anyOf": [
+                      {
+                        "maximum": 365,
+                        "minimum": -365,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Offset from today when the athlete gives one: 0 today, -1 yesterday, 1 tomorrow, 2 in two days. Null when the athlete names a weekday instead.",
+                    "title": "Days From Today"
+                  },
+                  "weekday": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Weekday"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Weekday named by the athlete, such as 'on Saturday'. Null otherwise."
+                  },
+                  "direction": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Direction"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "For a weekday only: past for the last such day before today, upcoming for the next one after today. Null when days_from_today is given."
+                  }
+                },
+                "required": [
+                  "days_from_today",
+                  "weekday",
+                  "direction"
+                ],
+                "title": "DayReference",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "Direction": {
+                "description": "Whether a weekday is the one before today or the one after today.",
+                "enum": [
+                  "past",
+                  "upcoming"
+                ],
+                "title": "Direction",
+                "type": "string"
+              },
+              "Intensity": {
+                "description": "Intensity of a session, in the athlete's terms.",
+                "enum": [
+                  "easy",
+                  "moderate",
+                  "high"
+                ],
+                "title": "Intensity",
+                "type": "string"
+              },
+              "MentionedCheckIn": {
+                "description": "How the athlete says they feel.",
+                "properties": {
+                  "sleep_quality": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/SleepQuality"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "How the athlete slept."
+                  },
+                  "heavy_legs": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "True when the athlete reports heavy legs.",
+                    "title": "Heavy Legs"
+                  }
+                },
+                "required": [
+                  "sleep_quality",
+                  "heavy_legs"
+                ],
+                "title": "MentionedCheckIn",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "MentionedSession": {
+                "description": "A session as the message mentions it.",
+                "properties": {
+                  "already_done": {
+                    "description": "True when done, false when announced.",
+                    "title": "Already Done",
+                    "type": "boolean"
+                  },
+                  "day": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/DayReference"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Day of the session, null when not said."
+                  },
+                  "sport": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Sport"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Sport, only when the message names it or its gear. Null for a workout type alone, such as intervals or tempo."
+                  },
+                  "label": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The athlete's own short name for the session.",
+                    "title": "Label"
+                  },
+                  "duration_minutes": {
+                    "anyOf": [
+                      {
+                        "exclusiveMinimum": 0,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Duration said by the athlete.",
+                    "title": "Duration Minutes"
+                  },
+                  "intensity": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Intensity"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Intensity said by the athlete."
+                  },
+                  "effort": {
+                    "anyOf": [
+                      {
+                        "maximum": 10,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Perceived exertion rated by the athlete.",
+                    "title": "Effort"
+                  },
+                  "in_group": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "With friends, a club or a group.",
+                    "title": "In Group"
+                  }
+                },
+                "required": [
+                  "already_done",
+                  "day",
+                  "sport",
+                  "label",
+                  "duration_minutes",
+                  "intensity",
+                  "effort",
+                  "in_group"
+                ],
+                "title": "MentionedSession",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "SleepQuality": {
+                "description": "How the athlete says they slept.",
+                "enum": [
+                  "poor",
+                  "average",
+                  "good"
+                ],
+                "title": "SleepQuality",
+                "type": "string"
+              },
+              "Sport": {
+                "description": "Sport of a session the athlete talks about.",
+                "enum": [
+                  "running",
+                  "trail_running",
+                  "road_cycling",
+                  "mountain_biking",
+                  "indoor_cycling",
+                  "swimming",
+                  "water_polo",
+                  "strength",
+                  "other"
+                ],
+                "title": "Sport",
+                "type": "string"
+              },
+              "Weekday": {
+                "description": "A day of the week.",
+                "enum": [
+                  "monday",
+                  "tuesday",
+                  "wednesday",
+                  "thursday",
+                  "friday",
+                  "saturday",
+                  "sunday"
+                ],
+                "title": "Weekday",
+                "type": "string"
+              }
+            },
+            "description": "Everything a message states that the coach records.",
+            "properties": {
+              "sessions": {
+                "items": {
+                  "$ref": "#/$defs/MentionedSession"
+                },
+                "title": "Sessions",
+                "type": "array"
+              },
+              "check_in": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/MentionedCheckIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "unavailable_days": {
+                "items": {
+                  "$ref": "#/$defs/DayReference"
+                },
+                "title": "Unavailable Days",
+                "type": "array"
+              }
+            },
+            "required": [
+              "sessions",
+              "check_in",
+              "unavailable_days"
+            ],
+            "title": "MessageContent",
+            "type": "object",
+            "additionalProperties": false
+          },
+          "strict": true
+        }
+      }
+    },
+    "status": 200,
+    "response": {
+      "id": "fixture-response",
+      "created": 1900000000,
+      "model": "mistral-small-2603",
+      "usage": {
+        "prompt_tokens": 543,
+        "total_tokens": 638,
+        "completion_tokens": 95,
+        "prompt_tokens_details": {
+          "cached_tokens": 187
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "service_tier": "standard"
+      },
+      "object": "chat.completion",
+      "choices": [
+        {
+          "index": 0,
+          "finish_reason": "stop",
+          "message": {
+            "role": "assistant",
+            "tool_calls": null,
+            "content": "{\"sessions\": [{\"already_done\": false, \"day\": {\"days_from_today\": 1, \"weekday\": null, \"direction\": null}, \"sport\": \"mountain_biking\", \"label\": \"MTB ride\", \"duration_minutes\": 180, \"intensity\": null, \"effort\": null, \"in_group\": true}], \"check_in\": null, \"unavailable_days\": []}"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "request": {
+      "model": "mistral-small-2603",
+      "messages": [
+        {
+          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date. Use days_from_today for today (0), yesterday (-1), tomorrow (1) or in two days (2), with weekday and direction null. For a named weekday, set weekday and direction (upcoming for a day still to come, past for one already gone), with days_from_today null.\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
+          "role": "system"
+        },
+        {
+          "content": "Easy run yesterday.",
+          "role": "user"
+        }
+      ],
+      "temperature": 0.0,
+      "max_tokens": 1000,
+      "stream": false,
+      "response_format": {
+        "type": "json_schema",
+        "json_schema": {
+          "name": "MessageContent",
+          "schema": {
+            "$defs": {
+              "DayReference": {
+                "description": "A day as the athlete referred to it, either as an offset or as a weekday.",
+                "properties": {
+                  "days_from_today": {
+                    "anyOf": [
+                      {
+                        "maximum": 365,
+                        "minimum": -365,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Offset from today when the athlete gives one: 0 today, -1 yesterday, 1 tomorrow, 2 in two days. Null when the athlete names a weekday instead.",
+                    "title": "Days From Today"
+                  },
+                  "weekday": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Weekday"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Weekday named by the athlete, such as 'on Saturday'. Null otherwise."
+                  },
+                  "direction": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Direction"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "For a weekday only: past for the last such day before today, upcoming for the next one after today. Null when days_from_today is given."
+                  }
+                },
+                "required": [
+                  "days_from_today",
+                  "weekday",
+                  "direction"
+                ],
+                "title": "DayReference",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "Direction": {
+                "description": "Whether a weekday is the one before today or the one after today.",
+                "enum": [
+                  "past",
+                  "upcoming"
+                ],
+                "title": "Direction",
+                "type": "string"
+              },
+              "Intensity": {
+                "description": "Intensity of a session, in the athlete's terms.",
+                "enum": [
+                  "easy",
+                  "moderate",
+                  "high"
+                ],
+                "title": "Intensity",
+                "type": "string"
+              },
+              "MentionedCheckIn": {
+                "description": "How the athlete says they feel.",
+                "properties": {
+                  "sleep_quality": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/SleepQuality"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "How the athlete slept."
+                  },
+                  "heavy_legs": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "True when the athlete reports heavy legs.",
+                    "title": "Heavy Legs"
+                  }
+                },
+                "required": [
+                  "sleep_quality",
+                  "heavy_legs"
+                ],
+                "title": "MentionedCheckIn",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "MentionedSession": {
+                "description": "A session as the message mentions it.",
+                "properties": {
+                  "already_done": {
+                    "description": "True when done, false when announced.",
+                    "title": "Already Done",
+                    "type": "boolean"
+                  },
+                  "day": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/DayReference"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Day of the session, null when not said."
+                  },
+                  "sport": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Sport"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Sport, only when the message names it or its gear. Null for a workout type alone, such as intervals or tempo."
+                  },
+                  "label": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The athlete's own short name for the session.",
+                    "title": "Label"
+                  },
+                  "duration_minutes": {
+                    "anyOf": [
+                      {
+                        "exclusiveMinimum": 0,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Duration said by the athlete.",
+                    "title": "Duration Minutes"
+                  },
+                  "intensity": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Intensity"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Intensity said by the athlete."
+                  },
+                  "effort": {
+                    "anyOf": [
+                      {
+                        "maximum": 10,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Perceived exertion rated by the athlete.",
+                    "title": "Effort"
+                  },
+                  "in_group": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "With friends, a club or a group.",
+                    "title": "In Group"
+                  }
+                },
+                "required": [
+                  "already_done",
+                  "day",
+                  "sport",
+                  "label",
+                  "duration_minutes",
+                  "intensity",
+                  "effort",
+                  "in_group"
+                ],
+                "title": "MentionedSession",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "SleepQuality": {
+                "description": "How the athlete says they slept.",
+                "enum": [
+                  "poor",
+                  "average",
+                  "good"
+                ],
+                "title": "SleepQuality",
+                "type": "string"
+              },
+              "Sport": {
+                "description": "Sport of a session the athlete talks about.",
+                "enum": [
+                  "running",
+                  "trail_running",
+                  "road_cycling",
+                  "mountain_biking",
+                  "indoor_cycling",
+                  "swimming",
+                  "water_polo",
+                  "strength",
+                  "other"
+                ],
+                "title": "Sport",
+                "type": "string"
+              },
+              "Weekday": {
+                "description": "A day of the week.",
+                "enum": [
+                  "monday",
+                  "tuesday",
+                  "wednesday",
+                  "thursday",
+                  "friday",
+                  "saturday",
+                  "sunday"
+                ],
+                "title": "Weekday",
+                "type": "string"
+              }
+            },
+            "description": "Everything a message states that the coach records.",
+            "properties": {
+              "sessions": {
+                "items": {
+                  "$ref": "#/$defs/MentionedSession"
+                },
+                "title": "Sessions",
+                "type": "array"
+              },
+              "check_in": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/MentionedCheckIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "unavailable_days": {
+                "items": {
+                  "$ref": "#/$defs/DayReference"
+                },
+                "title": "Unavailable Days",
+                "type": "array"
+              }
+            },
+            "required": [
+              "sessions",
+              "check_in",
+              "unavailable_days"
+            ],
+            "title": "MessageContent",
+            "type": "object",
+            "additionalProperties": false
+          },
+          "strict": true
+        }
+      }
+    },
+    "status": 200,
+    "response": {
+      "id": "fixture-response",
+      "created": 1900000000,
+      "model": "mistral-small-2603",
+      "usage": {
+        "prompt_tokens": 537,
+        "total_tokens": 628,
+        "completion_tokens": 91,
+        "prompt_tokens_details": {
+          "cached_tokens": 507
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "service_tier": "standard"
+      },
+      "object": "chat.completion",
+      "choices": [
+        {
+          "index": 0,
+          "finish_reason": "stop",
+          "message": {
+            "role": "assistant",
+            "tool_calls": null,
+            "content": "{\"sessions\": [{\"already_done\": true, \"day\": {\"days_from_today\": -1, \"weekday\": null, \"direction\": null}, \"sport\": \"running\", \"label\": \"easy run\", \"duration_minutes\": null, \"intensity\": \"easy\", \"effort\": null, \"in_group\": null}], \"check_in\": null, \"unavailable_days\": []}"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "request": {
+      "model": "mistral-small-2603",
+      "messages": [
+        {
+          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date. Use days_from_today for today (0), yesterday (-1), tomorrow (1) or in two days (2), with weekday and direction null. For a named weekday, set weekday and direction (upcoming for a day still to come, past for one already gone), with days_from_today null.\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
+          "role": "system"
+        },
+        {
+          "content": "Easy run tomorrow.",
+          "role": "user"
+        }
+      ],
+      "temperature": 0.0,
+      "max_tokens": 1000,
+      "stream": false,
+      "response_format": {
+        "type": "json_schema",
+        "json_schema": {
+          "name": "MessageContent",
+          "schema": {
+            "$defs": {
+              "DayReference": {
+                "description": "A day as the athlete referred to it, either as an offset or as a weekday.",
+                "properties": {
+                  "days_from_today": {
+                    "anyOf": [
+                      {
+                        "maximum": 365,
+                        "minimum": -365,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Offset from today when the athlete gives one: 0 today, -1 yesterday, 1 tomorrow, 2 in two days. Null when the athlete names a weekday instead.",
+                    "title": "Days From Today"
+                  },
+                  "weekday": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Weekday"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Weekday named by the athlete, such as 'on Saturday'. Null otherwise."
+                  },
+                  "direction": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Direction"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "For a weekday only: past for the last such day before today, upcoming for the next one after today. Null when days_from_today is given."
+                  }
+                },
+                "required": [
+                  "days_from_today",
+                  "weekday",
+                  "direction"
+                ],
+                "title": "DayReference",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "Direction": {
+                "description": "Whether a weekday is the one before today or the one after today.",
+                "enum": [
+                  "past",
+                  "upcoming"
+                ],
+                "title": "Direction",
+                "type": "string"
+              },
+              "Intensity": {
+                "description": "Intensity of a session, in the athlete's terms.",
+                "enum": [
+                  "easy",
+                  "moderate",
+                  "high"
+                ],
+                "title": "Intensity",
+                "type": "string"
+              },
+              "MentionedCheckIn": {
+                "description": "How the athlete says they feel.",
+                "properties": {
+                  "sleep_quality": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/SleepQuality"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "How the athlete slept."
+                  },
+                  "heavy_legs": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "True when the athlete reports heavy legs.",
+                    "title": "Heavy Legs"
+                  }
+                },
+                "required": [
+                  "sleep_quality",
+                  "heavy_legs"
+                ],
+                "title": "MentionedCheckIn",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "MentionedSession": {
+                "description": "A session as the message mentions it.",
+                "properties": {
+                  "already_done": {
+                    "description": "True when done, false when announced.",
+                    "title": "Already Done",
+                    "type": "boolean"
+                  },
+                  "day": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/DayReference"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Day of the session, null when not said."
+                  },
+                  "sport": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Sport"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Sport, only when the message names it or its gear. Null for a workout type alone, such as intervals or tempo."
+                  },
+                  "label": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The athlete's own short name for the session.",
+                    "title": "Label"
+                  },
+                  "duration_minutes": {
+                    "anyOf": [
+                      {
+                        "exclusiveMinimum": 0,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Duration said by the athlete.",
+                    "title": "Duration Minutes"
+                  },
+                  "intensity": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Intensity"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Intensity said by the athlete."
+                  },
+                  "effort": {
+                    "anyOf": [
+                      {
+                        "maximum": 10,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Perceived exertion rated by the athlete.",
+                    "title": "Effort"
+                  },
+                  "in_group": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "With friends, a club or a group.",
+                    "title": "In Group"
+                  }
+                },
+                "required": [
+                  "already_done",
+                  "day",
+                  "sport",
+                  "label",
+                  "duration_minutes",
+                  "intensity",
+                  "effort",
+                  "in_group"
+                ],
+                "title": "MentionedSession",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "SleepQuality": {
+                "description": "How the athlete says they slept.",
+                "enum": [
+                  "poor",
+                  "average",
+                  "good"
+                ],
+                "title": "SleepQuality",
+                "type": "string"
+              },
+              "Sport": {
+                "description": "Sport of a session the athlete talks about.",
+                "enum": [
+                  "running",
+                  "trail_running",
+                  "road_cycling",
+                  "mountain_biking",
+                  "indoor_cycling",
+                  "swimming",
+                  "water_polo",
+                  "strength",
+                  "other"
+                ],
+                "title": "Sport",
+                "type": "string"
+              },
+              "Weekday": {
+                "description": "A day of the week.",
+                "enum": [
+                  "monday",
+                  "tuesday",
+                  "wednesday",
+                  "thursday",
+                  "friday",
+                  "saturday",
+                  "sunday"
+                ],
+                "title": "Weekday",
+                "type": "string"
+              }
+            },
+            "description": "Everything a message states that the coach records.",
+            "properties": {
+              "sessions": {
+                "items": {
+                  "$ref": "#/$defs/MentionedSession"
+                },
+                "title": "Sessions",
+                "type": "array"
+              },
+              "check_in": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/MentionedCheckIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "unavailable_days": {
+                "items": {
+                  "$ref": "#/$defs/DayReference"
+                },
+                "title": "Unavailable Days",
+                "type": "array"
+              }
+            },
+            "required": [
+              "sessions",
+              "check_in",
+              "unavailable_days"
+            ],
+            "title": "MessageContent",
+            "type": "object",
+            "additionalProperties": false
+          },
+          "strict": true
+        }
+      }
+    },
+    "status": 200,
+    "response": {
+      "id": "fixture-response",
+      "created": 1900000000,
+      "model": "mistral-small-2603",
+      "usage": {
+        "prompt_tokens": 537,
+        "total_tokens": 628,
+        "completion_tokens": 91,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "service_tier": "standard"
+      },
+      "object": "chat.completion",
+      "choices": [
+        {
+          "index": 0,
+          "finish_reason": "stop",
+          "message": {
+            "role": "assistant",
+            "tool_calls": null,
+            "content": "{\"sessions\": [{\"already_done\": false, \"day\": {\"days_from_today\": 1, \"weekday\": null, \"direction\": null}, \"sport\": \"running\", \"label\": \"easy run\", \"duration_minutes\": null, \"intensity\": \"easy\", \"effort\": null, \"in_group\": null}], \"check_in\": null, \"unavailable_days\": []}"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "request": {
+      "model": "mistral-small-2603",
+      "messages": [
+        {
+          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date. Use days_from_today for today (0), yesterday (-1), tomorrow (1) or in two days (2), with weekday and direction null. For a named weekday, set weekday and direction (upcoming for a day still to come, past for one already gone), with days_from_today null.\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
+          "role": "system"
+        },
+        {
+          "content": "Easy run on Saturday.",
+          "role": "user"
+        }
+      ],
+      "temperature": 0.0,
+      "max_tokens": 1000,
+      "stream": false,
+      "response_format": {
+        "type": "json_schema",
+        "json_schema": {
+          "name": "MessageContent",
+          "schema": {
+            "$defs": {
+              "DayReference": {
+                "description": "A day as the athlete referred to it, either as an offset or as a weekday.",
+                "properties": {
+                  "days_from_today": {
+                    "anyOf": [
+                      {
+                        "maximum": 365,
+                        "minimum": -365,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Offset from today when the athlete gives one: 0 today, -1 yesterday, 1 tomorrow, 2 in two days. Null when the athlete names a weekday instead.",
+                    "title": "Days From Today"
+                  },
+                  "weekday": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Weekday"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Weekday named by the athlete, such as 'on Saturday'. Null otherwise."
+                  },
+                  "direction": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Direction"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "For a weekday only: past for the last such day before today, upcoming for the next one after today. Null when days_from_today is given."
+                  }
+                },
+                "required": [
+                  "days_from_today",
+                  "weekday",
+                  "direction"
+                ],
+                "title": "DayReference",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "Direction": {
+                "description": "Whether a weekday is the one before today or the one after today.",
+                "enum": [
+                  "past",
+                  "upcoming"
+                ],
+                "title": "Direction",
+                "type": "string"
+              },
+              "Intensity": {
+                "description": "Intensity of a session, in the athlete's terms.",
+                "enum": [
+                  "easy",
+                  "moderate",
+                  "high"
+                ],
+                "title": "Intensity",
+                "type": "string"
+              },
+              "MentionedCheckIn": {
+                "description": "How the athlete says they feel.",
+                "properties": {
+                  "sleep_quality": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/SleepQuality"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "How the athlete slept."
+                  },
+                  "heavy_legs": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "True when the athlete reports heavy legs.",
+                    "title": "Heavy Legs"
+                  }
+                },
+                "required": [
+                  "sleep_quality",
+                  "heavy_legs"
+                ],
+                "title": "MentionedCheckIn",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "MentionedSession": {
+                "description": "A session as the message mentions it.",
+                "properties": {
+                  "already_done": {
+                    "description": "True when done, false when announced.",
+                    "title": "Already Done",
+                    "type": "boolean"
+                  },
+                  "day": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/DayReference"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Day of the session, null when not said."
+                  },
+                  "sport": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Sport"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Sport, only when the message names it or its gear. Null for a workout type alone, such as intervals or tempo."
+                  },
+                  "label": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The athlete's own short name for the session.",
+                    "title": "Label"
+                  },
+                  "duration_minutes": {
+                    "anyOf": [
+                      {
+                        "exclusiveMinimum": 0,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Duration said by the athlete.",
+                    "title": "Duration Minutes"
+                  },
+                  "intensity": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Intensity"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Intensity said by the athlete."
+                  },
+                  "effort": {
+                    "anyOf": [
+                      {
+                        "maximum": 10,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Perceived exertion rated by the athlete.",
+                    "title": "Effort"
+                  },
+                  "in_group": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "With friends, a club or a group.",
+                    "title": "In Group"
+                  }
+                },
+                "required": [
+                  "already_done",
+                  "day",
+                  "sport",
+                  "label",
+                  "duration_minutes",
+                  "intensity",
+                  "effort",
+                  "in_group"
+                ],
+                "title": "MentionedSession",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "SleepQuality": {
+                "description": "How the athlete says they slept.",
+                "enum": [
+                  "poor",
+                  "average",
+                  "good"
+                ],
+                "title": "SleepQuality",
+                "type": "string"
+              },
+              "Sport": {
+                "description": "Sport of a session the athlete talks about.",
+                "enum": [
+                  "running",
+                  "trail_running",
+                  "road_cycling",
+                  "mountain_biking",
+                  "indoor_cycling",
+                  "swimming",
+                  "water_polo",
+                  "strength",
+                  "other"
+                ],
+                "title": "Sport",
+                "type": "string"
+              },
+              "Weekday": {
+                "description": "A day of the week.",
+                "enum": [
+                  "monday",
+                  "tuesday",
+                  "wednesday",
+                  "thursday",
+                  "friday",
+                  "saturday",
+                  "sunday"
+                ],
+                "title": "Weekday",
+                "type": "string"
+              }
+            },
+            "description": "Everything a message states that the coach records.",
+            "properties": {
+              "sessions": {
+                "items": {
+                  "$ref": "#/$defs/MentionedSession"
+                },
+                "title": "Sessions",
+                "type": "array"
+              },
+              "check_in": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/MentionedCheckIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "unavailable_days": {
+                "items": {
+                  "$ref": "#/$defs/DayReference"
+                },
+                "title": "Unavailable Days",
+                "type": "array"
+              }
+            },
+            "required": [
+              "sessions",
+              "check_in",
+              "unavailable_days"
+            ],
+            "title": "MessageContent",
+            "type": "object",
+            "additionalProperties": false
+          },
+          "strict": true
+        }
+      }
+    },
+    "status": 200,
+    "response": {
+      "id": "fixture-response",
+      "created": 1900000000,
+      "model": "mistral-small-2603",
+      "usage": {
+        "prompt_tokens": 538,
+        "total_tokens": 632,
+        "completion_tokens": 94,
+        "prompt_tokens_details": {
+          "cached_tokens": 507
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "service_tier": "standard"
+      },
+      "object": "chat.completion",
+      "choices": [
+        {
+          "index": 0,
+          "finish_reason": "stop",
+          "message": {
+            "role": "assistant",
+            "tool_calls": null,
+            "content": "{\"sessions\": [{\"already_done\": false, \"day\": {\"days_from_today\": null, \"weekday\": \"saturday\", \"direction\": \"upcoming\"}, \"sport\": \"running\", \"label\": \"easy run\", \"duration_minutes\": null, \"intensity\": \"easy\", \"effort\": null, \"in_group\": null}], \"check_in\": null, \"unavailable_days\": []}"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "request": {
+      "model": "mistral-small-2603",
+      "messages": [
+        {
+          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date. Use days_from_today for today (0), yesterday (-1), tomorrow (1) or in two days (2), with weekday and direction null. For a named weekday, set weekday and direction (upcoming for a day still to come, past for one already gone), with days_from_today null.\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
+          "role": "system"
+        },
+        {
+          "content": "Easy run in two days.",
+          "role": "user"
+        }
+      ],
+      "temperature": 0.0,
+      "max_tokens": 1000,
+      "stream": false,
+      "response_format": {
+        "type": "json_schema",
+        "json_schema": {
+          "name": "MessageContent",
+          "schema": {
+            "$defs": {
+              "DayReference": {
+                "description": "A day as the athlete referred to it, either as an offset or as a weekday.",
+                "properties": {
+                  "days_from_today": {
+                    "anyOf": [
+                      {
+                        "maximum": 365,
+                        "minimum": -365,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Offset from today when the athlete gives one: 0 today, -1 yesterday, 1 tomorrow, 2 in two days. Null when the athlete names a weekday instead.",
+                    "title": "Days From Today"
+                  },
+                  "weekday": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Weekday"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Weekday named by the athlete, such as 'on Saturday'. Null otherwise."
+                  },
+                  "direction": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Direction"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "For a weekday only: past for the last such day before today, upcoming for the next one after today. Null when days_from_today is given."
+                  }
+                },
+                "required": [
+                  "days_from_today",
+                  "weekday",
+                  "direction"
+                ],
+                "title": "DayReference",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "Direction": {
+                "description": "Whether a weekday is the one before today or the one after today.",
+                "enum": [
+                  "past",
+                  "upcoming"
+                ],
+                "title": "Direction",
+                "type": "string"
+              },
+              "Intensity": {
+                "description": "Intensity of a session, in the athlete's terms.",
+                "enum": [
+                  "easy",
+                  "moderate",
+                  "high"
+                ],
+                "title": "Intensity",
+                "type": "string"
+              },
+              "MentionedCheckIn": {
+                "description": "How the athlete says they feel.",
+                "properties": {
+                  "sleep_quality": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/SleepQuality"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "How the athlete slept."
+                  },
+                  "heavy_legs": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "True when the athlete reports heavy legs.",
+                    "title": "Heavy Legs"
+                  }
+                },
+                "required": [
+                  "sleep_quality",
+                  "heavy_legs"
+                ],
+                "title": "MentionedCheckIn",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "MentionedSession": {
+                "description": "A session as the message mentions it.",
+                "properties": {
+                  "already_done": {
+                    "description": "True when done, false when announced.",
+                    "title": "Already Done",
+                    "type": "boolean"
+                  },
+                  "day": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/DayReference"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Day of the session, null when not said."
+                  },
+                  "sport": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Sport"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Sport, only when the message names it or its gear. Null for a workout type alone, such as intervals or tempo."
+                  },
+                  "label": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The athlete's own short name for the session.",
+                    "title": "Label"
+                  },
+                  "duration_minutes": {
+                    "anyOf": [
+                      {
+                        "exclusiveMinimum": 0,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Duration said by the athlete.",
+                    "title": "Duration Minutes"
+                  },
+                  "intensity": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Intensity"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Intensity said by the athlete."
+                  },
+                  "effort": {
+                    "anyOf": [
+                      {
+                        "maximum": 10,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Perceived exertion rated by the athlete.",
+                    "title": "Effort"
+                  },
+                  "in_group": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "With friends, a club or a group.",
+                    "title": "In Group"
+                  }
+                },
+                "required": [
+                  "already_done",
+                  "day",
+                  "sport",
+                  "label",
+                  "duration_minutes",
+                  "intensity",
+                  "effort",
+                  "in_group"
+                ],
+                "title": "MentionedSession",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "SleepQuality": {
+                "description": "How the athlete says they slept.",
+                "enum": [
+                  "poor",
+                  "average",
+                  "good"
+                ],
+                "title": "SleepQuality",
+                "type": "string"
+              },
+              "Sport": {
+                "description": "Sport of a session the athlete talks about.",
+                "enum": [
+                  "running",
+                  "trail_running",
+                  "road_cycling",
+                  "mountain_biking",
+                  "indoor_cycling",
+                  "swimming",
+                  "water_polo",
+                  "strength",
+                  "other"
+                ],
+                "title": "Sport",
+                "type": "string"
+              },
+              "Weekday": {
+                "description": "A day of the week.",
+                "enum": [
+                  "monday",
+                  "tuesday",
+                  "wednesday",
+                  "thursday",
+                  "friday",
+                  "saturday",
+                  "sunday"
+                ],
+                "title": "Weekday",
+                "type": "string"
+              }
+            },
+            "description": "Everything a message states that the coach records.",
+            "properties": {
+              "sessions": {
+                "items": {
+                  "$ref": "#/$defs/MentionedSession"
+                },
+                "title": "Sessions",
+                "type": "array"
+              },
+              "check_in": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/MentionedCheckIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "unavailable_days": {
+                "items": {
+                  "$ref": "#/$defs/DayReference"
+                },
+                "title": "Unavailable Days",
+                "type": "array"
+              }
+            },
+            "required": [
+              "sessions",
+              "check_in",
+              "unavailable_days"
+            ],
+            "title": "MessageContent",
+            "type": "object",
+            "additionalProperties": false
+          },
+          "strict": true
+        }
+      }
+    },
+    "status": 200,
+    "response": {
+      "id": "fixture-response",
+      "created": 1900000000,
+      "model": "mistral-small-2603",
+      "usage": {
+        "prompt_tokens": 539,
+        "total_tokens": 630,
+        "completion_tokens": 91,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "service_tier": "standard"
+      },
+      "object": "chat.completion",
+      "choices": [
+        {
+          "index": 0,
+          "finish_reason": "stop",
+          "message": {
+            "role": "assistant",
+            "tool_calls": null,
+            "content": "{\"sessions\": [{\"already_done\": false, \"day\": {\"days_from_today\": 2, \"weekday\": null, \"direction\": null}, \"sport\": \"running\", \"label\": \"easy run\", \"duration_minutes\": null, \"intensity\": \"easy\", \"effort\": null, \"in_group\": null}], \"check_in\": null, \"unavailable_days\": []}"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "request": {
+      "model": "mistral-small-2603",
+      "messages": [
+        {
+          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date. Use days_from_today for today (0), yesterday (-1), tomorrow (1) or in two days (2), with weekday and direction null. For a named weekday, set weekday and direction (upcoming for a day still to come, past for one already gone), with days_from_today null.\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
+          "role": "system"
+        },
+        {
+          "content": "Easy run on Monday.",
+          "role": "user"
+        }
+      ],
+      "temperature": 0.0,
+      "max_tokens": 1000,
+      "stream": false,
+      "response_format": {
+        "type": "json_schema",
+        "json_schema": {
+          "name": "MessageContent",
+          "schema": {
+            "$defs": {
+              "DayReference": {
+                "description": "A day as the athlete referred to it, either as an offset or as a weekday.",
+                "properties": {
+                  "days_from_today": {
+                    "anyOf": [
+                      {
+                        "maximum": 365,
+                        "minimum": -365,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Offset from today when the athlete gives one: 0 today, -1 yesterday, 1 tomorrow, 2 in two days. Null when the athlete names a weekday instead.",
+                    "title": "Days From Today"
+                  },
+                  "weekday": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Weekday"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Weekday named by the athlete, such as 'on Saturday'. Null otherwise."
+                  },
+                  "direction": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Direction"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "For a weekday only: past for the last such day before today, upcoming for the next one after today. Null when days_from_today is given."
+                  }
+                },
+                "required": [
+                  "days_from_today",
+                  "weekday",
+                  "direction"
+                ],
+                "title": "DayReference",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "Direction": {
+                "description": "Whether a weekday is the one before today or the one after today.",
+                "enum": [
+                  "past",
+                  "upcoming"
+                ],
+                "title": "Direction",
+                "type": "string"
+              },
+              "Intensity": {
+                "description": "Intensity of a session, in the athlete's terms.",
+                "enum": [
+                  "easy",
+                  "moderate",
+                  "high"
+                ],
+                "title": "Intensity",
+                "type": "string"
+              },
+              "MentionedCheckIn": {
+                "description": "How the athlete says they feel.",
+                "properties": {
+                  "sleep_quality": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/SleepQuality"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "How the athlete slept."
+                  },
+                  "heavy_legs": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "True when the athlete reports heavy legs.",
+                    "title": "Heavy Legs"
+                  }
+                },
+                "required": [
+                  "sleep_quality",
+                  "heavy_legs"
+                ],
+                "title": "MentionedCheckIn",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "MentionedSession": {
+                "description": "A session as the message mentions it.",
+                "properties": {
+                  "already_done": {
+                    "description": "True when done, false when announced.",
+                    "title": "Already Done",
+                    "type": "boolean"
+                  },
+                  "day": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/DayReference"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Day of the session, null when not said."
+                  },
+                  "sport": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Sport"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Sport, only when the message names it or its gear. Null for a workout type alone, such as intervals or tempo."
+                  },
+                  "label": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The athlete's own short name for the session.",
+                    "title": "Label"
+                  },
+                  "duration_minutes": {
+                    "anyOf": [
+                      {
+                        "exclusiveMinimum": 0,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Duration said by the athlete.",
+                    "title": "Duration Minutes"
+                  },
+                  "intensity": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Intensity"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Intensity said by the athlete."
+                  },
+                  "effort": {
+                    "anyOf": [
+                      {
+                        "maximum": 10,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Perceived exertion rated by the athlete.",
+                    "title": "Effort"
+                  },
+                  "in_group": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "With friends, a club or a group.",
+                    "title": "In Group"
+                  }
+                },
+                "required": [
+                  "already_done",
+                  "day",
+                  "sport",
+                  "label",
+                  "duration_minutes",
+                  "intensity",
+                  "effort",
+                  "in_group"
+                ],
+                "title": "MentionedSession",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "SleepQuality": {
+                "description": "How the athlete says they slept.",
+                "enum": [
+                  "poor",
+                  "average",
+                  "good"
+                ],
+                "title": "SleepQuality",
+                "type": "string"
+              },
+              "Sport": {
+                "description": "Sport of a session the athlete talks about.",
+                "enum": [
+                  "running",
+                  "trail_running",
+                  "road_cycling",
+                  "mountain_biking",
+                  "indoor_cycling",
+                  "swimming",
+                  "water_polo",
+                  "strength",
+                  "other"
+                ],
+                "title": "Sport",
+                "type": "string"
+              },
+              "Weekday": {
+                "description": "A day of the week.",
+                "enum": [
+                  "monday",
+                  "tuesday",
+                  "wednesday",
+                  "thursday",
+                  "friday",
+                  "saturday",
+                  "sunday"
+                ],
+                "title": "Weekday",
+                "type": "string"
+              }
+            },
+            "description": "Everything a message states that the coach records.",
+            "properties": {
+              "sessions": {
+                "items": {
+                  "$ref": "#/$defs/MentionedSession"
+                },
+                "title": "Sessions",
+                "type": "array"
+              },
+              "check_in": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/MentionedCheckIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "unavailable_days": {
+                "items": {
+                  "$ref": "#/$defs/DayReference"
+                },
+                "title": "Unavailable Days",
+                "type": "array"
+              }
+            },
+            "required": [
+              "sessions",
+              "check_in",
+              "unavailable_days"
+            ],
+            "title": "MessageContent",
+            "type": "object",
+            "additionalProperties": false
+          },
+          "strict": true
+        }
+      }
+    },
+    "status": 200,
+    "response": {
+      "id": "fixture-response",
+      "created": 1900000000,
+      "model": "mistral-small-2603",
+      "usage": {
+        "prompt_tokens": 538,
+        "total_tokens": 631,
+        "completion_tokens": 93,
+        "prompt_tokens_details": {
+          "cached_tokens": 507
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "service_tier": "standard"
+      },
+      "object": "chat.completion",
+      "choices": [
+        {
+          "index": 0,
+          "finish_reason": "stop",
+          "message": {
+            "role": "assistant",
+            "tool_calls": null,
+            "content": "{\"sessions\": [{\"already_done\": false, \"day\": {\"days_from_today\": null, \"weekday\": \"monday\", \"direction\": \"upcoming\"}, \"sport\": \"running\", \"label\": \"Easy run\", \"duration_minutes\": null, \"intensity\": \"easy\", \"effort\": null, \"in_group\": null}], \"check_in\": null, \"unavailable_days\": []}"
+          }
+        }
+      ]
+    }
+  }
+]

@@ -1,4 +1,4 @@
-"""Command line entry point: fetch activities from Garmin Connect into the local store."""
+"""Command `mycoach-fetch`: fetch activities from Garmin Connect into the local store."""
 
 import argparse
 import os
@@ -8,6 +8,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 from mycoach.activities import Activity
+from mycoach.cli.settings import EXIT_ERROR, EXIT_OK, data_directory
 from mycoach.errors import ConfigurationError, MyCoachError
 from mycoach.quality import QualityIssue, quality_issues
 from mycoach.sources.garmin_personal_api import (
@@ -20,23 +21,11 @@ from mycoach.store import LocalActivityStore
 DEFAULT_WINDOW_DAYS = 28
 """Days fetched when no start date is given: four weeks, enough to see a training block."""
 
-DATA_DIR_ENV = "MYCOACH_DATA_DIR"
-"""Environment variable overriding the data directory."""
-
-DEFAULT_DATA_DIR = Path("data")
-"""Data directory used when the environment variable is not set. Ignored by git."""
-
-API_KEY_ENV = "GARMIN_PERSONAL_API_KEY"
+API_KEY_ENV = "GARMIN_PERSONAL_API_KEY"  # pragma: allowlist secret
 """Environment variable holding the Garmin Connect Personal API key."""
 
 ORIGINAL_FILE_EXTENSION = "zip"
 """Extension of downloaded original files: Garmin zips the FIT file."""
-
-EXIT_OK = 0
-"""Process exit code when the fetch succeeds."""
-
-EXIT_ERROR = 1
-"""Process exit code when the fetch fails."""
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -49,7 +38,7 @@ def main(argv: list[str] | None = None) -> int:
         Process exit code.
     """
     arguments = _parse_arguments(argv)
-    data_dir = Path(os.environ.get(DATA_DIR_ENV, DEFAULT_DATA_DIR))
+    data_dir = data_directory()
     store = LocalActivityStore(data_dir, SOURCE_NAME)
     try:
         with GarminPersonalApiSource(_read_api_key()) as source:

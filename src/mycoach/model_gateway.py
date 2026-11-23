@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 
 from pydantic import BaseModel, ValidationError
 
-from mycoach.errors import LanguageModelBudgetError, LanguageModelError
+from mycoach.errors import LanguageModelAnswerError, LanguageModelBudgetError
 from mycoach.language_model import (
     ChatMessage,
     LanguageModel,
@@ -105,8 +105,9 @@ class ModelGateway:
         Raises:
             LanguageModelBudgetError: The monthly token budget is already spent.
             PersonalDataLeakError: A message still contains an identifier after redaction.
-            LanguageModelError: The call failed or the answer never matched the type. The
-                message never quotes the answer.
+            LanguageModelAnswerError: The answer never matched the type. The message never
+                quotes the answer.
+            LanguageModelError: The call failed.
         """
         conversation = [self._protect(message) for message in messages]
         usages: list[TokenUsage] = []
@@ -134,7 +135,7 @@ class ModelGateway:
                 ]
                 continue
             return StructuredReply(value=value, usages=tuple(usages))
-        raise LanguageModelError(
+        raise LanguageModelAnswerError(
             f"The {role} model did not return a valid {output_type.__name__}: {problem}"
         )
 
