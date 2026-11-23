@@ -9,7 +9,13 @@ import pytest
 from mycoach.activities import Activity, SportFamily
 from mycoach.facts import Fact, Intensity, SessionFact, SessionStatus, Sport
 from mycoach.heart_rate import HeartRateProfile
-from mycoach.load import EffortSource, LoadOrigin, load_summary, session_loads
+from mycoach.load import (
+    EffortSource,
+    LoadOrigin,
+    UnassignedReason,
+    load_summary,
+    session_loads,
+)
 from mycoach.rules import CoefficientSet, LoadRules
 
 RULES = LoadRules.load(Path(__file__).parents[2] / "knowledge" / "rules")
@@ -451,3 +457,20 @@ def test_unnamed_rating_among_announcements_counts_without_sport() -> None:
     assert not load.on_foot
     assert load.systemic_load == 60 * RATED_EFFORT
     assert summary.unassigned_reports == []
+
+
+def test_rating_without_sport_on_a_day_with_an_unassigned_report_is_unassigned() -> None:
+    """A later rating without sport does not land on the activity a match was kept from."""
+    facts: list[Fact] = [
+        _fact(TODAY, sport=Sport.WATER_POLO, effort=8, minutes=90),
+        _fact(TODAY, sport=None, effort=5),
+    ]
+    other = _activity(TODAY, SportFamily.OTHER, km=None)
+
+    summary = load_summary([other], facts, None, RULES, TODAY)
+
+    assert [s.effort for s in summary.sessions] == [None]
+    assert [r.reason for r in summary.unassigned_reports] == [
+        UnassignedReason.MIXED_SPORT,
+        UnassignedReason.SEVERAL_SESSIONS,
+    ]

@@ -125,6 +125,13 @@ class Spike(BaseModel):
     previous_longest_km: float
 
 
+class UnassignedReason(StrEnum):
+    """Why a report adds nothing."""
+
+    SEVERAL_SESSIONS = "several_sessions"
+    MIXED_SPORT = "mixed_sport"
+
+
 class UnassignedReport(BaseModel):
     """A report the coach could not tie to one session, so it adds nothing.
 
@@ -132,6 +139,8 @@ class UnassignedReport(BaseModel):
         day: Day the athlete named.
         sport: Sport the athlete named, None when none.
         candidates: Activities, or reported sessions, of that day it could belong to.
+        reason: Several possible sessions, or a sport of the mixed family that is never
+            tied to a recorded activity.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -139,6 +148,7 @@ class UnassignedReport(BaseModel):
     day: date
     sport: str | None
     candidates: int
+    reason: UnassignedReason
 
 
 class WindowTotals(BaseModel):
@@ -467,19 +477,20 @@ def _groups(facts: Iterable[Fact]) -> list[_Group]:
     return list(groups.values())
 
 
-def _unassigned(group: _Group, candidates: int) -> UnassignedReport:
+def _unassigned(group: _Group, candidates: int, reason: UnassignedReason) -> UnassignedReport:
     """Describe a group of reports that fits no single session.
 
     Args:
         group: The reports.
         candidates: Sessions of that day it could belong to.
+        reason: Why it adds nothing.
 
     Returns:
         The description.
     """
     sports = [fact.sport for fact in group.facts() if fact.sport is not None]
     return UnassignedReport(
-        day=group.day, sport=sports[-1] if sports else None, candidates=candidates
+        day=group.day, sport=sports[-1] if sports else None, candidates=candidates, reason=reason
     )
 
 
@@ -497,8 +508,9 @@ def _assign(groups: Sequence[_Group], by_day: dict[date, list[Activity]]) -> _As
     Named groups first: one activity of their family that day takes them; none makes
     them a session of their own, if a session was done; several leave them unassigned.
     The mixed family never takes an activity. Then each group without sport goes to the
-    only session of its day, recorded or reported done; with none it is a session of
-    its own, with several it is unassigned. Announcements are never listed.
+    only session of its day, recorded, reported done, or reported but left unassigned;
+    with none it is a session of its own, with several it is unassigned. Announcements
+    are never listed.
 
     Args:
         groups: Groups of reports.
@@ -521,19 +533,23 @@ def _assign(groups: Sequence[_Group], by_day: dict[date, list[Activity]]) -> _As
             if group.has_report():
                 assignment.reported.append(group)
         elif group.has_report():
-            assignment.unassigned.append(_unassigned(group, len(same_family)))
+            reason = UnassignedReason.MIXED_SPORT if is_mixed else UnassignedReason.SEVERAL_SESSIONS
+            assignment.unassigned.append(_unassigned(group, len(same_family), reason))
     for group in (g for g in groups if g.family is None):
         activities = by_day.get(group.day, [])
         done = [g for g in assignment.reported if g.day == group.day]
-        candidates = len(activities) + len(done)
-        if candidates == 1 and activities:
+        left_out = [u for u in assignment.unassigned if u.day == group.day]
+        candidates = len(activities) + len(done) + len(left_out)
+        if candidates == 1 and activities and not left_out:
             assignment.reports_of[activities[0].source_id].extend(group.reports)
-        elif candidates == 1:
+        elif candidates == 1 and done:
             done[0].reports.extend(group.reports)
         elif candidates == 0 and group.has_report():
             assignment.reported.append(group)
         elif candidates > 1 and group.has_report():
-            assignment.unassigned.append(_unassigned(group, candidates))
+            assignment.unassigned.append(
+                _unassigned(group, candidates, UnassignedReason.SEVERAL_SESSIONS)
+            )
     return assignment
 
 

@@ -14,7 +14,14 @@ from mycoach.cli.settings import EXIT_ERROR, EXIT_OK, data_directory, rules_dire
 from mycoach.errors import MyCoachError
 from mycoach.heart_rate import HeartRateProfile
 from mycoach.journal import LocalJournal
-from mycoach.load import EffortSource, LoadSummary, SessionLoad, WindowTotals, load_summary
+from mycoach.load import (
+    EffortSource,
+    LoadSummary,
+    SessionLoad,
+    UnassignedReason,
+    WindowTotals,
+    load_summary,
+)
 from mycoach.rules import LoadRules
 from mycoach.sources.garmin_personal_api import SOURCE_NAME, parse_activity
 from mycoach.store import LocalActivityStore
@@ -83,10 +90,12 @@ def _text(summary: LoadSummary, heart_rate_path: Path) -> str:
             f"{spike.previous_longest_km:.1f} km"
         )
     for report in summary.unassigned_reports:
-        lines.append(
-            f"Report of {report.day} ({report.sport or 'no sport'}) not counted: it fits "
-            f"{report.candidates} sessions of that day"
+        why = (
+            "a sport of the mixed family is never tied to a recorded activity"
+            if report.reason is UnassignedReason.MIXED_SPORT
+            else f"it fits {report.candidates} sessions of that day"
         )
+        lines.append(f"Report of {report.day} ({report.sport or 'no sport'}) not counted: {why}")
     if summary.undated_reports:
         lines.append(
             "Reported sessions without a day since the journal began, not counted: "
