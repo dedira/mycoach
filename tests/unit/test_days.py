@@ -75,3 +75,11 @@ def test_weekday_needs_its_direction() -> None:
     """A weekday without direction is incomplete, sent back for repair."""
     with pytest.raises(ValidationError):
         DAY_ADAPTER.validate_python({"kind": "weekday", "weekday": "sunday"})
+
+
+def test_weekday_guessed_next_to_an_offset_is_refused() -> None:
+    """A guessed weekday next to "yesterday" fits neither form, so the model must repair."""
+    with pytest.raises(ValidationError):
+        DAY_ADAPTER.validate_python(
+            {"days_from_today": -1, "weekday": "monday", "direction": "past"}
+        )

@@ -58,9 +58,13 @@ class DayKind(StrEnum):
 
 
 class OffsetDay(BaseModel):
-    """A day said relative to today: today, yesterday, tomorrow, in two days."""
+    """A day said relative to today: today, yesterday, tomorrow, in two days.
 
-    model_config = ConfigDict(frozen=True)
+    Any other key is refused, so a weekday guessed next to an offset fails validation
+    and goes back to the model instead of moving the day.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
 
     kind: Literal[DayKind.OFFSET] = DayKind.OFFSET
     days_from_today: int = Field(
@@ -82,9 +86,12 @@ class OffsetDay(BaseModel):
 
 
 class NamedWeekday(BaseModel):
-    """A day said by its weekday, such as "on Saturday" or "last Sunday"."""
+    """A day said by its weekday, such as "on Saturday" or "last Sunday".
 
-    model_config = ConfigDict(frozen=True)
+    Any other key is refused, like for `OffsetDay`.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
 
     kind: Literal[DayKind.WEEKDAY] = DayKind.WEEKDAY
     weekday: Weekday = Field(description="Weekday named by the athlete.")

@@ -187,7 +187,8 @@
                 "additionalProperties": false
               },
               "NamedWeekday": {
-                "description": "A day said by its weekday, such as \"on Saturday\" or \"last Sunday\".",
+                "additionalProperties": false,
+                "description": "A day said by its weekday, such as \"on Saturday\" or \"last Sunday\".\n\nAny other key is refused, like for `OffsetDay`.",
                 "properties": {
                   "kind": {
                     "const": "weekday",
@@ -209,11 +210,11 @@
                   "direction"
                 ],
                 "title": "NamedWeekday",
-                "type": "object",
-                "additionalProperties": false
+                "type": "object"
               },
               "OffsetDay": {
-                "description": "A day said relative to today: today, yesterday, tomorrow, in two days.",
+                "additionalProperties": false,
+                "description": "A day said relative to today: today, yesterday, tomorrow, in two days.\n\nAny other key is refused, so a weekday guessed next to an offset fails validation\nand goes back to the model instead of moving the day.",
                 "properties": {
                   "kind": {
                     "const": "offset",
@@ -233,8 +234,7 @@
                   "days_from_today"
                 ],
                 "title": "OffsetDay",
-                "type": "object",
-                "additionalProperties": false
+                "type": "object"
               },
               "SleepQuality": {
                 "description": "How the athlete says they slept.",
@@ -544,7 +544,8 @@
                 "additionalProperties": false
               },
               "NamedWeekday": {
-                "description": "A day said by its weekday, such as \"on Saturday\" or \"last Sunday\".",
+                "additionalProperties": false,
+                "description": "A day said by its weekday, such as \"on Saturday\" or \"last Sunday\".\n\nAny other key is refused, like for `OffsetDay`.",
                 "properties": {
                   "kind": {
                     "const": "weekday",
@@ -566,11 +567,11 @@
                   "direction"
                 ],
                 "title": "NamedWeekday",
-                "type": "object",
-                "additionalProperties": false
+                "type": "object"
               },
               "OffsetDay": {
-                "description": "A day said relative to today: today, yesterday, tomorrow, in two days.",
+                "additionalProperties": false,
+                "description": "A day said relative to today: today, yesterday, tomorrow, in two days.\n\nAny other key is refused, so a weekday guessed next to an offset fails validation\nand goes back to the model instead of moving the day.",
                 "properties": {
                   "kind": {
                     "const": "offset",
@@ -590,8 +591,7 @@
                   "days_from_today"
                 ],
                 "title": "OffsetDay",
-                "type": "object",
-                "additionalProperties": false
+                "type": "object"
               },
               "SleepQuality": {
                 "description": "How the athlete says they slept.",
@@ -692,7 +692,7 @@
         "total_tokens": 581,
         "completion_tokens": 19,
         "prompt_tokens_details": {
-          "cached_tokens": 530
+          "cached_tokens": 532
         },
         "completion_tokens_details": {
           "reasoning_tokens": 0
@@ -901,7 +901,8 @@
                 "additionalProperties": false
               },
               "NamedWeekday": {
-                "description": "A day said by its weekday, such as \"on Saturday\" or \"last Sunday\".",
+                "additionalProperties": false,
+                "description": "A day said by its weekday, such as \"on Saturday\" or \"last Sunday\".\n\nAny other key is refused, like for `OffsetDay`.",
                 "properties": {
                   "kind": {
                     "const": "weekday",
@@ -923,11 +924,11 @@
                   "direction"
                 ],
                 "title": "NamedWeekday",
-                "type": "object",
-                "additionalProperties": false
+                "type": "object"
               },
               "OffsetDay": {
-                "description": "A day said relative to today: today, yesterday, tomorrow, in two days.",
+                "additionalProperties": false,
+                "description": "A day said relative to today: today, yesterday, tomorrow, in two days.\n\nAny other key is refused, so a weekday guessed next to an offset fails validation\nand goes back to the model instead of moving the day.",
                 "properties": {
                   "kind": {
                     "const": "offset",
@@ -947,8 +948,7 @@
                   "days_from_today"
                 ],
                 "title": "OffsetDay",
-                "type": "object",
-                "additionalProperties": false
+                "type": "object"
               },
               "SleepQuality": {
                 "description": "How the athlete says they slept.",
@@ -1049,7 +1049,7 @@
         "total_tokens": 656,
         "completion_tokens": 90,
         "prompt_tokens_details": {
-          "cached_tokens": 530
+          "cached_tokens": 532
         },
         "completion_tokens_details": {
           "reasoning_tokens": 0
@@ -1258,7 +1258,8 @@
                 "additionalProperties": false
               },
               "NamedWeekday": {
-                "description": "A day said by its weekday, such as \"on Saturday\" or \"last Sunday\".",
+                "additionalProperties": false,
+                "description": "A day said by its weekday, such as \"on Saturday\" or \"last Sunday\".\n\nAny other key is refused, like for `OffsetDay`.",
                 "properties": {
                   "kind": {
                     "const": "weekday",
@@ -1280,11 +1281,11 @@
                   "direction"
                 ],
                 "title": "NamedWeekday",
-                "type": "object",
-                "additionalProperties": false
+                "type": "object"
               },
               "OffsetDay": {
-                "description": "A day said relative to today: today, yesterday, tomorrow, in two days.",
+                "additionalProperties": false,
+                "description": "A day said relative to today: today, yesterday, tomorrow, in two days.\n\nAny other key is refused, so a weekday guessed next to an offset fails validation\nand goes back to the model instead of moving the day.",
                 "properties": {
                   "kind": {
                     "const": "offset",
@@ -1304,8 +1305,7 @@
                   "days_from_today"
                 ],
                 "title": "OffsetDay",
-                "type": "object",
-                "additionalProperties": false
+                "type": "object"
               },
               "SleepQuality": {
                 "description": "How the athlete says they slept.",
@@ -1406,7 +1406,7 @@
         "total_tokens": 653,
         "completion_tokens": 82,
         "prompt_tokens_details": {
-          "cached_tokens": 530
+          "cached_tokens": 532
         },
         "completion_tokens_details": {
           "reasoning_tokens": 0
@@ -1615,7 +1615,8 @@
                 "additionalProperties": false
               },
               "NamedWeekday": {
-                "description": "A day said by its weekday, such as \"on Saturday\" or \"last Sunday\".",
+                "additionalProperties": false,
+                "description": "A day said by its weekday, such as \"on Saturday\" or \"last Sunday\".\n\nAny other key is refused, like for `OffsetDay`.",
                 "properties": {
                   "kind": {
                     "const": "weekday",
@@ -1637,11 +1638,11 @@
                   "direction"
                 ],
                 "title": "NamedWeekday",
-                "type": "object",
-                "additionalProperties": false
+                "type": "object"
               },
               "OffsetDay": {
-                "description": "A day said relative to today: today, yesterday, tomorrow, in two days.",
+                "additionalProperties": false,
+                "description": "A day said relative to today: today, yesterday, tomorrow, in two days.\n\nAny other key is refused, so a weekday guessed next to an offset fails validation\nand goes back to the model instead of moving the day.",
                 "properties": {
                   "kind": {
                     "const": "offset",
@@ -1661,8 +1662,7 @@
                   "days_from_today"
                 ],
                 "title": "OffsetDay",
-                "type": "object",
-                "additionalProperties": false
+                "type": "object"
               },
               "SleepQuality": {
                 "description": "How the athlete says they slept.",
@@ -1763,7 +1763,7 @@
         "total_tokens": 643,
         "completion_tokens": 81,
         "prompt_tokens_details": {
-          "cached_tokens": 0
+          "cached_tokens": 532
         },
         "completion_tokens_details": {
           "reasoning_tokens": 0
@@ -1972,7 +1972,8 @@
                 "additionalProperties": false
               },
               "NamedWeekday": {
-                "description": "A day said by its weekday, such as \"on Saturday\" or \"last Sunday\".",
+                "additionalProperties": false,
+                "description": "A day said by its weekday, such as \"on Saturday\" or \"last Sunday\".\n\nAny other key is refused, like for `OffsetDay`.",
                 "properties": {
                   "kind": {
                     "const": "weekday",
@@ -1994,11 +1995,11 @@
                   "direction"
                 ],
                 "title": "NamedWeekday",
-                "type": "object",
-                "additionalProperties": false
+                "type": "object"
               },
               "OffsetDay": {
-                "description": "A day said relative to today: today, yesterday, tomorrow, in two days.",
+                "additionalProperties": false,
+                "description": "A day said relative to today: today, yesterday, tomorrow, in two days.\n\nAny other key is refused, so a weekday guessed next to an offset fails validation\nand goes back to the model instead of moving the day.",
                 "properties": {
                   "kind": {
                     "const": "offset",
@@ -2018,8 +2019,7 @@
                   "days_from_today"
                 ],
                 "title": "OffsetDay",
-                "type": "object",
-                "additionalProperties": false
+                "type": "object"
               },
               "SleepQuality": {
                 "description": "How the athlete says they slept.",
@@ -2120,7 +2120,7 @@
         "total_tokens": 691,
         "completion_tokens": 114,
         "prompt_tokens_details": {
-          "cached_tokens": 530
+          "cached_tokens": 532
         },
         "completion_tokens_details": {
           "reasoning_tokens": 0
@@ -2329,7 +2329,8 @@
                 "additionalProperties": false
               },
               "NamedWeekday": {
-                "description": "A day said by its weekday, such as \"on Saturday\" or \"last Sunday\".",
+                "additionalProperties": false,
+                "description": "A day said by its weekday, such as \"on Saturday\" or \"last Sunday\".\n\nAny other key is refused, like for `OffsetDay`.",
                 "properties": {
                   "kind": {
                     "const": "weekday",
@@ -2351,11 +2352,11 @@
                   "direction"
                 ],
                 "title": "NamedWeekday",
-                "type": "object",
-                "additionalProperties": false
+                "type": "object"
               },
               "OffsetDay": {
-                "description": "A day said relative to today: today, yesterday, tomorrow, in two days.",
+                "additionalProperties": false,
+                "description": "A day said relative to today: today, yesterday, tomorrow, in two days.\n\nAny other key is refused, so a weekday guessed next to an offset fails validation\nand goes back to the model instead of moving the day.",
                 "properties": {
                   "kind": {
                     "const": "offset",
@@ -2375,8 +2376,7 @@
                   "days_from_today"
                 ],
                 "title": "OffsetDay",
-                "type": "object",
-                "additionalProperties": false
+                "type": "object"
               },
               "SleepQuality": {
                 "description": "How the athlete says they slept.",
@@ -2477,7 +2477,7 @@
         "total_tokens": 580,
         "completion_tokens": 19,
         "prompt_tokens_details": {
-          "cached_tokens": 530
+          "cached_tokens": 0
         },
         "completion_tokens_details": {
           "reasoning_tokens": 0
@@ -2686,7 +2686,8 @@
                 "additionalProperties": false
               },
               "NamedWeekday": {
-                "description": "A day said by its weekday, such as \"on Saturday\" or \"last Sunday\".",
+                "additionalProperties": false,
+                "description": "A day said by its weekday, such as \"on Saturday\" or \"last Sunday\".\n\nAny other key is refused, like for `OffsetDay`.",
                 "properties": {
                   "kind": {
                     "const": "weekday",
@@ -2708,11 +2709,11 @@
                   "direction"
                 ],
                 "title": "NamedWeekday",
-                "type": "object",
-                "additionalProperties": false
+                "type": "object"
               },
               "OffsetDay": {
-                "description": "A day said relative to today: today, yesterday, tomorrow, in two days.",
+                "additionalProperties": false,
+                "description": "A day said relative to today: today, yesterday, tomorrow, in two days.\n\nAny other key is refused, so a weekday guessed next to an offset fails validation\nand goes back to the model instead of moving the day.",
                 "properties": {
                   "kind": {
                     "const": "offset",
@@ -2732,8 +2733,7 @@
                   "days_from_today"
                 ],
                 "title": "OffsetDay",
-                "type": "object",
-                "additionalProperties": false
+                "type": "object"
               },
               "SleepQuality": {
                 "description": "How the athlete says they slept.",
@@ -2831,10 +2831,10 @@
       "model": "mistral-small-2603",
       "usage": {
         "prompt_tokens": 566,
-        "total_tokens": 647,
-        "completion_tokens": 81,
+        "total_tokens": 650,
+        "completion_tokens": 84,
         "prompt_tokens_details": {
-          "cached_tokens": 546
+          "cached_tokens": 532
         },
         "completion_tokens_details": {
           "reasoning_tokens": 0
@@ -2849,7 +2849,7 @@
           "message": {
             "role": "assistant",
             "tool_calls": null,
-            "content": "{\"sessions\": [{\"already_done\": false, \"day\": {\"days_from_today\": 1}, \"sport\": \"mountain_biking\", \"label\": null, \"duration_minutes\": 180, \"intensity\": null, \"effort\": null, \"in_group\": true}], \"check_in\": null, \"unavailable_days\": []}"
+            "content": "{\"sessions\": [{\"already_done\": false, \"day\": {\"days_from_today\": 1}, \"sport\": \"mountain_biking\", \"label\": \"MTB ride\", \"duration_minutes\": 180, \"intensity\": null, \"effort\": null, \"in_group\": true}], \"check_in\": null, \"unavailable_days\": []}"
           }
         }
       ]
@@ -3043,7 +3043,8 @@
                 "additionalProperties": false
               },
               "NamedWeekday": {
-                "description": "A day said by its weekday, such as \"on Saturday\" or \"last Sunday\".",
+                "additionalProperties": false,
+                "description": "A day said by its weekday, such as \"on Saturday\" or \"last Sunday\".\n\nAny other key is refused, like for `OffsetDay`.",
                 "properties": {
                   "kind": {
                     "const": "weekday",
@@ -3065,11 +3066,11 @@
                   "direction"
                 ],
                 "title": "NamedWeekday",
-                "type": "object",
-                "additionalProperties": false
+                "type": "object"
               },
               "OffsetDay": {
-                "description": "A day said relative to today: today, yesterday, tomorrow, in two days.",
+                "additionalProperties": false,
+                "description": "A day said relative to today: today, yesterday, tomorrow, in two days.\n\nAny other key is refused, so a weekday guessed next to an offset fails validation\nand goes back to the model instead of moving the day.",
                 "properties": {
                   "kind": {
                     "const": "offset",
@@ -3089,8 +3090,7 @@
                   "days_from_today"
                 ],
                 "title": "OffsetDay",
-                "type": "object",
-                "additionalProperties": false
+                "type": "object"
               },
               "SleepQuality": {
                 "description": "How the athlete says they slept.",
@@ -3191,7 +3191,7 @@
         "total_tokens": 640,
         "completion_tokens": 80,
         "prompt_tokens_details": {
-          "cached_tokens": 530
+          "cached_tokens": 532
         },
         "completion_tokens_details": {
           "reasoning_tokens": 0
@@ -3400,7 +3400,8 @@
                 "additionalProperties": false
               },
               "NamedWeekday": {
-                "description": "A day said by its weekday, such as \"on Saturday\" or \"last Sunday\".",
+                "additionalProperties": false,
+                "description": "A day said by its weekday, such as \"on Saturday\" or \"last Sunday\".\n\nAny other key is refused, like for `OffsetDay`.",
                 "properties": {
                   "kind": {
                     "const": "weekday",
@@ -3422,11 +3423,11 @@
                   "direction"
                 ],
                 "title": "NamedWeekday",
-                "type": "object",
-                "additionalProperties": false
+                "type": "object"
               },
               "OffsetDay": {
-                "description": "A day said relative to today: today, yesterday, tomorrow, in two days.",
+                "additionalProperties": false,
+                "description": "A day said relative to today: today, yesterday, tomorrow, in two days.\n\nAny other key is refused, so a weekday guessed next to an offset fails validation\nand goes back to the model instead of moving the day.",
                 "properties": {
                   "kind": {
                     "const": "offset",
@@ -3446,8 +3447,7 @@
                   "days_from_today"
                 ],
                 "title": "OffsetDay",
-                "type": "object",
-                "additionalProperties": false
+                "type": "object"
               },
               "SleepQuality": {
                 "description": "How the athlete says they slept.",
@@ -3548,7 +3548,7 @@
         "total_tokens": 640,
         "completion_tokens": 80,
         "prompt_tokens_details": {
-          "cached_tokens": 530
+          "cached_tokens": 532
         },
         "completion_tokens_details": {
           "reasoning_tokens": 0
@@ -3757,7 +3757,8 @@
                 "additionalProperties": false
               },
               "NamedWeekday": {
-                "description": "A day said by its weekday, such as \"on Saturday\" or \"last Sunday\".",
+                "additionalProperties": false,
+                "description": "A day said by its weekday, such as \"on Saturday\" or \"last Sunday\".\n\nAny other key is refused, like for `OffsetDay`.",
                 "properties": {
                   "kind": {
                     "const": "weekday",
@@ -3779,11 +3780,11 @@
                   "direction"
                 ],
                 "title": "NamedWeekday",
-                "type": "object",
-                "additionalProperties": false
+                "type": "object"
               },
               "OffsetDay": {
-                "description": "A day said relative to today: today, yesterday, tomorrow, in two days.",
+                "additionalProperties": false,
+                "description": "A day said relative to today: today, yesterday, tomorrow, in two days.\n\nAny other key is refused, so a weekday guessed next to an offset fails validation\nand goes back to the model instead of moving the day.",
                 "properties": {
                   "kind": {
                     "const": "offset",
@@ -3803,8 +3804,7 @@
                   "days_from_today"
                 ],
                 "title": "OffsetDay",
-                "type": "object",
-                "additionalProperties": false
+                "type": "object"
               },
               "SleepQuality": {
                 "description": "How the athlete says they slept.",
@@ -3902,10 +3902,10 @@
       "model": "mistral-small-2603",
       "usage": {
         "prompt_tokens": 561,
-        "total_tokens": 653,
-        "completion_tokens": 92,
+        "total_tokens": 654,
+        "completion_tokens": 93,
         "prompt_tokens_details": {
-          "cached_tokens": 530
+          "cached_tokens": 532
         },
         "completion_tokens_details": {
           "reasoning_tokens": 0
@@ -3920,7 +3920,7 @@
           "message": {
             "role": "assistant",
             "tool_calls": null,
-            "content": "{\"sessions\": [{\"already_done\": false, \"day\": {\"kind\": \"weekday\", \"weekday\": \"saturday\", \"direction\": \"upcoming\"}, \"sport\": \"running\", \"label\": \"Easy run\", \"duration_minutes\": null, \"intensity\": \"easy\", \"effort\": null, \"in_group\": null}], \"check_in\": null, \"unavailable_days\": []}"
+            "content": "{\"sessions\": [{\"already_done\": false, \"day\": {\"kind\": \"weekday\", \"weekday\": \"saturday\", \"direction\": \"upcoming\"}, \"sport\": \"running\", \"label\": \"easy run\", \"duration_minutes\": null, \"intensity\": \"easy\", \"effort\": null, \"in_group\": null}], \"check_in\": null, \"unavailable_days\": []}"
           }
         }
       ]
@@ -4114,7 +4114,8 @@
                 "additionalProperties": false
               },
               "NamedWeekday": {
-                "description": "A day said by its weekday, such as \"on Saturday\" or \"last Sunday\".",
+                "additionalProperties": false,
+                "description": "A day said by its weekday, such as \"on Saturday\" or \"last Sunday\".\n\nAny other key is refused, like for `OffsetDay`.",
                 "properties": {
                   "kind": {
                     "const": "weekday",
@@ -4136,11 +4137,11 @@
                   "direction"
                 ],
                 "title": "NamedWeekday",
-                "type": "object",
-                "additionalProperties": false
+                "type": "object"
               },
               "OffsetDay": {
-                "description": "A day said relative to today: today, yesterday, tomorrow, in two days.",
+                "additionalProperties": false,
+                "description": "A day said relative to today: today, yesterday, tomorrow, in two days.\n\nAny other key is refused, so a weekday guessed next to an offset fails validation\nand goes back to the model instead of moving the day.",
                 "properties": {
                   "kind": {
                     "const": "offset",
@@ -4160,8 +4161,7 @@
                   "days_from_today"
                 ],
                 "title": "OffsetDay",
-                "type": "object",
-                "additionalProperties": false
+                "type": "object"
               },
               "SleepQuality": {
                 "description": "How the athlete says they slept.",
@@ -4262,7 +4262,7 @@
         "total_tokens": 642,
         "completion_tokens": 80,
         "prompt_tokens_details": {
-          "cached_tokens": 530
+          "cached_tokens": 532
         },
         "completion_tokens_details": {
           "reasoning_tokens": 0
@@ -4471,7 +4471,8 @@
                 "additionalProperties": false
               },
               "NamedWeekday": {
-                "description": "A day said by its weekday, such as \"on Saturday\" or \"last Sunday\".",
+                "additionalProperties": false,
+                "description": "A day said by its weekday, such as \"on Saturday\" or \"last Sunday\".\n\nAny other key is refused, like for `OffsetDay`.",
                 "properties": {
                   "kind": {
                     "const": "weekday",
@@ -4493,11 +4494,11 @@
                   "direction"
                 ],
                 "title": "NamedWeekday",
-                "type": "object",
-                "additionalProperties": false
+                "type": "object"
               },
               "OffsetDay": {
-                "description": "A day said relative to today: today, yesterday, tomorrow, in two days.",
+                "additionalProperties": false,
+                "description": "A day said relative to today: today, yesterday, tomorrow, in two days.\n\nAny other key is refused, so a weekday guessed next to an offset fails validation\nand goes back to the model instead of moving the day.",
                 "properties": {
                   "kind": {
                     "const": "offset",
@@ -4517,8 +4518,7 @@
                   "days_from_today"
                 ],
                 "title": "OffsetDay",
-                "type": "object",
-                "additionalProperties": false
+                "type": "object"
               },
               "SleepQuality": {
                 "description": "How the athlete says they slept.",
@@ -4616,8 +4616,8 @@
       "model": "mistral-small-2603",
       "usage": {
         "prompt_tokens": 561,
-        "total_tokens": 654,
-        "completion_tokens": 93,
+        "total_tokens": 653,
+        "completion_tokens": 92,
         "prompt_tokens_details": {
           "cached_tokens": 0
         },
@@ -4634,7 +4634,7 @@
           "message": {
             "role": "assistant",
             "tool_calls": null,
-            "content": "{\"sessions\": [{\"already_done\": false, \"day\": {\"kind\": \"weekday\", \"weekday\": \"monday\", \"direction\": \"upcoming\"}, \"sport\": \"running\", \"label\": \"easy run\", \"duration_minutes\": null, \"intensity\": \"easy\", \"effort\": null, \"in_group\": null}], \"check_in\": null, \"unavailable_days\": []}"
+            "content": "{\"sessions\": [{\"already_done\": false, \"day\": {\"kind\": \"weekday\", \"weekday\": \"monday\", \"direction\": \"upcoming\"}, \"sport\": \"running\", \"label\": \"Easy run\", \"duration_minutes\": null, \"intensity\": \"easy\", \"effort\": null, \"in_group\": null}], \"check_in\": null, \"unavailable_days\": []}"
           }
         }
       ]

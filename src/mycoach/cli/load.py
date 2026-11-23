@@ -85,7 +85,7 @@ def _text(summary: LoadSummary, heart_rate_path: Path) -> str:
     for report in summary.unassigned_reports:
         lines.append(
             f"Report of {report.day} ({report.sport or 'no sport'}) not counted: it fits "
-            f"{report.candidates} activities of that day"
+            f"{report.candidates} sessions of that day"
         )
     if summary.undated_reports:
         lines.append(

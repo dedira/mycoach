@@ -407,3 +407,47 @@ def test_session_without_sport_is_counted_apart() -> None:
 
     assert summary.short.sessions_without_sport == 1
     assert summary.short.foot_sessions == 0
+
+
+def test_unnamed_report_with_an_activity_and_a_reported_session_is_unassigned() -> None:
+    """A rating without sport fits the ride and the run without watch: it is listed."""
+    facts: list[Fact] = [
+        _fact(TODAY, sport=Sport.RUNNING, effort=4, minutes=30),
+        _fact(TODAY, sport=None, effort=7),
+    ]
+
+    summary = load_summary(
+        [_activity(TODAY, SportFamily.CYCLING, km=None)], facts, None, RULES, TODAY
+    )
+
+    assert [s.effort for s in summary.sessions] == [None, 4]
+    assert [r.candidates for r in summary.unassigned_reports] == [2]
+
+
+def test_two_sports_of_the_mixed_family_stay_two_sessions() -> None:
+    """Water-polo and another sport of the same day are not merged."""
+    facts: list[Fact] = [
+        _fact(TODAY, sport=Sport.WATER_POLO, effort=8, minutes=90),
+        _fact(TODAY, sport=Sport.OTHER, effort=3, minutes=45),
+    ]
+
+    loads = session_loads([], facts, None, RULES)
+
+    assert sorted(load.systemic_load or 0 for load in loads) == [135, 720]
+
+
+def test_unnamed_rating_among_announcements_counts_without_sport() -> None:
+    """Announcements are no candidates: a rated session without sport still counts."""
+    facts: list[Fact] = [
+        _fact(TODAY, sport=Sport.RUNNING, status=SessionStatus.ANNOUNCED),
+        _fact(TODAY, sport=Sport.SWIMMING, status=SessionStatus.ANNOUNCED),
+        _fact(TODAY, sport=None, effort=RATED_EFFORT, minutes=60),
+    ]
+
+    summary = load_summary([], facts, None, RULES, TODAY)
+
+    (load,) = summary.sessions
+    assert load.sport is None
+    assert not load.on_foot
+    assert load.systemic_load == 60 * RATED_EFFORT
+    assert summary.unassigned_reports == []
