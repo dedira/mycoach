@@ -22,6 +22,7 @@ class Sport(StrEnum):
 
     RUNNING = "running"
     TRAIL_RUNNING = "trail_running"
+    HIKING = "hiking"
     ROAD_CYCLING = "road_cycling"
     MOUNTAIN_BIKING = "mountain_biking"
     INDOOR_CYCLING = "indoor_cycling"

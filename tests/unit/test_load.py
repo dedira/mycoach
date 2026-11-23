@@ -317,3 +317,93 @@ def test_spike_looks_back_exactly_the_rule_window(days_ago: int, flagged: bool) 
 
     assert bool(summary.spikes) is flagged
     assert summary.runs_without_reference == ([] if flagged else ["new"])
+
+
+def test_unnamed_report_folds_into_the_only_named_session_of_the_day() -> None:
+    """A rating without sport, then the same session named, is one run with the latest rating."""
+    facts: list[Fact] = [
+        _fact(TODAY, sport=None, effort=RATED_EFFORT, minutes=60),
+        _fact(TODAY, sport=Sport.RUNNING, effort=RATED_EFFORT + 1),
+    ]
+
+    (load,) = session_loads([], facts, None, RULES)
+
+    assert load.sport == Sport.RUNNING
+    assert load.on_foot
+    assert load.duration_minutes == 60
+    assert load.effort == RATED_EFFORT + 1
+
+
+def test_unnamed_report_with_two_named_sessions_is_unassigned() -> None:
+    """With a run and a swim reported that day, a rating without sport fits neither."""
+    facts: list[Fact] = [
+        _fact(TODAY, sport=Sport.RUNNING, minutes=40),
+        _fact(TODAY, sport=Sport.SWIMMING, minutes=30),
+        _fact(TODAY, sport=None, effort=RATED_EFFORT),
+    ]
+
+    summary = load_summary([], facts, None, RULES, TODAY)
+
+    assert len(summary.sessions) == 2
+    assert [r.candidates for r in summary.unassigned_reports] == [2]
+
+
+def test_report_of_mixed_family_never_takes_an_activity() -> None:
+    """A water-polo report is not tied to another activity of the mixed family."""
+    facts: list[Fact] = [_fact(TODAY, sport=Sport.WATER_POLO, effort=8, minutes=90)]
+    other = _activity(TODAY, SportFamily.OTHER, km=None)
+
+    summary = load_summary([other], facts, None, RULES, TODAY)
+
+    assert [s.effort for s in summary.sessions] == [None]
+    assert [r.sport for r in summary.unassigned_reports] == [Sport.WATER_POLO]
+
+
+def test_reported_hike_is_the_recorded_hike() -> None:
+    """A hike told by the athlete rates the recorded hike, not a second session."""
+    facts: list[Fact] = [_fact(TODAY, sport=Sport.HIKING, effort=4, minutes=180)]
+
+    (load,) = session_loads([_activity(TODAY, SportFamily.HIKING)], facts, None, RULES)
+
+    assert load.origin is LoadOrigin.RECORDED
+    assert load.effort == 4
+
+
+def test_latest_rating_wins_across_groups() -> None:
+    """Ratings with and without sport for the same activity apply in message order."""
+    facts: list[Fact] = [
+        _fact(TODAY, sport=None, effort=6),
+        _fact(TODAY, sport=Sport.RUNNING, effort=7),
+        _fact(TODAY, sport=None, effort=8),
+    ]
+
+    (load,) = session_loads([_activity(TODAY)], facts, None, RULES)
+
+    assert load.effort == 8
+
+
+def test_announcement_fitting_two_runs_is_not_listed_as_unassigned() -> None:
+    """An announcement adds nothing anyway, so it is not reported as not counted."""
+    activities = [_activity(TODAY, identifier="am"), _activity(TODAY, identifier="pm")]
+    facts: list[Fact] = [_fact(TODAY, status=SessionStatus.ANNOUNCED, minutes=60)]
+
+    assert load_summary(activities, facts, None, RULES, TODAY).unassigned_reports == []
+
+
+def test_level_never_rates_a_recorded_activity() -> None:
+    """A level for a recorded run leaves its effort unknown until the athlete rates it."""
+    facts: list[Fact] = [_fact(TODAY, intensity=Intensity.EASY)]
+
+    (load,) = session_loads([_activity(TODAY)], facts, None, RULES)
+
+    assert load.effort_source is EffortSource.UNKNOWN
+
+
+def test_session_without_sport_is_counted_apart() -> None:
+    """A reported session with no sport cannot count on foot, and is counted as such."""
+    facts: list[Fact] = [_fact(TODAY, sport=None, effort=RATED_EFFORT, minutes=30)]
+
+    summary = load_summary([], facts, None, RULES, TODAY)
+
+    assert summary.short.sessions_without_sport == 1
+    assert summary.short.foot_sessions == 0

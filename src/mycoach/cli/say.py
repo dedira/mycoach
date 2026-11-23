@@ -15,7 +15,6 @@ from pathlib import Path
 from mycoach.cli.settings import EXIT_ERROR, EXIT_OK, data_directory
 from mycoach.errors import (
     ConfigurationError,
-    ContradictoryDayError,
     LanguageModelAnswerError,
     LanguageModelRateLimitError,
     LanguageModelUnavailableError,
@@ -112,7 +111,7 @@ def _failed_outcome(error: MyCoachError) -> ProcessingOutcome:
     match error:
         case LanguageModelRateLimitError() | LanguageModelUnavailableError():
             return ProcessingOutcome.RETRY_LATER
-        case LanguageModelAnswerError() | ContradictoryDayError():
+        case LanguageModelAnswerError():
             return ProcessingOutcome.NOT_UNDERSTOOD
         case _:
             return ProcessingOutcome.NOT_PROCESSED

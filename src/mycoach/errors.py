@@ -47,7 +47,3 @@ class LanguageModelBudgetError(LanguageModelError):
 
 class PersonalDataLeakError(MyCoachError):
     """An outgoing payload still contains a personal identifier."""
-
-
-class ContradictoryDayError(MyCoachError):
-    """A day was given both as an offset and as a weekday, and they disagree."""

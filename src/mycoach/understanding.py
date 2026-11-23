@@ -36,13 +36,14 @@ message does not state a detail, use null. A plausible guess is still a guess: n
 already_done is true when the athlete did it, false when they announce it. A habit or \
 a preference ("I prefer long runs on Saturday", "I usually swim on Mondays") is not a \
 session: leave it out.
-- day: never compute a calendar date. Use days_from_today for today (0), yesterday \
-(-1), tomorrow (1) or in two days (2), with weekday and direction null. For a named \
-weekday, set weekday and direction (upcoming for a day still to come, past for one \
-already gone), with days_from_today null.
+- day: never compute a calendar date, and you do not know today's weekday. When the \
+athlete says today, yesterday, tomorrow or in two days, give an offset (0, -1, 1, 2). \
+Only when the athlete names a weekday, give that weekday with its direction (upcoming \
+for a day still to come, past for one already gone).
 - sport: when the message names the sport or its gear: "run" or "jog" is running, \
 "trail" is trail_running, "bike" or "ride" is road_cycling, "MTB" is mountain_biking, \
-"swim" or "pool" is swimming. A workout type alone, such as intervals, tempo or long \
+"swim" or "pool" is swimming, "hike" is hiking, "gym" or "weights" is strength. A \
+workout type alone, such as intervals, tempo or long \
 session, does not name a sport: null.
 - label: the athlete's own short name for the session, such as "intervals", or null.
 - duration_minutes: any duration the athlete gives, even approximate, in minutes: \
@@ -121,7 +122,6 @@ def understand(message: AthleteMessage, today: date, gateway: ModelGateway) -> U
     Raises:
         LanguageModelAnswerError: The model never matched the expected structure.
         LanguageModelError: The model call failed.
-        ContradictoryDayError: The model gave a day two ways that disagree.
         PersonalDataLeakError: The message still carries an identifier after redaction.
     """
     reply = gateway.complete_structured(

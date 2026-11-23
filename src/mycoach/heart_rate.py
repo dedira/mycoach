@@ -51,12 +51,15 @@ class HeartRateProfile(BaseModel):
             reported as off, never computed from guessed values.
 
         Raises:
-            ConfigurationError: The file exists but is invalid. Its values are not quoted.
+            ConfigurationError: The file exists but cannot be read or is invalid. Its values
+                are not quoted.
         """
         if not path.is_file():
             return None
         try:
             return cls.model_validate_json(path.read_text(encoding="utf-8"))
+        except OSError as error:
+            raise ConfigurationError(f"Unreadable heart rate profile {path}: {error}") from None
         except ValidationError as error:
             raise ConfigurationError(
                 f"Invalid heart rate profile {path}: {error.error_count()} errors"

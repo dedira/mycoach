@@ -4,7 +4,7 @@
       "model": "mistral-small-2603",
       "messages": [
         {
-          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date. Use days_from_today for today (0), yesterday (-1), tomorrow (1) or in two days (2), with weekday and direction null. For a named weekday, set weekday and direction (upcoming for a day still to come, past for one already gone), with days_from_today null.\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
+          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date, and you do not know today's weekday. When the athlete says today, yesterday, tomorrow or in two days, give an offset (0, -1, 1, 2). Only when the athlete names a weekday, give that weekday with its direction (upcoming for a day still to come, past for one already gone).\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming, \"hike\" is hiking, \"gym\" or \"weights\" is strength. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
           "role": "system"
         },
         {
@@ -21,55 +21,6 @@
           "name": "MessageContent",
           "schema": {
             "$defs": {
-              "DayReference": {
-                "description": "A day as the athlete referred to it, either as an offset or as a weekday.",
-                "properties": {
-                  "days_from_today": {
-                    "anyOf": [
-                      {
-                        "maximum": 365,
-                        "minimum": -365,
-                        "type": "integer"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "description": "Offset from today when the athlete gives one: 0 today, -1 yesterday, 1 tomorrow, 2 in two days. Null when the athlete names a weekday instead.",
-                    "title": "Days From Today"
-                  },
-                  "weekday": {
-                    "anyOf": [
-                      {
-                        "$ref": "#/$defs/Weekday"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "description": "Weekday named by the athlete, such as 'on Saturday'. Null otherwise."
-                  },
-                  "direction": {
-                    "anyOf": [
-                      {
-                        "$ref": "#/$defs/Direction"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "description": "For a weekday only: past for the last such day before today, upcoming for the next one after today. Null when days_from_today is given."
-                  }
-                },
-                "required": [
-                  "days_from_today",
-                  "weekday",
-                  "direction"
-                ],
-                "title": "DayReference",
-                "type": "object",
-                "additionalProperties": false
-              },
               "Direction": {
                 "description": "Whether a weekday is the one before today or the one after today.",
                 "enum": [
@@ -135,13 +86,17 @@
                   "day": {
                     "anyOf": [
                       {
-                        "$ref": "#/$defs/DayReference"
+                        "$ref": "#/$defs/OffsetDay"
+                      },
+                      {
+                        "$ref": "#/$defs/NamedWeekday"
                       },
                       {
                         "type": "null"
                       }
                     ],
-                    "description": "Day of the session, null when not said."
+                    "description": "Day of the session, null when not said.",
+                    "title": "Day"
                   },
                   "sport": {
                     "anyOf": [
@@ -231,6 +186,56 @@
                 "type": "object",
                 "additionalProperties": false
               },
+              "NamedWeekday": {
+                "description": "A day said by its weekday, such as \"on Saturday\" or \"last Sunday\".",
+                "properties": {
+                  "kind": {
+                    "const": "weekday",
+                    "default": "weekday",
+                    "title": "Kind",
+                    "type": "string"
+                  },
+                  "weekday": {
+                    "$ref": "#/$defs/Weekday",
+                    "description": "Weekday named by the athlete."
+                  },
+                  "direction": {
+                    "$ref": "#/$defs/Direction",
+                    "description": "past for the last such day before today, upcoming for the next one."
+                  }
+                },
+                "required": [
+                  "weekday",
+                  "direction"
+                ],
+                "title": "NamedWeekday",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "OffsetDay": {
+                "description": "A day said relative to today: today, yesterday, tomorrow, in two days.",
+                "properties": {
+                  "kind": {
+                    "const": "offset",
+                    "default": "offset",
+                    "title": "Kind",
+                    "type": "string"
+                  },
+                  "days_from_today": {
+                    "description": "0 today, -1 yesterday, 1 tomorrow, 2 in two days.",
+                    "maximum": 365,
+                    "minimum": -365,
+                    "title": "Days From Today",
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "days_from_today"
+                ],
+                "title": "OffsetDay",
+                "type": "object",
+                "additionalProperties": false
+              },
               "SleepQuality": {
                 "description": "How the athlete says they slept.",
                 "enum": [
@@ -246,6 +251,7 @@
                 "enum": [
                   "running",
                   "trail_running",
+                  "hiking",
                   "road_cycling",
                   "mountain_biking",
                   "indoor_cycling",
@@ -293,7 +299,14 @@
               },
               "unavailable_days": {
                 "items": {
-                  "$ref": "#/$defs/DayReference"
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/OffsetDay"
+                    },
+                    {
+                      "$ref": "#/$defs/NamedWeekday"
+                    }
+                  ]
                 },
                 "title": "Unavailable Days",
                 "type": "array"
@@ -318,11 +331,11 @@
       "created": 1900000000,
       "model": "mistral-small-2603",
       "usage": {
-        "prompt_tokens": 543,
-        "total_tokens": 576,
+        "prompt_tokens": 566,
+        "total_tokens": 599,
         "completion_tokens": 33,
         "prompt_tokens_details": {
-          "cached_tokens": 187
+          "cached_tokens": 0
         },
         "completion_tokens_details": {
           "reasoning_tokens": 0
@@ -348,7 +361,7 @@
       "model": "mistral-small-2603",
       "messages": [
         {
-          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date. Use days_from_today for today (0), yesterday (-1), tomorrow (1) or in two days (2), with weekday and direction null. For a named weekday, set weekday and direction (upcoming for a day still to come, past for one already gone), with days_from_today null.\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
+          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date, and you do not know today's weekday. When the athlete says today, yesterday, tomorrow or in two days, give an offset (0, -1, 1, 2). Only when the athlete names a weekday, give that weekday with its direction (upcoming for a day still to come, past for one already gone).\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming, \"hike\" is hiking, \"gym\" or \"weights\" is strength. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
           "role": "system"
         },
         {
@@ -365,55 +378,6 @@
           "name": "MessageContent",
           "schema": {
             "$defs": {
-              "DayReference": {
-                "description": "A day as the athlete referred to it, either as an offset or as a weekday.",
-                "properties": {
-                  "days_from_today": {
-                    "anyOf": [
-                      {
-                        "maximum": 365,
-                        "minimum": -365,
-                        "type": "integer"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "description": "Offset from today when the athlete gives one: 0 today, -1 yesterday, 1 tomorrow, 2 in two days. Null when the athlete names a weekday instead.",
-                    "title": "Days From Today"
-                  },
-                  "weekday": {
-                    "anyOf": [
-                      {
-                        "$ref": "#/$defs/Weekday"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "description": "Weekday named by the athlete, such as 'on Saturday'. Null otherwise."
-                  },
-                  "direction": {
-                    "anyOf": [
-                      {
-                        "$ref": "#/$defs/Direction"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "description": "For a weekday only: past for the last such day before today, upcoming for the next one after today. Null when days_from_today is given."
-                  }
-                },
-                "required": [
-                  "days_from_today",
-                  "weekday",
-                  "direction"
-                ],
-                "title": "DayReference",
-                "type": "object",
-                "additionalProperties": false
-              },
               "Direction": {
                 "description": "Whether a weekday is the one before today or the one after today.",
                 "enum": [
@@ -479,13 +443,17 @@
                   "day": {
                     "anyOf": [
                       {
-                        "$ref": "#/$defs/DayReference"
+                        "$ref": "#/$defs/OffsetDay"
+                      },
+                      {
+                        "$ref": "#/$defs/NamedWeekday"
                       },
                       {
                         "type": "null"
                       }
                     ],
-                    "description": "Day of the session, null when not said."
+                    "description": "Day of the session, null when not said.",
+                    "title": "Day"
                   },
                   "sport": {
                     "anyOf": [
@@ -575,6 +543,56 @@
                 "type": "object",
                 "additionalProperties": false
               },
+              "NamedWeekday": {
+                "description": "A day said by its weekday, such as \"on Saturday\" or \"last Sunday\".",
+                "properties": {
+                  "kind": {
+                    "const": "weekday",
+                    "default": "weekday",
+                    "title": "Kind",
+                    "type": "string"
+                  },
+                  "weekday": {
+                    "$ref": "#/$defs/Weekday",
+                    "description": "Weekday named by the athlete."
+                  },
+                  "direction": {
+                    "$ref": "#/$defs/Direction",
+                    "description": "past for the last such day before today, upcoming for the next one."
+                  }
+                },
+                "required": [
+                  "weekday",
+                  "direction"
+                ],
+                "title": "NamedWeekday",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "OffsetDay": {
+                "description": "A day said relative to today: today, yesterday, tomorrow, in two days.",
+                "properties": {
+                  "kind": {
+                    "const": "offset",
+                    "default": "offset",
+                    "title": "Kind",
+                    "type": "string"
+                  },
+                  "days_from_today": {
+                    "description": "0 today, -1 yesterday, 1 tomorrow, 2 in two days.",
+                    "maximum": 365,
+                    "minimum": -365,
+                    "title": "Days From Today",
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "days_from_today"
+                ],
+                "title": "OffsetDay",
+                "type": "object",
+                "additionalProperties": false
+              },
               "SleepQuality": {
                 "description": "How the athlete says they slept.",
                 "enum": [
@@ -590,6 +608,7 @@
                 "enum": [
                   "running",
                   "trail_running",
+                  "hiking",
                   "road_cycling",
                   "mountain_biking",
                   "indoor_cycling",
@@ -637,7 +656,14 @@
               },
               "unavailable_days": {
                 "items": {
-                  "$ref": "#/$defs/DayReference"
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/OffsetDay"
+                    },
+                    {
+                      "$ref": "#/$defs/NamedWeekday"
+                    }
+                  ]
                 },
                 "title": "Unavailable Days",
                 "type": "array"
@@ -662,11 +688,11 @@
       "created": 1900000000,
       "model": "mistral-small-2603",
       "usage": {
-        "prompt_tokens": 539,
-        "total_tokens": 558,
+        "prompt_tokens": 562,
+        "total_tokens": 581,
         "completion_tokens": 19,
         "prompt_tokens_details": {
-          "cached_tokens": 0
+          "cached_tokens": 530
         },
         "completion_tokens_details": {
           "reasoning_tokens": 0
@@ -692,7 +718,7 @@
       "model": "mistral-small-2603",
       "messages": [
         {
-          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date. Use days_from_today for today (0), yesterday (-1), tomorrow (1) or in two days (2), with weekday and direction null. For a named weekday, set weekday and direction (upcoming for a day still to come, past for one already gone), with days_from_today null.\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
+          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date, and you do not know today's weekday. When the athlete says today, yesterday, tomorrow or in two days, give an offset (0, -1, 1, 2). Only when the athlete names a weekday, give that weekday with its direction (upcoming for a day still to come, past for one already gone).\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming, \"hike\" is hiking, \"gym\" or \"weights\" is strength. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
           "role": "system"
         },
         {
@@ -709,55 +735,6 @@
           "name": "MessageContent",
           "schema": {
             "$defs": {
-              "DayReference": {
-                "description": "A day as the athlete referred to it, either as an offset or as a weekday.",
-                "properties": {
-                  "days_from_today": {
-                    "anyOf": [
-                      {
-                        "maximum": 365,
-                        "minimum": -365,
-                        "type": "integer"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "description": "Offset from today when the athlete gives one: 0 today, -1 yesterday, 1 tomorrow, 2 in two days. Null when the athlete names a weekday instead.",
-                    "title": "Days From Today"
-                  },
-                  "weekday": {
-                    "anyOf": [
-                      {
-                        "$ref": "#/$defs/Weekday"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "description": "Weekday named by the athlete, such as 'on Saturday'. Null otherwise."
-                  },
-                  "direction": {
-                    "anyOf": [
-                      {
-                        "$ref": "#/$defs/Direction"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "description": "For a weekday only: past for the last such day before today, upcoming for the next one after today. Null when days_from_today is given."
-                  }
-                },
-                "required": [
-                  "days_from_today",
-                  "weekday",
-                  "direction"
-                ],
-                "title": "DayReference",
-                "type": "object",
-                "additionalProperties": false
-              },
               "Direction": {
                 "description": "Whether a weekday is the one before today or the one after today.",
                 "enum": [
@@ -823,13 +800,17 @@
                   "day": {
                     "anyOf": [
                       {
-                        "$ref": "#/$defs/DayReference"
+                        "$ref": "#/$defs/OffsetDay"
+                      },
+                      {
+                        "$ref": "#/$defs/NamedWeekday"
                       },
                       {
                         "type": "null"
                       }
                     ],
-                    "description": "Day of the session, null when not said."
+                    "description": "Day of the session, null when not said.",
+                    "title": "Day"
                   },
                   "sport": {
                     "anyOf": [
@@ -919,6 +900,56 @@
                 "type": "object",
                 "additionalProperties": false
               },
+              "NamedWeekday": {
+                "description": "A day said by its weekday, such as \"on Saturday\" or \"last Sunday\".",
+                "properties": {
+                  "kind": {
+                    "const": "weekday",
+                    "default": "weekday",
+                    "title": "Kind",
+                    "type": "string"
+                  },
+                  "weekday": {
+                    "$ref": "#/$defs/Weekday",
+                    "description": "Weekday named by the athlete."
+                  },
+                  "direction": {
+                    "$ref": "#/$defs/Direction",
+                    "description": "past for the last such day before today, upcoming for the next one."
+                  }
+                },
+                "required": [
+                  "weekday",
+                  "direction"
+                ],
+                "title": "NamedWeekday",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "OffsetDay": {
+                "description": "A day said relative to today: today, yesterday, tomorrow, in two days.",
+                "properties": {
+                  "kind": {
+                    "const": "offset",
+                    "default": "offset",
+                    "title": "Kind",
+                    "type": "string"
+                  },
+                  "days_from_today": {
+                    "description": "0 today, -1 yesterday, 1 tomorrow, 2 in two days.",
+                    "maximum": 365,
+                    "minimum": -365,
+                    "title": "Days From Today",
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "days_from_today"
+                ],
+                "title": "OffsetDay",
+                "type": "object",
+                "additionalProperties": false
+              },
               "SleepQuality": {
                 "description": "How the athlete says they slept.",
                 "enum": [
@@ -934,6 +965,7 @@
                 "enum": [
                   "running",
                   "trail_running",
+                  "hiking",
                   "road_cycling",
                   "mountain_biking",
                   "indoor_cycling",
@@ -981,7 +1013,14 @@
               },
               "unavailable_days": {
                 "items": {
-                  "$ref": "#/$defs/DayReference"
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/OffsetDay"
+                    },
+                    {
+                      "$ref": "#/$defs/NamedWeekday"
+                    }
+                  ]
                 },
                 "title": "Unavailable Days",
                 "type": "array"
@@ -1006,11 +1045,11 @@
       "created": 1900000000,
       "model": "mistral-small-2603",
       "usage": {
-        "prompt_tokens": 543,
-        "total_tokens": 644,
-        "completion_tokens": 101,
+        "prompt_tokens": 566,
+        "total_tokens": 656,
+        "completion_tokens": 90,
         "prompt_tokens_details": {
-          "cached_tokens": 187
+          "cached_tokens": 530
         },
         "completion_tokens_details": {
           "reasoning_tokens": 0
@@ -1025,7 +1064,7 @@
           "message": {
             "role": "assistant",
             "tool_calls": null,
-            "content": "{\"sessions\": [{\"already_done\": true, \"day\": {\"days_from_today\": -1, \"weekday\": null, \"direction\": null}, \"sport\": \"running\", \"label\": \"long run\", \"duration_minutes\": null, \"intensity\": null, \"effort\": null, \"in_group\": null}], \"check_in\": {\"sleep_quality\": null, \"heavy_legs\": null}, \"unavailable_days\": []}"
+            "content": "{\"sessions\": [{\"already_done\": true, \"day\": {\"days_from_today\": -1}, \"sport\": \"running\", \"label\": \"long run\", \"duration_minutes\": null, \"intensity\": null, \"effort\": null, \"in_group\": null}], \"check_in\": {\"sleep_quality\": null, \"heavy_legs\": null}, \"unavailable_days\": []}"
           }
         }
       ]
@@ -1036,7 +1075,7 @@
       "model": "mistral-small-2603",
       "messages": [
         {
-          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date. Use days_from_today for today (0), yesterday (-1), tomorrow (1) or in two days (2), with weekday and direction null. For a named weekday, set weekday and direction (upcoming for a day still to come, past for one already gone), with days_from_today null.\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
+          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date, and you do not know today's weekday. When the athlete says today, yesterday, tomorrow or in two days, give an offset (0, -1, 1, 2). Only when the athlete names a weekday, give that weekday with its direction (upcoming for a day still to come, past for one already gone).\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming, \"hike\" is hiking, \"gym\" or \"weights\" is strength. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
           "role": "system"
         },
         {
@@ -1053,55 +1092,6 @@
           "name": "MessageContent",
           "schema": {
             "$defs": {
-              "DayReference": {
-                "description": "A day as the athlete referred to it, either as an offset or as a weekday.",
-                "properties": {
-                  "days_from_today": {
-                    "anyOf": [
-                      {
-                        "maximum": 365,
-                        "minimum": -365,
-                        "type": "integer"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "description": "Offset from today when the athlete gives one: 0 today, -1 yesterday, 1 tomorrow, 2 in two days. Null when the athlete names a weekday instead.",
-                    "title": "Days From Today"
-                  },
-                  "weekday": {
-                    "anyOf": [
-                      {
-                        "$ref": "#/$defs/Weekday"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "description": "Weekday named by the athlete, such as 'on Saturday'. Null otherwise."
-                  },
-                  "direction": {
-                    "anyOf": [
-                      {
-                        "$ref": "#/$defs/Direction"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "description": "For a weekday only: past for the last such day before today, upcoming for the next one after today. Null when days_from_today is given."
-                  }
-                },
-                "required": [
-                  "days_from_today",
-                  "weekday",
-                  "direction"
-                ],
-                "title": "DayReference",
-                "type": "object",
-                "additionalProperties": false
-              },
               "Direction": {
                 "description": "Whether a weekday is the one before today or the one after today.",
                 "enum": [
@@ -1167,13 +1157,17 @@
                   "day": {
                     "anyOf": [
                       {
-                        "$ref": "#/$defs/DayReference"
+                        "$ref": "#/$defs/OffsetDay"
+                      },
+                      {
+                        "$ref": "#/$defs/NamedWeekday"
                       },
                       {
                         "type": "null"
                       }
                     ],
-                    "description": "Day of the session, null when not said."
+                    "description": "Day of the session, null when not said.",
+                    "title": "Day"
                   },
                   "sport": {
                     "anyOf": [
@@ -1263,6 +1257,56 @@
                 "type": "object",
                 "additionalProperties": false
               },
+              "NamedWeekday": {
+                "description": "A day said by its weekday, such as \"on Saturday\" or \"last Sunday\".",
+                "properties": {
+                  "kind": {
+                    "const": "weekday",
+                    "default": "weekday",
+                    "title": "Kind",
+                    "type": "string"
+                  },
+                  "weekday": {
+                    "$ref": "#/$defs/Weekday",
+                    "description": "Weekday named by the athlete."
+                  },
+                  "direction": {
+                    "$ref": "#/$defs/Direction",
+                    "description": "past for the last such day before today, upcoming for the next one."
+                  }
+                },
+                "required": [
+                  "weekday",
+                  "direction"
+                ],
+                "title": "NamedWeekday",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "OffsetDay": {
+                "description": "A day said relative to today: today, yesterday, tomorrow, in two days.",
+                "properties": {
+                  "kind": {
+                    "const": "offset",
+                    "default": "offset",
+                    "title": "Kind",
+                    "type": "string"
+                  },
+                  "days_from_today": {
+                    "description": "0 today, -1 yesterday, 1 tomorrow, 2 in two days.",
+                    "maximum": 365,
+                    "minimum": -365,
+                    "title": "Days From Today",
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "days_from_today"
+                ],
+                "title": "OffsetDay",
+                "type": "object",
+                "additionalProperties": false
+              },
               "SleepQuality": {
                 "description": "How the athlete says they slept.",
                 "enum": [
@@ -1278,6 +1322,7 @@
                 "enum": [
                   "running",
                   "trail_running",
+                  "hiking",
                   "road_cycling",
                   "mountain_biking",
                   "indoor_cycling",
@@ -1325,7 +1370,14 @@
               },
               "unavailable_days": {
                 "items": {
-                  "$ref": "#/$defs/DayReference"
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/OffsetDay"
+                    },
+                    {
+                      "$ref": "#/$defs/NamedWeekday"
+                    }
+                  ]
                 },
                 "title": "Unavailable Days",
                 "type": "array"
@@ -1350,11 +1402,11 @@
       "created": 1900000000,
       "model": "mistral-small-2603",
       "usage": {
-        "prompt_tokens": 548,
-        "total_tokens": 641,
-        "completion_tokens": 93,
+        "prompt_tokens": 571,
+        "total_tokens": 653,
+        "completion_tokens": 82,
         "prompt_tokens_details": {
-          "cached_tokens": 507
+          "cached_tokens": 530
         },
         "completion_tokens_details": {
           "reasoning_tokens": 0
@@ -1369,7 +1421,7 @@
           "message": {
             "role": "assistant",
             "tool_calls": null,
-            "content": "{\"sessions\": [{\"already_done\": false, \"day\": {\"days_from_today\": 1, \"weekday\": null, \"direction\": null}, \"sport\": \"mountain_biking\", \"label\": null, \"duration_minutes\": 180, \"intensity\": \"high\", \"effort\": null, \"in_group\": true}], \"check_in\": null, \"unavailable_days\": []}"
+            "content": "{\"sessions\": [{\"already_done\": false, \"day\": {\"days_from_today\": 1}, \"sport\": \"mountain_biking\", \"label\": null, \"duration_minutes\": 180, \"intensity\": \"high\", \"effort\": null, \"in_group\": true}], \"check_in\": null, \"unavailable_days\": []}"
           }
         }
       ]
@@ -1380,7 +1432,7 @@
       "model": "mistral-small-2603",
       "messages": [
         {
-          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date. Use days_from_today for today (0), yesterday (-1), tomorrow (1) or in two days (2), with weekday and direction null. For a named weekday, set weekday and direction (upcoming for a day still to come, past for one already gone), with days_from_today null.\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
+          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date, and you do not know today's weekday. When the athlete says today, yesterday, tomorrow or in two days, give an offset (0, -1, 1, 2). Only when the athlete names a weekday, give that weekday with its direction (upcoming for a day still to come, past for one already gone).\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming, \"hike\" is hiking, \"gym\" or \"weights\" is strength. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
           "role": "system"
         },
         {
@@ -1397,55 +1449,6 @@
           "name": "MessageContent",
           "schema": {
             "$defs": {
-              "DayReference": {
-                "description": "A day as the athlete referred to it, either as an offset or as a weekday.",
-                "properties": {
-                  "days_from_today": {
-                    "anyOf": [
-                      {
-                        "maximum": 365,
-                        "minimum": -365,
-                        "type": "integer"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "description": "Offset from today when the athlete gives one: 0 today, -1 yesterday, 1 tomorrow, 2 in two days. Null when the athlete names a weekday instead.",
-                    "title": "Days From Today"
-                  },
-                  "weekday": {
-                    "anyOf": [
-                      {
-                        "$ref": "#/$defs/Weekday"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "description": "Weekday named by the athlete, such as 'on Saturday'. Null otherwise."
-                  },
-                  "direction": {
-                    "anyOf": [
-                      {
-                        "$ref": "#/$defs/Direction"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "description": "For a weekday only: past for the last such day before today, upcoming for the next one after today. Null when days_from_today is given."
-                  }
-                },
-                "required": [
-                  "days_from_today",
-                  "weekday",
-                  "direction"
-                ],
-                "title": "DayReference",
-                "type": "object",
-                "additionalProperties": false
-              },
               "Direction": {
                 "description": "Whether a weekday is the one before today or the one after today.",
                 "enum": [
@@ -1511,13 +1514,17 @@
                   "day": {
                     "anyOf": [
                       {
-                        "$ref": "#/$defs/DayReference"
+                        "$ref": "#/$defs/OffsetDay"
+                      },
+                      {
+                        "$ref": "#/$defs/NamedWeekday"
                       },
                       {
                         "type": "null"
                       }
                     ],
-                    "description": "Day of the session, null when not said."
+                    "description": "Day of the session, null when not said.",
+                    "title": "Day"
                   },
                   "sport": {
                     "anyOf": [
@@ -1607,6 +1614,56 @@
                 "type": "object",
                 "additionalProperties": false
               },
+              "NamedWeekday": {
+                "description": "A day said by its weekday, such as \"on Saturday\" or \"last Sunday\".",
+                "properties": {
+                  "kind": {
+                    "const": "weekday",
+                    "default": "weekday",
+                    "title": "Kind",
+                    "type": "string"
+                  },
+                  "weekday": {
+                    "$ref": "#/$defs/Weekday",
+                    "description": "Weekday named by the athlete."
+                  },
+                  "direction": {
+                    "$ref": "#/$defs/Direction",
+                    "description": "past for the last such day before today, upcoming for the next one."
+                  }
+                },
+                "required": [
+                  "weekday",
+                  "direction"
+                ],
+                "title": "NamedWeekday",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "OffsetDay": {
+                "description": "A day said relative to today: today, yesterday, tomorrow, in two days.",
+                "properties": {
+                  "kind": {
+                    "const": "offset",
+                    "default": "offset",
+                    "title": "Kind",
+                    "type": "string"
+                  },
+                  "days_from_today": {
+                    "description": "0 today, -1 yesterday, 1 tomorrow, 2 in two days.",
+                    "maximum": 365,
+                    "minimum": -365,
+                    "title": "Days From Today",
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "days_from_today"
+                ],
+                "title": "OffsetDay",
+                "type": "object",
+                "additionalProperties": false
+              },
               "SleepQuality": {
                 "description": "How the athlete says they slept.",
                 "enum": [
@@ -1622,6 +1679,7 @@
                 "enum": [
                   "running",
                   "trail_running",
+                  "hiking",
                   "road_cycling",
                   "mountain_biking",
                   "indoor_cycling",
@@ -1669,7 +1727,14 @@
               },
               "unavailable_days": {
                 "items": {
-                  "$ref": "#/$defs/DayReference"
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/OffsetDay"
+                    },
+                    {
+                      "$ref": "#/$defs/NamedWeekday"
+                    }
+                  ]
                 },
                 "title": "Unavailable Days",
                 "type": "array"
@@ -1694,9 +1759,9 @@
       "created": 1900000000,
       "model": "mistral-small-2603",
       "usage": {
-        "prompt_tokens": 539,
-        "total_tokens": 631,
-        "completion_tokens": 92,
+        "prompt_tokens": 562,
+        "total_tokens": 643,
+        "completion_tokens": 81,
         "prompt_tokens_details": {
           "cached_tokens": 0
         },
@@ -1713,7 +1778,7 @@
           "message": {
             "role": "assistant",
             "tool_calls": null,
-            "content": "{\"sessions\": [{\"already_done\": false, \"day\": {\"days_from_today\": 1, \"weekday\": null, \"direction\": null}, \"sport\": \"mountain_biking\", \"label\": \"MTB ride\", \"duration_minutes\": null, \"intensity\": null, \"effort\": null, \"in_group\": true}], \"check_in\": null, \"unavailable_days\": []}"
+            "content": "{\"sessions\": [{\"already_done\": false, \"day\": {\"days_from_today\": 1}, \"sport\": \"mountain_biking\", \"label\": \"MTB ride\", \"duration_minutes\": null, \"intensity\": null, \"effort\": null, \"in_group\": true}], \"check_in\": null, \"unavailable_days\": []}"
           }
         }
       ]
@@ -1724,7 +1789,7 @@
       "model": "mistral-small-2603",
       "messages": [
         {
-          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date. Use days_from_today for today (0), yesterday (-1), tomorrow (1) or in two days (2), with weekday and direction null. For a named weekday, set weekday and direction (upcoming for a day still to come, past for one already gone), with days_from_today null.\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
+          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date, and you do not know today's weekday. When the athlete says today, yesterday, tomorrow or in two days, give an offset (0, -1, 1, 2). Only when the athlete names a weekday, give that weekday with its direction (upcoming for a day still to come, past for one already gone).\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming, \"hike\" is hiking, \"gym\" or \"weights\" is strength. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
           "role": "system"
         },
         {
@@ -1741,55 +1806,6 @@
           "name": "MessageContent",
           "schema": {
             "$defs": {
-              "DayReference": {
-                "description": "A day as the athlete referred to it, either as an offset or as a weekday.",
-                "properties": {
-                  "days_from_today": {
-                    "anyOf": [
-                      {
-                        "maximum": 365,
-                        "minimum": -365,
-                        "type": "integer"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "description": "Offset from today when the athlete gives one: 0 today, -1 yesterday, 1 tomorrow, 2 in two days. Null when the athlete names a weekday instead.",
-                    "title": "Days From Today"
-                  },
-                  "weekday": {
-                    "anyOf": [
-                      {
-                        "$ref": "#/$defs/Weekday"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "description": "Weekday named by the athlete, such as 'on Saturday'. Null otherwise."
-                  },
-                  "direction": {
-                    "anyOf": [
-                      {
-                        "$ref": "#/$defs/Direction"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "description": "For a weekday only: past for the last such day before today, upcoming for the next one after today. Null when days_from_today is given."
-                  }
-                },
-                "required": [
-                  "days_from_today",
-                  "weekday",
-                  "direction"
-                ],
-                "title": "DayReference",
-                "type": "object",
-                "additionalProperties": false
-              },
               "Direction": {
                 "description": "Whether a weekday is the one before today or the one after today.",
                 "enum": [
@@ -1855,13 +1871,17 @@
                   "day": {
                     "anyOf": [
                       {
-                        "$ref": "#/$defs/DayReference"
+                        "$ref": "#/$defs/OffsetDay"
+                      },
+                      {
+                        "$ref": "#/$defs/NamedWeekday"
                       },
                       {
                         "type": "null"
                       }
                     ],
-                    "description": "Day of the session, null when not said."
+                    "description": "Day of the session, null when not said.",
+                    "title": "Day"
                   },
                   "sport": {
                     "anyOf": [
@@ -1951,6 +1971,56 @@
                 "type": "object",
                 "additionalProperties": false
               },
+              "NamedWeekday": {
+                "description": "A day said by its weekday, such as \"on Saturday\" or \"last Sunday\".",
+                "properties": {
+                  "kind": {
+                    "const": "weekday",
+                    "default": "weekday",
+                    "title": "Kind",
+                    "type": "string"
+                  },
+                  "weekday": {
+                    "$ref": "#/$defs/Weekday",
+                    "description": "Weekday named by the athlete."
+                  },
+                  "direction": {
+                    "$ref": "#/$defs/Direction",
+                    "description": "past for the last such day before today, upcoming for the next one."
+                  }
+                },
+                "required": [
+                  "weekday",
+                  "direction"
+                ],
+                "title": "NamedWeekday",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "OffsetDay": {
+                "description": "A day said relative to today: today, yesterday, tomorrow, in two days.",
+                "properties": {
+                  "kind": {
+                    "const": "offset",
+                    "default": "offset",
+                    "title": "Kind",
+                    "type": "string"
+                  },
+                  "days_from_today": {
+                    "description": "0 today, -1 yesterday, 1 tomorrow, 2 in two days.",
+                    "maximum": 365,
+                    "minimum": -365,
+                    "title": "Days From Today",
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "days_from_today"
+                ],
+                "title": "OffsetDay",
+                "type": "object",
+                "additionalProperties": false
+              },
               "SleepQuality": {
                 "description": "How the athlete says they slept.",
                 "enum": [
@@ -1966,6 +2036,7 @@
                 "enum": [
                   "running",
                   "trail_running",
+                  "hiking",
                   "road_cycling",
                   "mountain_biking",
                   "indoor_cycling",
@@ -2013,7 +2084,14 @@
               },
               "unavailable_days": {
                 "items": {
-                  "$ref": "#/$defs/DayReference"
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/OffsetDay"
+                    },
+                    {
+                      "$ref": "#/$defs/NamedWeekday"
+                    }
+                  ]
                 },
                 "title": "Unavailable Days",
                 "type": "array"
@@ -2038,11 +2116,11 @@
       "created": 1900000000,
       "model": "mistral-small-2603",
       "usage": {
-        "prompt_tokens": 554,
-        "total_tokens": 680,
-        "completion_tokens": 126,
+        "prompt_tokens": 577,
+        "total_tokens": 691,
+        "completion_tokens": 114,
         "prompt_tokens_details": {
-          "cached_tokens": 507
+          "cached_tokens": 530
         },
         "completion_tokens_details": {
           "reasoning_tokens": 0
@@ -2057,7 +2135,7 @@
           "message": {
             "role": "assistant",
             "tool_calls": null,
-            "content": "{\"sessions\": [{\"already_done\": true, \"day\": {\"days_from_today\": -1, \"weekday\": null, \"direction\": null}, \"sport\": null, \"label\": \"intervals\", \"duration_minutes\": null, \"intensity\": null, \"effort\": 7, \"in_group\": null}], \"check_in\": {\"sleep_quality\": \"poor\", \"heavy_legs\": null}, \"unavailable_days\": [{\"days_from_today\": 2, \"weekday\": \"saturday\", \"direction\": \"upcoming\"}]}"
+            "content": "{\"sessions\": [{\"already_done\": true, \"day\": {\"days_from_today\": -1}, \"sport\": \"running\", \"label\": \"intervals\", \"duration_minutes\": null, \"intensity\": null, \"effort\": 7, \"in_group\": null}], \"check_in\": {\"sleep_quality\": \"poor\", \"heavy_legs\": null}, \"unavailable_days\": [{\"kind\": \"weekday\", \"weekday\": \"saturday\", \"direction\": \"upcoming\"}]}"
           }
         }
       ]
@@ -2068,7 +2146,7 @@
       "model": "mistral-small-2603",
       "messages": [
         {
-          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date. Use days_from_today for today (0), yesterday (-1), tomorrow (1) or in two days (2), with weekday and direction null. For a named weekday, set weekday and direction (upcoming for a day still to come, past for one already gone), with days_from_today null.\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
+          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date, and you do not know today's weekday. When the athlete says today, yesterday, tomorrow or in two days, give an offset (0, -1, 1, 2). Only when the athlete names a weekday, give that weekday with its direction (upcoming for a day still to come, past for one already gone).\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming, \"hike\" is hiking, \"gym\" or \"weights\" is strength. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
           "role": "system"
         },
         {
@@ -2085,55 +2163,6 @@
           "name": "MessageContent",
           "schema": {
             "$defs": {
-              "DayReference": {
-                "description": "A day as the athlete referred to it, either as an offset or as a weekday.",
-                "properties": {
-                  "days_from_today": {
-                    "anyOf": [
-                      {
-                        "maximum": 365,
-                        "minimum": -365,
-                        "type": "integer"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "description": "Offset from today when the athlete gives one: 0 today, -1 yesterday, 1 tomorrow, 2 in two days. Null when the athlete names a weekday instead.",
-                    "title": "Days From Today"
-                  },
-                  "weekday": {
-                    "anyOf": [
-                      {
-                        "$ref": "#/$defs/Weekday"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "description": "Weekday named by the athlete, such as 'on Saturday'. Null otherwise."
-                  },
-                  "direction": {
-                    "anyOf": [
-                      {
-                        "$ref": "#/$defs/Direction"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "description": "For a weekday only: past for the last such day before today, upcoming for the next one after today. Null when days_from_today is given."
-                  }
-                },
-                "required": [
-                  "days_from_today",
-                  "weekday",
-                  "direction"
-                ],
-                "title": "DayReference",
-                "type": "object",
-                "additionalProperties": false
-              },
               "Direction": {
                 "description": "Whether a weekday is the one before today or the one after today.",
                 "enum": [
@@ -2199,13 +2228,17 @@
                   "day": {
                     "anyOf": [
                       {
-                        "$ref": "#/$defs/DayReference"
+                        "$ref": "#/$defs/OffsetDay"
+                      },
+                      {
+                        "$ref": "#/$defs/NamedWeekday"
                       },
                       {
                         "type": "null"
                       }
                     ],
-                    "description": "Day of the session, null when not said."
+                    "description": "Day of the session, null when not said.",
+                    "title": "Day"
                   },
                   "sport": {
                     "anyOf": [
@@ -2295,6 +2328,56 @@
                 "type": "object",
                 "additionalProperties": false
               },
+              "NamedWeekday": {
+                "description": "A day said by its weekday, such as \"on Saturday\" or \"last Sunday\".",
+                "properties": {
+                  "kind": {
+                    "const": "weekday",
+                    "default": "weekday",
+                    "title": "Kind",
+                    "type": "string"
+                  },
+                  "weekday": {
+                    "$ref": "#/$defs/Weekday",
+                    "description": "Weekday named by the athlete."
+                  },
+                  "direction": {
+                    "$ref": "#/$defs/Direction",
+                    "description": "past for the last such day before today, upcoming for the next one."
+                  }
+                },
+                "required": [
+                  "weekday",
+                  "direction"
+                ],
+                "title": "NamedWeekday",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "OffsetDay": {
+                "description": "A day said relative to today: today, yesterday, tomorrow, in two days.",
+                "properties": {
+                  "kind": {
+                    "const": "offset",
+                    "default": "offset",
+                    "title": "Kind",
+                    "type": "string"
+                  },
+                  "days_from_today": {
+                    "description": "0 today, -1 yesterday, 1 tomorrow, 2 in two days.",
+                    "maximum": 365,
+                    "minimum": -365,
+                    "title": "Days From Today",
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "days_from_today"
+                ],
+                "title": "OffsetDay",
+                "type": "object",
+                "additionalProperties": false
+              },
               "SleepQuality": {
                 "description": "How the athlete says they slept.",
                 "enum": [
@@ -2310,6 +2393,7 @@
                 "enum": [
                   "running",
                   "trail_running",
+                  "hiking",
                   "road_cycling",
                   "mountain_biking",
                   "indoor_cycling",
@@ -2357,7 +2441,14 @@
               },
               "unavailable_days": {
                 "items": {
-                  "$ref": "#/$defs/DayReference"
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/OffsetDay"
+                    },
+                    {
+                      "$ref": "#/$defs/NamedWeekday"
+                    }
+                  ]
                 },
                 "title": "Unavailable Days",
                 "type": "array"
@@ -2382,11 +2473,11 @@
       "created": 1900000000,
       "model": "mistral-small-2603",
       "usage": {
-        "prompt_tokens": 538,
-        "total_tokens": 557,
+        "prompt_tokens": 561,
+        "total_tokens": 580,
         "completion_tokens": 19,
         "prompt_tokens_details": {
-          "cached_tokens": 507
+          "cached_tokens": 530
         },
         "completion_tokens_details": {
           "reasoning_tokens": 0
@@ -2412,7 +2503,7 @@
       "model": "mistral-small-2603",
       "messages": [
         {
-          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date. Use days_from_today for today (0), yesterday (-1), tomorrow (1) or in two days (2), with weekday and direction null. For a named weekday, set weekday and direction (upcoming for a day still to come, past for one already gone), with days_from_today null.\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
+          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date, and you do not know today's weekday. When the athlete says today, yesterday, tomorrow or in two days, give an offset (0, -1, 1, 2). Only when the athlete names a weekday, give that weekday with its direction (upcoming for a day still to come, past for one already gone).\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming, \"hike\" is hiking, \"gym\" or \"weights\" is strength. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
           "role": "system"
         },
         {
@@ -2429,55 +2520,6 @@
           "name": "MessageContent",
           "schema": {
             "$defs": {
-              "DayReference": {
-                "description": "A day as the athlete referred to it, either as an offset or as a weekday.",
-                "properties": {
-                  "days_from_today": {
-                    "anyOf": [
-                      {
-                        "maximum": 365,
-                        "minimum": -365,
-                        "type": "integer"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "description": "Offset from today when the athlete gives one: 0 today, -1 yesterday, 1 tomorrow, 2 in two days. Null when the athlete names a weekday instead.",
-                    "title": "Days From Today"
-                  },
-                  "weekday": {
-                    "anyOf": [
-                      {
-                        "$ref": "#/$defs/Weekday"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "description": "Weekday named by the athlete, such as 'on Saturday'. Null otherwise."
-                  },
-                  "direction": {
-                    "anyOf": [
-                      {
-                        "$ref": "#/$defs/Direction"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "description": "For a weekday only: past for the last such day before today, upcoming for the next one after today. Null when days_from_today is given."
-                  }
-                },
-                "required": [
-                  "days_from_today",
-                  "weekday",
-                  "direction"
-                ],
-                "title": "DayReference",
-                "type": "object",
-                "additionalProperties": false
-              },
               "Direction": {
                 "description": "Whether a weekday is the one before today or the one after today.",
                 "enum": [
@@ -2543,13 +2585,17 @@
                   "day": {
                     "anyOf": [
                       {
-                        "$ref": "#/$defs/DayReference"
+                        "$ref": "#/$defs/OffsetDay"
+                      },
+                      {
+                        "$ref": "#/$defs/NamedWeekday"
                       },
                       {
                         "type": "null"
                       }
                     ],
-                    "description": "Day of the session, null when not said."
+                    "description": "Day of the session, null when not said.",
+                    "title": "Day"
                   },
                   "sport": {
                     "anyOf": [
@@ -2639,6 +2685,56 @@
                 "type": "object",
                 "additionalProperties": false
               },
+              "NamedWeekday": {
+                "description": "A day said by its weekday, such as \"on Saturday\" or \"last Sunday\".",
+                "properties": {
+                  "kind": {
+                    "const": "weekday",
+                    "default": "weekday",
+                    "title": "Kind",
+                    "type": "string"
+                  },
+                  "weekday": {
+                    "$ref": "#/$defs/Weekday",
+                    "description": "Weekday named by the athlete."
+                  },
+                  "direction": {
+                    "$ref": "#/$defs/Direction",
+                    "description": "past for the last such day before today, upcoming for the next one."
+                  }
+                },
+                "required": [
+                  "weekday",
+                  "direction"
+                ],
+                "title": "NamedWeekday",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "OffsetDay": {
+                "description": "A day said relative to today: today, yesterday, tomorrow, in two days.",
+                "properties": {
+                  "kind": {
+                    "const": "offset",
+                    "default": "offset",
+                    "title": "Kind",
+                    "type": "string"
+                  },
+                  "days_from_today": {
+                    "description": "0 today, -1 yesterday, 1 tomorrow, 2 in two days.",
+                    "maximum": 365,
+                    "minimum": -365,
+                    "title": "Days From Today",
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "days_from_today"
+                ],
+                "title": "OffsetDay",
+                "type": "object",
+                "additionalProperties": false
+              },
               "SleepQuality": {
                 "description": "How the athlete says they slept.",
                 "enum": [
@@ -2654,6 +2750,7 @@
                 "enum": [
                   "running",
                   "trail_running",
+                  "hiking",
                   "road_cycling",
                   "mountain_biking",
                   "indoor_cycling",
@@ -2701,7 +2798,14 @@
               },
               "unavailable_days": {
                 "items": {
-                  "$ref": "#/$defs/DayReference"
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/OffsetDay"
+                    },
+                    {
+                      "$ref": "#/$defs/NamedWeekday"
+                    }
+                  ]
                 },
                 "title": "Unavailable Days",
                 "type": "array"
@@ -2726,11 +2830,11 @@
       "created": 1900000000,
       "model": "mistral-small-2603",
       "usage": {
-        "prompt_tokens": 543,
-        "total_tokens": 638,
-        "completion_tokens": 95,
+        "prompt_tokens": 566,
+        "total_tokens": 647,
+        "completion_tokens": 81,
         "prompt_tokens_details": {
-          "cached_tokens": 187
+          "cached_tokens": 546
         },
         "completion_tokens_details": {
           "reasoning_tokens": 0
@@ -2745,7 +2849,7 @@
           "message": {
             "role": "assistant",
             "tool_calls": null,
-            "content": "{\"sessions\": [{\"already_done\": false, \"day\": {\"days_from_today\": 1, \"weekday\": null, \"direction\": null}, \"sport\": \"mountain_biking\", \"label\": \"MTB ride\", \"duration_minutes\": 180, \"intensity\": null, \"effort\": null, \"in_group\": true}], \"check_in\": null, \"unavailable_days\": []}"
+            "content": "{\"sessions\": [{\"already_done\": false, \"day\": {\"days_from_today\": 1}, \"sport\": \"mountain_biking\", \"label\": null, \"duration_minutes\": 180, \"intensity\": null, \"effort\": null, \"in_group\": true}], \"check_in\": null, \"unavailable_days\": []}"
           }
         }
       ]
@@ -2756,7 +2860,7 @@
       "model": "mistral-small-2603",
       "messages": [
         {
-          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date. Use days_from_today for today (0), yesterday (-1), tomorrow (1) or in two days (2), with weekday and direction null. For a named weekday, set weekday and direction (upcoming for a day still to come, past for one already gone), with days_from_today null.\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
+          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date, and you do not know today's weekday. When the athlete says today, yesterday, tomorrow or in two days, give an offset (0, -1, 1, 2). Only when the athlete names a weekday, give that weekday with its direction (upcoming for a day still to come, past for one already gone).\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming, \"hike\" is hiking, \"gym\" or \"weights\" is strength. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
           "role": "system"
         },
         {
@@ -2773,55 +2877,6 @@
           "name": "MessageContent",
           "schema": {
             "$defs": {
-              "DayReference": {
-                "description": "A day as the athlete referred to it, either as an offset or as a weekday.",
-                "properties": {
-                  "days_from_today": {
-                    "anyOf": [
-                      {
-                        "maximum": 365,
-                        "minimum": -365,
-                        "type": "integer"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "description": "Offset from today when the athlete gives one: 0 today, -1 yesterday, 1 tomorrow, 2 in two days. Null when the athlete names a weekday instead.",
-                    "title": "Days From Today"
-                  },
-                  "weekday": {
-                    "anyOf": [
-                      {
-                        "$ref": "#/$defs/Weekday"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "description": "Weekday named by the athlete, such as 'on Saturday'. Null otherwise."
-                  },
-                  "direction": {
-                    "anyOf": [
-                      {
-                        "$ref": "#/$defs/Direction"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "description": "For a weekday only: past for the last such day before today, upcoming for the next one after today. Null when days_from_today is given."
-                  }
-                },
-                "required": [
-                  "days_from_today",
-                  "weekday",
-                  "direction"
-                ],
-                "title": "DayReference",
-                "type": "object",
-                "additionalProperties": false
-              },
               "Direction": {
                 "description": "Whether a weekday is the one before today or the one after today.",
                 "enum": [
@@ -2887,13 +2942,17 @@
                   "day": {
                     "anyOf": [
                       {
-                        "$ref": "#/$defs/DayReference"
+                        "$ref": "#/$defs/OffsetDay"
+                      },
+                      {
+                        "$ref": "#/$defs/NamedWeekday"
                       },
                       {
                         "type": "null"
                       }
                     ],
-                    "description": "Day of the session, null when not said."
+                    "description": "Day of the session, null when not said.",
+                    "title": "Day"
                   },
                   "sport": {
                     "anyOf": [
@@ -2983,6 +3042,56 @@
                 "type": "object",
                 "additionalProperties": false
               },
+              "NamedWeekday": {
+                "description": "A day said by its weekday, such as \"on Saturday\" or \"last Sunday\".",
+                "properties": {
+                  "kind": {
+                    "const": "weekday",
+                    "default": "weekday",
+                    "title": "Kind",
+                    "type": "string"
+                  },
+                  "weekday": {
+                    "$ref": "#/$defs/Weekday",
+                    "description": "Weekday named by the athlete."
+                  },
+                  "direction": {
+                    "$ref": "#/$defs/Direction",
+                    "description": "past for the last such day before today, upcoming for the next one."
+                  }
+                },
+                "required": [
+                  "weekday",
+                  "direction"
+                ],
+                "title": "NamedWeekday",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "OffsetDay": {
+                "description": "A day said relative to today: today, yesterday, tomorrow, in two days.",
+                "properties": {
+                  "kind": {
+                    "const": "offset",
+                    "default": "offset",
+                    "title": "Kind",
+                    "type": "string"
+                  },
+                  "days_from_today": {
+                    "description": "0 today, -1 yesterday, 1 tomorrow, 2 in two days.",
+                    "maximum": 365,
+                    "minimum": -365,
+                    "title": "Days From Today",
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "days_from_today"
+                ],
+                "title": "OffsetDay",
+                "type": "object",
+                "additionalProperties": false
+              },
               "SleepQuality": {
                 "description": "How the athlete says they slept.",
                 "enum": [
@@ -2998,6 +3107,7 @@
                 "enum": [
                   "running",
                   "trail_running",
+                  "hiking",
                   "road_cycling",
                   "mountain_biking",
                   "indoor_cycling",
@@ -3045,7 +3155,14 @@
               },
               "unavailable_days": {
                 "items": {
-                  "$ref": "#/$defs/DayReference"
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/OffsetDay"
+                    },
+                    {
+                      "$ref": "#/$defs/NamedWeekday"
+                    }
+                  ]
                 },
                 "title": "Unavailable Days",
                 "type": "array"
@@ -3070,11 +3187,11 @@
       "created": 1900000000,
       "model": "mistral-small-2603",
       "usage": {
-        "prompt_tokens": 537,
-        "total_tokens": 628,
-        "completion_tokens": 91,
+        "prompt_tokens": 560,
+        "total_tokens": 640,
+        "completion_tokens": 80,
         "prompt_tokens_details": {
-          "cached_tokens": 507
+          "cached_tokens": 530
         },
         "completion_tokens_details": {
           "reasoning_tokens": 0
@@ -3089,7 +3206,7 @@
           "message": {
             "role": "assistant",
             "tool_calls": null,
-            "content": "{\"sessions\": [{\"already_done\": true, \"day\": {\"days_from_today\": -1, \"weekday\": null, \"direction\": null}, \"sport\": \"running\", \"label\": \"easy run\", \"duration_minutes\": null, \"intensity\": \"easy\", \"effort\": null, \"in_group\": null}], \"check_in\": null, \"unavailable_days\": []}"
+            "content": "{\"sessions\": [{\"already_done\": true, \"day\": {\"days_from_today\": -1}, \"sport\": \"running\", \"label\": \"easy run\", \"duration_minutes\": null, \"intensity\": \"easy\", \"effort\": null, \"in_group\": null}], \"check_in\": null, \"unavailable_days\": []}"
           }
         }
       ]
@@ -3100,7 +3217,7 @@
       "model": "mistral-small-2603",
       "messages": [
         {
-          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date. Use days_from_today for today (0), yesterday (-1), tomorrow (1) or in two days (2), with weekday and direction null. For a named weekday, set weekday and direction (upcoming for a day still to come, past for one already gone), with days_from_today null.\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
+          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date, and you do not know today's weekday. When the athlete says today, yesterday, tomorrow or in two days, give an offset (0, -1, 1, 2). Only when the athlete names a weekday, give that weekday with its direction (upcoming for a day still to come, past for one already gone).\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming, \"hike\" is hiking, \"gym\" or \"weights\" is strength. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
           "role": "system"
         },
         {
@@ -3117,55 +3234,6 @@
           "name": "MessageContent",
           "schema": {
             "$defs": {
-              "DayReference": {
-                "description": "A day as the athlete referred to it, either as an offset or as a weekday.",
-                "properties": {
-                  "days_from_today": {
-                    "anyOf": [
-                      {
-                        "maximum": 365,
-                        "minimum": -365,
-                        "type": "integer"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "description": "Offset from today when the athlete gives one: 0 today, -1 yesterday, 1 tomorrow, 2 in two days. Null when the athlete names a weekday instead.",
-                    "title": "Days From Today"
-                  },
-                  "weekday": {
-                    "anyOf": [
-                      {
-                        "$ref": "#/$defs/Weekday"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "description": "Weekday named by the athlete, such as 'on Saturday'. Null otherwise."
-                  },
-                  "direction": {
-                    "anyOf": [
-                      {
-                        "$ref": "#/$defs/Direction"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "description": "For a weekday only: past for the last such day before today, upcoming for the next one after today. Null when days_from_today is given."
-                  }
-                },
-                "required": [
-                  "days_from_today",
-                  "weekday",
-                  "direction"
-                ],
-                "title": "DayReference",
-                "type": "object",
-                "additionalProperties": false
-              },
               "Direction": {
                 "description": "Whether a weekday is the one before today or the one after today.",
                 "enum": [
@@ -3231,13 +3299,17 @@
                   "day": {
                     "anyOf": [
                       {
-                        "$ref": "#/$defs/DayReference"
+                        "$ref": "#/$defs/OffsetDay"
+                      },
+                      {
+                        "$ref": "#/$defs/NamedWeekday"
                       },
                       {
                         "type": "null"
                       }
                     ],
-                    "description": "Day of the session, null when not said."
+                    "description": "Day of the session, null when not said.",
+                    "title": "Day"
                   },
                   "sport": {
                     "anyOf": [
@@ -3327,6 +3399,56 @@
                 "type": "object",
                 "additionalProperties": false
               },
+              "NamedWeekday": {
+                "description": "A day said by its weekday, such as \"on Saturday\" or \"last Sunday\".",
+                "properties": {
+                  "kind": {
+                    "const": "weekday",
+                    "default": "weekday",
+                    "title": "Kind",
+                    "type": "string"
+                  },
+                  "weekday": {
+                    "$ref": "#/$defs/Weekday",
+                    "description": "Weekday named by the athlete."
+                  },
+                  "direction": {
+                    "$ref": "#/$defs/Direction",
+                    "description": "past for the last such day before today, upcoming for the next one."
+                  }
+                },
+                "required": [
+                  "weekday",
+                  "direction"
+                ],
+                "title": "NamedWeekday",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "OffsetDay": {
+                "description": "A day said relative to today: today, yesterday, tomorrow, in two days.",
+                "properties": {
+                  "kind": {
+                    "const": "offset",
+                    "default": "offset",
+                    "title": "Kind",
+                    "type": "string"
+                  },
+                  "days_from_today": {
+                    "description": "0 today, -1 yesterday, 1 tomorrow, 2 in two days.",
+                    "maximum": 365,
+                    "minimum": -365,
+                    "title": "Days From Today",
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "days_from_today"
+                ],
+                "title": "OffsetDay",
+                "type": "object",
+                "additionalProperties": false
+              },
               "SleepQuality": {
                 "description": "How the athlete says they slept.",
                 "enum": [
@@ -3342,6 +3464,7 @@
                 "enum": [
                   "running",
                   "trail_running",
+                  "hiking",
                   "road_cycling",
                   "mountain_biking",
                   "indoor_cycling",
@@ -3389,7 +3512,14 @@
               },
               "unavailable_days": {
                 "items": {
-                  "$ref": "#/$defs/DayReference"
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/OffsetDay"
+                    },
+                    {
+                      "$ref": "#/$defs/NamedWeekday"
+                    }
+                  ]
                 },
                 "title": "Unavailable Days",
                 "type": "array"
@@ -3414,11 +3544,11 @@
       "created": 1900000000,
       "model": "mistral-small-2603",
       "usage": {
-        "prompt_tokens": 537,
-        "total_tokens": 628,
-        "completion_tokens": 91,
+        "prompt_tokens": 560,
+        "total_tokens": 640,
+        "completion_tokens": 80,
         "prompt_tokens_details": {
-          "cached_tokens": 0
+          "cached_tokens": 530
         },
         "completion_tokens_details": {
           "reasoning_tokens": 0
@@ -3433,7 +3563,7 @@
           "message": {
             "role": "assistant",
             "tool_calls": null,
-            "content": "{\"sessions\": [{\"already_done\": false, \"day\": {\"days_from_today\": 1, \"weekday\": null, \"direction\": null}, \"sport\": \"running\", \"label\": \"easy run\", \"duration_minutes\": null, \"intensity\": \"easy\", \"effort\": null, \"in_group\": null}], \"check_in\": null, \"unavailable_days\": []}"
+            "content": "{\"sessions\": [{\"already_done\": false, \"day\": {\"days_from_today\": 1}, \"sport\": \"running\", \"label\": \"easy run\", \"duration_minutes\": null, \"intensity\": \"easy\", \"effort\": null, \"in_group\": null}], \"check_in\": null, \"unavailable_days\": []}"
           }
         }
       ]
@@ -3444,7 +3574,7 @@
       "model": "mistral-small-2603",
       "messages": [
         {
-          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date. Use days_from_today for today (0), yesterday (-1), tomorrow (1) or in two days (2), with weekday and direction null. For a named weekday, set weekday and direction (upcoming for a day still to come, past for one already gone), with days_from_today null.\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
+          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date, and you do not know today's weekday. When the athlete says today, yesterday, tomorrow or in two days, give an offset (0, -1, 1, 2). Only when the athlete names a weekday, give that weekday with its direction (upcoming for a day still to come, past for one already gone).\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming, \"hike\" is hiking, \"gym\" or \"weights\" is strength. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
           "role": "system"
         },
         {
@@ -3461,55 +3591,6 @@
           "name": "MessageContent",
           "schema": {
             "$defs": {
-              "DayReference": {
-                "description": "A day as the athlete referred to it, either as an offset or as a weekday.",
-                "properties": {
-                  "days_from_today": {
-                    "anyOf": [
-                      {
-                        "maximum": 365,
-                        "minimum": -365,
-                        "type": "integer"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "description": "Offset from today when the athlete gives one: 0 today, -1 yesterday, 1 tomorrow, 2 in two days. Null when the athlete names a weekday instead.",
-                    "title": "Days From Today"
-                  },
-                  "weekday": {
-                    "anyOf": [
-                      {
-                        "$ref": "#/$defs/Weekday"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "description": "Weekday named by the athlete, such as 'on Saturday'. Null otherwise."
-                  },
-                  "direction": {
-                    "anyOf": [
-                      {
-                        "$ref": "#/$defs/Direction"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "description": "For a weekday only: past for the last such day before today, upcoming for the next one after today. Null when days_from_today is given."
-                  }
-                },
-                "required": [
-                  "days_from_today",
-                  "weekday",
-                  "direction"
-                ],
-                "title": "DayReference",
-                "type": "object",
-                "additionalProperties": false
-              },
               "Direction": {
                 "description": "Whether a weekday is the one before today or the one after today.",
                 "enum": [
@@ -3575,13 +3656,17 @@
                   "day": {
                     "anyOf": [
                       {
-                        "$ref": "#/$defs/DayReference"
+                        "$ref": "#/$defs/OffsetDay"
+                      },
+                      {
+                        "$ref": "#/$defs/NamedWeekday"
                       },
                       {
                         "type": "null"
                       }
                     ],
-                    "description": "Day of the session, null when not said."
+                    "description": "Day of the session, null when not said.",
+                    "title": "Day"
                   },
                   "sport": {
                     "anyOf": [
@@ -3671,6 +3756,56 @@
                 "type": "object",
                 "additionalProperties": false
               },
+              "NamedWeekday": {
+                "description": "A day said by its weekday, such as \"on Saturday\" or \"last Sunday\".",
+                "properties": {
+                  "kind": {
+                    "const": "weekday",
+                    "default": "weekday",
+                    "title": "Kind",
+                    "type": "string"
+                  },
+                  "weekday": {
+                    "$ref": "#/$defs/Weekday",
+                    "description": "Weekday named by the athlete."
+                  },
+                  "direction": {
+                    "$ref": "#/$defs/Direction",
+                    "description": "past for the last such day before today, upcoming for the next one."
+                  }
+                },
+                "required": [
+                  "weekday",
+                  "direction"
+                ],
+                "title": "NamedWeekday",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "OffsetDay": {
+                "description": "A day said relative to today: today, yesterday, tomorrow, in two days.",
+                "properties": {
+                  "kind": {
+                    "const": "offset",
+                    "default": "offset",
+                    "title": "Kind",
+                    "type": "string"
+                  },
+                  "days_from_today": {
+                    "description": "0 today, -1 yesterday, 1 tomorrow, 2 in two days.",
+                    "maximum": 365,
+                    "minimum": -365,
+                    "title": "Days From Today",
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "days_from_today"
+                ],
+                "title": "OffsetDay",
+                "type": "object",
+                "additionalProperties": false
+              },
               "SleepQuality": {
                 "description": "How the athlete says they slept.",
                 "enum": [
@@ -3686,6 +3821,7 @@
                 "enum": [
                   "running",
                   "trail_running",
+                  "hiking",
                   "road_cycling",
                   "mountain_biking",
                   "indoor_cycling",
@@ -3733,7 +3869,14 @@
               },
               "unavailable_days": {
                 "items": {
-                  "$ref": "#/$defs/DayReference"
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/OffsetDay"
+                    },
+                    {
+                      "$ref": "#/$defs/NamedWeekday"
+                    }
+                  ]
                 },
                 "title": "Unavailable Days",
                 "type": "array"
@@ -3758,11 +3901,11 @@
       "created": 1900000000,
       "model": "mistral-small-2603",
       "usage": {
-        "prompt_tokens": 538,
-        "total_tokens": 632,
-        "completion_tokens": 94,
+        "prompt_tokens": 561,
+        "total_tokens": 653,
+        "completion_tokens": 92,
         "prompt_tokens_details": {
-          "cached_tokens": 507
+          "cached_tokens": 530
         },
         "completion_tokens_details": {
           "reasoning_tokens": 0
@@ -3777,7 +3920,7 @@
           "message": {
             "role": "assistant",
             "tool_calls": null,
-            "content": "{\"sessions\": [{\"already_done\": false, \"day\": {\"days_from_today\": null, \"weekday\": \"saturday\", \"direction\": \"upcoming\"}, \"sport\": \"running\", \"label\": \"easy run\", \"duration_minutes\": null, \"intensity\": \"easy\", \"effort\": null, \"in_group\": null}], \"check_in\": null, \"unavailable_days\": []}"
+            "content": "{\"sessions\": [{\"already_done\": false, \"day\": {\"kind\": \"weekday\", \"weekday\": \"saturday\", \"direction\": \"upcoming\"}, \"sport\": \"running\", \"label\": \"Easy run\", \"duration_minutes\": null, \"intensity\": \"easy\", \"effort\": null, \"in_group\": null}], \"check_in\": null, \"unavailable_days\": []}"
           }
         }
       ]
@@ -3788,7 +3931,7 @@
       "model": "mistral-small-2603",
       "messages": [
         {
-          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date. Use days_from_today for today (0), yesterday (-1), tomorrow (1) or in two days (2), with weekday and direction null. For a named weekday, set weekday and direction (upcoming for a day still to come, past for one already gone), with days_from_today null.\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
+          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date, and you do not know today's weekday. When the athlete says today, yesterday, tomorrow or in two days, give an offset (0, -1, 1, 2). Only when the athlete names a weekday, give that weekday with its direction (upcoming for a day still to come, past for one already gone).\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming, \"hike\" is hiking, \"gym\" or \"weights\" is strength. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
           "role": "system"
         },
         {
@@ -3805,55 +3948,6 @@
           "name": "MessageContent",
           "schema": {
             "$defs": {
-              "DayReference": {
-                "description": "A day as the athlete referred to it, either as an offset or as a weekday.",
-                "properties": {
-                  "days_from_today": {
-                    "anyOf": [
-                      {
-                        "maximum": 365,
-                        "minimum": -365,
-                        "type": "integer"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "description": "Offset from today when the athlete gives one: 0 today, -1 yesterday, 1 tomorrow, 2 in two days. Null when the athlete names a weekday instead.",
-                    "title": "Days From Today"
-                  },
-                  "weekday": {
-                    "anyOf": [
-                      {
-                        "$ref": "#/$defs/Weekday"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "description": "Weekday named by the athlete, such as 'on Saturday'. Null otherwise."
-                  },
-                  "direction": {
-                    "anyOf": [
-                      {
-                        "$ref": "#/$defs/Direction"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "description": "For a weekday only: past for the last such day before today, upcoming for the next one after today. Null when days_from_today is given."
-                  }
-                },
-                "required": [
-                  "days_from_today",
-                  "weekday",
-                  "direction"
-                ],
-                "title": "DayReference",
-                "type": "object",
-                "additionalProperties": false
-              },
               "Direction": {
                 "description": "Whether a weekday is the one before today or the one after today.",
                 "enum": [
@@ -3919,13 +4013,17 @@
                   "day": {
                     "anyOf": [
                       {
-                        "$ref": "#/$defs/DayReference"
+                        "$ref": "#/$defs/OffsetDay"
+                      },
+                      {
+                        "$ref": "#/$defs/NamedWeekday"
                       },
                       {
                         "type": "null"
                       }
                     ],
-                    "description": "Day of the session, null when not said."
+                    "description": "Day of the session, null when not said.",
+                    "title": "Day"
                   },
                   "sport": {
                     "anyOf": [
@@ -4015,6 +4113,56 @@
                 "type": "object",
                 "additionalProperties": false
               },
+              "NamedWeekday": {
+                "description": "A day said by its weekday, such as \"on Saturday\" or \"last Sunday\".",
+                "properties": {
+                  "kind": {
+                    "const": "weekday",
+                    "default": "weekday",
+                    "title": "Kind",
+                    "type": "string"
+                  },
+                  "weekday": {
+                    "$ref": "#/$defs/Weekday",
+                    "description": "Weekday named by the athlete."
+                  },
+                  "direction": {
+                    "$ref": "#/$defs/Direction",
+                    "description": "past for the last such day before today, upcoming for the next one."
+                  }
+                },
+                "required": [
+                  "weekday",
+                  "direction"
+                ],
+                "title": "NamedWeekday",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "OffsetDay": {
+                "description": "A day said relative to today: today, yesterday, tomorrow, in two days.",
+                "properties": {
+                  "kind": {
+                    "const": "offset",
+                    "default": "offset",
+                    "title": "Kind",
+                    "type": "string"
+                  },
+                  "days_from_today": {
+                    "description": "0 today, -1 yesterday, 1 tomorrow, 2 in two days.",
+                    "maximum": 365,
+                    "minimum": -365,
+                    "title": "Days From Today",
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "days_from_today"
+                ],
+                "title": "OffsetDay",
+                "type": "object",
+                "additionalProperties": false
+              },
               "SleepQuality": {
                 "description": "How the athlete says they slept.",
                 "enum": [
@@ -4030,6 +4178,7 @@
                 "enum": [
                   "running",
                   "trail_running",
+                  "hiking",
                   "road_cycling",
                   "mountain_biking",
                   "indoor_cycling",
@@ -4077,7 +4226,14 @@
               },
               "unavailable_days": {
                 "items": {
-                  "$ref": "#/$defs/DayReference"
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/OffsetDay"
+                    },
+                    {
+                      "$ref": "#/$defs/NamedWeekday"
+                    }
+                  ]
                 },
                 "title": "Unavailable Days",
                 "type": "array"
@@ -4102,11 +4258,11 @@
       "created": 1900000000,
       "model": "mistral-small-2603",
       "usage": {
-        "prompt_tokens": 539,
-        "total_tokens": 630,
-        "completion_tokens": 91,
+        "prompt_tokens": 562,
+        "total_tokens": 642,
+        "completion_tokens": 80,
         "prompt_tokens_details": {
-          "cached_tokens": 0
+          "cached_tokens": 530
         },
         "completion_tokens_details": {
           "reasoning_tokens": 0
@@ -4121,7 +4277,7 @@
           "message": {
             "role": "assistant",
             "tool_calls": null,
-            "content": "{\"sessions\": [{\"already_done\": false, \"day\": {\"days_from_today\": 2, \"weekday\": null, \"direction\": null}, \"sport\": \"running\", \"label\": \"easy run\", \"duration_minutes\": null, \"intensity\": \"easy\", \"effort\": null, \"in_group\": null}], \"check_in\": null, \"unavailable_days\": []}"
+            "content": "{\"sessions\": [{\"already_done\": false, \"day\": {\"days_from_today\": 2}, \"sport\": \"running\", \"label\": \"easy run\", \"duration_minutes\": null, \"intensity\": \"easy\", \"effort\": null, \"in_group\": null}], \"check_in\": null, \"unavailable_days\": []}"
           }
         }
       ]
@@ -4132,7 +4288,7 @@
       "model": "mistral-small-2603",
       "messages": [
         {
-          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date. Use days_from_today for today (0), yesterday (-1), tomorrow (1) or in two days (2), with weekday and direction null. For a named weekday, set weekday and direction (upcoming for a day still to come, past for one already gone), with days_from_today null.\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
+          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date, and you do not know today's weekday. When the athlete says today, yesterday, tomorrow or in two days, give an offset (0, -1, 1, 2). Only when the athlete names a weekday, give that weekday with its direction (upcoming for a day still to come, past for one already gone).\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming, \"hike\" is hiking, \"gym\" or \"weights\" is strength. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
           "role": "system"
         },
         {
@@ -4149,55 +4305,6 @@
           "name": "MessageContent",
           "schema": {
             "$defs": {
-              "DayReference": {
-                "description": "A day as the athlete referred to it, either as an offset or as a weekday.",
-                "properties": {
-                  "days_from_today": {
-                    "anyOf": [
-                      {
-                        "maximum": 365,
-                        "minimum": -365,
-                        "type": "integer"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "description": "Offset from today when the athlete gives one: 0 today, -1 yesterday, 1 tomorrow, 2 in two days. Null when the athlete names a weekday instead.",
-                    "title": "Days From Today"
-                  },
-                  "weekday": {
-                    "anyOf": [
-                      {
-                        "$ref": "#/$defs/Weekday"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "description": "Weekday named by the athlete, such as 'on Saturday'. Null otherwise."
-                  },
-                  "direction": {
-                    "anyOf": [
-                      {
-                        "$ref": "#/$defs/Direction"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "description": "For a weekday only: past for the last such day before today, upcoming for the next one after today. Null when days_from_today is given."
-                  }
-                },
-                "required": [
-                  "days_from_today",
-                  "weekday",
-                  "direction"
-                ],
-                "title": "DayReference",
-                "type": "object",
-                "additionalProperties": false
-              },
               "Direction": {
                 "description": "Whether a weekday is the one before today or the one after today.",
                 "enum": [
@@ -4263,13 +4370,17 @@
                   "day": {
                     "anyOf": [
                       {
-                        "$ref": "#/$defs/DayReference"
+                        "$ref": "#/$defs/OffsetDay"
+                      },
+                      {
+                        "$ref": "#/$defs/NamedWeekday"
                       },
                       {
                         "type": "null"
                       }
                     ],
-                    "description": "Day of the session, null when not said."
+                    "description": "Day of the session, null when not said.",
+                    "title": "Day"
                   },
                   "sport": {
                     "anyOf": [
@@ -4359,6 +4470,56 @@
                 "type": "object",
                 "additionalProperties": false
               },
+              "NamedWeekday": {
+                "description": "A day said by its weekday, such as \"on Saturday\" or \"last Sunday\".",
+                "properties": {
+                  "kind": {
+                    "const": "weekday",
+                    "default": "weekday",
+                    "title": "Kind",
+                    "type": "string"
+                  },
+                  "weekday": {
+                    "$ref": "#/$defs/Weekday",
+                    "description": "Weekday named by the athlete."
+                  },
+                  "direction": {
+                    "$ref": "#/$defs/Direction",
+                    "description": "past for the last such day before today, upcoming for the next one."
+                  }
+                },
+                "required": [
+                  "weekday",
+                  "direction"
+                ],
+                "title": "NamedWeekday",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "OffsetDay": {
+                "description": "A day said relative to today: today, yesterday, tomorrow, in two days.",
+                "properties": {
+                  "kind": {
+                    "const": "offset",
+                    "default": "offset",
+                    "title": "Kind",
+                    "type": "string"
+                  },
+                  "days_from_today": {
+                    "description": "0 today, -1 yesterday, 1 tomorrow, 2 in two days.",
+                    "maximum": 365,
+                    "minimum": -365,
+                    "title": "Days From Today",
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "days_from_today"
+                ],
+                "title": "OffsetDay",
+                "type": "object",
+                "additionalProperties": false
+              },
               "SleepQuality": {
                 "description": "How the athlete says they slept.",
                 "enum": [
@@ -4374,6 +4535,7 @@
                 "enum": [
                   "running",
                   "trail_running",
+                  "hiking",
                   "road_cycling",
                   "mountain_biking",
                   "indoor_cycling",
@@ -4421,7 +4583,14 @@
               },
               "unavailable_days": {
                 "items": {
-                  "$ref": "#/$defs/DayReference"
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/OffsetDay"
+                    },
+                    {
+                      "$ref": "#/$defs/NamedWeekday"
+                    }
+                  ]
                 },
                 "title": "Unavailable Days",
                 "type": "array"
@@ -4446,11 +4615,11 @@
       "created": 1900000000,
       "model": "mistral-small-2603",
       "usage": {
-        "prompt_tokens": 538,
-        "total_tokens": 631,
+        "prompt_tokens": 561,
+        "total_tokens": 654,
         "completion_tokens": 93,
         "prompt_tokens_details": {
-          "cached_tokens": 507
+          "cached_tokens": 0
         },
         "completion_tokens_details": {
           "reasoning_tokens": 0
@@ -4465,7 +4634,7 @@
           "message": {
             "role": "assistant",
             "tool_calls": null,
-            "content": "{\"sessions\": [{\"already_done\": false, \"day\": {\"days_from_today\": null, \"weekday\": \"monday\", \"direction\": \"upcoming\"}, \"sport\": \"running\", \"label\": \"Easy run\", \"duration_minutes\": null, \"intensity\": \"easy\", \"effort\": null, \"in_group\": null}], \"check_in\": null, \"unavailable_days\": []}"
+            "content": "{\"sessions\": [{\"already_done\": false, \"day\": {\"kind\": \"weekday\", \"weekday\": \"monday\", \"direction\": \"upcoming\"}, \"sport\": \"running\", \"label\": \"easy run\", \"duration_minutes\": null, \"intensity\": \"easy\", \"effort\": null, \"in_group\": null}], \"check_in\": null, \"unavailable_days\": []}"
           }
         }
       ]

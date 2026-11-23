@@ -12,6 +12,7 @@ class SportFamily(StrEnum):
     RUNNING = "running"
     HIKING = "hiking"
     CYCLING = "cycling"
+    STRENGTH = "strength"
     SWIMMING = "swimming"
     OTHER = "other"
 

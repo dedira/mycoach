@@ -30,15 +30,19 @@ METRES_PER_KILOMETRE = 1000
 FACT_SPORT_FAMILIES = {
     Sport.RUNNING: SportFamily.RUNNING,
     Sport.TRAIL_RUNNING: SportFamily.RUNNING,
+    Sport.HIKING: SportFamily.HIKING,
     Sport.ROAD_CYCLING: SportFamily.CYCLING,
     Sport.MOUNTAIN_BIKING: SportFamily.CYCLING,
     Sport.INDOOR_CYCLING: SportFamily.CYCLING,
     Sport.SWIMMING: SportFamily.SWIMMING,
     Sport.WATER_POLO: SportFamily.OTHER,
-    Sport.STRENGTH: SportFamily.OTHER,
+    Sport.STRENGTH: SportFamily.STRENGTH,
     Sport.OTHER: SportFamily.OTHER,
 }
-"""Sport family of each sport the athlete can name, to match reports with activities."""
+"""Sport family of each sport the athlete can name, to match reports with activities.
+
+The `OTHER` family mixes sports (water-polo, anything else): a report of that family is
+never tied to an activity by family alone."""
 
 
 class LoadOrigin(StrEnum):
@@ -127,7 +131,7 @@ class UnassignedReport(BaseModel):
     Attributes:
         day: Day the athlete named.
         sport: Sport the athlete named, None when none.
-        candidates: Activities of that day it could belong to.
+        candidates: Activities, or reported sessions, of that day it could belong to.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -149,6 +153,8 @@ class WindowTotals(BaseModel):
         level_load: Systemic load of sessions whose effort comes from a verbal level.
         level_load_highest: Same, at the highest effort each level may mean.
         sessions_without_load: Sessions whose systemic load is unknown.
+        sessions_without_sport: Reported sessions whose sport is unknown, so they cannot
+            count on foot even if they were.
         foot_sessions: Sessions on foot.
         foot_minutes: Duration on foot.
         foot_sessions_without_duration: Sessions on foot without duration.
@@ -167,6 +173,7 @@ class WindowTotals(BaseModel):
     level_load: float
     level_load_highest: float
     sessions_without_load: int
+    sessions_without_sport: int
     foot_sessions: int
     foot_minutes: float
     foot_sessions_without_duration: int
@@ -189,7 +196,8 @@ class LoadSummary(BaseModel):
         runs_without_reference: Runs of the short window with no earlier run in their
             look-back window, so they could not be checked.
         unassigned_reports: Reports of the long window that fit no single session.
-        undated_reports: Reported sessions without a day, which cannot count.
+        undated_reports: Reported sessions without a day since the journal began, which
+            cannot count.
         heart_rate_profile_known: False when the cross-check is off for lack of a profile.
     """
 
@@ -222,12 +230,35 @@ class _Effort(BaseModel):
     highest: int | None
 
 
+class _Report(BaseModel):
+    """A reported session and its position in the journal."""
+
+    order: int
+    fact: SessionFact
+
+
 class _Group(BaseModel):
     """Reports of one day and sport family, in the order they were made."""
 
     day: date
     family: SportFamily | None
-    reports: list[SessionFact]
+    reports: list[_Report]
+
+    def facts(self) -> list[SessionFact]:
+        """List the reports, in journal order.
+
+        Returns:
+            The facts.
+        """
+        return [report.fact for report in sorted(self.reports, key=lambda r: r.order)]
+
+    def has_report(self) -> bool:
+        """Tell whether the group holds a session done, not only announcements.
+
+        Returns:
+            True when at least one fact is reported.
+        """
+        return any(r.fact.status is SessionStatus.REPORTED for r in self.reports)
 
 
 class _Matching(BaseModel):
@@ -276,7 +307,7 @@ def _heart_rate(
     return _HeartRate(trimp=trimp, outside_profile=False)
 
 
-def _effort(reports: Sequence[SessionFact], rules: LoadRules) -> _Effort:
+def _effort(reports: Sequence[SessionFact], rules: LoadRules, allow_level: bool) -> _Effort:
     """Take the effort of a session from the athlete's reports, latest first.
 
     A rated effort wins over a verbal level. Announced sessions give no effort: what
@@ -285,6 +316,8 @@ def _effort(reports: Sequence[SessionFact], rules: LoadRules) -> _Effort:
     Args:
         reports: Reports of this session, oldest first.
         rules: Coaching rules, for the verbal level anchors.
+        allow_level: True for a session with no recorded activity, the only case where
+            the knowledge card lets a verbal level stand for an effort.
 
     Returns:
         The effort.
@@ -295,7 +328,7 @@ def _effort(reports: Sequence[SessionFact], rules: LoadRules) -> _Effort:
             return _Effort(
                 value=report.effort, source=EffortSource.RATED, lowest=None, highest=None
             )
-    for report in reversed(done):
+    for report in reversed(done if allow_level else []):
         if report.intensity is not None:
             anchor = rules.anchors.for_intensity(report.intensity)
             return _Effort(
@@ -338,7 +371,7 @@ def _recorded(
         The load.
     """
     minutes = activity.duration_s / SECONDS_PER_MINUTE
-    effort = _effort(reports, rules)
+    effort = _effort(reports, rules, allow_level=False)
     heart_rate = _heart_rate(activity, profile, rules)
     on_foot = activity.sport_family in ON_FOOT
     distance = activity.distance_m
@@ -376,12 +409,12 @@ def _reported(group: _Group, rules: LoadRules) -> SessionLoad | None:
         The load, with no heart rate and no distance, or None when every report of the
         group is only an announcement.
     """
-    done = [report for report in group.reports if report.status is SessionStatus.REPORTED]
+    done = [fact for fact in group.facts() if fact.status is SessionStatus.REPORTED]
     if not done:
         return None
     durations = [report.duration_minutes for report in done if report.duration_minutes is not None]
     sports = [report.sport for report in done if report.sport is not None]
-    effort = _effort(done, rules)
+    effort = _effort(done, rules, allow_level=True)
     minutes = float(durations[-1]) if durations else None
     return SessionLoad(
         day=group.day,
@@ -414,12 +447,38 @@ def _groups(facts: Iterable[Fact]) -> list[_Group]:
         One group per day and family; reports without sport form their own group.
     """
     groups: dict[tuple[date, SportFamily | None], _Group] = {}
-    for fact in facts:
+    for order, fact in enumerate(facts):
         if isinstance(fact, SessionFact) and fact.day is not None:
-            key = (fact.day, _fact_family(fact))
-            group = groups.setdefault(key, _Group(day=fact.day, family=key[1], reports=[]))
-            group.reports.append(fact)
+            family = _fact_family(fact)
+            group = groups.setdefault(
+                (fact.day, family), _Group(day=fact.day, family=family, reports=[])
+            )
+            group.reports.append(_Report(order=order, fact=fact))
     return list(groups.values())
+
+
+def _merge_unnamed(groups: list[_Group], by_day: dict[date, list[Activity]]) -> list[_Group]:
+    """Fold a report without sport into the only named session of a day without activity.
+
+    "60 min yesterday, RPE 6", then "it was a run", is one session. With several named
+    sessions that day, the report without sport stays apart and is found ambiguous.
+
+    Args:
+        groups: Groups of reports.
+        by_day: Activities of each day.
+
+    Returns:
+        The groups, with each folded report moved into its session.
+    """
+    kept: list[_Group] = []
+    for group in groups:
+        named = [g for g in groups if g.day == group.day and g.family is not None]
+        is_foldable = group.family is None and not by_day.get(group.day) and len(named) == 1
+        if is_foldable:
+            named[0].reports.extend(group.reports)
+        else:
+            kept.append(group)
+    return kept
 
 
 def _candidates(group: _Group, same_day: Sequence[Activity]) -> list[Activity]:
@@ -438,6 +497,22 @@ def _candidates(group: _Group, same_day: Sequence[Activity]) -> list[Activity]:
     return [activity for activity in same_day if activity.sport_family is group.family]
 
 
+def _unassigned(group: _Group, candidates: int) -> UnassignedReport:
+    """Describe a group of reports that fits no single session.
+
+    Args:
+        group: The reports.
+        candidates: Activities it could belong to.
+
+    Returns:
+        The description.
+    """
+    sports = [fact.sport for fact in group.facts() if fact.sport is not None]
+    return UnassignedReport(
+        day=group.day, sport=sports[-1] if sports else None, candidates=candidates
+    )
+
+
 def _match(
     activities: Sequence[Activity],
     facts: Iterable[Fact],
@@ -454,37 +529,39 @@ def _match(
 
     Returns:
         One load per activity and per reported session without activity, by day,
-        recorded before reported, and the groups that fit several activities, which
-        add nothing.
+        recorded before reported, and the groups that fit no single session (several
+        activities, or a report without sport among several reported sessions), which
+        add nothing. Groups of announcements only are neither.
     """
     by_day: dict[date, list[Activity]] = {}
     for activity in activities:
         by_day.setdefault(activity.start_local.date(), []).append(activity)
-    reports_of: dict[str, list[SessionFact]] = {a.source_id: [] for a in activities}
+    reports_of: dict[str, list[_Report]] = {a.source_id: [] for a in activities}
     loads: list[SessionLoad] = []
     unassigned: list[UnassignedReport] = []
-    for group in _groups(facts):
+    groups = _merge_unnamed(_groups(facts), by_day)
+    for group in groups:
         candidates = _candidates(group, by_day.get(group.day, []))
-        if len(candidates) == 1:
-            reports_of[candidates[0].source_id].extend(group.reports)
+        is_mixed_family = group.family is SportFamily.OTHER and bool(candidates)
+        named_reports = [g for g in groups if g.day == group.day and g.family is not None]
+        is_unnamed_among_named = group.family is None and not candidates and named_reports
+        if is_unnamed_among_named and group.has_report():
+            unassigned.append(_unassigned(group, len(named_reports)))
+        elif is_unnamed_among_named:
             continue
-        if not candidates:
+        elif len(candidates) == 1 and not is_mixed_family:
+            reports_of[candidates[0].source_id].extend(group.reports)
+        elif not candidates:
             reported = _reported(group, rules)
             if reported is not None:
                 loads.append(reported)
-            continue
-        sports = [report.sport for report in group.reports if report.sport is not None]
-        unassigned.append(
-            UnassignedReport(
-                day=group.day, sport=sports[-1] if sports else None, candidates=len(candidates)
-            )
-        )
-    loads.extend(
-        _recorded(activity, reports_of[activity.source_id], profile, rules)
-        for activity in activities
-    )
-    ordered = sorted(loads, key=lambda load: (load.day, load.origin is LoadOrigin.REPORTED))
-    return _Matching(loads=ordered, unassigned=unassigned)
+        elif group.has_report():
+            unassigned.append(_unassigned(group, len(candidates)))
+    for activity in activities:
+        ordered = [r.fact for r in sorted(reports_of[activity.source_id], key=lambda r: r.order)]
+        loads.append(_recorded(activity, ordered, profile, rules))
+    ordered_loads = sorted(loads, key=lambda load: (load.day, load.origin is LoadOrigin.REPORTED))
+    return _Matching(loads=ordered_loads, unassigned=unassigned)
 
 
 def session_loads(
@@ -547,6 +624,7 @@ def _totals(sessions: Sequence[SessionLoad], days: int) -> WindowTotals:
             _systemic(s.duration_minutes, s.highest_effort) for s in level
         ),
         sessions_without_load=sum(1 for s in sessions if s.systemic_load is None),
+        sessions_without_sport=sum(1 for s in sessions if s.sport is None),
         foot_sessions=len(on_foot),
         foot_minutes=_known_sum(s.duration_minutes for s in on_foot),
         foot_sessions_without_duration=sum(1 for s in on_foot if s.duration_minutes is None),

@@ -68,6 +68,7 @@ SPORT_FAMILIES = {
     "virtual_ride": SportFamily.CYCLING,
     "lap_swimming": SportFamily.SWIMMING,
     "open_water_swimming": SportFamily.SWIMMING,
+    "strength_training": SportFamily.STRENGTH,
 }
 """Garmin activity type keys mapped to sport families. Unlisted keys are `OTHER`."""
 
@@ -130,8 +131,11 @@ def parse_activity(raw: dict[str, Any]) -> Activity:
         The validated activity.
 
     Raises:
-        ActivitySourceError: The payload misses a required field or has a wrong type.
+        ActivitySourceError: The payload is not an object, misses a required field or has
+            a wrong type.
     """
+    if not isinstance(raw, dict):
+        raise ActivitySourceError("A Garmin activity payload is not a JSON object")
     try:
         return GarminActivityPayload.model_validate(raw).to_activity()
     except ValidationError as error:

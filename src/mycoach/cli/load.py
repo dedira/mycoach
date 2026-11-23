@@ -88,7 +88,10 @@ def _text(summary: LoadSummary, heart_rate_path: Path) -> str:
             f"{report.candidates} activities of that day"
         )
     if summary.undated_reports:
-        lines.append(f"Reported sessions without a day, not counted: {summary.undated_reports}")
+        lines.append(
+            "Reported sessions without a day since the journal began, not counted: "
+            f"{summary.undated_reports}"
+        )
     if summary.runs_without_reference:
         lines.append(
             "Runs not checked for a spike, no earlier run in the look-back window: "
@@ -161,6 +164,7 @@ def _window(totals: WindowTotals) -> str:
         f"Last {totals.days} days: {totals.sessions} sessions; "
         f"sRPE rated {totals.rated_load:.0f}, from levels {totals.level_load:.0f} "
         f"(up to {totals.level_load_highest:.0f}), {totals.sessions_without_load} without; "
+        f"{totals.sessions_without_sport} without sport; "
         f"on foot {totals.foot_sessions} sessions, {totals.foot_minutes:.0f} min "
         f"({totals.foot_sessions_without_duration} without), {totals.foot_distance_km:.1f} km "
         f"({totals.foot_sessions_without_distance} without), "
