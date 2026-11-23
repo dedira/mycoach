@@ -1,0 +1,7 @@
+id = "load-windows"
+card = "load/load-monitoring"
+evidence = "practice"
+summary = "Windows over which each load channel is summed, ending on the day of the summary."
+
+short_days = 7
+long_days = 28

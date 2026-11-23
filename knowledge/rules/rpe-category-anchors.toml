@@ -1,0 +1,19 @@
+id = "rpe-category-anchors"
+card = "load/session-load-methods"
+evidence = "practice"
+summary = "Effort used when the athlete gives only a level, from the words of the CR-10 scale; the load is then marked as estimated, with its range."
+
+[easy]
+rpe = 2
+lowest_rpe = 1
+highest_rpe = 2
+
+[moderate]
+rpe = 3
+lowest_rpe = 3
+highest_rpe = 4
+
+[high]
+rpe = 5
+lowest_rpe = 5
+highest_rpe = 10
