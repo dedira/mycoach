@@ -20,9 +20,9 @@ The session rating of perceived exertion (sRPE) method, minutes multiplied by a 
 - **Validity.** Correlations with heart rate load are reported in soccer, swimming, cycling, basketball and youth water-polo (up to r = 0.88 in water-polo) [1][4][5][6]; a review of 36 studies finds validity and internal consistency good [2].
 - **Reliability is limited.** One laboratory cycling study of 10 people rated the test-retest variation of sRPE as poor (28 %, against 16 % for Banister TRIMP) [11]; repeated-bout r = 0.88 for sRPE against 0.98 for heart rate [12].
 - **Summing across sports** is the accepted use of sRPE [1][2][14], but no study shows that one unit of water-polo equals one unit of running for adaptation or injury.
-- **Banister TRIMP.** Load = minutes x ΔHR x 0.64 e^(1.92 ΔHR) with male coefficients, or x 0.86 e^(1.67 ΔHR) with female coefficients, where ΔHR = (average HR - resting HR) / (maximum HR - resting HR), the fraction of heart rate reserve [8]. It needs correct maximum and resting heart rates, and an average hides intervals.
+- **Banister TRIMP.** Load = minutes x ΔHR x 0.64 e^(1.92 ΔHR) with male coefficients, or x 0.86 e^(1.67 ΔHR) with female coefficients, where ΔHR = (average HR - resting HR) / (maximum HR - resting HR), the fraction of heart rate reserve [8] (limited evidence for the coefficients until checked against the full text). It needs correct maximum and resting heart rates, and an average hides intervals.
 - **Edwards TRIMP** sums minutes in five zones of 50-60, 60-70, 70-80, 80-90 and 90-100 % of maximum heart rate, weighted 1 to 5 [9] (weights to check in the original book). It only applies to zones defined that way, and is not used here.
-- **No validated mapping** turns a verbal level (easy, moderate, high) into an RPE number. The scale's own words give easy 2, moderate 3, high ("hard") 5 (practice only) [2]. By the same words, the ranges are easy 1-2, moderate 3-4 (up to "somewhat hard") and high 5-10 (practice only).
+- **No validated mapping** turns a verbal level (easy, moderate, high) into an RPE number. The scale's own words give easy 2, moderate 3, high ("hard") 5 (practice only) [1]. By the same words, the ranges are easy 1-2, moderate 3-4 (up to "somewhat hard") and high 5-10 (practice only).
 - **Missing heart rate.** sRPE stands alone as an internal load measure [2][3][14]; no source supports inventing a heart rate.
 
 ## Nuances and limits
@@ -34,7 +34,7 @@ The session rating of perceived exertion (sRPE) method, minutes multiplied by a 
 - Systemic load of a session = sRPE, summed across all sports.
 - The RPE comes from the athlete's rating. Without one, the systemic load is unknown and flagged, and the debrief asks for it.
 - An imported activity without a rating still counts: its duration, its heart rate (the TRIMP cross-check, its imported intensity) and its running exposure are shown; only its sRPE waits for the rating.
-- A verbal level maps to the scale anchors in `rules/rpe-category-anchors.toml`, and the load is marked as estimated from a category, with its range.
+- A verbal level the athlete gives about a session done, with no activity recorded for it, maps to the scale anchors in `rules/rpe-category-anchors.toml`, and the load is marked as estimated from a level, with its range. A level announced before a session is what was expected, not what was felt: it never becomes an effort, and never replaces the values of an imported activity.
 - Banister TRIMP, with the coefficients of `rules/banister-trimp.toml`, is computed apart, as a cross-check, only for activities with an average heart rate and when the athlete's maximum and resting heart rates and coefficient set are known. It is never added to sRPE and never compared across sports.
 - TSS is not used.
 

@@ -5,14 +5,14 @@ domain: load
 status: draft
 evidence: moderate
 applies_to: [running, trail, cycling, swimming, water-polo, strength]
-related: [load/session-load-methods, load/load-monitoring, disciplines/cross-training-transfer]
+related: [load/session-load-methods, load/load-monitoring, disciplines/cross-training-transfer (to write)]
 last_reviewed: null
 ---
 
 # Systemic and mechanical load across sports
 
 ## Summary
-Training stresses two pathways that adapt and fail separately: the physiological one (heart, lungs, metabolism) and the biomechanical one (bones, tendons, muscles) [1]. A running injury happens when the load on a structure exceeds its capacity [2]. Cycling, swimming and water-polo load the cardiovascular system but put little impact on the running tissues [3][4], so the two loads are tracked apart and never merged into one number.
+Training stresses two pathways that adapt and fail separately: the physiological one (heart, lungs, metabolism) and the biomechanical one (bones, tendons, muscles) [1]. A running injury happens when the load on a structure exceeds its capacity [2]. Cycling and swimming load the cardiovascular system but put little impact on the running tissues [3][4]; water-polo is assumed alike (practice), so the two loads are tracked apart and never merged into one number.
 
 ## Key points
 - **Two channels.** Physiological and biomechanical load-adaptation pathways, each with internal and external measures [1].
@@ -30,8 +30,8 @@ Training stresses two pathways that adapt and fail separately: the physiological
 
 ## How the coach uses it
 - Systemic load: every sport, through sRPE (see `load/session-load-methods`).
-- Mechanical load: activities on foot only (running, trail, hiking), as raw exposure: distance, elevation gain, elevation loss and duration, without a weighted index. Cycling, swimming, water-polo and strength add no running mechanical load.
-- Each activity on foot longer than the ratio of `rules/running-session-spike.toml` times the longest run in its look-back window is flagged, with the numbers. The flag informs the coach; it is not an injury prediction.
+- Mechanical load: activities on foot only (running, trail, hiking), as raw exposure: distance, elevation gain, elevation loss and duration, without a weighted index. Cycling and swimming add no running mechanical load [3][4]; water-polo and strength are treated alike (practice: jumps and heavy lower-body work do load the legs, not tracked yet).
+- Each run (running or trail) longer than the ratio of `rules/running-session-spike.toml` times the longest run in its look-back window is flagged, with the numbers. Hiking counts as exposure but is neither flagged nor used as the reference: the source studied runners only. The flag informs the coach; it is not an injury prediction.
 - Elevation loss is shown as its own trail exposure, never weighted.
 
 ## Safety notes

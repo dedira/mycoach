@@ -5,7 +5,7 @@ domain: load
 status: draft
 evidence: moderate
 applies_to: [running, trail, cycling, swimming, water-polo, strength]
-related: [load/session-load-methods, load/systemic-vs-mechanical, principles/progressive-overload]
+related: [load/session-load-methods, load/systemic-vs-mechanical, principles/progressive-overload (to write)]
 last_reviewed: null
 ---
 
@@ -27,7 +27,7 @@ Plain sums of each load channel over the last 7 and 28 days, kept apart and neve
 - Sums hide how load is spread within the week.
 
 ## How the coach uses it
-- For each channel, sum the last 7 and the last 28 days, using the windows of `rules/load-windows.toml` (the usual convention, practice), and show how much of the period has an unknown load.
+- For each channel, sum the last 7 and the last 28 days, using the windows of `rules/load-windows.toml` (the usual convention, practice), and show how much of the period has an unknown load. The "weekly load" of the acceptance criteria is the rolling short window.
 - No acute:chronic ratio, no injury-risk score, no fitness-fatigue prediction.
 - Running progression is watched session by session (see `load/systemic-vs-mechanical`), not with a weekly percentage.
 
