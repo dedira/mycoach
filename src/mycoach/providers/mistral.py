@@ -22,6 +22,7 @@ from mycoach.errors import (
     LanguageModelAuthError,
     LanguageModelError,
     LanguageModelRateLimitError,
+    LanguageModelUnavailableError,
 )
 from mycoach.language_model import ChatMessage, ModelAnswer, ModelRole, TokenUsage
 
@@ -171,11 +172,15 @@ class MistralLanguageModel:
                 raise LanguageModelAuthError("Mistral rejected the API key") from error
             if error.status_code == HTTPStatus.TOO_MANY_REQUESTS:
                 raise LanguageModelRateLimitError("Mistral rate limit reached") from error
+            if error.status_code >= HTTPStatus.INTERNAL_SERVER_ERROR:
+                raise LanguageModelUnavailableError(
+                    f"Mistral failed on its side with status {error.status_code}"
+                ) from error
             raise LanguageModelError(
                 f"Mistral call failed with status {error.status_code}"
             ) from error
         except (httpx2.HTTPError, NoResponseError) as error:
-            raise LanguageModelError("Mistral could not be reached") from error
+            raise LanguageModelUnavailableError("Mistral could not be reached") from error
 
     @staticmethod
     def _content(response: ChatCompletionResponse) -> str | None:

@@ -15,6 +15,10 @@ from mycoach.errors import ContradictoryDayError
 DAYS_IN_WEEK = 7
 """Days in a week, to step from one weekday to the same weekday."""
 
+MAX_DAYS_AWAY = 365
+"""Farthest offset accepted, in days: a training message talks about the past or the
+coming year at most. A larger offset is a model error, sent back for repair."""
+
 
 class Weekday(StrEnum):
     """A day of the week."""
@@ -52,10 +56,12 @@ class DayReference(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     days_from_today: int | None = Field(
+        ge=-MAX_DAYS_AWAY,
+        le=MAX_DAYS_AWAY,
         description=(
             "Offset from today when the athlete gives one: 0 today, -1 yesterday, "
             "1 tomorrow, 2 in two days. Null when the athlete names a weekday instead."
-        )
+        ),
     )
     weekday: Weekday | None = Field(
         description="Weekday named by the athlete, such as 'on Saturday'. Null otherwise."
@@ -69,18 +75,24 @@ class DayReference(BaseModel):
 
     @model_validator(mode="after")
     def _said_at_least_one_way(self) -> Self:
-        """Require an offset, or a weekday with its direction, or both.
+        """Require an offset, or a weekday with its direction, or both, in agreement.
 
         Returns:
             The reference, unchanged.
 
         Raises:
-            ValueError: Neither is given, or a weekday lacks its direction.
+            ValueError: Neither is given, a weekday lacks its direction, or the offset
+                points the other way than the direction.
         """
         has_offset = self.days_from_today is not None
         has_weekday = self.weekday is not None and self.direction is not None
         if not has_offset and not has_weekday:
             raise ValueError("give days_from_today, or weekday with direction")
+        offset = self.days_from_today
+        is_backwards = offset is not None and offset < 0 and self.direction is Direction.UPCOMING
+        is_forwards = offset is not None and offset > 0 and self.direction is Direction.PAST
+        if is_backwards or is_forwards:
+            raise ValueError("days_from_today and direction point different ways")
         return self
 
     def resolve(self, today: date) -> date:

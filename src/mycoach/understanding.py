@@ -40,8 +40,9 @@ session: leave it out.
 (-1), tomorrow (1) or in two days (2), with weekday and direction null. For a named \
 weekday, set weekday and direction (upcoming for a day still to come, past for one \
 already gone), with days_from_today null.
-- sport: only when the message names the sport or its gear (run, trail, bike, MTB, \
-swim, pool, water-polo, gym). A workout type alone, such as intervals, tempo or long \
+- sport: when the message names the sport or its gear: "run" or "jog" is running, \
+"trail" is trail_running, "bike" or "ride" is road_cycling, "MTB" is mountain_biking, \
+"swim" or "pool" is swimming. A workout type alone, such as intervals, tempo or long \
 session, does not name a sport: null.
 - label: the athlete's own short name for the session, such as "intervals", or null.
 - duration_minutes: any duration the athlete gives, even approximate, in minutes: \
@@ -118,7 +119,8 @@ def understand(message: AthleteMessage, today: date, gateway: ModelGateway) -> U
         The facts and the tokens spent.
 
     Raises:
-        LanguageModelError: The model failed or never matched the expected structure.
+        LanguageModelAnswerError: The model never matched the expected structure.
+        LanguageModelError: The model call failed.
         ContradictoryDayError: The model gave a day two ways that disagree.
         PersonalDataLeakError: The message still carries an identifier after redaction.
     """

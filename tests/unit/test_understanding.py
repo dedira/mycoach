@@ -4,8 +4,11 @@ from collections.abc import Sequence
 from datetime import UTC, date, datetime
 from pathlib import Path
 
+import pytest
 from pydantic import BaseModel
 
+from mycoach.days import DayReference, Direction, Weekday
+from mycoach.errors import ContradictoryDayError
 from mycoach.facts import (
     AthleteMessage,
     CheckInFact,
@@ -21,6 +24,7 @@ from mycoach.privacy import PersonalIdentifiers
 from mycoach.understanding import (
     EXTRACTION_INSTRUCTIONS,
     MentionedCheckIn,
+    MentionedSession,
     MessageContent,
     understand,
 )
@@ -32,6 +36,9 @@ TODAY = date(2026, 11, 26)
 
 SEVERAL_FACTS = "slept badly, RPE 7 on yesterday's intervals, and I can't train on Saturday"
 """Scenario message stating a session, a check-in and an unavailable day."""
+
+REPORTED_EFFORT = 7
+"""Effort the athlete rated in the message stating several facts."""
 
 TOKENS = 10
 """Tokens billed by the fake model for each call, input and output alike."""
@@ -123,7 +130,7 @@ def test_recorded_answer_becomes_dated_facts(tmp_path: Path) -> None:
     assert isinstance(session, SessionFact)
     assert session.status is SessionStatus.REPORTED
     assert session.day == date(2026, 11, 25)
-    assert session.effort == 7
+    assert session.effort == REPORTED_EFFORT
     assert isinstance(check_in, CheckInFact)
     assert check_in.day == TODAY
     assert check_in.sleep_quality is SleepQuality.POOR
@@ -146,3 +153,28 @@ def test_check_in_stating_nothing_is_not_recorded(tmp_path: Path) -> None:
     facts, _ = _understand(content, "ok", tmp_path)
 
     assert facts == []
+
+
+def test_day_said_two_ways_that_disagree_records_nothing(tmp_path: Path) -> None:
+    """Tomorrow is not a Saturday on a Thursday: the message fails instead of guessing."""
+    content = MessageContent(
+        sessions=[
+            MentionedSession(
+                already_done=False,
+                day=DayReference(
+                    days_from_today=1, weekday=Weekday.SATURDAY, direction=Direction.UPCOMING
+                ),
+                sport=None,
+                label=None,
+                duration_minutes=None,
+                intensity=None,
+                effort=None,
+                in_group=None,
+            )
+        ],
+        check_in=None,
+        unavailable_days=[],
+    ).model_dump_json()
+
+    with pytest.raises(ContradictoryDayError):
+        _understand(content, "ride tomorrow, Saturday", tmp_path)

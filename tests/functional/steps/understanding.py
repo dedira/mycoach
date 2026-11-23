@@ -7,7 +7,7 @@ a request without a recording fails the scenario. The day is frozen with time-ma
 
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, time
+from datetime import UTC, date, datetime, time, timedelta
 from http import HTTPStatus
 from pathlib import Path
 
@@ -22,6 +22,7 @@ from mycoach.facts import (
     CheckInFact,
     Fact,
     Intensity,
+    ProcessingOutcome,
     SessionFact,
     SessionStatus,
     SleepQuality,
@@ -56,9 +57,6 @@ NOON = time(12, 0)
 
 ANNOUNCED_DURATION_MINUTES = 180
 """Duration of the announced ride, "about three hours"."""
-
-REPORTED_EFFORT = 7
-"""Effort the athlete rated for yesterday's intervals."""
 
 PROCESSING_FAILED = "could not process"
 """Words telling the athlete their message was not processed."""
@@ -263,6 +261,9 @@ def today_is(freeze_day: Callable[[date], None], day: str) -> None:
 def model_unavailable(mistral: SimulatedMistral) -> None:
     """Make every model call fail with the recorded rate limit error.
 
+    A rate limit stands for any temporary failure of the provider. Answers the model gets
+    wrong are covered by the gateway and understanding unit tests.
+
     Args:
         mistral: The simulated Mistral.
     """
@@ -378,18 +379,18 @@ def check_in_poor_sleep(coach_dir: Path, say_run: SayRun) -> None:
 
 @then(parsers.parse("an effort of {effort:d} is recorded for {weekday}'s interval session"))
 def effort_recorded(coach_dir: Path, effort: int, weekday: str) -> None:
-    """The session done on that weekday carries the effort the athlete rated.
+    """The session done yesterday, that weekday, carries the effort the athlete rated.
 
     Args:
         coach_dir: Data directory of the product.
         effort: Rated effort.
         weekday: Weekday of the session, such as "Wednesday".
     """
-    assert effort == REPORTED_EFFORT
+    yesterday = date.today() - timedelta(days=1)
+    assert f"{yesterday:%A}" == weekday
     session = _only_session(coach_dir)
     assert session.status is SessionStatus.REPORTED
-    assert session.day is not None
-    assert f"{session.day:%A}" == weekday
+    assert session.day == yesterday
     assert session.effort == effort
 
 
@@ -427,12 +428,15 @@ def message_kept(coach_dir: Path, say_run: SayRun) -> None:
 
 
 @then("the athlete is told the message could not be processed and can be sent again")
-def told_to_send_again(say_run: SayRun) -> None:
-    """The command fails and says the message can be sent again.
+def told_to_send_again(coach_dir: Path, say_run: SayRun) -> None:
+    """The command fails, says the message can be sent again, and records why.
 
     Args:
+        coach_dir: Data directory of the product.
         say_run: Run of the scenario.
     """
     assert say_run.exit_code == EXIT_ERROR
     assert PROCESSING_FAILED in say_run.errors
     assert SEND_AGAIN in say_run.errors
+    outcomes = [outcome.outcome for outcome in LocalJournal(coach_dir).outcomes()]
+    assert outcomes == [ProcessingOutcome.RETRY_LATER]

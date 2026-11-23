@@ -10,7 +10,7 @@ from pathlib import Path
 from pydantic import TypeAdapter, ValidationError
 
 from mycoach.errors import ConfigurationError
-from mycoach.facts import AthleteMessage, Fact
+from mycoach.facts import AthleteMessage, Fact, MessageOutcome
 
 JOURNAL_DIR = "coach"
 """Folder of the journal under the data directory."""
@@ -20,6 +20,9 @@ MESSAGES_FILE = "messages.jsonl"
 
 FACTS_FILE = "facts.jsonl"
 """File of the recorded facts, one per line."""
+
+OUTCOMES_FILE = "outcomes.jsonl"
+"""File of the processing outcome of each message, one per line."""
 
 FACT_ADAPTER: TypeAdapter[Fact] = TypeAdapter(Fact)
 """Reads and writes any kind of fact."""
@@ -51,6 +54,25 @@ class LocalJournal:
             facts: Facts to append.
         """
         self._append(FACTS_FILE, [FACT_ADAPTER.dump_json(fact).decode() for fact in facts])
+
+    def record_outcome(self, outcome: MessageOutcome) -> None:
+        """Append the processing outcome of a message.
+
+        Args:
+            outcome: The outcome.
+        """
+        self._append(OUTCOMES_FILE, [outcome.model_dump_json()])
+
+    def outcomes(self) -> list[MessageOutcome]:
+        """Read every processing outcome.
+
+        Returns:
+            The outcomes, oldest first.
+
+        Raises:
+            ConfigurationError: A line is not a valid outcome.
+        """
+        return self._read(OUTCOMES_FILE, MessageOutcome.model_validate_json)
 
     def messages(self) -> list[AthleteMessage]:
         """Read every recorded message.

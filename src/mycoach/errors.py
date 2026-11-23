@@ -33,6 +33,14 @@ class LanguageModelRateLimitError(LanguageModelError):
     """The language model provider refused the request because of too many calls."""
 
 
+class LanguageModelAnswerError(LanguageModelError):
+    """The model answered, but never in the expected structure, repair attempt included."""
+
+
+class LanguageModelUnavailableError(LanguageModelError):
+    """The language model provider could not be reached or failed on its side, for now."""
+
+
 class LanguageModelBudgetError(LanguageModelError):
     """The monthly token budget is spent, so no further call is made."""
 

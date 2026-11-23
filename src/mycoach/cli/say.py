@@ -1,18 +1,35 @@
 """Command `mycoach-say`: send one message to the coach, which records what it states.
 
-The message is saved first, so that it is never lost, even when the model fails.
+The message is saved first, so that it is never lost, even when the model fails. Its
+processing outcome is then recorded, so a failed message is never mistaken for one that
+stated nothing.
 """
 
 import argparse
 import os
 import sys
 import uuid
-from datetime import UTC, date, datetime
+from datetime import date, datetime
 from pathlib import Path
 
 from mycoach.cli.settings import EXIT_ERROR, EXIT_OK, data_directory
-from mycoach.errors import ConfigurationError, MyCoachError
-from mycoach.facts import AthleteMessage, CheckInFact, Fact, SessionFact, UnavailabilityFact
+from mycoach.errors import (
+    ConfigurationError,
+    ContradictoryDayError,
+    LanguageModelAnswerError,
+    LanguageModelRateLimitError,
+    LanguageModelUnavailableError,
+    MyCoachError,
+)
+from mycoach.facts import (
+    AthleteMessage,
+    CheckInFact,
+    Fact,
+    MessageOutcome,
+    ProcessingOutcome,
+    SessionFact,
+    UnavailabilityFact,
+)
 from mycoach.journal import LocalJournal
 from mycoach.model_gateway import ModelGateway
 from mycoach.privacy import PersonalIdentifiers
@@ -35,6 +52,16 @@ USAGE_LOG = Path("usage/model_usage.jsonl")
 UNKNOWN = "unknown"
 """Shown for a detail the athlete did not give."""
 
+SAVED = "error: your message is saved, but the coach"
+"""Start of every failure message: the athlete's words are never lost."""
+
+ADVICE = {
+    ProcessingOutcome.RETRY_LATER: "could not process it now ({error}). Send it again later.",
+    ProcessingOutcome.NOT_UNDERSTOOD: "could not understand it. Rephrase it and send it again.",
+    ProcessingOutcome.NOT_PROCESSED: "could not process it ({error}).",
+}
+"""What the athlete is told for each failed outcome."""
+
 
 def main(argv: list[str] | None = None) -> int:
     """Save a message, record the facts it states and print them.
@@ -46,9 +73,10 @@ def main(argv: list[str] | None = None) -> int:
         Process exit code.
     """
     text = _parse_arguments(argv)
+    now = datetime.now().astimezone()
     data_dir = data_directory()
     journal = LocalJournal(data_dir)
-    message = AthleteMessage(message_id=str(uuid.uuid4()), received_at=datetime.now(UTC), text=text)
+    message = AthleteMessage(message_id=str(uuid.uuid4()), received_at=now, text=text)
     journal.record_message(message)
     try:
         gateway = ModelGateway(
@@ -56,17 +84,38 @@ def main(argv: list[str] | None = None) -> int:
             PersonalIdentifiers.load(_identifiers_path()),
             LocalUsageLog(data_dir / USAGE_LOG),
         )
-        understanding = understand(message, date.today(), gateway)
+        understanding = understand(message, now.date(), gateway)
     except MyCoachError as error:
-        print(
-            f"error: your message is saved, but the coach could not process it ({error}). "
-            "Send it again later.",
-            file=sys.stderr,
-        )
+        outcome = _failed_outcome(error)
+        journal.record_outcome(MessageOutcome(message_id=message.message_id, outcome=outcome))
+        print(f"{SAVED} {ADVICE[outcome].format(error=error)}", file=sys.stderr)
         return EXIT_ERROR
     journal.record_facts(understanding.facts)
+    journal.record_outcome(
+        MessageOutcome(message_id=message.message_id, outcome=ProcessingOutcome.UNDERSTOOD)
+    )
     _print_facts(understanding.facts)
     return EXIT_OK
+
+
+def _failed_outcome(error: MyCoachError) -> ProcessingOutcome:
+    """Classify a failure by what the athlete can do about it.
+
+    Args:
+        error: Why the message could not be processed.
+
+    Returns:
+        Retry later for a temporary provider failure, not understood for an answer the
+        model got wrong (sending the same words again would fail the same way), not
+        processed for anything else: settings, budget, privacy.
+    """
+    match error:
+        case LanguageModelRateLimitError() | LanguageModelUnavailableError():
+            return ProcessingOutcome.RETRY_LATER
+        case LanguageModelAnswerError() | ContradictoryDayError():
+            return ProcessingOutcome.NOT_UNDERSTOOD
+        case _:
+            return ProcessingOutcome.NOT_PROCESSED
 
 
 def _parse_arguments(argv: list[str] | None) -> str:

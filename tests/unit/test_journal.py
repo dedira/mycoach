@@ -10,6 +10,8 @@ from mycoach.facts import (
     AthleteMessage,
     CheckInFact,
     Fact,
+    MessageOutcome,
+    ProcessingOutcome,
     SessionFact,
     SessionStatus,
     SleepQuality,
@@ -74,3 +76,17 @@ def test_corrupted_line_is_reported_without_its_content(tmp_path: Path) -> None:
         LocalJournal(tmp_path).facts()
 
     assert "secret" not in str(error.value)
+
+
+def test_outcomes_are_read_back(tmp_path: Path) -> None:
+    """Each message outcome comes back in order."""
+    journal = LocalJournal(tmp_path)
+    outcomes = [
+        MessageOutcome(message_id="message-1", outcome=ProcessingOutcome.UNDERSTOOD),
+        MessageOutcome(message_id="message-2", outcome=ProcessingOutcome.RETRY_LATER),
+    ]
+
+    for outcome in outcomes:
+        journal.record_outcome(outcome)
+
+    assert journal.outcomes() == outcomes

@@ -5,7 +5,7 @@ from datetime import date
 import pytest
 from pydantic import ValidationError
 
-from mycoach.days import DayReference, Direction, Weekday
+from mycoach.days import MAX_DAYS_AWAY, DayReference, Direction, Weekday
 from mycoach.errors import ContradictoryDayError
 
 THURSDAY = date(2026, 11, 26)
@@ -98,3 +98,20 @@ def test_a_day_must_be_said(
     """Neither an offset nor a complete weekday is rejected, so the model must repair."""
     with pytest.raises(ValidationError):
         DayReference(days_from_today=days, weekday=weekday, direction=direction)
+
+
+@pytest.mark.parametrize(
+    ("days", "direction"),
+    [
+        (MAX_DAYS_AWAY + 1, None),
+        (-MAX_DAYS_AWAY - 1, None),
+        (-1, Direction.UPCOMING),
+        (2, Direction.PAST),
+    ],
+)
+def test_offset_out_of_range_or_against_its_direction_is_rejected(
+    days: int, direction: Direction | None
+) -> None:
+    """An offset too far away, or pointing against its direction, is sent back for repair."""
+    with pytest.raises(ValidationError):
+        DayReference(days_from_today=days, weekday=None, direction=direction)

@@ -54,6 +54,15 @@ class SessionStatus(StrEnum):
     REPORTED = "reported"
 
 
+class ProcessingOutcome(StrEnum):
+    """What became of a message once the coach tried to process it."""
+
+    UNDERSTOOD = "understood"
+    RETRY_LATER = "retry_later"
+    NOT_UNDERSTOOD = "not_understood"
+    NOT_PROCESSED = "not_processed"
+
+
 class FactKind(StrEnum):
     """Kind of a recorded fact, stored with it."""
 
@@ -76,6 +85,22 @@ class AthleteMessage(BaseModel):
     message_id: str
     received_at: AwareDatetime
     text: str
+
+
+class MessageOutcome(BaseModel):
+    """The outcome of processing one message.
+
+    It keeps a failed message from being mistaken for one that stated nothing.
+
+    Attributes:
+        message_id: The message.
+        outcome: What became of it.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    message_id: str
+    outcome: ProcessingOutcome
 
 
 class SessionFact(BaseModel):

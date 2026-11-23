@@ -58,7 +58,7 @@ Before any call with real data, in the Mistral admin console: enable pay-as-you-
 
 ## Talk to the coach
 
-Send a message; the coach records what it states (sessions done or announced, check-in, days you cannot train) in `data/coach/` and prints it. The message is saved first, so a model failure never loses it:
+Send a message; the coach records what it states (sessions done or announced, check-in, days you cannot train) in `data/coach/` and prints it. The message is saved first, so a model failure never loses it, and the command says whether to send it again later or to rephrase it:
 
 ```bash
 set -a && . ./.env && set +a && pdm run mycoach-say "Sortie VTT demain avec les copains, environ trois heures"

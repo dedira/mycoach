@@ -3,8 +3,8 @@
 Usage, from the repository root, one line:
 set -a && . ./.env && set +a && PYTHONPATH=. pdm run python scripts/record_extraction_responses.py
 
-Needs `MISTRAL_API_KEY`. Only the invented messages of `acceptance/understanding.feature`
-are sent, with invented identifiers, never athlete data. Response identifiers and
+Needs `MISTRAL_API_KEY`. Only the invented messages quoted in `acceptance/*.feature` are
+sent, with invented identifiers, never athlete data. Response identifiers and
 timestamps are replaced by fixed values. Prints the facts built from each answer, to
 check them before committing.
 """

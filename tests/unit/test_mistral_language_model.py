@@ -13,6 +13,7 @@ from mycoach.errors import (
     LanguageModelAuthError,
     LanguageModelError,
     LanguageModelRateLimitError,
+    LanguageModelUnavailableError,
 )
 from mycoach.language_model import ChatMessage, MessageRole, ModelRole
 from mycoach.providers.mistral import (
@@ -146,7 +147,8 @@ def test_a_response_without_usage_is_an_error() -> None:
     [
         (401, load_mistral_response("invalid_key"), LanguageModelAuthError),
         (429, load_mistral_response("rate_limited"), LanguageModelRateLimitError),
-        (500, None, LanguageModelError),
+        (500, None, LanguageModelUnavailableError),
+        (400, None, LanguageModelError),
     ],
 )
 def test_http_errors_become_domain_errors(

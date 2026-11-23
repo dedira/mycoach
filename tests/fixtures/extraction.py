@@ -20,7 +20,8 @@ ACCEPTANCE_DIR = Path(__file__).parents[2] / "acceptance"
 scenario that sends a message reaches the extraction model first."""
 
 SYNTHETIC_IDENTIFIERS = ("Camille Exemple", "Bourg-Fictif")
-"""Invented personal identifiers, used when recording and replaying."""
+"""Invented personal identifiers, used when recording and replaying. No scenario message
+contains them, so the replay does not exercise redaction: the gateway unit tests do."""
 
 WRITTEN_MESSAGE = re.compile(r'the athlete writes "([^"]+)"')
 """A message quoted in a scenario step."""
