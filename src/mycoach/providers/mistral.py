@@ -30,9 +30,8 @@ SERVER = "eu"
 SMALL_MODEL = "mistral-small-2603"
 """Mistral Small 4, pinned version of March 2026."""
 
-LARGE_MODEL = "mistral-large-4"
-"""Mistral Large 4, as named on its model card. Not yet served to the project's key, and
-its dated version is to be pinned once it is."""
+LARGE_MODEL = "mistral-large-4-0"
+"""Mistral Large 4, pinned version 4.0."""
 
 MODEL_IDS: Mapping[ModelRole, str] = MappingProxyType(
     {
