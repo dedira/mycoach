@@ -1,0 +1,12 @@
+id = "banister-trimp"
+card = "load/session-load-methods"
+evidence = "moderate"
+summary = "Coefficients of the Banister training impulse: minutes x reserve fraction x weight x e^(exponent x reserve fraction), one set per coefficient set."
+
+[male]
+weight = 0.64
+exponent = 1.92
+
+[female]
+weight = 0.86
+exponent = 1.67
