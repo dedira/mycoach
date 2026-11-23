@@ -1,0 +1,148 @@
+"""What the coach records from the athlete's messages.
+
+Every fact points to the message it came from. A detail the athlete did not give stays
+`None`: it is never filled with a default value.
+"""
+
+from datetime import date
+from enum import StrEnum
+from typing import Annotated, Literal
+
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, PositiveInt
+
+MIN_EFFORT = 1
+"""Lowest rating of perceived exertion, on the usual 1 to 10 scale."""
+
+MAX_EFFORT = 10
+"""Highest rating of perceived exertion."""
+
+
+class Sport(StrEnum):
+    """Sport of a session the athlete talks about."""
+
+    RUNNING = "running"
+    TRAIL_RUNNING = "trail_running"
+    ROAD_CYCLING = "road_cycling"
+    MOUNTAIN_BIKING = "mountain_biking"
+    INDOOR_CYCLING = "indoor_cycling"
+    SWIMMING = "swimming"
+    WATER_POLO = "water_polo"
+    STRENGTH = "strength"
+    OTHER = "other"
+
+
+class Intensity(StrEnum):
+    """Intensity of a session, in the athlete's terms."""
+
+    EASY = "easy"
+    MODERATE = "moderate"
+    HIGH = "high"
+
+
+class SleepQuality(StrEnum):
+    """How the athlete says they slept."""
+
+    POOR = "poor"
+    AVERAGE = "average"
+    GOOD = "good"
+
+
+class SessionStatus(StrEnum):
+    """Whether the athlete announces a session or reports one already done."""
+
+    ANNOUNCED = "announced"
+    REPORTED = "reported"
+
+
+class FactKind(StrEnum):
+    """Kind of a recorded fact, stored with it."""
+
+    SESSION = "session"
+    CHECK_IN = "check_in"
+    UNAVAILABILITY = "unavailability"
+
+
+class AthleteMessage(BaseModel):
+    """One message written by the athlete, kept whatever happens to it next.
+
+    Attributes:
+        message_id: Unique identifier.
+        received_at: When the coach received it.
+        text: The message as written.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    message_id: str
+    received_at: AwareDatetime
+    text: str
+
+
+class SessionFact(BaseModel):
+    """A session the athlete announced or reported.
+
+    Attributes:
+        kind: Always `FactKind.SESSION`.
+        message_id: Message the fact came from.
+        status: Announced or already done.
+        day: Date of the session, None when the athlete did not say.
+        sport: Sport, None when the athlete did not say.
+        label: The athlete's own short name for the session, such as "intervals".
+        duration_minutes: Duration given by the athlete.
+        intensity: Intensity given by the athlete.
+        effort: Rating of perceived exertion, from 1 to 10.
+        in_group: True with friends, a club or a group; False when alone.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    kind: Literal[FactKind.SESSION] = FactKind.SESSION
+    message_id: str
+    status: SessionStatus
+    day: date | None
+    sport: Sport | None
+    label: str | None
+    duration_minutes: PositiveInt | None
+    intensity: Intensity | None
+    effort: Annotated[int, Field(ge=MIN_EFFORT, le=MAX_EFFORT)] | None
+    in_group: bool | None
+
+
+class CheckInFact(BaseModel):
+    """How the athlete feels, on the day of the message.
+
+    Attributes:
+        kind: Always `FactKind.CHECK_IN`.
+        message_id: Message the fact came from.
+        day: Date of the message.
+        sleep_quality: How the athlete slept.
+        heavy_legs: True when the athlete reports heavy legs.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    kind: Literal[FactKind.CHECK_IN] = FactKind.CHECK_IN
+    message_id: str
+    day: date
+    sleep_quality: SleepQuality | None
+    heavy_legs: bool | None
+
+
+class UnavailabilityFact(BaseModel):
+    """A day the athlete cannot train.
+
+    Attributes:
+        kind: Always `FactKind.UNAVAILABILITY`.
+        message_id: Message the fact came from.
+        day: The day.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    kind: Literal[FactKind.UNAVAILABILITY] = FactKind.UNAVAILABILITY
+    message_id: str
+    day: date
+
+
+type Fact = Annotated[SessionFact | CheckInFact | UnavailabilityFact, Field(discriminator="kind")]
+"""Any recorded fact, told apart by its kind."""

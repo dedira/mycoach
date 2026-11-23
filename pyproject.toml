@@ -13,7 +13,8 @@ dependencies = [
 ]
 
 [project.scripts]
-mycoach-fetch = "mycoach.cli:main"
+mycoach-fetch = "mycoach.cli.fetch:main"
+mycoach-say = "mycoach.cli.say:main"
 
 [dependency-groups]
 dev = [
@@ -28,6 +29,7 @@ dev = [
     "vulture>=2.16",
     "pytest-bdd>=9",
     "respx>=0.22",
+    "time-machine>=3.6",
 ]
 
 [build-system]
@@ -90,12 +92,16 @@ name = "The domain does not depend on input or output"
 type = "forbidden"
 source_modules = [
     "mycoach.activities",
+    "mycoach.days",
     "mycoach.errors",
+    "mycoach.facts",
     "mycoach.language_model",
     "mycoach.privacy",
     "mycoach.quality",
+    "mycoach.understanding",
 ]
 forbidden_modules = [
+    "mycoach.journal",
     "mycoach.providers",
     "mycoach.sources",
     "mycoach.store",
@@ -120,4 +126,10 @@ allowed_importers = ["mycoach.cli"]
 [[tool.importlinter.contracts]]
 name = "Adapters and stores are independent"
 type = "independence"
-modules = ["mycoach.providers", "mycoach.sources", "mycoach.store", "mycoach.usage_log"]
+modules = [
+    "mycoach.journal",
+    "mycoach.providers",
+    "mycoach.sources",
+    "mycoach.store",
+    "mycoach.usage_log",
+]

@@ -2,7 +2,7 @@
 
 import pytest
 
-from mycoach.cli import main
+from mycoach.cli.fetch import main
 
 
 def test_since_after_until_is_rejected() -> None:

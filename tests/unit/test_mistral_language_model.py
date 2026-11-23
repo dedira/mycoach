@@ -15,7 +15,12 @@ from mycoach.errors import (
     LanguageModelRateLimitError,
 )
 from mycoach.language_model import ChatMessage, MessageRole, ModelRole
-from mycoach.providers.mistral import MAX_OUTPUT_TOKENS, MODEL_IDS, MistralLanguageModel
+from mycoach.providers.mistral import (
+    MAX_OUTPUT_TOKENS,
+    MODEL_IDS,
+    REPEATABLE_TEMPERATURE,
+    MistralLanguageModel,
+)
 from tests.fixtures import SYNTHETIC_MESSAGE, SyntheticAnnouncement, load_mistral_response
 
 NOW = datetime(2030, 2, 10, 8, tzinfo=UTC)
@@ -80,6 +85,7 @@ def test_answer_and_usage_are_returned() -> None:
     assert answer.usage.called_at == NOW
     assert sent[0]["model"] == MODEL_IDS[ModelRole.EXTRACTION]
     assert sent[0]["max_tokens"] == MAX_OUTPUT_TOKENS[ModelRole.EXTRACTION]
+    assert sent[0]["temperature"] == REPEATABLE_TEMPERATURE
     assert sent[0]["response_format"]["type"] == "json_schema"
     assert [message["content"] for message in sent[0]["messages"]] == [
         message.content for message in MESSAGES
@@ -159,3 +165,17 @@ def test_a_transport_failure_becomes_a_domain_error() -> None:
 
     with pytest.raises(LanguageModelError, match="could not be reached"):
         _model(handler).complete_json(ModelRole.EXTRACTION, MESSAGES, SyntheticAnnouncement)
+
+
+def test_only_repeatable_tasks_set_the_temperature() -> None:
+    """A writing call keeps the provider's default temperature."""
+    recorded = load_mistral_response("structured_answer")
+    sent: list[dict[str, Any]] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        sent.append(json.loads(request.content))
+        return httpx2.Response(200, json=recorded)
+
+    _model(handler).complete_json(ModelRole.WRITING, MESSAGES, SyntheticAnnouncement)
+
+    assert "temperature" not in sent[0]

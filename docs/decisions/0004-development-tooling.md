@@ -26,6 +26,7 @@ The practices in `docs/practices/` require hooks, typing, secret detection, arch
 | Unit tests | **pytest** + coverage | unittest |
 | Acceptance criteria execution | **pytest-bdd** (accepted; Gherkin `.feature` files run by pytest) | behave |
 | HTTP simulation in functional tests | **respx** (accepted; replaces an httpx service at its real address, so the product runs unchanged) | patching the adapter (tests less of the product), a local fake server (more code) |
+| Clock in functional tests | **time-machine** (accepted; freezes `date.today()` and `datetime.now()` for a scenario's day, the product reads the real clock) | an injectable clock or a date option on the command line (a test seam in the product) |
 | Typed models and validation | **Pydantic** | dataclasses + manual checks |
 | HTTP client | **httpx** (accepted; typed, timeouts by default, built-in mock transport for tests without network, async available for the web app) | requests (no default timeout, no built-in test transport, sync only), Garmin's official client (built on requests, thin) |
 | Packaging and run | **Docker** with Compose (accepted; same runtime on any machine, data kept in a mounted `data/` directory) | plain virtual environment |

@@ -14,6 +14,7 @@ import httpx2
 from mistralai.client import Mistral
 from mistralai.client.errors import MistralError, NoResponseError, ResponseValidationError
 from mistralai.client.models import ChatCompletionResponse
+from mistralai.client.types import UNSET
 from mistralai.extra.utils.response_format import response_format_from_pydantic_model
 from pydantic import BaseModel
 
@@ -55,6 +56,13 @@ MAX_OUTPUT_TOKENS: Mapping[ModelRole, int] = MappingProxyType(
 
 Several times the expected size of each answer: a short record, a short text, a
 structured weekly plan, a chat turn."""
+
+REPEATABLE_ROLES = frozenset({ModelRole.EXTRACTION})
+"""Tasks whose answer must not vary from one call to the next: they run at temperature 0.
+Other tasks keep the provider's default temperature."""
+
+REPEATABLE_TEMPERATURE = 0.0
+"""Temperature of the repeatable tasks: always the most likely answer."""
 
 CUT_AT_CAP = "length"
 """Finish reason of an answer stopped by the output token cap."""
@@ -152,6 +160,7 @@ class MistralLanguageModel:
                 messages=[message.model_dump(mode="json") for message in messages],  # type: ignore[arg-type]
                 response_format=response_format_from_pydantic_model(output_type),
                 max_tokens=MAX_OUTPUT_TOKENS[role],
+                temperature=REPEATABLE_TEMPERATURE if role in REPEATABLE_ROLES else UNSET,
             )
         except ResponseValidationError as error:
             raise LanguageModelError(
