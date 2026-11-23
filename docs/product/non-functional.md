@@ -19,6 +19,7 @@ Expressed as qualities, independent of any technology choice.
 - **NFR-P2.** The location of data (local, self-hosted or cloud) is an open decision (Q-07). Whatever is chosen must be documented and reversible.
 - **NFR-P3.** Full export in open, human-readable formats.
 - **NFR-P4.** Secrets, credentials and personal data never live in the repository. It is private for now but intended to become public (Q-14), so the rule applies from day one.
+- **NFR-P5.** Data sent to an external service is limited to what the task needs, carries no direct identifier (name, birth date, location trace), and never goes to a service that may use it for training.
 
 ## Portability / agnosticism
 - **NFR-A1.** No hard dependency on a single device vendor, data platform, AI model provider, or agent framework. Each is reached through a replaceable boundary.

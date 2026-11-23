@@ -14,7 +14,7 @@ ADR 0001 kept the project solution-agnostic during discovery. To validate the co
 | --- | --- | --- | --- |
 | D-1 | Build phase | Opened **for the POC only** | Proposed |
 | D-3 | Language | **Python** | Accepted |
-| D-4 | AI model | **Local model** first, behind a model-provider boundary | Accepted, with a caveat (below) |
+| D-4 | AI model | **Mistral API, hosted in the EU**, behind a model-provider boundary. Revised 2026-11-23 by ADR 0005 (was: local model first) | Accepted |
 | D-5 | Runtime | The **athlete's own computer**, reached from the phone over the home network | Accepted |
 | D-2 | Activity data | **Garmin Connect Personal API** (official, read-only). Fallback: manual FIT/GPX export and import | Accepted |
 | D-6 | POC storage | Local files or an embedded database in open formats, outside the repository | Proposed |
@@ -31,9 +31,9 @@ ADR 0001 kept the project solution-agnostic during discovery. To validate the co
 
 **Decision (2026-11-20, revised the same day):** **(e)** for the POC, with **(d)** as the fallback. It replaces (b), first chosen with its risks accepted, as soon as the athlete obtained a personal key: (e) gives the same data officially and without password handling. All sources sit behind an *activity source* boundary, so (c) or (a) can be added later, for example to push workouts to the watch (N-15), without changing the rest of the system.
 
-## D-4 caveat: local model quality
+## D-4: AI model (revised)
 
-The coaching value (H-1, H-3) relies on multi-step reasoning about load, periodisation and safety. Small local models that fit on consumer laptops may not reach the required quality. Mitigation: the POC includes a **model comparison on the scenario set**, local vs a hosted model accessed through the same boundary. The cost of a hosted model is measured against the < 10 €/month budget (H-6). The final choice is made on evidence.
+First choice: a local model, compared with a hosted model on the scenario set. Revised on 2026-11-23: the POC uses the Mistral API hosted in the EU, for the reasons, privacy gate and model per task recorded in [ADR 0005](0005-model-provider-and-harness.md). A local model remains a later experiment through the same boundary.
 
 ## Consequences
 

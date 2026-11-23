@@ -63,6 +63,6 @@ Status and choices are tracked in [ADR 0003](../decisions/0003-poc-technical-cho
 | D-1 | Open the build phase for the POC | Required by AGENTS.md (decision record) |
 | D-2 | How activities get in: file export import, platform API, or manual only | Feasibility and terms to check for the API path |
 | D-3 | Tech stack (language, web framework) | Developer preference and simplicity |
-| D-4 | AI model provider and access mode | Behind a replaceable boundary (NFR-A1). Cost drives H-6 |
+| D-4 | AI model provider and access mode | Behind a replaceable boundary (NFR-A1). Cost drives H-6. Decided in [ADR 0005](../decisions/0005-model-provider-and-harness.md) |
 | D-5 | Where the POC runs | Simplest option: local machine. Must be reachable from the phone on the home network |
 | D-6 | POC data storage | Local files or embedded database in open formats, outside the repository |
