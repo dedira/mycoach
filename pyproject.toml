@@ -26,7 +26,7 @@ dev = [
     "pytest-cov>=7.1",
     "ruff>=0.14",
     "vulture>=2.16",
-    "pytest-bdd>=8",
+    "pytest-bdd>=9",
     "respx>=0.22",
 ]
 

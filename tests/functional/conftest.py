@@ -3,7 +3,8 @@
 Only `@poc` and `@active` scenarios run, and only the `@deterministic` ones: `@evaluated`
 scenarios belong to the evaluation harness. A scenario with a step that has no
 definition yet is reported as an expected failure, "not built yet", so the gap stays
-visible in every run instead of failing the build or disappearing.
+visible in every run instead of failing the build or disappearing. A scenario declared
+built by a step module fails instead, so a broken step wording cannot hide it.
 """
 
 from collections.abc import Callable
@@ -12,7 +13,7 @@ from pathlib import Path
 import pytest
 from pytest_bdd.parser import Feature, Scenario, Step
 
-pytest_plugins = ["tests.functional.steps.activity_source"]
+from tests.functional.steps import built_scenarios
 
 FUNCTIONAL_DIR = Path(__file__).parent
 """Directory of the functional tests. Collection hooks leave other tests untouched."""
@@ -76,4 +77,7 @@ def pytest_bdd_step_func_lookup_error(
         step: Step without a definition.
         exception: Error pytest-bdd would raise.
     """
-    pytest.xfail(f"not built yet: no definition for '{step.keyword} {step.name}'")
+    missing = f"no definition for '{step.keyword} {step.name}'"
+    if scenario.tags & built_scenarios():
+        pytest.fail(f"built scenario {sorted(scenario.tags & built_scenarios())}: {missing}")
+    pytest.xfail(f"not built yet: {missing}")

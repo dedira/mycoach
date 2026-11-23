@@ -6,7 +6,7 @@ Feature: Reading activities from the activity source
   @AC-700 @N-06 @J-01 @poc @deterministic
   Scenario: Activities of a date window are fetched and stored locally
     Given the athlete is connected to the activity source
-    When the athlete fetches activities from "2030-01-01" to "2030-01-31"
+    When the athlete fetches activities from "2030-01-01" to "2030-01-04"
     Then every activity that started in that window is stored locally, with its raw payload
     And each activity shows its date, sport, duration, distance, elevation gain and average heart rate
 
@@ -15,7 +15,7 @@ Feature: Reading activities from the activity source
     Given an activity recorded without heart rate
     When the activity is fetched
     Then its average heart rate is empty
-    And the activity is listed among the activities with missing measurements
+    And the missing heart rate is counted in the missing measurements summary
 
   @AC-702 @N-06 @poc @deterministic
   Scenario: Fetching needs only the personal key
