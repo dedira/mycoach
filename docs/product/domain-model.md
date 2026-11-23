@@ -38,6 +38,7 @@ flowchart LR
 | **Week** | The tactical unit: intent, key sessions, flexible sessions |
 | **Planned session** | Sport, purpose, structure, targets, priority (key / flexible / optional) |
 | **Activity** | What actually happened: objective data from a device or a manual description |
+| **Announced session** | A session the athlete says they will do, outside the plan: a group ride, a race, an outing with friends. Details not given stay unknown |
 | **Load** | A quantified training stress, distinguishing systemic and mechanical/impact components, aggregated across sports |
 | **Recovery metric** | Objective indicators (sleep, resting HR, HRV, …) when available |
 | **Subjective check-in** | RPE, soreness, mood, stress, pain, given in natural language |
