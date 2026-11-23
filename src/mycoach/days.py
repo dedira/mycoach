@@ -110,7 +110,9 @@ class DayReference(BaseModel):
             The calendar date.
 
         Raises:
-            ContradictoryDayError: The offset and the weekday name different days.
+            ContradictoryDayError: The offset and the weekday name different days. Unlike
+                the other slips of the model, this is found only here, with today's
+                date, after the answer was accepted: there is no repair attempt.
         """
         if self.days_from_today is not None:
             day = today + timedelta(days=self.days_from_today)

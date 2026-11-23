@@ -5,9 +5,11 @@ HTTP transport by the recorded answers of `tests/fixtures/mistral/extraction.jso
 a request without a recording fails the scenario. The day is frozen with time-machine.
 """
 
+import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import UTC, date, datetime, timedelta
+from datetime import time as time_of_day
 from http import HTTPStatus
 from pathlib import Path
 
@@ -52,8 +54,12 @@ MISTRAL_HOST = f"api.{SERVER}.mistral.ai"
 DAY_FORMAT = "%A %d %B %Y"
 """How scenarios write a day, such as "Friday 27 November 2026"."""
 
-NOON = time(12, 0)
-"""Time of day the clock is frozen at, far from midnight in any European time zone."""
+NOON = time_of_day(12, 0)
+"""Time of day the clock is frozen at, far from midnight in the athlete's time zone."""
+
+ATHLETE_TIME_ZONE = "Europe/Paris"
+"""Time zone the product runs in during the scenarios, so the day never depends on the
+host running the tests."""
 
 ANNOUNCED_DURATION_MINUTES = 180
 """Duration of the announced ride, "about three hours"."""
@@ -61,8 +67,8 @@ ANNOUNCED_DURATION_MINUTES = 180
 PROCESSING_FAILED = "could not process"
 """Words telling the athlete their message was not processed."""
 
-SEND_AGAIN = "Send it again"
-"""Words telling the athlete they can send the message again."""
+SEND_AGAIN_LATER = "Send it again later"
+"""Words telling the athlete they can send the message again later."""
 
 
 @dataclass
@@ -183,12 +189,17 @@ def say_run() -> SayRun:
 
 
 @pytest.fixture
-def freeze_day() -> Iterator[Callable[[date], None]]:
-    """Freeze the clock on a day, until the end of the scenario.
+def freeze_day(monkeypatch: pytest.MonkeyPatch) -> Iterator[Callable[[date], None]]:
+    """Freeze the clock on a day in the athlete's time zone, until the end of the scenario.
+
+    Args:
+        monkeypatch: Pytest helper to set the time zone.
 
     Yields:
         A function that freezes the clock at noon UTC on the given day.
     """
+    monkeypatch.setenv("TZ", ATHLETE_TIME_ZONE)
+    time.tzset()
     travellers: list[time_machine.travel] = []
 
     def freeze(day: date) -> None:
@@ -204,6 +215,8 @@ def freeze_day() -> Iterator[Callable[[date], None]]:
     yield freeze
     for traveller in travellers:
         traveller.stop()
+    monkeypatch.undo()
+    time.tzset()
 
 
 def _say(say_run: SayRun, capsys: pytest.CaptureFixture[str], text: str) -> None:
@@ -257,12 +270,13 @@ def today_is(freeze_day: Callable[[date], None], day: str) -> None:
     freeze_day(_parse_day(day))
 
 
-@given("the language model cannot return a valid answer")
+@given("the language model is temporarily unavailable")
 def model_unavailable(mistral: SimulatedMistral) -> None:
     """Make every model call fail with the recorded rate limit error.
 
-    A rate limit stands for any temporary failure of the provider. Answers the model gets
-    wrong are covered by the gateway and understanding unit tests.
+    A rate limit stands for any temporary failure of the provider. An answer that is never
+    valid (AC-909) cannot be recorded on demand from the real model: the gateway and
+    command unit tests cover it, and its scenario stays not built.
 
     Args:
         mistral: The simulated Mistral.
@@ -323,6 +337,8 @@ def announced_session(coach_dir: Path, say_run: SayRun, day: str) -> None:
     session = _only_session(coach_dir)
     assert session.status is SessionStatus.ANNOUNCED
     assert session.day == _parse_day(day)
+    outcomes = [outcome.outcome for outcome in LocalJournal(coach_dir).outcomes()]
+    assert outcomes == [ProcessingOutcome.UNDERSTOOD]
 
 
 @then("it is a mountain-bike session of 180 minutes, high expected intensity, in a group")
@@ -427,7 +443,7 @@ def message_kept(coach_dir: Path, say_run: SayRun) -> None:
     assert [message.text for message in LocalJournal(coach_dir).messages()] == [say_run.text]
 
 
-@then("the athlete is told the message could not be processed and can be sent again")
+@then("the athlete is told the message could not be processed and can be sent again later")
 def told_to_send_again(coach_dir: Path, say_run: SayRun) -> None:
     """The command fails, says the message can be sent again, and records why.
 
@@ -437,6 +453,6 @@ def told_to_send_again(coach_dir: Path, say_run: SayRun) -> None:
     """
     assert say_run.exit_code == EXIT_ERROR
     assert PROCESSING_FAILED in say_run.errors
-    assert SEND_AGAIN in say_run.errors
+    assert SEND_AGAIN_LATER in say_run.errors
     outcomes = [outcome.outcome for outcome in LocalJournal(coach_dir).outcomes()]
     assert outcomes == [ProcessingOutcome.RETRY_LATER]

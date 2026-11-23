@@ -29,7 +29,7 @@ FACT_ADAPTER: TypeAdapter[Fact] = TypeAdapter(Fact)
 
 
 class LocalJournal:
-    """Appends messages and facts to JSON Lines files, and reads the facts back."""
+    """Appends messages, facts and processing outcomes to JSON Lines files, and reads them back."""
 
     def __init__(self, data_dir: Path) -> None:
         """Set the journal folder.

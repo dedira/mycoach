@@ -121,6 +121,7 @@ class MistralLanguageModel:
         Raises:
             LanguageModelAuthError: The key was rejected.
             LanguageModelRateLimitError: Too many requests.
+            LanguageModelUnavailableError: Mistral could not be reached or failed on its side.
             LanguageModelError: Any other failure, or a response without token usage.
         """
         model_id = self._model_ids[role]
@@ -153,6 +154,7 @@ class MistralLanguageModel:
         Raises:
             LanguageModelAuthError: The key was rejected.
             LanguageModelRateLimitError: Too many requests.
+            LanguageModelUnavailableError: Mistral could not be reached or failed on its side.
             LanguageModelError: Any other failure.
         """
         try:
