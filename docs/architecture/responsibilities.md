@@ -15,7 +15,7 @@ Consequences:
 2. **No model decision is applied unchecked.** Every plan change proposed by a model is validated by deterministic rules (safety, constraints) before it is shown.
 3. **Knowledge is curated, not improvised.** Coaching knowledge lives in a reviewed, sourced knowledge base. The model reasons *from it* instead of its own recollection.
 4. **Use proven tools.** File parsing, physiology formulas and training-load models use existing, recognised methods and libraries.
-5. **Right-sized models.** Each model task has an explicit purpose, so simple tasks can use a small (local) model and only demanding ones need the best available.
+5. **Right-sized models.** Each model task has an explicit purpose, so simple tasks can use a small model (local or hosted, see ADR 0005) and only demanding ones need the best available.
 
 ## Component map
 
@@ -84,7 +84,7 @@ flowchart TB
 
 | Purpose | Needed capability | Candidate size | Frequency |
 | --- | --- | --- | --- |
-| Extraction (8) | Reliable structured output | Small / local | Every message |
+| Extraction (8) | Reliable structured output | Small | Every message |
 | Coaching reasoning (9) | Multi-step reasoning, knowledge grounding | Best available | Weekly plan + adaptations (a few per week) |
 | Dialogue (10) | Fluent, concise writing | Small to medium | Every message |
 | Knowledge authoring (offline) | Research, synthesis, citing sources | Best available, human-reviewed | When building the knowledge base, never at runtime |

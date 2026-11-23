@@ -19,13 +19,14 @@ Expressed as qualities, independent of any technology choice.
 - **NFR-P2.** The location of data (local, self-hosted or cloud) is an open decision (Q-07). Whatever is chosen must be documented and reversible.
 - **NFR-P3.** Full export in open, human-readable formats.
 - **NFR-P4.** Secrets, credentials and personal data never live in the repository. It is private for now but intended to become public (Q-14), so the rule applies from day one.
+- **NFR-P5.** Data sent to an external service is limited to what the task needs, carries no direct identifier (name, birth date, location trace), and never goes to a service that may use it for training.
 
 ## Portability / agnosticism
 - **NFR-A1.** No hard dependency on a single device vendor, data platform, AI model provider, or agent framework. Each is reached through a replaceable boundary.
 - **NFR-A2.** Coaching knowledge (methodology, rules, prompts or equivalent) is stored as versioned, readable artefacts in the repository, separate from any runtime.
 
 ## Cost
-- **NFR-C1.** Monthly running cost stays **below 10 €/month**, including hosting, AI usage and third-party services. This is a strong design constraint (see Q-21): it favours existing hardware, free tiers and sparing AI usage, such as reserving deep reasoning for weekly planning and keeping daily messages lightweight.
+- **NFR-C1.** Monthly running cost stays **below 10 €/month**, including hosting, AI usage and third-party services. This is a strong design constraint (see Q-21): it favours existing hardware, free tiers where NFR-P5 allows them, and sparing AI usage, such as reserving deep reasoning for weekly planning and keeping daily messages lightweight.
 - **NFR-C2.** Cost is observable, broken down by component.
 
 ## Reliability and timeliness
