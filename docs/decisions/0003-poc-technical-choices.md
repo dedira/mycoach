@@ -33,7 +33,7 @@ ADR 0001 kept the project solution-agnostic during discovery. To validate the co
 
 ## D-4: AI model (revised)
 
-First choice: a local model, compared with a hosted model on the scenario set. Revised on 2026-11-23: the POC uses the Mistral API hosted in the EU, for the reasons, privacy gate and model per task recorded in [ADR 0005](0005-model-provider-and-harness.md). A local model remains a later experiment through the same boundary.
+First choice: a local model, compared with a hosted model on the scenario set. Revised on 2026-11-23: the POC uses the Mistral API hosted in the EU, for the reasons, privacy gate and model per task recorded in [ADR 0005](0005-model-provider-and-client.md). A local model remains a later experiment through the same boundary.
 
 ## Consequences
 
