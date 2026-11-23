@@ -4,11 +4,13 @@ Feature: Global load management across sports
   So that I avoid overload and injury
 
   @AC-200 @N-02 @J-03 @poc @deterministic
-  Scenario: Every imported activity contributes to the load
-    Given activities in running, cycling, swimming and water-polo were imported this week
+  Scenario: Every activity contributes to the load
+    Given running, cycling and swimming activities were imported this week
+    And the athlete reported a 60-minute water-polo match this week at moderate intensity
     When the load is computed
-    Then each activity contributes to the weekly load
+    Then each activity and the match contribute to the weekly load
     And the load is split into systemic and mechanical components
+    And only the running activities add mechanical load
 
   @AC-201 @N-02 @N-04 @J-03 @poc @deterministic
   Scenario: A hard water-polo match softens the next day's intervals

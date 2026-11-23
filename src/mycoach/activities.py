@@ -9,10 +9,15 @@ from pydantic import BaseModel, ConfigDict
 class SportFamily(StrEnum):
     """Broad sport groups used across sources. Each source adapter maps its own keys."""
 
-    FOOT = "foot"
+    RUNNING = "running"
+    HIKING = "hiking"
     CYCLING = "cycling"
     SWIMMING = "swimming"
     OTHER = "other"
+
+
+ON_FOOT = frozenset({SportFamily.RUNNING, SportFamily.HIKING})
+"""Sport families on foot: their distance and elevation load the legs."""
 
 
 class Activity(BaseModel):
@@ -32,6 +37,7 @@ class Activity(BaseModel):
         moving_duration_s: Duration in motion in seconds.
         distance_m: Distance in metres.
         elevation_gain_m: Positive elevation gain in metres.
+        elevation_loss_m: Elevation loss in metres, as a positive number.
         min_elevation_m: Lowest recorded elevation in metres.
         max_elevation_m: Highest recorded elevation in metres.
         average_hr_bpm: Average heart rate in beats per minute.
@@ -50,6 +56,7 @@ class Activity(BaseModel):
     moving_duration_s: float | None
     distance_m: float | None
     elevation_gain_m: float | None
+    elevation_loss_m: float | None
     min_elevation_m: float | None
     max_elevation_m: float | None
     average_hr_bpm: float | None

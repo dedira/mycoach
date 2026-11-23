@@ -60,7 +60,7 @@ Feature: Understanding the athlete's messages
   @AC-907 @N-06 @N-18 @J-10 @poc @deterministic
   Scenario: An imported activity confirms the announced details
     Given an announced mountain-bike session on Friday of 180 minutes at high intensity
-    When a 150-minute mountain-bike activity is imported for Friday
+    When a 152-minute mountain-bike activity is imported for Friday
     Then the session counts in the load with the imported duration and intensity
     And the announced duration and intensity are kept only as what was announced
 

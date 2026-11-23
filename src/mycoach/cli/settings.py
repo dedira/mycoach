@@ -23,3 +23,19 @@ def data_directory() -> Path:
         The directory named by `DATA_DIR_ENV`, or `DEFAULT_DATA_DIR`.
     """
     return Path(os.environ.get(DATA_DIR_ENV, DEFAULT_DATA_DIR))
+
+
+RULES_DIR_ENV = "MYCOACH_RULES_DIR"
+"""Environment variable overriding the coaching rules folder."""
+
+DEFAULT_RULES_DIR = Path("knowledge/rules")
+"""Coaching rules folder used when the environment variable is not set."""
+
+
+def rules_directory() -> Path:
+    """Locate the coaching rules folder.
+
+    Returns:
+        The folder named by `RULES_DIR_ENV`, or `DEFAULT_RULES_DIR`.
+    """
+    return Path(os.environ.get(RULES_DIR_ENV, DEFAULT_RULES_DIR))

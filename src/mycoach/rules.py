@@ -1,0 +1,241 @@
+"""Coaching rules: the numbers of `knowledge/rules/`, read and validated, never hard-coded.
+
+Each rule file names the knowledge card that justifies its values. A rule that does not
+match its expected shape stops the program instead of being guessed.
+"""
+
+import tomllib
+from enum import StrEnum
+from pathlib import Path
+from typing import ClassVar, Self
+
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    NonNegativeInt,
+    PositiveFloat,
+    PositiveInt,
+    ValidationError,
+    model_validator,
+)
+
+from mycoach.errors import ConfigurationError
+from mycoach.facts import MAX_EFFORT, Intensity
+
+
+class Evidence(StrEnum):
+    """Evidence level of a rule, as defined in `knowledge/README.md`."""
+
+    STRONG = "strong"
+    MODERATE = "moderate"
+    LIMITED = "limited"
+    PRACTICE = "practice"
+
+
+class Rule(BaseModel):
+    """What every rule file states about itself.
+
+    Attributes:
+        id: Same as the file name, without extension.
+        card: Knowledge card the values come from.
+        evidence: Evidence level of the values.
+        summary: What the rule does.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    FILE_NAME: ClassVar[str]
+    """Name of the rule file, without extension. Set by each rule."""
+
+    id: str
+    card: str
+    evidence: Evidence
+    summary: str
+
+    @classmethod
+    def load(cls, rules_dir: Path) -> Self:
+        """Read and validate this rule from its file.
+
+        Args:
+            rules_dir: Folder of the rule files, such as `knowledge/rules`.
+
+        Returns:
+            The rule.
+
+        Raises:
+            ConfigurationError: The file is missing, is not TOML or does not match.
+        """
+        path = rules_dir / f"{cls.FILE_NAME}.toml"
+        try:
+            values = tomllib.loads(path.read_text(encoding="utf-8"))
+            return cls.model_validate(values)
+        except (OSError, tomllib.TOMLDecodeError, ValidationError) as error:
+            raise ConfigurationError(f"Invalid coaching rule {path}: {error}") from error
+
+
+class EffortAnchor(BaseModel):
+    """The effort a verbal level stands for, with the range it may cover.
+
+    Attributes:
+        rpe: Effort used for the level.
+        lowest_rpe: Lowest effort the level may mean.
+        highest_rpe: Highest effort the level may mean.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    rpe: NonNegativeInt = Field(le=MAX_EFFORT)
+    lowest_rpe: NonNegativeInt = Field(le=MAX_EFFORT)
+    highest_rpe: NonNegativeInt = Field(le=MAX_EFFORT)
+
+    @model_validator(mode="after")
+    def _ordered(self) -> Self:
+        """Require lowest <= rpe <= highest.
+
+        Returns:
+            The anchor, unchanged.
+
+        Raises:
+            ValueError: The range does not contain the effort.
+        """
+        if not self.lowest_rpe <= self.rpe <= self.highest_rpe:
+            raise ValueError("rpe must lie between lowest_rpe and highest_rpe")
+        return self
+
+
+class RpeCategoryAnchors(Rule):
+    """Effort used when the athlete gives only a level."""
+
+    FILE_NAME = "rpe-category-anchors"
+
+    easy: EffortAnchor
+    moderate: EffortAnchor
+    high: EffortAnchor
+
+    def for_intensity(self, intensity: Intensity) -> EffortAnchor:
+        """Find the anchor of a level.
+
+        Args:
+            intensity: The athlete's level.
+
+        Returns:
+            Its anchor.
+        """
+        anchors = {
+            Intensity.EASY: self.easy,
+            Intensity.MODERATE: self.moderate,
+            Intensity.HIGH: self.high,
+        }
+        return anchors[intensity]
+
+
+class RunningSessionSpike(Rule):
+    """When an activity on foot is flagged as much longer than recent ones."""
+
+    FILE_NAME = "running-session-spike"
+
+    distance_ratio: PositiveFloat = Field(gt=1)
+    lookback_days: PositiveInt
+
+
+class LoadWindows(Rule):
+    """Windows over which each load channel is summed."""
+
+    FILE_NAME = "load-windows"
+
+    short_days: PositiveInt
+    long_days: PositiveInt
+
+    @model_validator(mode="after")
+    def _short_before_long(self) -> Self:
+        """Require the short window to be shorter.
+
+        Returns:
+            The rule, unchanged.
+
+        Raises:
+            ValueError: The short window is not shorter.
+        """
+        if self.short_days >= self.long_days:
+            raise ValueError("short_days must be below long_days")
+        return self
+
+
+class TrimpCoefficients(BaseModel):
+    """One coefficient set of the Banister training impulse.
+
+    Attributes:
+        weight: Factor before the exponential.
+        exponent: Factor of the heart rate reserve fraction in the exponential.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    weight: PositiveFloat
+    exponent: PositiveFloat
+
+
+class CoefficientSet(StrEnum):
+    """Which Banister coefficient set applies to the athlete."""
+
+    MALE = "male"
+    FEMALE = "female"
+
+
+class BanisterTrimp(Rule):
+    """Coefficients of the Banister training impulse."""
+
+    FILE_NAME = "banister-trimp"
+
+    male: TrimpCoefficients
+    female: TrimpCoefficients
+
+    def coefficients(self, coefficient_set: CoefficientSet) -> TrimpCoefficients:
+        """Find the coefficients of a set.
+
+        Args:
+            coefficient_set: The athlete's set.
+
+        Returns:
+            Its coefficients.
+        """
+        return self.male if coefficient_set is CoefficientSet.MALE else self.female
+
+
+class LoadRules(BaseModel):
+    """Every rule the load engine applies.
+
+    Attributes:
+        anchors: Efforts of verbal levels.
+        spike: Flag on activities on foot.
+        windows: Summing windows.
+        trimp: Banister coefficients.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    anchors: RpeCategoryAnchors
+    spike: RunningSessionSpike
+    windows: LoadWindows
+    trimp: BanisterTrimp
+
+    @classmethod
+    def load(cls, rules_dir: Path) -> LoadRules:
+        """Read every load rule.
+
+        Args:
+            rules_dir: Folder of the rule files.
+
+        Returns:
+            The rules.
+
+        Raises:
+            ConfigurationError: A rule file is missing or invalid.
+        """
+        return cls(
+            anchors=RpeCategoryAnchors.load(rules_dir),
+            spike=RunningSessionSpike.load(rules_dir),
+            windows=LoadWindows.load(rules_dir),
+            trimp=BanisterTrimp.load(rules_dir),
+        )

@@ -50,16 +50,16 @@ HTTP_TOO_MANY_REQUESTS = 429
 
 
 SPORT_FAMILIES = {
-    "running": SportFamily.FOOT,
-    "trail_running": SportFamily.FOOT,
-    "street_running": SportFamily.FOOT,
-    "track_running": SportFamily.FOOT,
-    "treadmill_running": SportFamily.FOOT,
-    "indoor_running": SportFamily.FOOT,
-    "virtual_run": SportFamily.FOOT,
-    "ultra_run": SportFamily.FOOT,
-    "hiking": SportFamily.FOOT,
-    "walking": SportFamily.FOOT,
+    "running": SportFamily.RUNNING,
+    "trail_running": SportFamily.RUNNING,
+    "street_running": SportFamily.RUNNING,
+    "track_running": SportFamily.RUNNING,
+    "treadmill_running": SportFamily.RUNNING,
+    "indoor_running": SportFamily.RUNNING,
+    "virtual_run": SportFamily.RUNNING,
+    "ultra_run": SportFamily.RUNNING,
+    "hiking": SportFamily.HIKING,
+    "walking": SportFamily.HIKING,
     "cycling": SportFamily.CYCLING,
     "road_biking": SportFamily.CYCLING,
     "mountain_biking": SportFamily.CYCLING,
@@ -89,6 +89,7 @@ class GarminActivityPayload(BaseModel):
     moving_duration: float | None = Field(default=None, validation_alias="movingDuration")
     distance: float | None = Field(default=None, validation_alias="distance")
     elevation_gain: float | None = Field(default=None, validation_alias="elevationGain")
+    elevation_loss: float | None = Field(default=None, validation_alias="elevationLoss")
     min_elevation: float | None = Field(default=None, validation_alias="minElevation")
     max_elevation: float | None = Field(default=None, validation_alias="maxElevation")
     average_hr: float | None = Field(default=None, validation_alias="averageHR")
@@ -111,6 +112,7 @@ class GarminActivityPayload(BaseModel):
             moving_duration_s=self.moving_duration,
             distance_m=self.distance,
             elevation_gain_m=self.elevation_gain,
+            elevation_loss_m=self.elevation_loss,
             min_elevation_m=self.min_elevation,
             max_elevation_m=self.max_elevation,
             average_hr_bpm=self.average_hr,

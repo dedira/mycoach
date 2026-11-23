@@ -1,0 +1,239 @@
+"""Unit tests for the load engine: matching, effort, heart rate cross-check, spikes, sums."""
+
+import math
+from datetime import date, datetime, timedelta
+from pathlib import Path
+
+import pytest
+
+from mycoach.activities import Activity, SportFamily
+from mycoach.facts import Fact, Intensity, SessionFact, SessionStatus, Sport
+from mycoach.heart_rate import HeartRateProfile
+from mycoach.load import EffortSource, LoadOrigin, load_summary, session_loads
+from mycoach.rules import CoefficientSet, LoadRules
+
+RULES = LoadRules.load(Path(__file__).parents[2] / "knowledge" / "rules")
+"""The real coaching rules of the repository."""
+
+PROFILE = HeartRateProfile(max_bpm=190, resting_bpm=50, coefficient_set=CoefficientSet.MALE)
+"""Invented heart rate parameters."""
+
+TODAY = date(2030, 1, 31)
+"""Day of the summaries."""
+
+RATED_EFFORT = 6
+"""Effort the athlete rates in the tests."""
+
+
+def _activity(
+    day: date,
+    family: SportFamily = SportFamily.RUNNING,
+    minutes: float = 60,
+    km: float | None = 10,
+    average_hr: float | None = 120,
+    identifier: str = "1",
+) -> Activity:
+    """Build an activity.
+
+    Args:
+        day: Day.
+        family: Sport family.
+        minutes: Duration.
+        km: Distance.
+        average_hr: Average heart rate.
+        identifier: Activity identifier.
+
+    Returns:
+        The activity.
+    """
+    return Activity(
+        source="test",
+        source_id=identifier,
+        name=None,
+        sport=family.value,
+        sport_family=family,
+        start_local=datetime.combine(day, datetime.min.time()).replace(hour=8),
+        duration_s=minutes * 60,
+        moving_duration_s=None,
+        distance_m=None if km is None else km * 1000,
+        elevation_gain_m=100,
+        elevation_loss_m=90,
+        min_elevation_m=None,
+        max_elevation_m=None,
+        average_hr_bpm=average_hr,
+        max_hr_bpm=None,
+    )
+
+
+def _fact(
+    day: date | None,
+    sport: Sport | None = Sport.RUNNING,
+    status: SessionStatus = SessionStatus.REPORTED,
+    effort: int | None = None,
+    intensity: Intensity | None = None,
+    minutes: int | None = None,
+) -> SessionFact:
+    """Build a session fact.
+
+    Args:
+        day: Day.
+        sport: Sport named.
+        status: Announced or reported.
+        effort: Rated effort.
+        intensity: Level.
+        minutes: Duration.
+
+    Returns:
+        The fact.
+    """
+    return SessionFact(
+        message_id="m",
+        status=status,
+        day=day,
+        sport=sport,
+        label=None,
+        duration_minutes=minutes,
+        intensity=intensity,
+        effort=effort,
+        in_group=None,
+    )
+
+
+def test_rated_effort_gives_srpe_and_wins_over_a_level() -> None:
+    """A reported rating on the activity's day and sport makes its sRPE, before a level."""
+    facts: list[Fact] = [
+        _fact(TODAY, effort=RATED_EFFORT),
+        _fact(TODAY, intensity=Intensity.EASY),
+    ]
+
+    (load,) = session_loads([_activity(TODAY)], facts, None, RULES)
+
+    assert load.effort == RATED_EFFORT
+    assert load.effort_source is EffortSource.RATED
+    assert load.systemic_load == 60 * RATED_EFFORT
+
+
+def test_announced_level_never_becomes_an_effort() -> None:
+    """What the athlete expected adds no effort to the imported activity."""
+    facts: list[Fact] = [
+        _fact(TODAY, status=SessionStatus.ANNOUNCED, intensity=Intensity.HIGH, minutes=180)
+    ]
+
+    (load,) = session_loads([_activity(TODAY, minutes=150)], facts, None, RULES)
+
+    assert load.effort_source is EffortSource.UNKNOWN
+    assert load.systemic_load is None
+    assert load.duration_minutes == 150
+
+
+def test_report_of_another_sport_does_not_match() -> None:
+    """A swim reported on the day of a run is its own session, not the run's effort."""
+    facts: list[Fact] = [_fact(TODAY, sport=Sport.SWIMMING, effort=4, minutes=30)]
+
+    loads = session_loads([_activity(TODAY)], facts, None, RULES)
+
+    assert [load.origin for load in loads] == [LoadOrigin.RECORDED, LoadOrigin.REPORTED]
+    assert loads[0].effort is None
+
+
+def test_report_without_sport_matches_only_a_single_activity() -> None:
+    """A rating without sport goes to the only activity of the day, never to one of two."""
+    facts: list[Fact] = [_fact(TODAY, sport=None, effort=RATED_EFFORT)]
+    alone = session_loads([_activity(TODAY)], facts, None, RULES)
+    two = session_loads(
+        [_activity(TODAY), _activity(TODAY, SportFamily.CYCLING, identifier="2")],
+        facts,
+        None,
+        RULES,
+    )
+
+    assert alone[0].effort == RATED_EFFORT
+    assert [load.effort for load in two if load.origin is LoadOrigin.RECORDED] == [None, None]
+
+
+def test_reported_level_without_activity_is_estimated_with_its_range() -> None:
+    """A match reported with a level counts on the level's anchor, with its range."""
+    facts: list[Fact] = [_fact(TODAY, sport=Sport.WATER_POLO, intensity=Intensity.HIGH, minutes=90)]
+    anchor = RULES.anchors.high
+
+    (load,) = session_loads([], facts, None, RULES)
+
+    assert load.origin is LoadOrigin.REPORTED
+    assert load.effort_source is EffortSource.LEVEL
+    assert load.systemic_load == 90 * anchor.rpe
+    assert (load.lowest_effort, load.highest_effort) == (anchor.lowest_rpe, anchor.highest_rpe)
+    assert not load.on_foot
+
+
+def test_trimp_follows_banister_and_needs_profile_and_heart_rate() -> None:
+    """The cross-check uses the reserve fraction; without profile or heart rate it is off."""
+    reserve = (120 - 50) / (190 - 50)
+    coefficients = RULES.trimp.male
+    expected = 60 * reserve * coefficients.weight * math.exp(coefficients.exponent * reserve)
+
+    (with_profile,) = session_loads([_activity(TODAY)], [], PROFILE, RULES)
+    (without_profile,) = session_loads([_activity(TODAY)], [], None, RULES)
+    (without_hr,) = session_loads([_activity(TODAY, average_hr=None)], [], PROFILE, RULES)
+    (below_rest,) = session_loads([_activity(TODAY, average_hr=40)], [], PROFILE, RULES)
+
+    assert with_profile.trimp == pytest.approx(expected)
+    assert without_profile.trimp is None
+    assert without_hr.trimp is None
+    assert below_rest.trimp is None
+
+
+def test_only_activities_on_foot_carry_distance_and_elevation() -> None:
+    """A ride has duration and heart rate, but no mechanical exposure."""
+    (ride,) = session_loads([_activity(TODAY, SportFamily.CYCLING, km=40)], [], None, RULES)
+    (hike,) = session_loads([_activity(TODAY, SportFamily.HIKING, km=12)], [], None, RULES)
+
+    assert ride.distance_km is None
+    assert ride.elevation_loss_m is None
+    assert hike.on_foot
+    assert hike.distance_km == 12
+    assert not hike.is_run
+
+
+def test_spike_is_a_run_longer_than_ratio_times_longest_recent_run() -> None:
+    """A run over 110 % of the longest run of the previous 30 days is flagged."""
+    activities = [
+        _activity(TODAY - timedelta(days=10), km=20, identifier="old"),
+        _activity(TODAY - timedelta(days=40), km=40, identifier="too-old"),
+        _activity(TODAY - timedelta(days=2), SportFamily.HIKING, km=30, identifier="hike"),
+        _activity(TODAY, km=23, identifier="new"),
+    ]
+
+    summary = load_summary(activities, [], None, RULES, TODAY)
+
+    assert [(spike.activity_id, spike.previous_longest_km) for spike in summary.spikes] == [
+        ("new", 20)
+    ]
+
+
+def test_run_without_earlier_run_is_reported_not_flagged() -> None:
+    """A first run after a break has no reference: shown as not checked."""
+    summary = load_summary([_activity(TODAY, km=30, identifier="first")], [], None, RULES, TODAY)
+
+    assert summary.spikes == []
+    assert summary.runs_without_reference == ["first"]
+
+
+def test_windows_sum_each_channel_and_count_what_is_unknown() -> None:
+    """Short and long windows end today; unknown loads are counted, not guessed."""
+    activities = [
+        _activity(TODAY, identifier="today"),
+        _activity(TODAY - timedelta(days=10), SportFamily.CYCLING, identifier="ride"),
+        _activity(TODAY - timedelta(days=40), identifier="outside"),
+    ]
+    facts: list[Fact] = [_fact(TODAY, effort=RATED_EFFORT)]
+
+    summary = load_summary(activities, facts, None, RULES, TODAY)
+
+    assert summary.short.days == RULES.windows.short_days
+    assert summary.short.sessions == 1
+    assert summary.short.rated_load == 60 * RATED_EFFORT
+    assert summary.long.sessions == 2
+    assert summary.long.sessions_without_load == 1
+    assert summary.long.foot_distance_km == 10
+    assert summary.long.sessions_without_trimp == 2
+    assert not summary.heart_rate_profile_known
