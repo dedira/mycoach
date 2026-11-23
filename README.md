@@ -52,11 +52,11 @@ Output layout:
 
 ## Language model
 
-The coach calls Mistral models through the EU endpoint (choice in [ADR 0005](docs/decisions/0005-model-provider-and-client.md)). Every call goes through one gateway that removes the athlete's identifiers, enforces a monthly token budget and logs tokens in `data/usage/model_usage.jsonl`.
+The coach will call Mistral models through the EU endpoint (choice in [ADR 0005](docs/decisions/0005-model-provider-and-client.md)). Every call goes through one gateway that removes the athlete's identifiers, enforces a monthly token budget and logs tokens in `data/usage/model_usage.jsonl`.
 
-Before any call with real data, in the Mistral admin console: enable pay-as-you-go, disable training on API data, and request zero data retention. Then put the API key in `.env` as `MISTRAL_API_KEY`, and list the identifiers to remove (name, birth date, home town...) in `private/identifiers.json`, shaped like `{"identifiers": ["...", "..."]}`.
+Before any call with real data, in the Mistral admin console: enable pay-as-you-go, disable training on API data, and request zero data retention. Then put the API key in `.env` as `MISTRAL_API_KEY`, and list the identifiers to remove (name, birth date, home town...) in `private/identifiers.json`, shaped like `{"identifiers": ["...", "..."]}`. Matching ignores case, accents and separators, but each written form of a date is a separate identifier.
 
-Test fixtures are real answers to an invented message, recorded with:
+Test fixtures are real answers to an invented message, recorded with (an optional last argument replaces the model, for an account that cannot call the pinned one):
 
 ```bash
 set -a && . ./.env && set +a && PYTHONPATH=. pdm run python scripts/record_mistral_response.py tests/fixtures/mistral/structured_answer.json

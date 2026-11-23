@@ -1,4 +1,4 @@
-"""Unit tests for the model gateway: privacy, budget and usage logging."""
+"""Unit tests for the model gateway: privacy, budget, usage logging and validation."""
 
 from collections.abc import Sequence
 from datetime import UTC, datetime
@@ -7,18 +7,17 @@ from pathlib import Path
 import pytest
 from pydantic import BaseModel
 
-from mycoach.errors import LanguageModelBudgetError, PersonalDataLeakError
-from mycoach.language_model import (
-    ChatMessage,
-    MessageRole,
-    ModelRole,
-    StructuredReply,
-    TokenUsage,
+from mycoach.errors import (
+    LanguageModelBudgetError,
+    LanguageModelError,
+    LanguageModelRateLimitError,
+    PersonalDataLeakError,
 )
+from mycoach.language_model import ChatMessage, MessageRole, ModelAnswer, ModelRole, TokenUsage
 from mycoach.model_gateway import ModelGateway
 from mycoach.privacy import REDACTION_MARK, PersonalIdentifiers
 from mycoach.usage_log import LocalUsageLog
-from tests.fixtures import SyntheticAnnouncement
+from tests.fixtures import SyntheticAnnouncement, load_mistral_response
 
 NOW = datetime(2030, 2, 10, 8, tzinfo=UTC)
 """Fixed current time."""
@@ -26,23 +25,41 @@ NOW = datetime(2030, 2, 10, 8, tzinfo=UTC)
 IDENTIFIERS = PersonalIdentifiers(identifiers=("Camille",))
 """Invented identifier."""
 
-ANSWER = SyntheticAnnouncement(
-    sport="mtb", days_from_today=1, duration_minutes=180, with_friends=True
+RECORDED_CONTENT: str = load_mistral_response("structured_answer")["choices"][0]["message"][
+    "content"
+]
+"""Valid answer recorded from a real call."""
+
+INVALID_CONTENT = '{"sport": "mtb"}'
+"""Answer missing required fields."""
+
+INPUT_TOKENS = 40
+OUTPUT_TOKENS = 10
+"""Tokens billed by the fake model for each call."""
+
+MESSAGES = (
+    ChatMessage(role=MessageRole.SYSTEM, content="Extract the session."),
+    ChatMessage(role=MessageRole.USER, content="Camille part en VTT demain."),
 )
-"""Answer returned by the fake model."""
+"""Conversation sent in most tests."""
 
 
 class FakeModel:
-    """Records what it receives and returns a fixed answer."""
+    """Returns scripted answers in order and records what it receives."""
 
-    def __init__(self) -> None:
-        """Start with no call."""
-        self.received: list[ChatMessage] = []
+    def __init__(self, *answers: str | None | Exception) -> None:
+        """Script the answers.
 
-    def complete_structured[T: BaseModel](
-        self, role: ModelRole, messages: Sequence[ChatMessage], output_type: type[T]
-    ) -> StructuredReply[T]:
-        """Record the messages and answer.
+        Args:
+            answers: Content to return, or an exception to raise, call after call.
+        """
+        self._answers = list(answers)
+        self.calls: list[list[ChatMessage]] = []
+
+    def complete_json(
+        self, role: ModelRole, messages: Sequence[ChatMessage], output_type: type[BaseModel]
+    ) -> ModelAnswer:
+        """Return the next scripted answer.
 
         Args:
             role: Logical model name.
@@ -50,15 +67,35 @@ class FakeModel:
             output_type: Expected answer type.
 
         Returns:
-            The fixed answer.
+            The answer, billed with fixed tokens.
+
+        Raises:
+            Exception: The scripted exception.
         """
-        self.received.extend(messages)
+        self.calls.append(list(messages))
+        answer = self._answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
         usage = TokenUsage(
-            model_role=role, model_id="fake", input_tokens=40, output_tokens=10, called_at=NOW
+            model_role=role,
+            model_id="fake",
+            input_tokens=INPUT_TOKENS,
+            output_tokens=OUTPUT_TOKENS,
+            called_at=NOW,
         )
-        return StructuredReply(
-            value=output_type.model_validate(ANSWER.model_dump()), usages=(usage,)
-        )
+        return ModelAnswer(content=answer, usage=usage)
+
+
+def _log(tmp_path: Path) -> LocalUsageLog:
+    """Return the usage log of a test.
+
+    Args:
+        tmp_path: Temporary directory.
+
+    Returns:
+        The log.
+    """
+    return LocalUsageLog(tmp_path / "model_usage.jsonl")
 
 
 def _gateway(tmp_path: Path, model: FakeModel, budget: int = 1_000) -> ModelGateway:
@@ -72,56 +109,99 @@ def _gateway(tmp_path: Path, model: FakeModel, budget: int = 1_000) -> ModelGate
     Returns:
         The gateway.
     """
-    log = LocalUsageLog(tmp_path / "model_usage.jsonl")
-    return ModelGateway(model, IDENTIFIERS, log, monthly_token_budget=budget, clock=lambda: NOW)
+    return ModelGateway(
+        model, IDENTIFIERS, _log(tmp_path), monthly_token_budget=budget, clock=lambda: NOW
+    )
+
+
+def _ask(
+    gateway: ModelGateway, messages: Sequence[ChatMessage] = MESSAGES
+) -> SyntheticAnnouncement:
+    """Ask the gateway for a synthetic announcement.
+
+    Args:
+        gateway: Gateway under test.
+        messages: Conversation.
+
+    Returns:
+        The validated answer.
+    """
+    return gateway.complete_structured(ModelRole.EXTRACTION, messages, SyntheticAnnouncement).value
 
 
 def test_athlete_messages_are_redacted_before_sending(tmp_path: Path) -> None:
-    """The athlete's own words lose their identifiers."""
-    model = FakeModel()
-    messages = [
-        ChatMessage(role=MessageRole.SYSTEM, content="Extract the session."),
-        ChatMessage(role=MessageRole.USER, content="Camille part en VTT demain."),
-    ]
+    """The athlete's own words lose their identifiers, and the answer is validated."""
+    model = FakeModel(RECORDED_CONTENT)
 
-    reply = _gateway(tmp_path, model).complete_structured(
-        ModelRole.EXTRACTION, messages, SyntheticAnnouncement
-    )
+    answer = _ask(_gateway(tmp_path, model))
 
-    assert reply.value == ANSWER
-    assert model.received[1].content == f"{REDACTION_MARK} part en VTT demain."
+    assert answer == SyntheticAnnouncement.model_validate_json(RECORDED_CONTENT)
+    assert model.calls[0][1].content == f"{REDACTION_MARK} part en VTT demain."
 
 
-def test_a_system_message_with_an_identifier_is_never_sent(tmp_path: Path) -> None:
+def test_a_code_built_message_with_an_identifier_is_never_sent(tmp_path: Path) -> None:
     """Code-built messages are not rewritten silently: a leak there is a bug."""
-    model = FakeModel()
+    model = FakeModel(RECORDED_CONTENT)
     messages = [ChatMessage(role=MessageRole.SYSTEM, content="The athlete is Camille.")]
 
     with pytest.raises(PersonalDataLeakError):
-        _gateway(tmp_path, model).complete_structured(
-            ModelRole.EXTRACTION, messages, SyntheticAnnouncement
-        )
-    assert model.received == []
+        _ask(_gateway(tmp_path, model), messages)
+    assert model.calls == []
 
 
-def test_usage_is_logged(tmp_path: Path) -> None:
-    """Every call adds its tokens to the month."""
-    gateway = _gateway(tmp_path, FakeModel())
-    messages = [ChatMessage(role=MessageRole.USER, content="VTT demain.")]
+def test_one_repair_attempt_names_fields_without_quoting_the_answer(tmp_path: Path) -> None:
+    """The repair turn lists failing fields, and both calls are billed and logged."""
+    model = FakeModel(INVALID_CONTENT, RECORDED_CONTENT)
 
-    gateway.complete_structured(ModelRole.EXTRACTION, messages, SyntheticAnnouncement)
+    reply = _gateway(tmp_path, model).complete_structured(
+        ModelRole.EXTRACTION, MESSAGES, SyntheticAnnouncement
+    )
 
-    assert LocalUsageLog(tmp_path / "model_usage.jsonl").tokens_in_month(NOW) == 50
+    repair = model.calls[1][-1]
+    assert len(reply.usages) == 2
+    assert repair.role is MessageRole.USER
+    assert "days_from_today" in repair.content
+    assert "mtb" not in repair.content
+    assert _log(tmp_path).tokens_in_month(NOW) == 2 * (INPUT_TOKENS + OUTPUT_TOKENS)
+
+
+@pytest.mark.parametrize("answers", [(INVALID_CONTENT, INVALID_CONTENT), (None, None)])
+def test_two_unusable_answers_fail_but_stay_billed(
+    tmp_path: Path, answers: tuple[str | None, str | None]
+) -> None:
+    """Tokens spent on failed attempts still count towards the budget."""
+    with pytest.raises(LanguageModelError, match="SyntheticAnnouncement") as raised:
+        _ask(_gateway(tmp_path, FakeModel(*answers)))
+
+    assert "mtb" not in str(raised.value)
+    assert _log(tmp_path).tokens_in_month(NOW) == 2 * (INPUT_TOKENS + OUTPUT_TOKENS)
+
+
+def test_a_failed_repair_call_keeps_the_first_call_billed(tmp_path: Path) -> None:
+    """A provider error on the repair call does not lose the tokens already spent."""
+    model = FakeModel(INVALID_CONTENT, LanguageModelRateLimitError("too many calls"))
+
+    with pytest.raises(LanguageModelRateLimitError):
+        _ask(_gateway(tmp_path, model))
+
+    assert _log(tmp_path).tokens_in_month(NOW) == INPUT_TOKENS + OUTPUT_TOKENS
 
 
 def test_no_call_once_the_budget_is_spent(tmp_path: Path) -> None:
-    """The budget is checked before calling, from the logged usage."""
-    model = FakeModel()
-    gateway = _gateway(tmp_path, model, budget=50)
-    messages = [ChatMessage(role=MessageRole.USER, content="VTT demain.")]
-    gateway.complete_structured(ModelRole.EXTRACTION, messages, SyntheticAnnouncement)
-    model.received.clear()
+    """The budget is checked before each call, from the logged usage."""
+    model = FakeModel(RECORDED_CONTENT, RECORDED_CONTENT)
+    gateway = _gateway(tmp_path, model, budget=INPUT_TOKENS + OUTPUT_TOKENS)
+    _ask(gateway)
 
     with pytest.raises(LanguageModelBudgetError):
-        gateway.complete_structured(ModelRole.EXTRACTION, messages, SyntheticAnnouncement)
-    assert model.received == []
+        _ask(gateway)
+    assert len(model.calls) == 1
+
+
+def test_the_budget_stops_a_repair_attempt(tmp_path: Path) -> None:
+    """A repair attempt is a call like any other."""
+    model = FakeModel(INVALID_CONTENT, RECORDED_CONTENT)
+
+    with pytest.raises(LanguageModelBudgetError):
+        _ask(_gateway(tmp_path, model, budget=INPUT_TOKENS + OUTPUT_TOKENS))
+    assert len(model.calls) == 1

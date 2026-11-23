@@ -1,32 +1,28 @@
 """Mistral adapter for the language model boundary, through the official Python SDK.
 
 Calls go to the EU endpoint and to the stateless chat completions API only, the scope
-covered by Mistral's zero data retention.
+covered by Mistral's zero data retention. The SDK does not retry by default, so a call
+is billed at most once.
 """
 
 from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime
+from http import HTTPStatus
 from types import MappingProxyType
 
 import httpx2
 from mistralai.client import Mistral
-from mistralai.client.errors import MistralError
+from mistralai.client.errors import MistralError, NoResponseError
 from mistralai.client.models import ChatCompletionResponse
 from mistralai.extra.utils.response_format import response_format_from_pydantic_model
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel
 
 from mycoach.errors import (
     LanguageModelAuthError,
     LanguageModelError,
     LanguageModelRateLimitError,
 )
-from mycoach.language_model import (
-    ChatMessage,
-    MessageRole,
-    ModelRole,
-    StructuredReply,
-    TokenUsage,
-)
+from mycoach.language_model import ChatMessage, ModelAnswer, ModelRole, TokenUsage
 
 SERVER = "eu"
 """SDK name of the endpoint hosted in the European Economic Area."""
@@ -35,7 +31,8 @@ SMALL_MODEL = "mistral-small-2603"
 """Mistral Small 4, pinned version of March 2026."""
 
 LARGE_MODEL = "mistral-large-4"
-"""Mistral Large 4, as named on its model card. Not yet served to the project's key."""
+"""Mistral Large 4, as named on its model card. Not yet served to the project's key, and
+its dated version is to be pinned once it is."""
 
 MODEL_IDS: Mapping[ModelRole, str] = MappingProxyType(
     {
@@ -47,14 +44,21 @@ MODEL_IDS: Mapping[ModelRole, str] = MappingProxyType(
 )
 """Pinned model version for each logical model name."""
 
-MAX_ATTEMPTS = 2
-"""One call plus one repair attempt when the answer does not match the expected type."""
+MAX_OUTPUT_TOKENS: Mapping[ModelRole, int] = MappingProxyType(
+    {
+        ModelRole.EXTRACTION: 1_000,
+        ModelRole.WRITING: 2_000,
+        ModelRole.REASONING: 8_000,
+        ModelRole.CONVERSATION: 2_000,
+    }
+)
+"""Output cap per call, so one runaway answer cannot spend far past the monthly budget.
+
+Several times the expected size of each answer: a short record, a short text, a
+structured weekly plan, a chat turn."""
 
 REQUEST_TIMEOUT_MS = 60_000
 """Upper bound for one call. Long reasoning answers can take tens of seconds."""
-
-HTTP_UNAUTHORIZED = 401
-HTTP_TOO_MANY_REQUESTS = 429
 
 
 def _now() -> datetime:
@@ -67,7 +71,7 @@ def _now() -> datetime:
 
 
 class MistralLanguageModel:
-    """Answers typed requests with Mistral models."""
+    """Sends schema-constrained requests to Mistral models."""
 
     def __init__(
         self,
@@ -90,56 +94,43 @@ class MistralLanguageModel:
         self._model_ids = model_ids
         self._clock = clock
 
-    def complete_structured[T: BaseModel](
-        self, role: ModelRole, messages: Sequence[ChatMessage], output_type: type[T]
-    ) -> StructuredReply[T]:
-        """Ask for an answer matching `output_type`, with one repair attempt.
+    def complete_json(
+        self, role: ModelRole, messages: Sequence[ChatMessage], output_type: type[BaseModel]
+    ) -> ModelAnswer:
+        """Send one request whose answer must follow the JSON schema of `output_type`.
 
         Args:
             role: Logical model name of the task.
             messages: Conversation to send, system message first.
-            output_type: Pydantic model the answer must validate into.
+            output_type: Pydantic model whose schema constrains the answer.
 
         Returns:
-            The validated answer and the tokens of every call made.
+            The raw answer and its billed tokens.
 
         Raises:
-            LanguageModelError: The call failed or the answer never matched the type.
+            LanguageModelAuthError: The key was rejected.
+            LanguageModelRateLimitError: Too many requests.
+            LanguageModelError: Any other failure, or a response without token usage.
         """
         model_id = self._model_ids[role]
-        conversation = [message.model_dump(mode="json") for message in messages]
-        usages: list[TokenUsage] = []
-        last_error = ""
-        for _ in range(MAX_ATTEMPTS):
-            response = self._call(model_id, conversation, output_type)
-            usages.append(self._usage(role, model_id, response))
-            content = self._content(response)
-            try:
-                value = output_type.model_validate_json(content)
-            except ValidationError as error:
-                last_error = str(error)
-                conversation += [
-                    {"role": MessageRole.ASSISTANT.value, "content": content},
-                    {
-                        "role": MessageRole.USER.value,
-                        "content": "Your answer did not match the expected JSON schema: "
-                        f"{last_error}. Answer again with JSON that matches it.",
-                    },
-                ]
-                continue
-            return StructuredReply(value=value, usages=tuple(usages))
-        raise LanguageModelError(
-            f"{model_id} did not return a valid {output_type.__name__}: {last_error}"
+        response = self._call(model_id, role, messages, output_type)
+        return ModelAnswer(
+            content=self._content(response), usage=self._usage(role, model_id, response)
         )
 
     def _call(
-        self, model_id: str, conversation: list[dict[str, str]], output_type: type[BaseModel]
+        self,
+        model_id: str,
+        role: ModelRole,
+        messages: Sequence[ChatMessage],
+        output_type: type[BaseModel],
     ) -> ChatCompletionResponse:
         """Send one chat completion request with a strict JSON schema.
 
         Args:
             model_id: Pinned model version.
-            conversation: Messages as the API expects them.
+            role: Logical model name, which sets the output cap.
+            messages: Conversation to send.
             output_type: Pydantic model whose schema constrains the answer.
 
         Returns:
@@ -153,38 +144,34 @@ class MistralLanguageModel:
         try:
             return self._sdk.chat.complete(
                 model=model_id,
-                messages=conversation,  # type: ignore[arg-type]
+                messages=[message.model_dump(mode="json") for message in messages],  # type: ignore[arg-type]
                 response_format=response_format_from_pydantic_model(output_type),
+                max_tokens=MAX_OUTPUT_TOKENS[role],
             )
         except MistralError as error:
-            if error.status_code == HTTP_UNAUTHORIZED:
+            if error.status_code == HTTPStatus.UNAUTHORIZED:
                 raise LanguageModelAuthError("Mistral rejected the API key") from error
-            if error.status_code == HTTP_TOO_MANY_REQUESTS:
+            if error.status_code == HTTPStatus.TOO_MANY_REQUESTS:
                 raise LanguageModelRateLimitError("Mistral rate limit reached") from error
             raise LanguageModelError(
                 f"Mistral call failed with status {error.status_code}"
             ) from error
-        except httpx2.HTTPError as error:
-            raise LanguageModelError(f"Mistral could not be reached: {error}") from error
+        except (httpx2.HTTPError, NoResponseError) as error:
+            raise LanguageModelError("Mistral could not be reached") from error
 
     @staticmethod
-    def _content(response: ChatCompletionResponse) -> str:
+    def _content(response: ChatCompletionResponse) -> str | None:
         """Extract the text of the first choice.
 
         Args:
             response: Raw response.
 
         Returns:
-            The answer text.
-
-        Raises:
-            LanguageModelError: The response has no text answer.
+            The answer text, or None when the response carries no text.
         """
         message = response.choices[0].message if response.choices else None
         content = message.content if message else None
-        if not isinstance(content, str):
-            raise LanguageModelError("Mistral returned no text answer")
-        return content
+        return content if isinstance(content, str) else None
 
     def _usage(
         self, role: ModelRole, model_id: str, response: ChatCompletionResponse
@@ -200,11 +187,13 @@ class MistralLanguageModel:
             The usage entry.
 
         Raises:
-            LanguageModelError: The response does not report its tokens.
+            LanguageModelError: The response does not report its tokens. The SDK would
+                otherwise read the missing counts as zero.
         """
+        is_reported = {"prompt_tokens", "completion_tokens"} <= response.usage.model_fields_set
         input_tokens = response.usage.prompt_tokens
         output_tokens = response.usage.completion_tokens
-        if input_tokens is None or output_tokens is None:
+        if not is_reported or input_tokens is None or output_tokens is None:
             raise LanguageModelError(f"{model_id} returned no token usage")
         return TokenUsage(
             model_role=role,

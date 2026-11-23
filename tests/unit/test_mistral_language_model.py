@@ -15,13 +15,13 @@ from mycoach.errors import (
     LanguageModelRateLimitError,
 )
 from mycoach.language_model import ChatMessage, MessageRole, ModelRole
-from mycoach.providers.mistral import MODEL_IDS, MistralLanguageModel
+from mycoach.providers.mistral import MAX_OUTPUT_TOKENS, MODEL_IDS, MistralLanguageModel
 from tests.fixtures import SYNTHETIC_MESSAGE, SyntheticAnnouncement, load_mistral_response
 
 NOW = datetime(2030, 2, 10, 8, tzinfo=UTC)
 """Fixed current time."""
 
-API_KEY = "test-key"
+API_KEY = "test-key"  # pragma: allowlist secret
 """Fake API key."""
 
 EU_HOST = "api.eu.mistral.ai"
@@ -47,19 +47,21 @@ def _model(handler: Callable[[httpx2.Request], httpx2.Response]) -> MistralLangu
     return MistralLanguageModel(API_KEY, http_client=client, clock=lambda: NOW)
 
 
-def _invalid_answer() -> dict[str, Any]:
-    """Return the recorded answer with content that does not match the schema.
+def _replying(body: dict[str, Any] | None, status: int = 200) -> MistralLanguageModel:
+    """Build the adapter answering every request with the same response.
+
+    Args:
+        body: Response body, or None for an empty body.
+        status: HTTP status.
 
     Returns:
-        The altered response body.
+        The adapter.
     """
-    body = copy.deepcopy(load_mistral_response("structured_answer"))
-    body["choices"][0]["message"]["content"] = '{"sport": "mtb"}'
-    return body
+    return _model(lambda _: httpx2.Response(status, json=body))
 
 
-def test_answer_is_validated_and_usage_reported() -> None:
-    """A recorded answer becomes a typed record with its billed tokens."""
+def test_answer_and_usage_are_returned() -> None:
+    """The recorded answer comes back as text with its billed tokens."""
     recorded = load_mistral_response("structured_answer")
     sent: list[dict[str, Any]] = []
 
@@ -69,47 +71,40 @@ def test_answer_is_validated_and_usage_reported() -> None:
         assert request.url.path == "/v1/chat/completions"
         return httpx2.Response(200, json=recorded)
 
-    reply = _model(handler).complete_structured(
-        ModelRole.EXTRACTION, MESSAGES, SyntheticAnnouncement
-    )
+    answer = _model(handler).complete_json(ModelRole.EXTRACTION, MESSAGES, SyntheticAnnouncement)
 
-    assert reply.value == SyntheticAnnouncement.model_validate_json(
-        recorded["choices"][0]["message"]["content"]
-    )
+    assert answer.content == recorded["choices"][0]["message"]["content"]
+    assert answer.usage.input_tokens == recorded["usage"]["prompt_tokens"]
+    assert answer.usage.output_tokens == recorded["usage"]["completion_tokens"]
+    assert answer.usage.model_id == MODEL_IDS[ModelRole.EXTRACTION]
+    assert answer.usage.called_at == NOW
     assert sent[0]["model"] == MODEL_IDS[ModelRole.EXTRACTION]
+    assert sent[0]["max_tokens"] == MAX_OUTPUT_TOKENS[ModelRole.EXTRACTION]
     assert sent[0]["response_format"]["type"] == "json_schema"
-    assert len(reply.usages) == 1
-    assert reply.usages[0].input_tokens == recorded["usage"]["prompt_tokens"]
-    assert reply.usages[0].output_tokens == recorded["usage"]["completion_tokens"]
-    assert reply.usages[0].called_at == NOW
+    assert [message["content"] for message in sent[0]["messages"]] == [
+        message.content for message in MESSAGES
+    ]
 
 
-def test_one_repair_attempt_after_an_invalid_answer() -> None:
-    """The validation error is sent back once, and both calls are billed."""
-    answers = [_invalid_answer(), load_mistral_response("structured_answer")]
-    sent: list[dict[str, Any]] = []
+def test_an_answer_without_text_is_returned_with_its_usage() -> None:
+    """Billed tokens are kept even when the answer has no text."""
+    body = copy.deepcopy(load_mistral_response("structured_answer"))
+    body["choices"][0]["message"]["content"] = None
 
-    def handler(request: httpx2.Request) -> httpx2.Response:
-        sent.append(json.loads(request.content))
-        return httpx2.Response(200, json=answers.pop(0))
+    answer = _replying(body).complete_json(ModelRole.EXTRACTION, MESSAGES, SyntheticAnnouncement)
 
-    reply = _model(handler).complete_structured(
-        ModelRole.EXTRACTION, MESSAGES, SyntheticAnnouncement
-    )
-
-    assert len(reply.usages) == 2
-    assert len(sent[1]["messages"]) == len(MESSAGES) + 2
-    assert "did not match" in sent[1]["messages"][-1]["content"]
+    assert answer.content is None
+    assert answer.usage.output_tokens == body["usage"]["completion_tokens"]
 
 
-def test_two_invalid_answers_fail() -> None:
-    """No third call: the error names the expected type."""
+def test_a_response_without_usage_is_an_error() -> None:
+    """Missing token counts are never read as zero."""
+    body = copy.deepcopy(load_mistral_response("structured_answer"))
+    del body["usage"]["prompt_tokens"]
+    del body["usage"]["completion_tokens"]
 
-    def handler(_: httpx2.Request) -> httpx2.Response:
-        return httpx2.Response(200, json=_invalid_answer())
-
-    with pytest.raises(LanguageModelError, match="SyntheticAnnouncement"):
-        _model(handler).complete_structured(ModelRole.EXTRACTION, MESSAGES, SyntheticAnnouncement)
+    with pytest.raises(LanguageModelError, match="no token usage"):
+        _replying(body).complete_json(ModelRole.EXTRACTION, MESSAGES, SyntheticAnnouncement)
 
 
 @pytest.mark.parametrize(
@@ -124,9 +119,15 @@ def test_http_errors_become_domain_errors(
     status: int, body: dict[str, Any] | None, error: type[LanguageModelError]
 ) -> None:
     """Provider errors never leak out of the adapter."""
-
-    def handler(_: httpx2.Request) -> httpx2.Response:
-        return httpx2.Response(status, json=body)
-
     with pytest.raises(error):
-        _model(handler).complete_structured(ModelRole.EXTRACTION, MESSAGES, SyntheticAnnouncement)
+        _replying(body, status).complete_json(ModelRole.EXTRACTION, MESSAGES, SyntheticAnnouncement)
+
+
+def test_a_transport_failure_becomes_a_domain_error() -> None:
+    """A network failure is a language model error too."""
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        raise httpx2.ConnectError("unreachable", request=request)
+
+    with pytest.raises(LanguageModelError, match="could not be reached"):
+        _model(handler).complete_json(ModelRole.EXTRACTION, MESSAGES, SyntheticAnnouncement)

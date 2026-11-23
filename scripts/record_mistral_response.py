@@ -43,7 +43,7 @@ def main() -> None:
     model = MistralLanguageModel(
         os.environ["MISTRAL_API_KEY"], model_ids=model_ids, http_client=http_client
     )
-    model.complete_structured(
+    model.complete_json(
         ModelRole.EXTRACTION,
         [
             ChatMessage(role=MessageRole.SYSTEM, content=SYSTEM_PROMPT),

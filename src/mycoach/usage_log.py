@@ -14,7 +14,7 @@ from mycoach.language_model import TokenUsage
 
 
 class LocalUsageLog:
-    """Appends token usage to a JSON Lines file and sums it per month."""
+    """Appends token usage to a JSON Lines file and sums it per month (a `UsageLog`)."""
 
     def __init__(self, path: Path) -> None:
         """Set the log file.
@@ -36,10 +36,10 @@ class LocalUsageLog:
                 log.write(usage.model_dump_json() + "\n")
 
     def tokens_in_month(self, moment: datetime) -> int:
-        """Sum the tokens spent in the calendar month of a moment.
+        """Sum the tokens spent in the UTC calendar month of a moment.
 
         Args:
-            moment: Any moment of the month to sum.
+            moment: Any time-zone aware moment of the month to sum.
 
         Returns:
             Input and output tokens of that month.
@@ -57,10 +57,6 @@ class LocalUsageLog:
                 raise ConfigurationError(
                     f"Invalid usage log line {number} in {self._path}"
                 ) from error
-            same_month = (usage.called_at.year, usage.called_at.month) == (
-                moment.year,
-                moment.month,
-            )
-            if same_month:
+            if usage.is_in_month_of(moment):
                 total += usage.total_tokens
         return total

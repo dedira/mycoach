@@ -1,6 +1,6 @@
 """Unit tests for the local token usage log."""
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -42,6 +42,16 @@ def test_tokens_in_month_sums_only_that_month(tmp_path: Path) -> None:
     )
 
     assert log.tokens_in_month(datetime(2030, 2, 10, tzinfo=UTC)) == 550
+
+
+def test_months_are_compared_in_utc(tmp_path: Path) -> None:
+    """A call just after midnight in Paris on the 1st still belongs to the previous UTC month."""
+    paris = timezone(timedelta(hours=1))
+    log = LocalUsageLog(tmp_path / "model_usage.jsonl")
+    log.record([_usage(datetime(2030, 2, 1, 0, 30, tzinfo=paris), 100, 10)])
+
+    assert log.tokens_in_month(datetime(2030, 1, 15, tzinfo=UTC)) == 110
+    assert log.tokens_in_month(datetime(2030, 2, 15, tzinfo=UTC)) == 0
 
 
 def test_tokens_in_month_is_zero_without_log(tmp_path: Path) -> None:
