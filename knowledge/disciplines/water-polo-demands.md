@@ -5,7 +5,7 @@ domain: disciplines
 status: draft
 evidence: limited
 applies_to: [water-polo, running, trail]
-related: [load/systemic-vs-mechanical, load/session-load-methods, load/load-monitoring, principles/intensity-zones-and-session-types, disciplines/cross-training-transfer, physiology/recovery-and-adaptation (to write), principles/periodisation-double-peak (to write)]
+related: [load/systemic-vs-mechanical, load/session-load-methods, load/load-monitoring, principles/intensity-zones-and-session-types, disciplines/cross-training-transfer, physiology/recovery-and-adaptation (to write), principles/periodisation-double-peak]
 last_reviewed: null
 ---
 
@@ -41,7 +41,7 @@ Water-polo is an intermittent sport: short bursts of sprint swimming, contact an
 - Rule to export to `rules/`: flag a planned high or maximal running session within 24 h after a water-polo match. Value 24 h, evidence practice.
 
 ## Safety notes
-Contact brings acute injuries: a head impact with headache, confusion, dizziness or visual trouble means stopping all training and seeing a health professional before any return (practice; [4] calls for concussion education in water-polo). Shoulder pain that persists or returns with throwing, or knee pain with the eggbeater kick, is referred to a professional; the coach can keep running but does not advise on the shoulder. Pain in the Achilles or ankle after water-polo follows the pain protocol (`injury-prevention/pain-red-flags`, to write).
+Contact brings acute injuries: a head impact with headache, confusion, dizziness or visual trouble means stopping all training and seeing a health professional before any return (practice; [4] calls for concussion education in water-polo). Shoulder pain that persists or returns with throwing, or knee pain with the eggbeater kick, is referred to a professional; the coach can keep running but does not advise on the shoulder. Pain in the Achilles or ankle after water-polo follows the pain protocol (`injury-prevention/pain-red-flags`).
 
 ## Sources
 1. Smith HK, *Applied physiology of water polo*, Sports Med, 1998, 26(5):317-334. doi:10.2165/00007256-199826050-00003

@@ -5,7 +5,7 @@ domain: disciplines
 status: draft
 evidence: moderate
 applies_to: [running, trail]
-related: [load/systemic-vs-mechanical, load/session-load-methods, principles/intensity-zones-and-session-types, disciplines/hiking-and-poles (to write), race/trail-pacing (to write), principles/long-runs-and-back-to-back (to write), disciplines/strength-for-runners (to write), injury-prevention/pain-red-flags (to write)]
+related: [load/systemic-vs-mechanical, load/session-load-methods, principles/intensity-zones-and-session-types, disciplines/hiking-and-poles (to write), race/trail-pacing (to write), principles/long-runs-and-back-to-back (to write), disciplines/strength-for-runners (to write), injury-prevention/pain-red-flags]
 last_reviewed: null
 ---
 
@@ -48,7 +48,7 @@ Climbing is mostly a metabolic problem: the energy cost per metre rises steeply 
 - Rule to export to `rules/`: after a trail race, only sessions in the easy band of `rules/rpe-category-anchors.toml`, in every sport including water-polo, for at least 7 days, and beyond that until soreness has cleared and the athlete reports normal legs, because a long trail race cuts knee extensor strength by about 15 to 40 % [3][10] and its recovery was not followed past 72 h [10]. Value 7 days minimum plus symptom condition, evidence practice.
 
 ## Safety notes
-Muscle soreness that peaks at 1 to 2 days and fades by about a week is the expected response to descents [3]. Pain localised to a bone, a tendon (the Achilles in particular) or a joint, pain that worsens during a run, swelling, or soreness not improving after a week are not normal soreness: the coach stops the downhill progression and follows the pain protocol (`injury-prevention/pain-red-flags`, to write). Dark urine or severe muscle pain and weakness after a long descent or race calls for medical care the same day (practice, sign of possible rhabdomyolysis).
+Muscle soreness that peaks at 1 to 2 days and fades by about a week is the expected response to descents [3]. Pain localised to a bone, a tendon (the Achilles in particular) or a joint, pain that worsens during a run, swelling, or soreness not improving after a week are not normal soreness: the coach stops the downhill progression and follows the pain protocol (`injury-prevention/pain-red-flags`). Dark urine or severe muscle pain and weakness after a long descent or race calls for medical care the same day (practice, sign of possible rhabdomyolysis).
 
 ## Sources
 1. Minetti AE, Moia C, Roi GS, Susta D, Ferretti G, *Energy cost of walking and running at extreme uphill and downhill slopes*, J Appl Physiol, 2002, 93(3):1039-1046. doi:10.1152/japplphysiol.01177.2001

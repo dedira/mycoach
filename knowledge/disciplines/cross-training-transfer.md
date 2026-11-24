@@ -5,7 +5,7 @@ domain: disciplines
 status: draft
 evidence: moderate
 applies_to: [running, trail, cycling, swimming, water-polo]
-related: [load/systemic-vs-mechanical, load/session-load-methods, load/load-monitoring, disciplines/water-polo-demands, disciplines/trail-uphill-downhill, principles/progressive-overload (to write), injury-prevention/achilles-tendinopathy (to write), injury-prevention/pain-red-flags (to write)]
+related: [load/systemic-vs-mechanical, load/session-load-methods, load/load-monitoring, disciplines/water-polo-demands, disciplines/trail-uphill-downhill, principles/progressive-overload, injury-prevention/achilles-tendinopathy, injury-prevention/pain-red-flags]
 last_reviewed: null
 ---
 
@@ -35,12 +35,12 @@ Cycling, swimming and water running train the heart and lungs, so they transfer 
 - **Counting.** Cross-training counts in the systemic load (sRPE, all sports summed) and adds zero running mechanical exposure; it is never converted into running kilometres (see `load/systemic-vs-mechanical`).
 - **Adding volume.** When running volume is capped by tissue tolerance (injury history, a recent spike, a rebuild), extra aerobic work goes to cycling first, then water running or swimming [1][3][9], knowing that cycling transfers less to running than running to cycling [2]. The key running sessions (long runs, descents, race-pace work) stay running, because only they train the specific qualities [2][4].
 - **Substituting for injury.** When the athlete cannot run without pain, the coach proposes the closest pain-free mode: deep-water running first (closest movement), then cycling (indoor or road), then swimming, matching the planned duration and effort band [6][7][8] (order is practice). Pain during the substitute stops it too.
-- **Return to running.** After a substitution, running restarts below the previous level and rebuilds progressively, because the mechanical tolerance was not trained (see `principles/progressive-overload`, to write); a long substitution before a target race is flagged so the plan can be reviewed.
+- **Return to running.** After a substitution, running restarts below the previous level and rebuilds progressively, because the mechanical tolerance was not trained (see `principles/progressive-overload`); a long substitution before a target race is flagged so the plan can be reviewed.
 - **Heart rate.** Running heart rate zones are not reused in the water (see `principles/intensity-zones-and-session-types`): water sessions are prescribed by effort.
 - Rule to export to `rules/`: a substitution of running by cross-training longer than 6 weeks is flagged, because it is longer than the longest period studied (6 weeks) and maintenance beyond it is unknown [6][7][8]. Value 42 days, evidence limited.
 
 ## Safety notes
-The coach does not diagnose an injury or decide when it is healed. Pain that prevents running, pain at rest or at night, swelling, or pain that does not improve within about a week of reduced load is referred to a health professional (`injury-prevention/pain-red-flags`, to write), and cross-training is proposed only in the form that professional allows. For an Achilles or ankle problem, a substitute that loads the painful structure (running, jumping, hard pushing on the pedals out of the saddle) is avoided until cleared (practice).
+The coach does not diagnose an injury or decide when it is healed. Pain that prevents running, pain at rest or at night, swelling, or pain that does not improve within about a week of reduced load is referred to a health professional (`injury-prevention/pain-red-flags`), and cross-training is proposed only in the form that professional allows. For an Achilles or ankle problem, a substitute that loads the painful structure (running, jumping, hard pushing on the pedals out of the saddle) is avoided until cleared (practice).
 
 ## Sources
 1. Tanaka H, *Effects of cross-training: transfer of training effects on VO2max between cycling, running and swimming*, Sports Med, 1994, 18(5):330-339. doi:10.2165/00007256-199418050-00005
