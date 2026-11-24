@@ -12,6 +12,7 @@
 | Q-19 | Intermediate races or long outings planned between now and April 2027? | N-01 | Open |
 | Q-20 | Recent reference performances (race results, threshold pace/HR, max HR) to calibrate zones? | N-01, N-12 | Open |
 | Q-21 | How to reconcile a dedicated app, proactive messaging and AI-driven coaching with a **< 10 €/month** budget? | N-13, NFR-C1 | Open |
+| Q-22 | How does the athlete give the effort of one of two activities of the same sport on the same day, or of an activity of a sport the coach does not group (yoga, for example)? By time of day, by duration, or by naming the activity? | N-06, N-07 | Open |
 
 ## Resolved
 

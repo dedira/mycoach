@@ -2,6 +2,7 @@
 
 from datetime import timedelta
 
+from mycoach.activities import SportFamily
 from mycoach.debrief import pending_debriefs
 from mycoach.facts import Fact
 from mycoach.load import load_summary
@@ -27,7 +28,7 @@ def test_unrated_recorded_activities_of_the_short_window_newest_first() -> None:
 
     summary = load_summary(activities, facts, None, RULES, TODAY)
 
-    assert [session.activity_id for session in pending_debriefs(summary)] == [
+    assert [session.activity_id for session in pending_debriefs(summary).to_ask] == [
         "today",
         "first-day",
     ]
@@ -37,4 +38,25 @@ def test_nothing_pending_without_activity() -> None:
     """Sessions reported without an activity are never debriefed."""
     facts: list[Fact] = [_fact(TODAY, minutes=30)]
 
-    assert pending_debriefs(load_summary([], facts, None, RULES, TODAY)) == []
+    debrief = pending_debriefs(load_summary([], facts, None, RULES, TODAY))
+
+    assert (debrief.to_ask, debrief.cannot_reach) == ([], [])
+
+
+def test_activities_no_answer_can_reach_are_set_apart() -> None:
+    """Two runs of one day, or a mixed sport, cannot take an answer: listed apart."""
+    activities = [
+        _activity(TODAY, identifier="morning-run"),
+        _activity(TODAY, identifier="evening-run"),
+        _activity(TODAY, family=SportFamily.OTHER, identifier="yoga"),
+        _activity(TODAY, family=SportFamily.SWIMMING, identifier="swim"),
+    ]
+
+    debrief = pending_debriefs(load_summary(activities, [], None, RULES, TODAY))
+
+    assert [s.activity_id for s in debrief.to_ask] == ["swim"]
+    assert sorted(str(s.activity_id) for s in debrief.cannot_reach) == [
+        "evening-run",
+        "morning-run",
+        "yoga",
+    ]

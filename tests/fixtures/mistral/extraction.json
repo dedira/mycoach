@@ -8,7 +8,7 @@
           "role": "system"
         },
         {
-          "content": "RPE 5 pour le home trainer d'hier",
+          "content": "vélo du 4 : RPE 5",
           "role": "user"
         }
       ],
@@ -382,9 +382,9 @@
       "created": 1900000000,
       "model": "mistral-small-2603",
       "usage": {
-        "prompt_tokens": 880,
-        "total_tokens": 961,
-        "completion_tokens": 81,
+        "prompt_tokens": 879,
+        "total_tokens": 967,
+        "completion_tokens": 88,
         "prompt_tokens_details": {
           "cached_tokens": 0
         },
@@ -401,7 +401,7 @@
           "message": {
             "role": "assistant",
             "tool_calls": null,
-            "content": "{\"sessions\": [{\"already_done\": true, \"day\": {\"days_from_today\": -1}, \"sport\": \"indoor_cycling\", \"label\": \"home trainer\", \"duration_minutes\": null, \"intensity\": null, \"effort\": 5, \"in_group\": null}], \"check_in\": null, \"unavailable_days\": []}"
+            "content": "{\"sessions\": [{\"already_done\": true, \"day\": {\"day_of_month\": 4, \"month\": null, \"direction\": \"past\"}, \"sport\": \"road_cycling\", \"label\": null, \"duration_minutes\": null, \"intensity\": null, \"effort\": 5, \"in_group\": null}], \"check_in\": null, \"unavailable_days\": []}"
           }
         }
       ]
@@ -794,7 +794,7 @@
         "total_tokens": 912,
         "completion_tokens": 33,
         "prompt_tokens_details": {
-          "cached_tokens": 845
+          "cached_tokens": 0
         },
         "completion_tokens_details": {
           "reasoning_tokens": 0
@@ -2426,7 +2426,7 @@
         "total_tokens": 969,
         "completion_tokens": 85,
         "prompt_tokens_details": {
-          "cached_tokens": 0
+          "cached_tokens": 845
         },
         "completion_tokens_details": {
           "reasoning_tokens": 0
@@ -2834,7 +2834,7 @@
         "total_tokens": 956,
         "completion_tokens": 81,
         "prompt_tokens_details": {
-          "cached_tokens": 845
+          "cached_tokens": 0
         },
         "completion_tokens_details": {
           "reasoning_tokens": 0
@@ -3239,8 +3239,8 @@
       "model": "mistral-small-2603",
       "usage": {
         "prompt_tokens": 890,
-        "total_tokens": 1003,
-        "completion_tokens": 113,
+        "total_tokens": 1004,
+        "completion_tokens": 114,
         "prompt_tokens_details": {
           "cached_tokens": 845
         },
@@ -3257,7 +3257,7 @@
           "message": {
             "role": "assistant",
             "tool_calls": null,
-            "content": "{\"sessions\": [{\"already_done\": true, \"day\": {\"days_from_today\": -1}, \"sport\": null, \"label\": \"intervals\", \"duration_minutes\": null, \"intensity\": null, \"effort\": 7, \"in_group\": null}], \"check_in\": {\"sleep_quality\": \"poor\", \"heavy_legs\": null}, \"unavailable_days\": [{\"kind\": \"weekday\", \"weekday\": \"saturday\", \"direction\": \"upcoming\"}]}"
+            "content": "{\"sessions\": [{\"already_done\": true, \"day\": {\"days_from_today\": -1}, \"sport\": \"running\", \"label\": \"intervals\", \"duration_minutes\": null, \"intensity\": null, \"effort\": 7, \"in_group\": null}], \"check_in\": {\"sleep_quality\": \"poor\", \"heavy_legs\": null}, \"unavailable_days\": [{\"kind\": \"weekday\", \"weekday\": \"saturday\", \"direction\": \"upcoming\"}]}"
           }
         }
       ]

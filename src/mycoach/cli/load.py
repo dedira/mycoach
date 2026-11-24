@@ -42,8 +42,10 @@ def main(argv: list[str] | None = None) -> int:
     except MyCoachError as error:
         print(f"error: {error}", file=sys.stderr)
         return EXIT_ERROR
-    text = _text(summary, heart_rate_path())
-    print(summary.model_dump_json(indent=2) if arguments.json else text)
+    if arguments.json:
+        print(summary.model_dump_json(indent=2))
+    else:
+        print(_text(summary, heart_rate_path()))
     return EXIT_OK
 
 

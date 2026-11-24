@@ -90,7 +90,7 @@ See what is due. For now, the debrief: the activities of the last 7 days whose e
 mise run coach
 ```
 
-Answer with `mise run say`, in one message for several sessions. An activity with an effort, rated or from a level, is not asked again.
+Answer with `mise run say`, in one message for several sessions. An activity with an effort, rated or from a level, is not asked again. Two activities of the same sport on the same day, or an activity of a sport the coach does not group (yoga, for example), are listed apart: an answer cannot be tied to one of them yet (Q-22).
 
 ## Correct what the coach recorded
 

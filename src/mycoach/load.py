@@ -67,6 +67,7 @@ class SessionLoad(BaseModel):
         day: Day of the session.
         sport: Sport key of the activity, or the sport the athlete named; None when the
             athlete named none.
+        sport_family: Broad sport group of that sport, None when the athlete named none.
         on_foot: True for running, trail or hiking.
         is_run: True for running or trail, the only activities the spike flag compares.
         origin: Recorded by a device, or only reported by the athlete.
@@ -90,6 +91,7 @@ class SessionLoad(BaseModel):
 
     day: date
     sport: str | None
+    sport_family: SportFamily | None
     on_foot: bool
     is_run: bool
     origin: LoadOrigin
@@ -158,6 +160,7 @@ class WindowTotals(BaseModel):
 
     Attributes:
         days: Length of the window, ending on the day of the summary.
+        first_day: First day of the window.
         sessions: Sessions in the window.
         rated_load: Systemic load of sessions with a rated effort.
         level_load: Systemic load of sessions whose effort comes from a verbal level.
@@ -178,6 +181,7 @@ class WindowTotals(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     days: int
+    first_day: date
     sessions: int
     rated_load: float
     level_load: float
@@ -392,6 +396,7 @@ def _recorded(
     return SessionLoad(
         day=activity.start_local.date(),
         sport=activity.sport,
+        sport_family=activity.sport_family,
         on_foot=on_foot,
         is_run=activity.sport_family is SportFamily.RUNNING,
         origin=LoadOrigin.RECORDED,
@@ -435,6 +440,7 @@ def _reported(group: _Group, rules: LoadRules) -> SessionLoad | None:
     return SessionLoad(
         day=group.day,
         sport=sport,
+        sport_family=family,
         on_foot=family in ON_FOOT,
         is_run=family is SportFamily.RUNNING,
         origin=LoadOrigin.REPORTED,
@@ -622,12 +628,13 @@ def _known_sum(values: Iterable[float | None]) -> float:
     return sum(value for value in values if value is not None)
 
 
-def _totals(sessions: Sequence[SessionLoad], days: int) -> WindowTotals:
+def _totals(sessions: Sequence[SessionLoad], days: int, first_day: date) -> WindowTotals:
     """Sum one window.
 
     Args:
         sessions: Sessions of the window.
         days: Length of the window.
+        first_day: First day of the window.
 
     Returns:
         The totals.
@@ -637,6 +644,7 @@ def _totals(sessions: Sequence[SessionLoad], days: int) -> WindowTotals:
     rated = [s for s in sessions if s.effort_source is EffortSource.RATED]
     return WindowTotals(
         days=days,
+        first_day=first_day,
         sessions=len(sessions),
         rated_load=_known_sum(s.systemic_load for s in rated),
         level_load=_known_sum(s.systemic_load for s in level),
@@ -745,8 +753,8 @@ def load_summary(
     return LoadSummary(
         day=day,
         sessions=long_sessions,
-        short=_totals(short_sessions, rules.windows.short_days),
-        long=_totals(long_sessions, rules.windows.long_days),
+        short=_totals(short_sessions, rules.windows.short_days, short_start),
+        long=_totals(long_sessions, rules.windows.long_days, long_start),
         spikes=check.spikes,
         runs_without_reference=check.without_reference,
         unassigned_reports=[r for r in matching.unassigned if long_start <= r.day <= day],

@@ -7,19 +7,39 @@ asked in a single question. The athlete answers with `mycoach-say`.
 import argparse
 import sys
 
+from mycoach.activities import SportFamily
 from mycoach.cli.settings import EXIT_ERROR, EXIT_OK
 from mycoach.cli.training import current_summary
-from mycoach.debrief import pending_debriefs
+from mycoach.debrief import Debrief, pending_debriefs
 from mycoach.errors import MyCoachError
+from mycoach.facts import MAX_EFFORT, MIN_EFFORT
 from mycoach.load import LoadSummary, SessionLoad
 
 EFFORT_QUESTION = (
-    "How hard did each one feel, from 1 (very easy) to 10 (maximal)? Answer in one message"
+    f"How hard did each one feel, from {MIN_EFFORT} to {MAX_EFFORT}? Answer in one message"
 )
-"""The single question of the debrief, on the athlete's own 0 to 10 scale."""
+"""The single question of the debrief, on the scale the coach records."""
 
-EXAMPLE_EFFORT = 5
+EXAMPLE_EFFORT = (MIN_EFFORT + MAX_EFFORT) // 2
 """Effort shown in the example answer, the middle of the scale."""
+
+ANSWER_WORDS = {
+    SportFamily.RUNNING: "course",
+    SportFamily.HIKING: "rando",
+    SportFamily.CYCLING: "vélo",
+    SportFamily.STRENGTH: "muscu",
+    SportFamily.SWIMMING: "natation",
+}
+"""Word the athlete can use for each sport family that an answer can reach, one the
+extraction instructions map to a sport of that family."""
+
+EXAMPLE_ANSWER = "{sport} du {day} : RPE {effort}"
+"""Shape of the example answer, in the athlete's language: sport word, day of month."""
+
+CANNOT_REACH = (
+    "Not asked, an answer cannot be tied to them yet (same sport twice that day, or a mixed sport):"
+)
+"""Introduces the activities no answer can reach yet."""
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -39,30 +59,48 @@ def main(argv: list[str] | None = None) -> int:
     except MyCoachError as error:
         print(f"error: {error}", file=sys.stderr)
         return EXIT_ERROR
-    print(_debrief(summary))
+    print(_debrief(summary, pending_debriefs(summary)))
     return EXIT_OK
 
 
-def _debrief(summary: LoadSummary) -> str:
+def example_answer(session: SessionLoad) -> str:
+    """Write an answer the coach understands for one activity.
+
+    Args:
+        session: An activity an answer can reach.
+
+    Returns:
+        The example, such as "vélo du 4 : RPE 5".
+    """
+    family = SportFamily(str(session.sport_family))
+    return EXAMPLE_ANSWER.format(
+        sport=ANSWER_WORDS[family], day=session.day.day, effort=EXAMPLE_EFFORT
+    )
+
+
+def _debrief(summary: LoadSummary, debrief: Debrief) -> str:
     """Write the debrief of the activities without effort.
 
     Args:
         summary: The load up to today.
+        debrief: The activities waiting for an effort.
 
     Returns:
-        The activities and the single question, or a line saying nothing is due.
+        The activities, then the single question, or a line saying nothing is due.
     """
-    pending = pending_debriefs(summary)
-    if not pending:
-        days = summary.short.days
-        return f"Nothing to debrief: every session of the last {days} days has an effort."
-    lines = [f"Debrief, sessions of the last {summary.short.days} days without effort:"]
-    lines.extend(f"  {_activity(session)}" for session in pending)
-    newest = pending[0]
-    lines.append(
-        f'{EFFORT_QUESTION}, for example: mise run say -- "{newest.sport} du '
-        f'{newest.day.day} : RPE {EXAMPLE_EFFORT}"'
-    )
+    days = summary.short.days
+    lines: list[str] = []
+    if debrief.to_ask:
+        lines.append(f"Debrief, activities of the last {days} days without effort:")
+        lines.extend(f"  {_activity(session)}" for session in debrief.to_ask)
+    if debrief.cannot_reach:
+        lines.append(CANNOT_REACH)
+        lines.extend(f"  {_activity(session)}" for session in debrief.cannot_reach)
+    if not debrief.to_ask:
+        lines.append(f"Nothing to debrief: no activity of the last {days} days to ask about.")
+        return "\n".join(lines)
+    example = example_answer(debrief.to_ask[0])
+    lines.append(f'{EFFORT_QUESTION}, for example: mise run say -- "{example}"')
     return "\n".join(lines)
 
 

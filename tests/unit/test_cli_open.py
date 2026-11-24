@@ -1,0 +1,51 @@
+"""Unit tests for the example answer of the debrief."""
+
+from datetime import date
+
+import pytest
+
+from mycoach.activities import SportFamily
+from mycoach.cli.open import ANSWER_WORDS, example_answer
+from mycoach.load import EffortSource, LoadOrigin, SessionLoad
+
+
+def _session(family: SportFamily) -> SessionLoad:
+    """Build a recorded activity without effort on 4 January 2030.
+
+    Args:
+        family: Its sport family.
+
+    Returns:
+        The activity's load.
+    """
+    return SessionLoad(
+        day=date(2030, 1, 4),
+        sport="source-key",
+        sport_family=family,
+        on_foot=False,
+        is_run=False,
+        origin=LoadOrigin.RECORDED,
+        activity_id="1",
+        duration_minutes=45,
+        effort=None,
+        effort_source=EffortSource.UNKNOWN,
+        lowest_effort=None,
+        highest_effort=None,
+        systemic_load=None,
+        trimp=None,
+        heart_rate_outside_profile=False,
+        distance_km=None,
+        elevation_gain_m=None,
+        elevation_loss_m=None,
+    )
+
+
+@pytest.mark.parametrize("family", list(ANSWER_WORDS))
+def test_example_names_the_family_and_the_day_of_month(family: SportFamily) -> None:
+    """The example uses the athlete's word for the family, never the source's key."""
+    assert example_answer(_session(family)) == f"{ANSWER_WORDS[family]} du 4 : RPE 5"
+
+
+def test_every_family_an_answer_can_reach_has_a_word() -> None:
+    """Only the mixed family has no word, since no answer can reach it."""
+    assert set(SportFamily) - set(ANSWER_WORDS) == {SportFamily.OTHER}

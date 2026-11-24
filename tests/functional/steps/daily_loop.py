@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-from pytest_bdd import then, when
+from pytest_bdd import parsers, then, when
 
 from mycoach.cli.open import EFFORT_QUESTION, main
 from mycoach.cli.settings import EXIT_OK
@@ -61,7 +61,7 @@ def athlete_opens(load_dir: Path, open_run: OpenRun, capsys: pytest.CaptureFixtu
     open_run.output = capsys.readouterr().out
 
 
-@then("the coach lists the other activities of the last 7 days, newest first")
+@then("the coach lists the other activities of the last 7 days, newest day first")
 def lists_unrated(open_run: OpenRun) -> None:
     """Every recorded activity but the rated ride is listed, newest first.
 
@@ -94,6 +94,17 @@ def single_question(open_run: OpenRun) -> None:
     """
     assert open_run.output.count("?") == 1
     assert open_run.output.splitlines()[-1].startswith(EFFORT_QUESTION)
+
+
+@then(parsers.parse('the coach gives the example answer "{answer}"'))
+def example_given(open_run: OpenRun, answer: str) -> None:
+    """The question carries the example answer, quoted as the athlete can send it.
+
+    Args:
+        open_run: Run of the scenario.
+        answer: The example the scenario expects, also sent by the next step.
+    """
+    assert open_run.output.splitlines()[-1].endswith(f'"{answer}"')
 
 
 @then("the coach has nothing to debrief")
