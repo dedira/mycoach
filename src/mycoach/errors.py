@@ -47,3 +47,11 @@ class LanguageModelBudgetError(LanguageModelError):
 
 class PersonalDataLeakError(MyCoachError):
     """An outgoing payload still contains a personal identifier."""
+
+
+class FactReferenceError(MyCoachError):
+    """A reference the athlete gave names no single recorded fact or message."""
+
+
+class JournalChangedError(MyCoachError):
+    """The journal changed between reading facts and removing them."""

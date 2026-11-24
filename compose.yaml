@@ -42,3 +42,7 @@ services:
     <<: *command
     entrypoint: ["mycoach-load"]
     volumes: [*data, *private, *localtime]
+  facts:
+    <<: *command
+    entrypoint: ["mycoach-facts"]
+    volumes: [*data, *localtime]

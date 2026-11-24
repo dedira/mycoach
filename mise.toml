@@ -25,6 +25,11 @@ description = "Show the training load of the last 7 and 28 days, in a container 
 depends = ["build"]
 run = "mkdir -p data private && docker compose run --rm load"
 
+[tasks."facts"]
+description = "Show what the coach recorded (-- list) or remove facts (-- remove 812bd20b/2), in a container"
+depends = ["build"]
+run = "mkdir -p data && docker compose run --rm facts"
+
 [tasks."hooks:run"]
 description = "Run every git hook on the whole tree (same as CI)"
 run = "pdm run pre-commit run --all-files"
