@@ -78,6 +78,21 @@ Unit test fixtures are real answers to an invented message, recorded with (an op
 set -a && . ./.env && set +a && PYTHONPATH=. pdm run python scripts/record_mistral_response.py tests/fixtures/mistral/structured_answer.json
 ```
 
+## Training load
+
+Show the load of the last 7 and 28 days, computed by code from the fetched activities and what you reported to the coach (method and sources in `knowledge/load/`, numbers in `knowledge/rules/`):
+
+```bash
+pdm run mycoach-load
+```
+
+- Systemic load, every sport: duration x the effort you rated (sRPE). A session you did not rate has an unknown load until you do; a level you gave for a session without activity counts at the middle of its band of `knowledge/rules/rpe-category-anchors.toml` (easy 1-3, moderate 4-6, high 7-8, maximal 9-10), marked as estimated with its range.
+- Heart rate cross-check (Banister TRIMP), never added to sRPE: on once you write `private/heart_rate.json`, shaped like `{"max_bpm": 0, "resting_bpm": 0, "coefficient_set": "male"}` (or `"female"`).
+- Mechanical exposure, on foot only (running, trail, hiking): duration, distance, elevation gain and loss, with the number of sessions missing each. A run much longer than the longest run of the days before is flagged, with the ratio and window of `knowledge/rules/running-session-spike.toml`.
+- A report that fits several activities of its day ("RPE 7 yesterday" after two runs) counts nowhere and is listed, so you can say which session you meant.
+
+`--json` prints the same summary as JSON.
+
 ## Development
 
 Python 3.14 and PDM, both pinned with [mise](https://mise.jdx.dev). Install everything and the git hooks once:

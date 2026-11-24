@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from mycoach.errors import ConfigurationError
 from mycoach.quality import QualityIssue
 
 ACTIVITIES_DIR = "activities"
@@ -63,6 +64,25 @@ class LocalActivityStore:
         target.write_text(json.dumps(document, indent=2, ensure_ascii=False), encoding="utf-8")
         other.unlink(missing_ok=True)
         return target
+
+    def plausible_payloads(self) -> list[dict[str, Any]]:
+        """Read back the raw payloads of the plausible activities, quarantine excluded.
+
+        Returns:
+            The payloads, in file name order.
+
+        Raises:
+            ConfigurationError: A stored file cannot be read or is not valid JSON.
+        """
+        if not self._payload_dir.is_dir():
+            return []
+        payloads: list[dict[str, Any]] = []
+        for path in sorted(self._payload_dir.glob("*.json")):
+            try:
+                payloads.append(json.loads(path.read_text(encoding="utf-8")))
+            except OSError, json.JSONDecodeError:
+                raise ConfigurationError(f"Invalid stored activity {path}") from None
+        return payloads
 
     def save_file(self, source_id: str, extension: str, content: bytes) -> Path:
         """Save a downloaded activity file.

@@ -3,38 +3,22 @@
 from datetime import date
 
 import pytest
-from pydantic import ValidationError
+from pydantic import TypeAdapter, ValidationError
 
-from mycoach.days import MAX_DAYS_AWAY, DayReference, Direction, Weekday
-from mycoach.errors import ContradictoryDayError
+from mycoach.days import (
+    MAX_DAYS_AWAY,
+    DayReference,
+    Direction,
+    NamedWeekday,
+    OffsetDay,
+    Weekday,
+)
 
 THURSDAY = date(2026, 11, 26)
 """A Thursday, the day of the acceptance scenarios."""
 
-
-def _offset(days: int) -> DayReference:
-    """Build a reference given as an offset.
-
-    Args:
-        days: Days from today.
-
-    Returns:
-        The reference.
-    """
-    return DayReference(days_from_today=days, weekday=None, direction=None)
-
-
-def _weekday(weekday: Weekday, direction: Direction) -> DayReference:
-    """Build a reference given as a weekday.
-
-    Args:
-        weekday: The weekday.
-        direction: Past or upcoming.
-
-    Returns:
-        The reference.
-    """
-    return DayReference(days_from_today=None, weekday=weekday, direction=direction)
+DAY_ADAPTER: TypeAdapter[DayReference] = TypeAdapter(DayReference)
+"""Reads a day in either form, as the model writes it."""
 
 
 @pytest.mark.parametrize(
@@ -48,7 +32,7 @@ def _weekday(weekday: Weekday, direction: Direction) -> DayReference:
 )
 def test_offset_counts_from_today(days: int, expected: date) -> None:
     """An offset is added to today, across a month end."""
-    assert _offset(days).resolve(THURSDAY) == expected
+    assert OffsetDay(days_from_today=days).resolve(THURSDAY) == expected
 
 
 @pytest.mark.parametrize(
@@ -66,52 +50,36 @@ def test_weekday_is_the_next_or_last_one_never_today(
     weekday: Weekday, direction: Direction, expected: date
 ) -> None:
     """A weekday resolves to the next or the last such day, a week away when it is today."""
-    assert _weekday(weekday, direction).resolve(THURSDAY) == expected
+    assert NamedWeekday(weekday=weekday, direction=direction).resolve(THURSDAY) == expected
 
 
-def test_offset_and_matching_weekday_agree() -> None:
-    """An offset given with the weekday it lands on resolves normally."""
-    reference = DayReference(
-        days_from_today=2, weekday=Weekday.SATURDAY, direction=Direction.UPCOMING
+def test_each_form_is_read_by_its_kind() -> None:
+    """The model's JSON gives either form, told apart by its kind."""
+    offset = DAY_ADAPTER.validate_python({"kind": "offset", "days_from_today": -1})
+    named = DAY_ADAPTER.validate_python(
+        {"kind": "weekday", "weekday": "sunday", "direction": "past"}
     )
 
-    assert reference.resolve(THURSDAY) == date(2026, 11, 28)
+    assert isinstance(offset, OffsetDay)
+    assert isinstance(named, NamedWeekday)
 
 
-def test_offset_and_other_weekday_contradict() -> None:
-    """An offset that lands on another weekday than the one given is refused."""
-    reference = DayReference(
-        days_from_today=1, weekday=Weekday.SATURDAY, direction=Direction.UPCOMING
-    )
-
-    with pytest.raises(ContradictoryDayError):
-        reference.resolve(THURSDAY)
-
-
-@pytest.mark.parametrize(
-    ("days", "weekday", "direction"),
-    [(None, None, None), (None, Weekday.MONDAY, None)],
-)
-def test_a_day_must_be_said(
-    days: int | None, weekday: Weekday | None, direction: Direction | None
-) -> None:
-    """Neither an offset nor a complete weekday is rejected, so the model must repair."""
+@pytest.mark.parametrize("days", [MAX_DAYS_AWAY + 1, -MAX_DAYS_AWAY - 1])
+def test_offset_too_far_is_rejected(days: int) -> None:
+    """An offset beyond a year is a model error, sent back for repair."""
     with pytest.raises(ValidationError):
-        DayReference(days_from_today=days, weekday=weekday, direction=direction)
+        OffsetDay(days_from_today=days)
 
 
-@pytest.mark.parametrize(
-    ("days", "direction"),
-    [
-        (MAX_DAYS_AWAY + 1, None),
-        (-MAX_DAYS_AWAY - 1, None),
-        (-1, Direction.UPCOMING),
-        (2, Direction.PAST),
-    ],
-)
-def test_offset_out_of_range_or_against_its_direction_is_rejected(
-    days: int, direction: Direction | None
-) -> None:
-    """An offset too far away, or pointing against its direction, is sent back for repair."""
+def test_weekday_needs_its_direction() -> None:
+    """A weekday without direction is incomplete, sent back for repair."""
     with pytest.raises(ValidationError):
-        DayReference(days_from_today=days, weekday=None, direction=direction)
+        DAY_ADAPTER.validate_python({"kind": "weekday", "weekday": "sunday"})
+
+
+def test_weekday_guessed_next_to_an_offset_is_refused() -> None:
+    """A guessed weekday next to "yesterday" fits neither form, so the model must repair."""
+    with pytest.raises(ValidationError):
+        DAY_ADAPTER.validate_python(
+            {"days_from_today": -1, "weekday": "monday", "direction": "past"}
+        )

@@ -11,7 +11,7 @@ from tests.fixtures import load_garmin_payload
 @pytest.mark.parametrize(
     ("fixture", "family"),
     [
-        ("run_with_heart_rate", SportFamily.FOOT),
+        ("run_with_heart_rate", SportFamily.RUNNING),
         ("virtual_ride", SportFamily.CYCLING),
         ("pool_swim", SportFamily.SWIMMING),
     ],

@@ -60,7 +60,7 @@ Feature: Understanding the athlete's messages
   @AC-907 @N-06 @N-18 @J-10 @poc @deterministic
   Scenario: An imported activity confirms the announced details
     Given an announced mountain-bike session on Friday of 180 minutes at high intensity
-    When a 150-minute mountain-bike activity is imported for Friday
+    When a 152-minute mountain-bike activity is imported for Friday
     Then the session counts in the load with the imported duration and intensity
     And the announced duration and intensity are kept only as what was announced
 
@@ -79,6 +79,12 @@ Feature: Understanding the athlete's messages
     Then nothing is recorded from the message
     And the message is kept in the conversation
     And the athlete is asked to rephrase the message
+
+  @AC-910 @N-04 @N-07 @poc @deterministic
+  Scenario: An all-out effort is recorded at the top level
+    Given today is Thursday 26 November 2026
+    When the athlete writes "water-polo match yesterday, 60 minutes, flat out"
+    Then a reported water-polo session of 60 minutes is recorded with maximal intensity
 
   @AC-906 @N-06 @N-07 @poc @evaluated
   Scenario: Messages written in French are understood reliably

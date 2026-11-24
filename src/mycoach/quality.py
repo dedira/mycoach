@@ -6,7 +6,7 @@ corrupted value. Checks only flag; they never correct a value.
 
 from enum import StrEnum
 
-from mycoach.activities import Activity, SportFamily
+from mycoach.activities import ON_FOOT, Activity
 
 LOWEST_PLAUSIBLE_ELEVATION_M = -100.0
 """Lowest elevation accepted. Land below it exists only around the Dead Sea (about -430 m);
@@ -102,7 +102,7 @@ def _is_effort_speed_impossible(activity: Activity) -> bool:
         activity.elevation_gain_m,
         activity.moving_duration_s,
     )
-    is_foot = activity.sport_family is SportFamily.FOOT
+    is_foot = activity.sport_family in ON_FOOT
     if not is_foot or distance is None or gain is None or moving is None or moving <= 0:
         return False
     effort_km = distance / METRES_PER_KM + gain / ELEVATION_GAIN_PER_EFFORT_KM
