@@ -1,0 +1,7 @@
+id = "running-session-spike"
+card = "load/systemic-vs-mechanical"
+evidence = "limited"
+summary = "Flag a run (running or trail, not hiking) longer than this ratio times the longest run of the look-back window before it."
+
+distance_ratio = 1.10
+lookback_days = 30

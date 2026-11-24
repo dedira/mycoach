@@ -1,0 +1,24 @@
+id = "rpe-category-anchors"
+card = "load/session-load-methods"
+evidence = "practice"
+summary = "Effort used when the athlete gives only a level for a session done with no recorded activity: the athlete's own four bands of the 0 to 10 scale, counted at their middle rounded half up; the load is then marked as estimated, with its range."
+
+[easy]
+rpe = 2
+lowest_rpe = 1
+highest_rpe = 3
+
+[moderate]
+rpe = 5
+lowest_rpe = 4
+highest_rpe = 6
+
+[high]
+rpe = 8
+lowest_rpe = 7
+highest_rpe = 8
+
+[maximal]
+rpe = 10
+lowest_rpe = 9
+highest_rpe = 10
