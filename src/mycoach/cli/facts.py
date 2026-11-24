@@ -12,8 +12,13 @@ from enum import StrEnum
 from mycoach.cli.describe import describe
 from mycoach.cli.settings import EXIT_ERROR, EXIT_OK, data_directory
 from mycoach.errors import MyCoachError
-from mycoach.fact_references import SHOWN_PREFIX_LENGTH, reference_facts, select_facts
-from mycoach.journal import REMOVED_FACTS_FILE, LocalJournal
+from mycoach.fact_references import (
+    EXAMPLE_REFERENCE,
+    SHOWN_PREFIX_LENGTH,
+    reference_facts,
+    select_facts,
+)
+from mycoach.journal import JOURNAL_DIR, REMOVED_FACTS_FILE, LocalJournal
 
 
 class Action(StrEnum):
@@ -57,7 +62,8 @@ def _parser() -> argparse.ArgumentParser:
     actions = parser.add_subparsers(dest="action", required=True)
     actions.add_parser(Action.LIST, help="show every recorded fact with its reference")
     remove = actions.add_parser(
-        Action.REMOVE, help="remove facts by reference: 812bd20b/2 for one, 812bd20b for all"
+        Action.REMOVE,
+        help=f"remove facts by reference: {EXAMPLE_REFERENCE} for one, the part before / for all",
     )
     remove.add_argument("references", nargs="+", help="references shown by the list action")
     return parser
@@ -73,13 +79,13 @@ def _list(journal: LocalJournal) -> None:
     if not referenced:
         print("Nothing recorded.")
         return
-    texts = {message.message_id: message for message in journal.messages()}
+    messages = {message.message_id: message for message in journal.messages()}
     shown_message = None
     for item in referenced:
         message_id = item.fact.message_id
         if message_id != shown_message:
             shown_message = message_id
-            message = texts.get(message_id)
+            message = messages.get(message_id)
             prefix = message_id[:SHOWN_PREFIX_LENGTH]
             if message is None:
                 print(f"{prefix}: message missing from the journal")
@@ -97,13 +103,16 @@ def _remove(journal: LocalJournal, references: list[str]) -> None:
 
     Raises:
         FactReferenceError: A reference names no single recorded fact or message.
+        JournalChangedError: The journal changed since the facts were chosen.
     """
     selected = select_facts(journal.facts(), references)
-    removed = journal.remove_facts({item.index for item in selected}, datetime.now().astimezone())
+    removed = journal.remove_facts(
+        {item.index: item.fact for item in selected}, datetime.now().astimezone()
+    )
     print("Removed:")
     for fact in removed:
         print(f"  {describe(fact)}")
-    print(f"Kept in {REMOVED_FACTS_FILE} under the data directory, to find them again.")
+    print(f"Kept in {data_directory() / JOURNAL_DIR / REMOVED_FACTS_FILE}, to find them again.")
 
 
 if __name__ == "__main__":

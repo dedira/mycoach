@@ -55,7 +55,9 @@ def test_each_fact_is_selected_once() -> None:
     assert [item.index for item in selected] == [0, 1]
 
 
-@pytest.mark.parametrize("reference", ["cccc", "aaaa1111/3", "aaaa1111/x", "/1", ""])
+@pytest.mark.parametrize(
+    "reference", ["cccc", "aaaa1111/3", "aaaa1111/x", "/1", "", "aaaa1111/\u00b2", "aaaa1111/0"]
+)
 def test_reference_naming_nothing_is_refused(reference: str) -> None:
     """A malformed reference, or one that names no fact, removes nothing."""
     with pytest.raises(FactReferenceError):

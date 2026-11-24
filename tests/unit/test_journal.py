@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from mycoach.errors import ConfigurationError
+from mycoach.errors import ConfigurationError, JournalChangedError
 from mycoach.facts import (
     AthleteMessage,
     CheckInFact,
@@ -117,7 +117,7 @@ def test_removed_facts_leave_the_journal_and_are_kept_apart(tmp_path: Path) -> N
     first, second, third = _unavailable_days(3)
     journal.record_facts([first, second, third])
 
-    removed = journal.remove_facts({1}, REMOVED_AT)
+    removed = journal.remove_facts({1: second}, REMOVED_AT)
 
     assert removed == [second]
     assert journal.facts() == [first, third]
@@ -131,6 +131,20 @@ def test_removing_nothing_leaves_the_journal_untouched(tmp_path: Path) -> None:
     journal.record_facts(_unavailable_days(1))
     before = (tmp_path / JOURNAL_DIR / FACTS_FILE).stat().st_mtime_ns
 
-    assert journal.remove_facts(set(), REMOVED_AT) == []
+    assert journal.remove_facts({}, REMOVED_AT) == []
     assert (tmp_path / JOURNAL_DIR / FACTS_FILE).stat().st_mtime_ns == before
     assert not (tmp_path / JOURNAL_DIR / REMOVED_FACTS_FILE).exists()
+
+
+def test_journal_changed_since_choosing_removes_nothing(tmp_path: Path) -> None:
+    """A fact no longer at its place means the journal changed: nothing moves."""
+    journal = LocalJournal(tmp_path)
+    first, second = _unavailable_days(2)
+    journal.record_facts([first, second])
+
+    with pytest.raises(JournalChangedError):
+        journal.remove_facts({0: second}, REMOVED_AT)
+    with pytest.raises(JournalChangedError):
+        journal.remove_facts({2: second}, REMOVED_AT)
+    assert journal.facts() == [first, second]
+    assert journal.removed_facts() == []

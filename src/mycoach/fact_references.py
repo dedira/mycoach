@@ -6,6 +6,7 @@ it names one of them. Positions count the facts of the message as the journal ho
 now, so a removal shifts the ones after it: references always come from the latest list.
 """
 
+import re
 from collections.abc import Iterable, Sequence
 
 from pydantic import BaseModel, ConfigDict
@@ -19,6 +20,12 @@ apart in a personal journal. A longer start is accepted too."""
 
 POSITION_SEPARATOR = "/"
 """Separates the message from the fact's position in a reference."""
+
+EXAMPLE_REFERENCE = "812bd20b/2"
+"""Reference shown to the athlete as an example."""
+
+POSITION_DIGITS = re.compile(r"[0-9]+")
+"""A position, written in ASCII digits only."""
 
 
 class ReferencedFact(BaseModel):
@@ -103,8 +110,9 @@ def _matching(referenced: Sequence[ReferencedFact], reference: str) -> list[Refe
     """
     prefix, separator, position_text = reference.strip().partition(POSITION_SEPARATOR)
     has_position = bool(separator)
-    if not prefix or (has_position and not position_text.isdigit()):
-        raise FactReferenceError(f"{reference!r} is not a reference such as 812bd20b/2")
+    is_position = POSITION_DIGITS.fullmatch(position_text) is not None
+    if not prefix or (has_position and not is_position):
+        raise FactReferenceError(f"{reference!r} is not a reference such as {EXAMPLE_REFERENCE}")
     of_message = [item for item in referenced if item.fact.message_id.startswith(prefix)]
     messages = {item.fact.message_id for item in of_message}
     if len(messages) > 1:

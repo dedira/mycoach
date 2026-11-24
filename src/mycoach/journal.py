@@ -4,13 +4,15 @@ One JSON Lines file each, under the data directory. Its content is personal and 
 committed. Facts the athlete removes are moved to a file of their own, never lost.
 """
 
-from collections.abc import Callable, Collection, Iterable
+import os
+from collections.abc import Callable, Iterable, Mapping
 from datetime import datetime
 from pathlib import Path
+from typing import IO
 
 from pydantic import BaseModel, ConfigDict, TypeAdapter, ValidationError
 
-from mycoach.errors import ConfigurationError
+from mycoach.errors import ConfigurationError, JournalChangedError
 from mycoach.facts import AthleteMessage, Fact, MessageOutcome
 
 JOURNAL_DIR = "coach"
@@ -129,14 +131,16 @@ class LocalJournal:
         """
         return self._read(REMOVED_FACTS_FILE, RemovedFact.model_validate_json)
 
-    def remove_facts(self, indexes: Collection[int], removed_at: datetime) -> list[Fact]:
+    def remove_facts(self, expected: Mapping[int, Fact], removed_at: datetime) -> list[Fact]:
         """Move facts out of the journal, into the file of removed facts.
 
-        They are copied to the removed facts first, then the journal is rewritten without
-        them, so a failure between the two keeps them twice, never zero times.
+        They are copied to the removed facts and written to disk first, then the journal
+        is rewritten without them, so a failure between the two keeps them twice, never
+        zero times. Nothing is removed if the journal no longer holds the expected facts
+        at their places, because it changed since they were chosen.
 
         Args:
-            indexes: Places of the facts in the journal, 0 for the first recorded.
+            expected: The facts to remove, by place in the journal, 0 for the first.
             removed_at: When the athlete removed them.
 
         Returns:
@@ -144,8 +148,15 @@ class LocalJournal:
 
         Raises:
             ConfigurationError: A line of the journal is not a valid fact.
+            JournalChangedError: The journal changed since the facts were chosen.
         """
         facts = self.facts()
+        indexes = set(expected)
+        still_there = all(
+            index < len(facts) and facts[index] == fact for index, fact in expected.items()
+        )
+        if not still_there:
+            raise JournalChangedError("the recorded facts changed: list them again")
         removed = [fact for index, fact in enumerate(facts) if index in indexes]
         kept = [fact for index, fact in enumerate(facts) if index not in indexes]
         self._append(
@@ -165,8 +176,11 @@ class LocalJournal:
         """
         path = self._dir / name
         copy = path.with_name(name + REWRITE_SUFFIX)
-        copy.write_text("".join(line + "\n" for line in lines), encoding="utf-8")
+        with copy.open("w", encoding="utf-8") as rewritten:
+            rewritten.writelines(line + "\n" for line in lines)
+            _to_disk(rewritten)
         copy.replace(path)
+        _to_disk_folder(self._dir)
 
     def _append(self, name: str, lines: list[str]) -> None:
         """Append lines to one journal file.
@@ -180,6 +194,7 @@ class LocalJournal:
         self._dir.mkdir(parents=True, exist_ok=True)
         with (self._dir / name).open("a", encoding="utf-8") as journal:
             journal.writelines(line + "\n" for line in lines)
+            _to_disk(journal)
 
     def _read[T](self, name: str, parse: Callable[[str], T]) -> list[T]:
         """Read and validate every line of one journal file.
@@ -204,3 +219,26 @@ class LocalJournal:
             except ValidationError:
                 raise ConfigurationError(f"Invalid journal line {number} in {path}") from None
         return records
+
+
+def _to_disk(file: IO[str]) -> None:
+    """Write what an open file holds to the disk, so it survives a power cut.
+
+    Args:
+        file: The open file.
+    """
+    file.flush()
+    os.fsync(file.fileno())
+
+
+def _to_disk_folder(folder: Path) -> None:
+    """Write a folder's entries to the disk, so a file replaced in it stays replaced.
+
+    Args:
+        folder: The folder.
+    """
+    descriptor = os.open(folder, os.O_RDONLY)
+    try:
+        os.fsync(descriptor)
+    finally:
+        os.close(descriptor)
