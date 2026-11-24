@@ -22,19 +22,19 @@ The session rating of perceived exertion (sRPE) method, minutes multiplied by a 
 - **Summing across sports** is the accepted use of sRPE [1][2][14], but no study shows that one unit of water-polo equals one unit of running for adaptation or injury.
 - **Banister TRIMP.** Load = minutes x ΔHR x 0.64 e^(1.92 ΔHR) with male coefficients, or x 0.86 e^(1.67 ΔHR) with female coefficients, where ΔHR = (average HR - resting HR) / (maximum HR - resting HR), the fraction of heart rate reserve [8] (limited evidence for the coefficients until checked against the full text). It needs correct maximum and resting heart rates, and an average hides intervals.
 - **Edwards TRIMP** sums minutes in five zones of 50-60, 60-70, 70-80, 80-90 and 90-100 % of maximum heart rate, weighted 1 to 5 [9] (weights to check in the original book). It only applies to zones defined that way, and is not used here.
-- **No validated mapping** turns a verbal level (easy, moderate, high) into an RPE number. The scale's own words give easy 2, moderate 3, high ("hard") 5 (practice only) [1]. By the same words, the ranges are easy 1-2, moderate 3-4 (up to "somewhat hard") and high 5-10 (practice only).
+- **No validated mapping** turns a verbal level into an RPE number [1][2]. Foster's CR-10 words would give easy 2, moderate 3, hard 5 [1], but a verbal "hard" can mean anything from 5 to 10. The coach therefore uses the athlete's own four-band reading of the 0 to 10 scale (practice, not validated): easy 1-3, moderate 4-6, high (sustained) 7-8, maximal 9-10, each counted at the middle of its band, rounded half up.
 - **Missing heart rate.** sRPE stands alone as an internal load measure [2][3][14]; no source supports inventing a heart rate.
 
 ## Nuances and limits
 - Long sessions and tactical or game sessions (water-polo) bias sRPE [6].
 - Heart rate is lower in water and maximum heart rate differs by sport, so TRIMP from swimming or water-polo does not compare with running.
-- A verbal "high" can mean anything from 5 to 10: a load estimated from it understates very hard efforts.
+- A band is a range, not a rating: a load estimated from it is shown with its range, and its middle can be off by up to 1.5 points of effort.
 
 ## How the coach uses it
 - Systemic load of a session = sRPE, summed across all sports.
 - The RPE comes from the athlete's rating. Without one, the systemic load is unknown and flagged, and the debrief asks for it.
 - An imported activity without a rating still counts: its duration, its heart rate (the TRIMP cross-check, its imported intensity) and its running exposure are shown; only its sRPE waits for the rating.
-- A verbal level the athlete gives about a session done, with no activity recorded for it, maps to the scale anchors in `rules/rpe-category-anchors.toml`, and the load is marked as estimated from a level, with its range. A level announced before a session is what was expected, not what was felt: it may shape the plan (AC-203) but never becomes an effort, adds no load until the session is imported or reported, and never replaces the values of an imported activity.
+- A verbal level the athlete gives about a session done, with no activity recorded for it, maps to the band of `rules/rpe-category-anchors.toml`, and the load is marked as estimated from a level, with its range. A level announced before a session is what was expected, not what was felt: it may shape the plan (AC-203) but never becomes an effort, adds no load until the session is imported or reported, and never replaces the values of an imported activity.
 - Banister TRIMP, with the coefficients of `rules/banister-trimp.toml`, is computed apart, as a cross-check, only for activities with an average heart rate and when the athlete's maximum and resting heart rates and coefficient set are known. It is never added to sRPE and never compared across sports.
 - TSS is not used.
 
