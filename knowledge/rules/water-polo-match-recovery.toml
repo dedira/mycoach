@@ -1,0 +1,7 @@
+id = "water-polo-match-recovery"
+card = "disciplines/water-polo-demands"
+evidence = "practice"
+summary = "Flag a running session at or above this zone planned less than this many hours after the start of a water-polo match."
+
+hours_after_match = 24
+hard_running_from_zone = 4

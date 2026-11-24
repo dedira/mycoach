@@ -1,0 +1,8 @@
+id = "hard-session-cap"
+card = "principles/intensity-distribution"
+evidence = "practice"
+summary = "At most this many hard sessions, all sports, in any window of this many days; a session is hard from this zone of the 7-zone table up, which is zone 2 or 3 of the three-zone model."
+
+max_hard_sessions = 3
+window_days = 7
+hard_from_zone = 3

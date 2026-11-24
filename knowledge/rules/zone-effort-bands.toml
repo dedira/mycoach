@@ -1,0 +1,12 @@
+id = "zone-effort-bands"
+card = "principles/intensity-zones-and-session-types"
+evidence = "practice"
+summary = "Effort band of each of the 7 intensity zones, so the expected effort and load of a planned session follow from its zone."
+
+zone_1 = "easy"
+zone_2 = "easy"
+zone_3 = "moderate"
+zone_4 = "high"
+zone_5 = "high"
+zone_6 = "maximal"
+zone_7 = "maximal"
