@@ -11,8 +11,13 @@ FROM python:3.14.10-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    MYCOACH_DATA_DIR=/data
+    PATH=/app/.venv/bin:$PATH \
+    MYCOACH_DATA_DIR=/data \
+    MYCOACH_RULES_DIR=/app/knowledge/rules \
+    MYCOACH_IDENTIFIERS=/private/identifiers.json \
+    MYCOACH_HEART_RATE=/private/heart_rate.json
 RUN useradd --create-home --uid 1000 coach && mkdir -p /data && chown coach /data
 COPY --from=build /app/.venv /app/.venv
+COPY knowledge/rules /app/knowledge/rules
 USER coach
-ENTRYPOINT ["/app/.venv/bin/mycoach-fetch"]
+ENTRYPOINT ["mycoach-fetch"]

@@ -28,6 +28,10 @@ MyCoach should do what a good human coach does. It plans training toward a targe
 | [Glossary](docs/glossary.md) | Training and project terms |
 | [Decisions](docs/decisions/) | Architecture/Product Decision Records |
 
+## Run the commands
+
+Every command runs in the project's Docker image, started by a [mise](https://mise.jdx.dev) task that rebuilds the image first when the code or the rules changed. The container reads the keys from `.env`, writes to `data/`, reads `private/` without writing to it, and uses the host's time zone, so "today" and "yesterday" are your days. Options go after `--`. `mise tasks` lists them all.
+
 ## Fetch Garmin Connect activities
 
 Reads activities through the official, read-only [Garmin Connect Personal API](https://developer.garmin.com/gc-developer-program/personal/swagger-docs/) (choice in [ADR 0003](docs/decisions/0003-poc-technical-choices.md)) and stores them in `data/`, which git ignores. Needs Docker.
@@ -35,13 +39,13 @@ Reads activities through the official, read-only [Garmin Connect Personal API](h
 Create a personal API key in [Garmin Connect settings](https://connect.garmin.com/app/settings/personalApiToken) and put it in `.env` as `GARMIN_PERSONAL_API_KEY` (template: `.env.example`, never commit `.env`). Each run exchanges the key for a 24-hour token. The key itself expires after at most one year.
 
 ```bash
-mkdir -p data && docker compose run --rm fetch
+mise run fetch
 ```
 
 Choose the window, and also download the original FIT files (zipped):
 
 ```bash
-docker compose run --rm fetch --since 2026-09-01 --until 2026-11-20 --download-files
+mise run fetch -- --since 2026-09-01 --until 2026-11-20 --download-files
 ```
 
 Output layout:
@@ -61,7 +65,7 @@ Before any call with real data, in the Mistral admin console: enable pay-as-you-
 Send a message; the coach records what it states (sessions done or announced, check-in, days you cannot train) in `data/coach/` and prints it. The message is saved first, so a model failure never loses it, and the command says whether to send it again later or to rephrase it:
 
 ```bash
-set -a && . ./.env && set +a && pdm run mycoach-say "Sortie VTT demain avec les copains, environ trois heures"
+mise run say -- "Sortie VTT demain avec les copains, environ trois heures"
 ```
 
 Details you did not give stay unknown, and dates are computed by code from today's date, never by the model. The coach does not answer yet.
@@ -83,7 +87,7 @@ set -a && . ./.env && set +a && PYTHONPATH=. pdm run python scripts/record_mistr
 Show the load of the last 7 and 28 days, computed by code from the fetched activities and what you reported to the coach (method and sources in `knowledge/load/`, numbers in `knowledge/rules/`):
 
 ```bash
-pdm run mycoach-load
+mise run load
 ```
 
 - Systemic load, every sport: duration x the effort you rated (sRPE). A session you did not rate has an unknown load until you do; a level you gave for a session without activity counts at the middle of its band of `knowledge/rules/rpe-category-anchors.toml` (easy 1-3, moderate 4-6, high 7-8, maximal 9-10), marked as estimated with its range.
@@ -91,7 +95,7 @@ pdm run mycoach-load
 - Mechanical exposure, on foot only (running, trail, hiking): duration, distance, elevation gain and loss, with the number of sessions missing each. A run much longer than the longest run of the days before is flagged, with the ratio and window of `knowledge/rules/running-session-spike.toml`.
 - A report that fits several activities of its day ("RPE 7 yesterday" after two runs) counts nowhere and is listed, so you can say which session you meant.
 
-`--json` prints the same summary as JSON.
+`mise run load -- --json` prints the same summary as JSON.
 
 ## Development
 

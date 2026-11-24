@@ -6,6 +6,25 @@ pdm = "2.29.7"
 description = "Install the project and its development tools, from the lockfile"
 run = "pdm install --frozen-lockfile && pdm run pre-commit install"
 
+[tasks."build"]
+description = "Build the image the commands run in"
+run = "docker compose build --quiet fetch"
+
+[tasks."fetch"]
+description = "Fetch Garmin Connect activities into data/, in a container (options after --)"
+depends = ["build"]
+run = "mkdir -p data && docker compose run --rm fetch"
+
+[tasks."say"]
+description = "Send one message to the coach, in a container: mise run say -- \"your message\""
+depends = ["build"]
+run = "mkdir -p data && docker compose run --rm say"
+
+[tasks."load"]
+description = "Show the training load of the last 7 and 28 days, in a container (--json after --)"
+depends = ["build"]
+run = "docker compose run --rm load"
+
 [tasks."hooks:run"]
 description = "Run every git hook on the whole tree (same as CI)"
 run = "pdm run pre-commit run --all-files"
