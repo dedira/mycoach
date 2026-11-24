@@ -34,7 +34,7 @@ from mycoach.sources.garmin_personal_api import SOURCE_NAME, parse_activity
 from mycoach.store import LocalActivityStore
 from tests.fixtures import load_garmin_payload
 
-BUILT_SCENARIOS = frozenset({"AC-200", "AC-907", "AC-908"})
+BUILT_SCENARIOS = frozenset({"AC-200", "AC-206", "AC-907", "AC-908"})
 """Load scenarios fully built and verified here."""
 
 RULES_DIR = Path(__file__).parents[3] / "knowledge" / "rules"
@@ -63,6 +63,15 @@ SCENARIO_DAYS = {"Tuesday": date(2030, 1, 8), "Friday": date(2030, 1, 11)}
 
 MOUNTAIN_BIKE_RIDE = "mountain_bike_ride"
 """Recorded ride of Friday 11 January 2030 (shifted date)."""
+
+VIRTUAL_RIDE = "virtual_ride"
+"""Recorded indoor ride of Friday 4 January 2030 (shifted date)."""
+
+VIRTUAL_RIDE_DAY = date(2030, 1, 4)
+"""Day of that ride."""
+
+DAY_AFTER_VIRTUAL_RIDE = date(2030, 1, 5)
+"""Day the athlete rates the ride, afterwards."""
 
 MESSAGE_ID = "functional-message"
 """Message the seeded facts point to."""
@@ -288,6 +297,49 @@ def reported_match(
     )
 
 
+@given(parsers.parse("a {minutes:d}-minute indoor ride was imported for Friday"))
+def indoor_ride_imported(
+    load_dir: Path, load_run: LoadRun, freeze_day: Callable[[date], None], minutes: int
+) -> None:
+    """Store the recorded indoor ride, checking its day and duration, and set today after it.
+
+    Args:
+        load_dir: Data directory.
+        load_run: Run of the scenario.
+        freeze_day: Freezes the clock.
+        minutes: Duration named by the scenario.
+    """
+    freeze_day(DAY_AFTER_VIRTUAL_RIDE)
+    _import(load_dir, load_run, VIRTUAL_RIDE)
+    activity = parse_activity(load_run.served[VIRTUAL_RIDE])
+    assert round(activity.duration_s / SECONDS_PER_MINUTE) == minutes
+    assert activity.start_local.date() == VIRTUAL_RIDE_DAY
+
+
+@given(parsers.parse("the athlete reported afterwards a {level} effort for Friday's indoor ride"))
+def indoor_ride_rated(load_dir: Path, level: str) -> None:
+    """Record the level the athlete gave the day after, with no duration.
+
+    Args:
+        load_dir: Data directory.
+        level: Level the athlete gave.
+    """
+    _report(
+        load_dir,
+        SessionFact(
+            message_id=MESSAGE_ID,
+            status=SessionStatus.REPORTED,
+            day=VIRTUAL_RIDE_DAY,
+            sport=Sport.INDOOR_CYCLING,
+            label=None,
+            duration_minutes=None,
+            intensity=Intensity(level),
+            effort=None,
+            in_group=None,
+        ),
+    )
+
+
 @given("no activity is imported for Tuesday's match")
 def no_activity(load_dir: Path) -> None:
     """Check that no activity is stored.
@@ -441,3 +493,32 @@ def marked_reported(load_run: LoadRun) -> None:
     match = _on(load_run.result(), SCENARIO_DAYS["Tuesday"])
     assert match.origin is LoadOrigin.REPORTED
     assert match.effort_source is EffortSource.LEVEL
+
+
+@then(
+    parsers.parse(
+        "the ride counts with its imported duration and an effort estimated "
+        "from the {level} level, with its range"
+    )
+)
+def ride_rated_from_level(load_run: LoadRun, level: str) -> None:
+    """The ride is the recorded one, its effort taken from the level the athlete gave.
+
+    Args:
+        load_run: Run of the scenario.
+        level: Level the athlete gave.
+    """
+    ride = parse_activity(load_run.served[VIRTUAL_RIDE])
+    session = _on(load_run.result(), VIRTUAL_RIDE_DAY)
+    anchor = LoadRules.load(RULES_DIR).anchors.for_intensity(Intensity(level))
+    minutes = ride.duration_s / SECONDS_PER_MINUTE
+    assert session.origin is LoadOrigin.RECORDED
+    assert session.activity_id == ride.source_id
+    assert session.duration_minutes == pytest.approx(minutes)
+    assert session.effort_source is EffortSource.LEVEL
+    assert session.effort == anchor.rpe
+    assert (session.lowest_effort, session.highest_effort) == (
+        anchor.lowest_rpe,
+        anchor.highest_rpe,
+    )
+    assert session.systemic_load == pytest.approx(minutes * anchor.rpe)

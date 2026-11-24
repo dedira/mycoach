@@ -322,17 +322,16 @@ def _heart_rate(
     return _HeartRate(trimp=trimp, outside_profile=False)
 
 
-def _effort(reports: Sequence[SessionFact], rules: LoadRules, allow_level: bool) -> _Effort:
+def _effort(reports: Sequence[SessionFact], rules: LoadRules) -> _Effort:
     """Take the effort of a session from the athlete's reports, latest first.
 
-    A rated effort wins over a verbal level. Announced sessions give no effort: what
-    the athlete expected is not what they felt.
+    A rated effort wins over a verbal level, which stands for an estimated effort, with
+    or without a recorded activity. Announced sessions give no effort: what the athlete
+    expected is not what they felt.
 
     Args:
         reports: Reports of this session, oldest first.
         rules: Coaching rules, for the verbal level anchors.
-        allow_level: True for a session with no recorded activity, the only case where
-            the knowledge card lets a verbal level stand for an effort.
 
     Returns:
         The effort.
@@ -343,7 +342,7 @@ def _effort(reports: Sequence[SessionFact], rules: LoadRules, allow_level: bool)
             return _Effort(
                 value=report.effort, source=EffortSource.RATED, lowest=None, highest=None
             )
-    for report in reversed(done if allow_level else []):
+    for report in reversed(done):
         if report.intensity is not None:
             anchor = rules.anchors.for_intensity(report.intensity)
             return _Effort(
@@ -386,7 +385,7 @@ def _recorded(
         The load.
     """
     minutes = activity.duration_s / SECONDS_PER_MINUTE
-    effort = _effort(reports, rules, allow_level=False)
+    effort = _effort(reports, rules)
     heart_rate = _heart_rate(activity, profile, rules)
     on_foot = activity.sport_family in ON_FOOT
     distance = activity.distance_m
@@ -431,7 +430,7 @@ def _reported(group: _Group, rules: LoadRules) -> SessionLoad | None:
     sports = [report.sport for report in done if report.sport is not None]
     sport = sports[-1] if sports else None
     family = None if sport is None else FACT_SPORT_FAMILIES[sport]
-    effort = _effort(done, rules, allow_level=True)
+    effort = _effort(done, rules)
     minutes = float(durations[-1]) if durations else None
     return SessionLoad(
         day=group.day,

@@ -396,13 +396,16 @@ def test_announcement_fitting_two_runs_is_not_listed_as_unassigned() -> None:
     assert load_summary(activities, facts, None, RULES, TODAY).unassigned_reports == []
 
 
-def test_level_never_rates_a_recorded_activity() -> None:
-    """A level for a recorded run leaves its effort unknown until the athlete rates it."""
+def test_level_reported_afterwards_rates_a_recorded_activity() -> None:
+    """A level given after a recorded run estimates its effort, with the band's range."""
     facts: list[Fact] = [_fact(TODAY, intensity=Intensity.EASY)]
 
     (load,) = session_loads([_activity(TODAY)], facts, None, RULES)
 
-    assert load.effort_source is EffortSource.UNKNOWN
+    anchor = RULES.anchors.for_intensity(Intensity.EASY)
+    assert load.effort_source is EffortSource.LEVEL
+    assert load.effort == anchor.rpe
+    assert (load.lowest_effort, load.highest_effort) == (anchor.lowest_rpe, anchor.highest_rpe)
 
 
 def test_session_without_sport_is_counted_apart() -> None:
