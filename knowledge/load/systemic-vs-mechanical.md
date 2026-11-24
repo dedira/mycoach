@@ -5,7 +5,7 @@ domain: load
 status: draft
 evidence: moderate
 applies_to: [running, trail, cycling, swimming, water-polo, strength]
-related: [load/session-load-methods, load/load-monitoring, disciplines/cross-training-transfer (to write)]
+related: [load/session-load-methods, load/load-monitoring, disciplines/cross-training-transfer]
 last_reviewed: null
 ---
 
@@ -35,7 +35,7 @@ Training stresses two pathways that adapt and fail separately: the physiological
 - Elevation loss is shown as its own trail exposure, never weighted.
 
 ## Safety notes
-A flagged spike combined with reported pain follows the pain protocol (`injury-prevention/pain-red-flags`, to write).
+A flagged spike combined with reported pain follows the pain protocol (`injury-prevention/pain-red-flags`).
 
 ## Sources
 1. Vanrenterghem J et al., *Training load monitoring in team sports: a novel framework separating physiological and biomechanical load-adaptation pathways*, Sports Med, 2017, 47(11):2135-2142. doi:10.1007/s40279-017-0714-2

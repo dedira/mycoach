@@ -5,7 +5,7 @@ domain: load
 status: draft
 evidence: moderate
 applies_to: [running, trail, cycling, swimming, water-polo, strength]
-related: [load/session-load-methods, load/systemic-vs-mechanical, principles/progressive-overload (to write)]
+related: [load/session-load-methods, load/systemic-vs-mechanical, principles/progressive-overload]
 last_reviewed: null
 ---
 

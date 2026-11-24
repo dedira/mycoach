@@ -5,7 +5,7 @@ domain: injury-prevention
 status: draft
 evidence: moderate
 applies_to: [running, trail, water-polo, strength]
-related: [injury-prevention/pain-red-flags, disciplines/trail-uphill-downhill (to write), disciplines/strength-for-runners (to write)]
+related: [injury-prevention/pain-red-flags, disciplines/trail-uphill-downhill, disciplines/strength-for-runners (to write)]
 last_reviewed: null
 ---
 

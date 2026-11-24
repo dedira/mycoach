@@ -5,7 +5,7 @@ domain: injury-prevention
 status: draft
 evidence: moderate
 applies_to: [running, trail, strength]
-related: [injury-prevention/pain-red-flags, load/systemic-vs-mechanical, disciplines/trail-uphill-downhill (to write), disciplines/strength-for-runners (to write), principles/progressive-overload (to write)]
+related: [injury-prevention/pain-red-flags, load/systemic-vs-mechanical, disciplines/trail-uphill-downhill, disciplines/strength-for-runners (to write), principles/progressive-overload]
 last_reviewed: null
 ---
 

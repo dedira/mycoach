@@ -5,7 +5,7 @@ domain: principles
 status: draft
 evidence: moderate
 applies_to: [running, trail, cycling, swimming, water-polo]
-related: [load/session-load-methods, principles/intensity-distribution (to write)]
+related: [load/session-load-methods, principles/intensity-distribution]
 last_reviewed: null
 ---
 
