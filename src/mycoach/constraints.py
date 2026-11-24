@@ -16,6 +16,7 @@ from pydantic import (
     Field,
     NonNegativeInt,
     PositiveInt,
+    StrictBool,
     ValidationError,
     field_validator,
     model_validator,
@@ -101,6 +102,25 @@ class WeeklyCommitment(BaseModel):
     skipped_dates: list[dt.date]
 
     _unique_weekdays = field_validator("weekdays")(_unique)
+
+    @model_validator(mode="after")
+    def _skipped_on_its_days(self) -> Self:
+        """Refuse a skipped date listed twice or not on one of the commitment's weekdays.
+
+        Returns:
+            The commitment, unchanged.
+
+        Raises:
+            ValueError: A skipped date repeats or falls on another weekday.
+        """
+        if len(set(self.skipped_dates)) != len(self.skipped_dates):
+            raise ValueError("a skipped date is listed twice")
+        off_days = [
+            d for d in self.skipped_dates if WEEKDAY_ORDER[d.weekday()] not in self.weekdays
+        ]
+        if off_days:
+            raise ValueError(f"skipped dates not on the commitment's weekdays: {off_days}")
+        return self
 
 
 class DatedCommitment(BaseModel):
@@ -243,8 +263,8 @@ class Facilities(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    indoor_trainer: bool | None
-    treadmill: bool | None
+    indoor_trainer: StrictBool | None
+    treadmill: StrictBool | None
     pool: Pool
     hills: Hills
 

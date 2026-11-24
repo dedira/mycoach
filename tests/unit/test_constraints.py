@@ -142,6 +142,10 @@ def _broken(path: tuple[str | int, ...], value: object) -> dict[str, Any]:
         (("availability", "monday"), {"minutes": 30, "slots": ["morning", "morning"]}),
         (("preferences",), {"long_run_weekdays": ["sunday"], "rest_weekdays": ["sunday"]}),
         (("facilities", "pool", "length_m"), 33),
+        (("facilities", "treadmill"), "yes"),
+        (("facilities", "indoor_trainer"), 1),
+        (("weekly_commitments", 0, "skipped_dates"), ["2030-12-27", "2030-12-27"]),
+        (("weekly_commitments", 0, "skipped_dates"), ["2030-12-30"]),
     ],
 )
 def test_wrong_or_contradictory_values_are_refused(
