@@ -86,6 +86,25 @@ Feature: Understanding the athlete's messages
     When the athlete writes "water-polo match yesterday, 60 minutes, flat out"
     Then a reported water-polo session of 60 minutes is recorded with maximal intensity
 
+  @AC-911 @N-02 @N-07 @poc @deterministic
+  Scenario: Efforts given afterwards for several sessions of a past day are all recorded
+    Given today is Thursday 26 November 2026
+    When the athlete writes "Hier home trainer : RPE modéré + natation : RPE modéré + water-polo 30 min RPE élevé"
+    Then these reported sessions are recorded:
+      | day                        | sport          | duration | intensity | effort  |
+      | Wednesday 25 November 2026 | indoor_cycling | unknown  | moderate  | unknown |
+      | Wednesday 25 November 2026 | swimming       | unknown  | moderate  | unknown |
+      | Wednesday 25 November 2026 | water_polo     | 30       | high      | unknown |
+
+  @AC-912 @N-06 @N-07 @poc @deterministic
+  Scenario: A past session named by its day in the month is dated by code
+    Given today is Thursday 26 November 2026
+    When the athlete writes "RPE 6 pour la course du 19 novembre et RPE 4 pour la natation du 3"
+    Then these reported sessions are recorded:
+      | day                       | sport    | duration | intensity | effort |
+      | Thursday 19 November 2026 | running  | unknown  | unknown   | 6      |
+      | Tuesday 3 November 2026   | swimming | unknown  | unknown   | 4      |
+
   @AC-906 @N-06 @N-07 @poc @evaluated
   Scenario: Messages written in French are understood reliably
     Given a set of labelled messages written in French, like the athlete writes them

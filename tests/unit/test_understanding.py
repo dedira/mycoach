@@ -4,6 +4,7 @@ from collections.abc import Sequence
 from datetime import UTC, date, datetime
 from pathlib import Path
 
+import pytest
 from pydantic import BaseModel
 
 from mycoach.facts import (
@@ -149,3 +150,53 @@ def test_check_in_stating_nothing_is_not_recorded(tmp_path: Path) -> None:
     facts, _ = _understand(content, "ok", tmp_path)
 
     assert facts == []
+
+
+def _one_session(day: dict[str, object] | None, already_done: bool) -> str:
+    """Write a model answer with one running session.
+
+    Args:
+        day: The day as the model writes it, or None.
+        already_done: What the model read.
+
+    Returns:
+        The answer text.
+    """
+    session = {
+        "already_done": already_done,
+        "day": day,
+        "sport": "running",
+        "label": None,
+        "duration_minutes": None,
+        "intensity": None,
+        "effort": None,
+        "in_group": None,
+    }
+    return MessageContent.model_validate(
+        {"sessions": [session], "check_in": None, "unavailable_days": []}
+    ).model_dump_json()
+
+
+@pytest.mark.parametrize(
+    ("days_from_today", "already_done", "expected"),
+    [
+        (-1, False, SessionStatus.REPORTED),
+        (1, True, SessionStatus.ANNOUNCED),
+        (0, True, SessionStatus.REPORTED),
+        (0, False, SessionStatus.ANNOUNCED),
+        (None, True, SessionStatus.REPORTED),
+        (None, False, SessionStatus.ANNOUNCED),
+    ],
+)
+def test_calendar_decides_done_or_announced_when_it_can(
+    tmp_path: Path, days_from_today: int | None, already_done: bool, expected: SessionStatus
+) -> None:
+    """A past day is done and a future day is to come, whatever the model read."""
+    day = (
+        None if days_from_today is None else {"kind": "offset", "days_from_today": days_from_today}
+    )
+
+    (session,), _ = _understand(_one_session(day, already_done), "run", tmp_path)
+
+    assert isinstance(session, SessionFact)
+    assert session.status is expected

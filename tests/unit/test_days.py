@@ -7,6 +7,7 @@ from pydantic import TypeAdapter, ValidationError
 
 from mycoach.days import (
     MAX_DAYS_AWAY,
+    DayOfMonth,
     DayReference,
     Direction,
     NamedWeekday,
@@ -60,8 +61,13 @@ def test_each_form_is_read_by_its_kind() -> None:
         {"kind": "weekday", "weekday": "sunday", "direction": "past"}
     )
 
+    numbered = DAY_ADAPTER.validate_python(
+        {"kind": "day_of_month", "day_of_month": 19, "month": 11, "direction": "past"}
+    )
+
     assert isinstance(offset, OffsetDay)
     assert isinstance(named, NamedWeekday)
+    assert isinstance(numbered, DayOfMonth)
 
 
 @pytest.mark.parametrize("days", [MAX_DAYS_AWAY + 1, -MAX_DAYS_AWAY - 1])
@@ -83,3 +89,37 @@ def test_weekday_guessed_next_to_an_offset_is_refused() -> None:
         DAY_ADAPTER.validate_python(
             {"days_from_today": -1, "weekday": "monday", "direction": "past"}
         )
+
+
+@pytest.mark.parametrize(
+    ("day_of_month", "month", "direction", "expected"),
+    [
+        (19, 11, Direction.PAST, date(2026, 11, 19)),
+        (26, 11, Direction.PAST, date(2026, 11, 26)),
+        (28, 12, Direction.PAST, date(2025, 12, 28)),
+        (3, None, Direction.PAST, date(2026, 11, 3)),
+        (30, None, Direction.PAST, date(2026, 10, 30)),
+        (31, None, Direction.PAST, date(2026, 10, 31)),
+        (3, None, Direction.UPCOMING, date(2026, 12, 3)),
+        (28, None, Direction.UPCOMING, date(2026, 11, 28)),
+        (31, None, Direction.UPCOMING, date(2026, 12, 31)),
+        (15, 1, Direction.UPCOMING, date(2027, 1, 15)),
+        (26, None, Direction.UPCOMING, date(2026, 11, 26)),
+        (29, 2, Direction.UPCOMING, date(2028, 2, 29)),
+        (29, 2, Direction.PAST, date(2024, 2, 29)),
+    ],
+)
+def test_day_of_month_is_the_closest_on_its_side(
+    day_of_month: int, month: int | None, direction: Direction, expected: date
+) -> None:
+    """A day number, with or without month, is the closest existing one, today included."""
+    day = DayOfMonth(day_of_month=day_of_month, month=month, direction=direction)
+
+    assert day.resolve(THURSDAY) == expected
+
+
+@pytest.mark.parametrize(("day_of_month", "month"), [(31, 11), (30, 2), (32, None), (0, 5)])
+def test_day_the_month_never_has_is_rejected(day_of_month: int, month: int | None) -> None:
+    """31 November or day 32 is a model error, sent back for repair."""
+    with pytest.raises(ValidationError):
+        DayOfMonth(day_of_month=day_of_month, month=month, direction=Direction.PAST)

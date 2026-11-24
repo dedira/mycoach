@@ -12,6 +12,13 @@ Feature: Global load management across sports
     And the load is split into systemic and mechanical components
     And only the activities on foot add mechanical load
 
+  @AC-206 @N-02 @N-07 @J-03 @poc @deterministic
+  Scenario: A level given after the session rates its imported activity
+    Given a 45-minute indoor ride was imported for Friday
+    And the athlete reported afterwards a moderate effort for Friday's indoor ride
+    When the load is computed
+    Then the ride counts with its imported duration and an effort estimated from the moderate level, with its range
+
   @AC-201 @N-02 @N-04 @J-03 @poc @deterministic
   Scenario: A hard water-polo match softens the next day's intervals
     Given a water-polo match took place on Tuesday evening
