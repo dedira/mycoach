@@ -510,8 +510,8 @@ def reported_sessions(coach_dir: Path, say_run: SayRun, datatable: list[list[str
         cells = {name: _cell(value) for name, value in zip(header, row, strict=True)}
         expected.append(
             {
-                "day": _parse_day(row[header.index("day")]),
-                "sport": Sport(row[header.index("sport")]),
+                "day": _parse_day(str(cells["day"])),
+                "sport": Sport(str(cells["sport"])),
                 "duration_minutes": _number(cells["duration"]),
                 "intensity": None if cells["intensity"] is None else Intensity(cells["intensity"]),
                 "effort": _number(cells["effort"]),

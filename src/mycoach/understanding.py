@@ -35,9 +35,10 @@ message does not state a detail, use null. A plausible guess is still a guess: n
 - sessions: every training session the message mentions, done or to come. \
 already_done is true when the athlete did it, false when they announce it. A session on \
 a past day ("hier", "lundi dernier") is done, and so is a session the athlete rates \
-(an RPE or a level is given after the session, so its day is in the past). A habit \
-or a preference ("I \
-prefer long runs on Saturday", "je nage le lundi") is not a session: leave it out.
+with an RPE number or describes how it went. "ce soir, ça va être dur" is announced. \
+A habit or a preference ("I prefer long runs on Saturday", "je nage le lundi") is not \
+a session, nor is a session the athlete missed or cancelled ("j'ai raté la sortie \
+d'hier"): leave them out.
 - day: never compute a calendar date, and you do not know today's date. Give one form:
   - a day said relative to today, as an offset: today or aujourd'hui 0, yesterday or \
 hier -1, avant-hier -2, tomorrow or demain 1, in two days or après-demain 2;

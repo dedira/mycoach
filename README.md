@@ -64,7 +64,7 @@ Send a message; the coach records what it states (sessions done or announced, ch
 set -a && . ./.env && set +a && pdm run mycoach-say "Sortie VTT demain avec les copains, environ trois heures"
 ```
 
-Details you did not give stay unknown, and dates are computed by code from today's date, never by the model. Name a day as you say it ("hier", "samedi", "le 19 novembre"), and rate a session afterwards with a number ("RPE 6") or a level (facile, modéré, soutenu, à bloc): the load ties it to that day's activity of the same sport. The coach does not answer yet.
+Details you did not give stay unknown, and dates are computed by code from today's date, never by the model. Name a day as you say it ("hier", "samedi", "le 19 novembre"), and rate a session afterwards with a number ("RPE 6") or a level (facile, modéré, soutenu, à bloc): the load ties it to that day's activity of the same kind of sport. The coach does not answer yet.
 
 The functional tests replay real answers of the extraction model to the messages of the acceptance scenarios, sent with invented identifiers. Record them again after any change of prompt, schema or model:
 

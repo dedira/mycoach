@@ -104,6 +104,8 @@ def test_weekday_guessed_next_to_an_offset_is_refused() -> None:
         (28, None, Direction.UPCOMING, date(2026, 11, 28)),
         (31, None, Direction.UPCOMING, date(2026, 12, 31)),
         (15, 1, Direction.UPCOMING, date(2027, 1, 15)),
+        (26, None, Direction.UPCOMING, date(2026, 11, 26)),
+        (29, 2, Direction.UPCOMING, date(2028, 2, 29)),
         (29, 2, Direction.PAST, date(2024, 2, 29)),
     ],
 )

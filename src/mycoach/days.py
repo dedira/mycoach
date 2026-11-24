@@ -27,7 +27,8 @@ MONTHS_IN_YEAR = 12
 
 MONTHS_SEARCHED = 4 * MONTHS_IN_YEAR + 1
 """Months looked through to place a day of the month: four years and a month, so that
-even a 29 February is found."""
+even a 29 February is found. Only that day can land beyond `MAX_DAYS_AWAY`, an accepted
+exception."""
 
 LEAP_YEAR = 2000
 """A leap year, to know the most days each month can have."""
@@ -130,6 +131,20 @@ class NamedWeekday(BaseModel):
         return today + timedelta(days=sign * (gap or DAYS_IN_WEEK))
 
 
+def _days_in_month(year: int, month: int) -> int:
+    """Count the days of a month.
+
+    Args:
+        year: The year.
+        month: The month number.
+
+    Returns:
+        Its number of days.
+    """
+    _, days = monthrange(year, month)
+    return days
+
+
 class DayOfMonth(BaseModel):
     """A day said by its number in the month, such as "on 19 November" or "on the 3rd".
 
@@ -159,7 +174,7 @@ class DayOfMonth(BaseModel):
         Raises:
             ValueError: The month never has that many days.
         """
-        if self.month is not None and self.day_of_month > monthrange(LEAP_YEAR, self.month)[1]:
+        if self.month is not None and self.day_of_month > _days_in_month(LEAP_YEAR, self.month):
             raise ValueError(f"month {self.month} has no day {self.day_of_month}")
         return self
 
@@ -167,7 +182,9 @@ class DayOfMonth(BaseModel):
         """Compute the date the athlete meant.
 
         The day is the closest one with that number (and month, when said) on the side of
-        the direction, today included: "on the 26th" said on the 26th is today.
+        the direction, today included: "on the 26th" said on the 26th is today. Validation
+        guarantees one is found within `MONTHS_SEARCHED`, except a 29 February upcoming
+        across a century year that is not leap, which no training message reaches.
 
         Args:
             today: The athlete's current date.
@@ -193,7 +210,7 @@ class DayOfMonth(BaseModel):
             year, month_index = divmod(first + sign * step, MONTHS_IN_YEAR)
             month = month_index + 1
             fits = self.month in (None, month)
-            if fits and self.day_of_month <= monthrange(year, month)[1]:
+            if fits and self.day_of_month <= _days_in_month(year, month):
                 yield date(year, month, self.day_of_month)
 
 

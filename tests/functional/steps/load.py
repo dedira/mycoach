@@ -301,7 +301,9 @@ def reported_match(
 def indoor_ride_imported(
     load_dir: Path, load_run: LoadRun, freeze_day: Callable[[date], None], minutes: int
 ) -> None:
-    """Store the recorded indoor ride, checking its day and duration, and set today after it.
+    """Store the recorded indoor ride, checking its day and duration.
+
+    Today is set to the day after the ride, when the athlete rates it.
 
     Args:
         load_dir: Data directory.
