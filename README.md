@@ -82,6 +82,16 @@ Unit test fixtures are real answers to an invented message, recorded with (an op
 set -a && . ./.env && set +a && PYTHONPATH=. pdm run python scripts/record_mistral_response.py tests/fixtures/mistral/structured_answer.json
 ```
 
+## Open the coach
+
+See what is due. For now, the debrief: the activities of the last 7 days whose effort you have not given yet, newest first, with a single question and an example answer:
+
+```bash
+mise run coach
+```
+
+Answer with `mise run say`, in one message for several sessions. An activity with an effort, rated or from a level, is not asked again.
+
 ## Correct what the coach recorded
 
 List what the coach recorded, under the message each fact comes from, with a reference for each fact:

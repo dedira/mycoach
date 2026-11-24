@@ -25,6 +25,11 @@ description = "Show the training load of the last 7 and 28 days, in a container 
 depends = ["build"]
 run = "mkdir -p data private && docker compose run --rm load"
 
+[tasks."coach"]
+description = "Open the coach and see what is due, such as the debrief of activities without effort, in a container"
+depends = ["build"]
+run = "mkdir -p data private && docker compose run --rm open"
+
 [tasks."facts"]
 description = "Show what the coach recorded (-- list) or remove facts (-- remove 812bd20b/2), in a container"
 depends = ["build"]
