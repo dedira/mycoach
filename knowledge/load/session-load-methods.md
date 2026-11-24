@@ -26,7 +26,7 @@ The session rating of perceived exertion (sRPE) method, minutes multiplied by a 
 - **Missing heart rate.** sRPE stands alone as an internal load measure [2][3][14]; no source supports inventing a heart rate.
 
 ## Nuances and limits
-- Long sessions and tactical or game sessions (water-polo) bias sRPE [6].
+- For water-polo, sRPE agreed with heart rate methods (r = 0.88 overall, 0.69 to 0.92 by session) [6]; whether some session types bias it is to check in the full text.
 - Heart rate is lower in water and maximum heart rate differs by sport, so TRIMP from swimming or water-polo does not compare with running.
 - A band is a range, not a rating: a load estimated from it is shown with its range, and its middle can be off by up to 1 point of effort.
 

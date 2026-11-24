@@ -35,7 +35,7 @@ Water-polo is an intermittent sport: short bursts of sprint swimming, contact an
 - Water-polo adds no running mechanical exposure (no distance, elevation or impact), consistent with `load/systemic-vs-mechanical`; the coach still asks about leg fatigue and soreness after it.
 - For planning only, a match is assumed hard; its load still waits for the athlete's rating. A practice is planned from its usual content (practice).
 - Scheduling around fixed practices and matches (practice):
-  - Hard running (threshold, intervals, hard hill sessions, long runs with heavy descent) goes on days with no water-polo and not within 24 h after a match (for an evening match, this covers the whole next day).
+  - Hard running (threshold, intervals, hard hill sessions, long runs with heavy descent) goes on days with no water-polo and not within 24 h after a match (for an evening match, this covers most of the next day).
   - Easy running fits the same day as an easy or technical practice, ideally run first.
   - In a week with a match, the hard running sessions are moved away from it rather than stacked on it; in the last days before a target race, the coach suggests skipping or easing water-polo, and contact in particular.
 - Rule to export to `rules/`: flag a planned high or maximal running session within 24 h after a water-polo match. Value 24 h, evidence practice.
