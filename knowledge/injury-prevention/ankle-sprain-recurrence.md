@@ -46,8 +46,8 @@ Lateral ankle sprains are the most common musculoskeletal injury in active peopl
 Red flags follow the single triage table of `injury-prevention/pain-red-flags`; the ankle rows are repeated here with the same tiers.
 - **Tier 1, emergency services now:** a visible deformity, an open wound over the injury, or a foot that is cold, pale or numb (practice).
 - **Tier 2, same-day professional care, no loading of that leg:** inability to take four steps or bear weight after the injury [10][11]; pain on the bone at the Ottawa points (back edge or tip of either ankle bone, base of the fifth metatarsal, navicular) [10][11]; marked swelling or bruising after the twist (practice).
-- **Tier 4, follow-up within days, conservative mode continues:** pain that does not ease a few days after a twist without any tier 2 sign; repeated sprains or an ankle giving way between sprains, which may point to chronic instability that benefits from supervised rehabilitation [1][7]. Ligament damage is best assessed a few days after the injury [7], so an early normal-feeling ankle does not replace that visit.
-- Restrictions are lifted as stated in `injury-prevention/pain-red-flags`: tier 1 and tier 2 rows on a professional's clearance only, other rows on clearance or resolution.
+- **Tier 4, follow-up within days, conservative mode continues:** pain that does not ease a few days after a twist without any tier 2 sign; repeated sprains or an ankle giving way between sprains, which may point to chronic instability that benefits from supervised rehabilitation [1][7]. Ligament damage is best assessed a few days after the injury [7], so an early normal-feeling ankle does not replace a professional assessment a few days later.
+- Restrictions are lifted as the "Lifted by" column of `injury-prevention/pain-red-flags` says: clearance only for the tier 1 and tier 2 rows; clearance or resolution for the tier 4 rows.
 - The coach never suggests a diagnosis, imaging, a drug or surgery; it asks, reduces and refers.
 
 ## Sources

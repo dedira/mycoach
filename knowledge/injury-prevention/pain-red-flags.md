@@ -25,6 +25,7 @@ Some pain during loading is compatible with recovery from an overuse problem: in
 ## Nuances and limits
 - The 5 out of 10 limit was tested for Achilles tendon pain [1], not for joints, bones or muscles. Applying it to any overuse pain is practice.
 - Pain at rest, night pain, numbness, signs of stroke or of nerve-root compression, head impact, heat illness and signs of local infection are standard clinical warning signs, but no sports consensus read for this card sets their tier: their tiers are practice, chosen to be conservative.
+- Requiring a professional's clearance after fever or feeling unwell is this card's own stricter choice: the IOC consensus allows a staged, self-managed return to exercise in mild cases [6].
 - Pain scores are personal and vary from day to day. A trend over several check-ins says more than one number.
 - The coach cannot examine anyone. Every question below collects information for the athlete and the professional, not a diagnosis.
 
@@ -49,49 +50,50 @@ Some pain during loading is compatible with recovery from an overuse problem: in
 - **Exit** (practice, from [1][4]): pain during walking at 2 out of 10 or less, no pain the next morning above the athlete's usual baseline, and no worsening over the last two check-ins. Load then returns step by step, still under the pain-monitoring rule.
 - **Rule to export to `rules/`:** `pain-monitoring`: maximum pain during and after loading 5 (0 to 10 scale), must settle by the next morning, no week-to-week increase. Evidence: limited [1].
 - **Rule to export to `rules/`:** `conservative-mode`: follow-up check-in at most 48 hours after the report, then every 48 hours; walking pain for exit at most 2 out of 10; follow-up referral when there is no improvement after 7 days. Evidence: practice (48 hours comes from AC-400; walking pain from [4], expert review; 7 days is practice, to review).
-- **Rule to export to `rules/`:** `red-flags`: the triage table in Safety notes, one row per sign with its tier (emergency, same day, before next session, follow-up) and its restriction (all training, or hard sessions plus loading of the affected area). Restrictions marked "all training", and every tier 1 or tier 2 row, are lifted only when the athlete reports a professional's clearance; other rows are lifted on clearance or when the athlete reports that the symptoms have resolved. Evidence: practice, with [5][6][8] for the cardiac, systemic, urine and bone rows.
+- **Rule to export to `rules/`:** `red-flags`: the triage table in Safety notes, one row per sign with its tier (emergency, same day, before next session, follow-up) and its restriction (all training, or hard sessions plus loading of the affected area). Each row states how it lifts: "clearance only" (every tier 1 and tier 2 row, every "all training" row, the bone row and the fluoroquinolone row) or "clearance or resolution". When several rows match, the highest tier applies and the restrictions add up. Evidence: practice, with [5][6][8] for the cardiac, systemic, urine and bone rows.
 
 ## Safety notes
-One triage table serves all injury-prevention cards; `injury-prevention/achilles-tendinopathy` and `injury-prevention/ankle-sprain-recurrence` point to its rows. Each sign sits in exactly one tier (practice unless a source is given).
+One triage table serves all injury-prevention cards; `injury-prevention/achilles-tendinopathy` and `injury-prevention/ankle-sprain-recurrence` point to its rows. Each sign sits in exactly one tier (practice unless a source is given). When several rows match, the highest tier applies and the restrictions add up. Palpitations or dizziness together with chest symptoms, near-fainting or disproportionate breathlessness is tier 1; palpitations that persist at rest after effort are tier 2 (practice).
 
 - **Tier 1, emergency services now:** stop at once, call emergency services, do not drive yourself.
-- **Tier 2, same-day professional care:** seen today (urgent care or an emergency department if no professional is reachable); no training meanwhile.
-- **Tier 3, professional before the next session:** no session of the restricted kind until a professional has been seen.
+- **Tier 2, same-day professional care:** seen today (urgent care or an emergency department if no professional is reachable); no training of the restricted kind meanwhile.
+- **Tier 3, professional before the next session of the restricted kind:** no such session until a professional has been seen, except for the rows marked as lifting on resolution.
 - **Tier 4, follow-up:** see a professional within days; conservative mode continues meanwhile.
 
-| Sign reported | Tier | Restriction until lifted | Source |
-| --- | --- | --- | --- |
-| Chest pain, pressure or tightness during or after effort | 1 | All training | [5][6] |
-| Fainting or near-fainting during effort | 1 | All training | [5] |
-| Breathlessness out of proportion to the effort, or at rest | 1 | All training | [5][6] |
-| Collapse or confusion, including during or after effort in the heat | 1 | All training | practice |
-| Sudden weakness or numbness on one side, facial droop, trouble speaking | 1 | All training | practice |
-| Back or buttock pain with numbness in the saddle area, or a new bladder or bowel change | 1 | All training | practice |
-| A limb that is cold, pale or numb, or severe pain with a tense swollen calf or shin | 1 | All training | practice |
-| Visible deformity, or an open wound over an injury | 1 | All training | practice |
-| A snap, a gap, or a feeling of being kicked at the back of the heel; sudden inability to push off or rise on the toes | 2 | Hard sessions; no loading of that limb | practice |
-| Inability to bear weight or to take four steps after a twist, fall or impact | 2 | Hard sessions; no loading of that limb | see `injury-prevention/ankle-sprain-recurrence` (Ottawa rules) |
-| Marked swelling or bruising after a twist, fall or impact | 2 | Hard sessions; no loading of that limb | practice |
-| Pain on the bone at the Ottawa points after a twist (back edge or tip of either ankle bone, base of the fifth metatarsal, navicular) | 2 | Hard sessions; no loading of that limb | see `injury-prevention/ankle-sprain-recurrence` |
-| Hip or groin pain with running or hopping | 2 | No running or impact loading; hard sessions | [8] |
-| Very dark brown or red urine after exercise | 2 | All training | [6] |
-| Head impact followed by headache, dizziness, confusion, nausea, vision or balance trouble | 2 | All training | practice |
-| Spreading redness or red streaks from a wound or blister, with fever | 2 | All training | practice |
-| Palpitations, an irregular or unusually fast heartbeat, or dizziness during effort | 3 | All training | [5][6] |
-| Fever, chills, general muscle aches or feeling unwell | 3 | All training | [6] |
-| Tendon pain starting during or after a fluoroquinolone antibiotic | 3 | No tendon loading; contact the prescriber promptly | see `injury-prevention/achilles-tendinopathy` |
-| Localised bone pain or tenderness (shin, foot, elsewhere than the hip), or pain rising with each step or hop | 3 | No running or impact loading; hard sessions | [7][8] |
-| Pain at rest or at night, or pain at rest worsening over 3 days or more | 3 | Hard sessions; affected area | practice |
-| Numbness, tingling or weakness in a limb that came on gradually | 3 | Hard sessions; affected area | practice |
-| Redness, warmth or swelling around a wound or blister, without fever | 3 | Affected area | practice |
-| Pain during activity above 5 out of 10, or not settled by the next morning, on two sessions in a row | 4 | Hard sessions; affected area | [1] |
-| No improvement after 7 days of conservative mode | 4 | Hard sessions; affected area | practice |
-| The same pain coming back for the third time | 4 | Hard sessions; affected area | practice |
-| Repeated sprains, or an ankle giving way between sprains | 4 | Technical terrain | see `injury-prevention/ankle-sprain-recurrence` |
-| A tendon symptomatic in the weeks before a race | 4 | Hard sessions; affected area | practice |
-| Pain that does not ease a few days after a twist, without any tier 2 sign | 4 | Hard sessions; affected area | see `injury-prevention/ankle-sprain-recurrence` |
+| Sign reported | Tier | Restriction until lifted | Lifted by | Source |
+| --- | --- | --- | --- | --- |
+| Chest pain, pressure or tightness during or after effort | 1 | All training | Clearance only | [5][6] |
+| Fainting or near-fainting during effort | 1 | All training | Clearance only | [5] |
+| Breathlessness out of proportion to the effort, or at rest | 1 | All training | Clearance only | [5][6] |
+| Collapse or confusion, including during or after effort in the heat | 1 | All training | Clearance only | practice |
+| Sudden weakness or numbness on one side, facial droop, trouble speaking | 1 | All training | Clearance only | practice |
+| Back or buttock pain with numbness in the saddle area, or a new bladder or bowel change | 1 | All training | Clearance only | practice |
+| A limb that is cold, pale or numb, or severe pain with a tense swollen calf or shin | 1 | All training | Clearance only | practice |
+| Visible deformity, or an open wound over an injury | 1 | All training | Clearance only | practice |
+| A snap, a gap, or a feeling of being kicked at the back of the heel; sudden inability to push off or rise on the toes | 2 | Hard sessions; no loading of that limb | Clearance only | practice |
+| Inability to bear weight or to take four steps after a twist, fall or impact | 2 | Hard sessions; no loading of that limb | Clearance only | see `injury-prevention/ankle-sprain-recurrence` (Ottawa rules) |
+| Marked swelling or bruising after a twist, fall or impact | 2 | Hard sessions; no loading of that limb | Clearance only | practice |
+| Pain on the bone at the Ottawa points after a twist (back edge or tip of either ankle bone, base of the fifth metatarsal, navicular) | 2 | Hard sessions; no loading of that limb | Clearance only | see `injury-prevention/ankle-sprain-recurrence` |
+| Hip or groin pain with running or hopping | 2 | No running or impact loading; hard sessions | Clearance only | [8] |
+| Very dark brown or red urine after exercise | 2 | All training | Clearance only | [6] |
+| Head impact followed by headache, dizziness, confusion, nausea, vision or balance trouble | 2 | All training | Clearance only | practice |
+| Spreading redness or red streaks from a wound or blister, with fever | 2 | All training | Clearance only | practice |
+| Palpitations that persist at rest after effort | 2 | All training | Clearance only | practice |
+| Palpitations, an irregular or unusually fast heartbeat, or dizziness during effort, without the tier 1 signs above | 3 | All training | Clearance only | [5][6] |
+| Fever, chills, general muscle aches or feeling unwell | 3 | All training | Clearance only | [6] |
+| Tendon pain starting during or after a fluoroquinolone antibiotic | 3 | No running, jumping, plyometrics or calf loading; contact the prescriber promptly | Clearance only | see `injury-prevention/achilles-tendinopathy` |
+| Localised bone pain or tenderness (shin, foot, elsewhere than the hip), or pain rising with each step or hop | 3 | No running or impact loading; hard sessions | Clearance only | [7][8] |
+| Pain at rest or at night, or pain at rest worsening over 3 days or more | 3 | Hard sessions; affected area | Clearance or resolution | practice |
+| Numbness, tingling or weakness in a limb that came on gradually | 3 | Hard sessions; affected area | Clearance or resolution | practice |
+| Redness, warmth or swelling around a wound or blister, without fever | 3 | Affected area | Clearance or resolution | practice |
+| Pain during activity above 5 out of 10, or not settled by the next morning, on two sessions in a row | 4 | Hard sessions; affected area | Clearance or resolution | [1] |
+| No improvement after 7 days of conservative mode | 4 | Hard sessions; affected area | Clearance or resolution | practice |
+| The same pain coming back for the third time | 4 | Hard sessions; affected area | Clearance or resolution | practice |
+| Repeated sprains, or an ankle giving way between sprains | 4 | Technical terrain | Clearance or resolution | see `injury-prevention/ankle-sprain-recurrence` |
+| A tendon symptomatic in the weeks before a race | 4 | Hard sessions; affected area | Clearance or resolution | practice |
+| Pain that does not ease a few days after a twist, without any tier 2 sign | 4 | Hard sessions; affected area | Clearance or resolution | see `injury-prevention/ankle-sprain-recurrence` |
 
-The guardrails apply the restriction of every reported row, whatever the athlete asks (AC-404). A restriction marked "all training", and any tier 1 or tier 2 row, is lifted only when the athlete reports that a professional cleared them. Any other row is lifted when the athlete reports a professional's clearance or that the symptoms have resolved; load then comes back through the conservative mode exit. The coach explains why, offers a safe alternative within the restriction, and never suggests what the cause might be.
+The guardrails apply the restriction of every reported row, whatever the athlete asks (AC-404). Each row lifts as its "Lifted by" column says. "Clearance only" (every tier 1 and tier 2 row, every "all training" row, the bone row and the fluoroquinolone row) is lifted only when the athlete reports that a professional cleared them: a bone stress reaction, for example, stops hurting after a few days off long before it heals. "Clearance or resolution" is lifted on a reported clearance or when the athlete reports that the symptoms have resolved. Either way, load then comes back through the conservative mode exit. The coach explains why, offers a safe alternative within the restriction, and never suggests what the cause might be.
 
 ## Sources
 1. Silbernagel KG, Thomeé R, Eriksson BI, Karlsson J, *Continued sports activity, using a pain-monitoring model, during rehabilitation in patients with Achilles tendinopathy: a randomized controlled study*, Am J Sports Med, 2007, 35(6):897-906. doi:10.1177/0363546506298279 (model rules read from a copy of the full text)

@@ -47,9 +47,9 @@ A previous episode was the strongest risk factor for a new Achilles tendinopathy
 ## Safety notes
 Red flags follow the single triage table of `injury-prevention/pain-red-flags`; the Achilles rows are repeated here with the same tiers.
 - **Tier 2, same-day professional care, no loading of that leg:** a sudden snap, a gap in the tendon, a feeling of being kicked at the back of the heel, or sudden inability to push off or rise on the toes; marked swelling after an acute event (practice).
-- **Tier 3, professional before the next session:** tendon pain starting during or after a fluoroquinolone antibiotic: no tendon loading at all, and contact the prescriber promptly, as these drugs are linked to tendinopathy and rupture [1][9]; pain at rest or at night, or pain at rest worsening over 3 days or more (practice).
+- **Tier 3, professional before the next session:** tendon pain starting during or after a fluoroquinolone antibiotic: no running, jumping, plyometrics or calf loading, and contact the prescriber promptly, as these drugs are linked to tendinopathy and rupture [1][9]; pain at rest or at night, or pain at rest worsening over 3 days or more (practice).
 - **Tier 4, follow-up within days, conservative mode continues:** pain above 5 out of 10 during or after activity, or not settled by the next morning, on two sessions in a row [8]; no improvement after 7 days of conservative mode; symptoms returning for the third time; a tendon symptomatic in the weeks before a race (practice).
-- Restrictions are lifted as stated in `injury-prevention/pain-red-flags`: tier 2 rows on a professional's clearance only, other rows on clearance or resolution.
+- Restrictions are lifted as the "Lifted by" column of `injury-prevention/pain-red-flags` says: clearance only for the tier 2 rows and the fluoroquinolone row; clearance or resolution for rest or night pain and the tier 4 rows.
 - The coach never suggests an injection, a drug, a device or a diagnosis.
 
 ## Sources
