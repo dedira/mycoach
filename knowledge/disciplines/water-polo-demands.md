@@ -38,7 +38,7 @@ Water-polo is an intermittent sport: short bursts of sprint swimming, contact an
   - Hard running (threshold, intervals, hard hill sessions, long runs with heavy descent) goes on days with no water-polo and not within 24 h after a match (for an evening match, this covers most of the next day).
   - Easy running fits the same day as an easy or technical practice, ideally run first.
   - In a week with a match, the hard running sessions are moved away from it rather than stacked on it; in the last days before a target race, the coach suggests skipping or easing water-polo, and contact in particular.
-- Rule to export to `rules/`: flag a planned high or maximal running session within 24 h after a water-polo match. Value 24 h, evidence practice.
+- Rule exported to `rules/water-polo-match-recovery.toml`: flag a planned high or maximal running session (zone 4 and up) within 24 h after the end of a water-polo match, at planning time, before the match is rated. Value 24 h, evidence practice.
 
 ## Safety notes
 Contact brings acute injuries: a head impact with headache, confusion, dizziness or visual trouble means stopping all training and seeing a health professional before any return (practice; [4] calls for concussion education in water-polo). Shoulder pain that persists or returns with throwing, or knee pain with the eggbeater kick, is referred to a professional; the coach can keep running but does not advise on the shoulder. Pain in the Achilles or ankle after water-polo follows the pain protocol (`injury-prevention/pain-red-flags`).

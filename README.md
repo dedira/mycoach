@@ -123,6 +123,20 @@ mise run load
 
 `mise run load -- --json` prints the same summary as JSON.
 
+## Planning inputs
+
+The weekly planner, being built, reads two private files, validated by code. A value that does not match, or values that contradict each other, are refused with a message; a value left `null` stays unknown, for the planner to ask instead of guessing. Times are written `18:00` or `18h00`.
+
+- `private/constraints.json`:
+  - weekly commitments: `name`, `kind` (`practice`, `match`, `other`), `sport`, `weekdays`, `start`, `duration_minutes`, `intensity`, and `skipped_dates` for weeks without them;
+  - dated commitments such as matches, with a `date` instead of weekdays;
+  - per weekday, the `minutes` available besides fixed commitments and their `slots` (`morning`, `midday`, `evening`), given exactly when minutes are above 0;
+  - facilities: indoor trainer, treadmill, pool days and length, hill access and climb per session;
+  - preferred long-run days and rest days, never the same day.
+
+  Model in `src/mycoach/constraints.py`.
+- `private/races.json`: target races with `name`, `sport`, `date`, `start`, `distance_km`, `climb_m` and `priority` (`A`, `B`, `C`). Model in `src/mycoach/races.py`.
+
 ## Development
 
 Python 3.14 and PDM, both pinned with [mise](https://mise.jdx.dev). Install everything and the git hooks once:

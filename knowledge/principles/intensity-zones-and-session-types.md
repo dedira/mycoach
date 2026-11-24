@@ -61,6 +61,7 @@ Approximate, for orientation (practice): the systems use different references, a
 - When a word is ambiguous (for example "capacité aérobie", which French club usage, a practice source, gives to tempo work but is sometimes used for anaerobic capacity, or "EA", which in Thibault is hard interval work), the coach names the zone instead of guessing.
 - A reference older than a few months (practice), or estimated rather than measured, is flagged. A test, which is a maximal effort, is suggested only when the athlete is healthy, without pain or open red flags, and outside a key block or a taper.
 - Zone boundaries used by code are exported to `rules/` (one file per system, linked to this card) before code uses them.
+- Effort band of each zone, for the expected effort of a planned session, exported to `rules/zone-effort-bands.toml` (practice): zones 1 and 2 easy, 3 moderate, 4 and 5 high, 6 and 7 maximal, on the bands of `rules/rpe-category-anchors.toml`.
 
 ## Safety notes
 Heart rate zones built from age formulas or from another sport can be wrong by more than a zone. Chest pain, pressure or tightness during or after effort, fainting or near-fainting, or breathlessness out of proportion to the effort means stopping at once and calling emergency services. Palpitations, an irregular or unusually fast heartbeat, or dizziness during effort means stopping and seeing a health professional before any further training, whatever the zone (practice, tiers from the triage table of `injury-prevention/pain-red-flags`).

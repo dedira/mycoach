@@ -41,6 +41,10 @@ class Intensity(StrEnum):
     MAXIMAL = "maximal"
 
 
+INTENSITY_ORDER = tuple(Intensity)
+"""Intensity levels from the lightest to the hardest, to compare two levels."""
+
+
 class SleepQuality(StrEnum):
     """How the athlete says they slept."""
 
