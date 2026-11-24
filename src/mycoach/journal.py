@@ -136,7 +136,9 @@ class LocalJournal:
 
         They are copied to the removed facts and written to disk first, then the journal
         is rewritten without them, so a failure between the two keeps them twice, never
-        zero times. Nothing is removed if the journal no longer holds the expected facts
+        zero times. A message recorded by another command during the removal is not
+        protected: remove facts while no other command runs. Nothing is removed if the
+        journal no longer holds the expected facts
         at their places, because it changed since they were chosen.
 
         Args:
@@ -153,7 +155,7 @@ class LocalJournal:
         facts = self.facts()
         indexes = set(expected)
         still_there = all(
-            index < len(facts) and facts[index] == fact for index, fact in expected.items()
+            0 <= index < len(facts) and facts[index] == fact for index, fact in expected.items()
         )
         if not still_there:
             raise JournalChangedError("the recorded facts changed: list them again")
