@@ -11,9 +11,9 @@ Prioritised by the 2027 season: a ~43 km / ~1,500 m D+ trail in April, then ~58 
 | P1 | load/session-load-methods | Quantifying session load (HR-based, RPE × duration, pace/power based) | Metrics engine choices. Written, draft |
 | P1 | load/systemic-vs-mechanical | Cardiovascular vs musculoskeletal load across sports | N-02. Written, draft |
 | P1 | load/load-monitoring | Fitness/fatigue models, acute:chronic ratio, monotony: uses and controversies | Overload detection. Written, draft (was load/acute-chronic-monitoring) |
-| P1 | disciplines/trail-uphill-downhill | Uphill and downhill running demands, eccentric load | N-19 |
-| P1 | disciplines/water-polo-demands | Physiological demands of water-polo | N-04 |
-| P1 | disciplines/cross-training-transfer | What cycling/swimming transfer to running | N-02, N-18 |
+| P1 | disciplines/trail-uphill-downhill | Uphill and downhill running demands, eccentric load | N-19. Written, draft |
+| P1 | disciplines/water-polo-demands | Physiological demands of water-polo | N-04. Written, draft |
+| P1 | disciplines/cross-training-transfer | What cycling/swimming transfer to running | N-02, N-18. Written, draft |
 | P1 | injury-prevention/achilles-tendinopathy | Achilles tendinopathy risk factors, loading programmes | Health note |
 | P1 | injury-prevention/ankle-sprain-recurrence | Preventing recurrent ankle sprains (balance, proprioception, strength) | Health note |
 | P1 | injury-prevention/pain-red-flags | Pain monitoring and red flags requiring a professional | N-11, safety |
