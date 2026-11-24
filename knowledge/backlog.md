@@ -7,6 +7,7 @@ Prioritised by the 2027 season: a ~43 km / ~1,500 m D+ trail in April, then ~58 
 | P1 | principles/progressive-overload | Progressive overload and load-increase limits | Core of the guardrails |
 | P1 | principles/periodisation-double-peak | Periodisation with two target races 12 weeks apart | N-01 |
 | P1 | principles/intensity-distribution | Pyramidal vs polarised vs threshold distributions | Athlete guideline: pyramidal |
+| P1 | principles/intensity-zones-and-session-types | Intensity zones and the vocabularies that name sessions | Common reference for every session. Written, draft |
 | P1 | load/session-load-methods | Quantifying session load (HR-based, RPE × duration, pace/power based) | Metrics engine choices. Written, draft |
 | P1 | load/systemic-vs-mechanical | Cardiovascular vs musculoskeletal load across sports | N-02. Written, draft |
 | P1 | load/load-monitoring | Fitness/fatigue models, acute:chronic ratio, monotony: uses and controversies | Overload detection. Written, draft (was load/acute-chronic-monitoring) |
