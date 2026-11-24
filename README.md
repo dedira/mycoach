@@ -125,10 +125,17 @@ mise run load
 
 ## Planning inputs
 
-The weekly planner reads two private files, validated by code: a value that does not match stops it with a message, and a value left `null` is asked for, never guessed.
+The weekly planner, being built, reads two private files, validated by code. A value that does not match, or values that contradict each other, are refused with a message; a value left `null` stays unknown, for the planner to ask instead of guessing. Times are written `18:00` or `18h00`.
 
-- `private/constraints.json`: weekly commitments (`weekdays`, `start` such as `20:45` or `20h45`, `duration_minutes`, optional `intensity`), dated commitments such as matches, available `minutes` and `slots` (`morning`, `midday`, `evening`) per weekday, facilities (indoor trainer, treadmill, pool days and length, hill access and climb per session) and preferred long-run and rest days. Model in `src/mycoach/constraints.py`.
-- `private/races.json`: target races with date, start, distance, climbing and priority (`A`, `B`, `C`). Model in `src/mycoach/races.py`.
+- `private/constraints.json`:
+  - weekly commitments: `name`, `kind` (`practice`, `match`, `other`), `sport`, `weekdays`, `start`, `duration_minutes`, `intensity`, and `skipped_dates` for weeks without them;
+  - dated commitments such as matches, with a `date` instead of weekdays;
+  - per weekday, the `minutes` available besides fixed commitments and their `slots` (`morning`, `midday`, `evening`), given exactly when minutes are above 0;
+  - facilities: indoor trainer, treadmill, pool days and length, hill access and climb per session;
+  - preferred long-run days and rest days, never the same day.
+
+  Model in `src/mycoach/constraints.py`.
+- `private/races.json`: target races with `name`, `sport`, `date`, `start`, `distance_km`, `climb_m` and `priority` (`A`, `B`, `C`). Model in `src/mycoach/races.py`.
 
 ## Development
 

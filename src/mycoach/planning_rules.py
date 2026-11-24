@@ -1,21 +1,36 @@
-"""Coaching rules the weekly planner applies, read from `knowledge/rules/`."""
+"""Coaching rules the weekly planner applies, read from `knowledge/rules/`.
+
+Planned sessions carry a zone of the 7-zone table of
+`principles/intensity-zones-and-session-types`; commitments carry an effort band. The
+limits are written as bands, so both are compared on the same ordered scale.
+"""
 
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Self, get_args
 
-from pydantic import BaseModel, ConfigDict, Field, PositiveInt
+from pydantic import BaseModel, ConfigDict, PositiveInt, model_validator
 
-from mycoach.facts import Intensity
+from mycoach.facts import INTENSITY_ORDER, Intensity
 from mycoach.rules import Rule
-
-LOWEST_ZONE = 1
-"""First zone of the 7-zone table of `principles/intensity-zones-and-session-types`."""
-
-HIGHEST_ZONE = 7
-"""Last zone of that table."""
 
 Zone = Literal[1, 2, 3, 4, 5, 6, 7]
 """A zone of the 7-zone table."""
+
+ZONES: tuple[Zone, ...] = get_args(Zone)
+"""Every zone, the lightest first."""
+
+
+def at_least(band: Intensity, threshold: Intensity) -> bool:
+    """Tell whether a band is as hard as a threshold or harder.
+
+    Args:
+        band: The band of a session.
+        threshold: The lightest band that counts.
+
+    Returns:
+        True when the band reaches the threshold.
+    """
+    return INTENSITY_ORDER.index(band) >= INTENSITY_ORDER.index(threshold)
 
 
 class ZoneEffortBands(Rule):
@@ -30,6 +45,22 @@ class ZoneEffortBands(Rule):
     zone_5: Intensity
     zone_6: Intensity
     zone_7: Intensity
+
+    @model_validator(mode="after")
+    def _rising(self) -> Self:
+        """Require bands that never get lighter as the zone rises.
+
+        Returns:
+            The rule, unchanged.
+
+        Raises:
+            ValueError: A zone has a lighter band than the zone below it.
+        """
+        bands = [self.band(zone) for zone in ZONES]
+        steps = zip(bands, bands[1:], strict=False)
+        if any(not at_least(upper, lower) for lower, upper in steps):
+            raise ValueError("bands must not get lighter as the zone rises")
+        return self
 
     def band(self, zone: Zone) -> Intensity:
         """Find the effort band of a zone.
@@ -51,16 +82,16 @@ class HardSessionCap(Rule):
 
     max_hard_sessions: PositiveInt
     window_days: PositiveInt
-    hard_from_zone: int = Field(ge=LOWEST_ZONE, le=HIGHEST_ZONE)
+    hard_from_band: Intensity
 
 
 class WaterPoloMatchRecovery(Rule):
-    """No hard run too soon after the start of a water-polo match."""
+    """No hard run too soon after the end of a water-polo match."""
 
     FILE_NAME = "water-polo-match-recovery"
 
     hours_after_match: PositiveInt
-    hard_running_from_zone: int = Field(ge=LOWEST_ZONE, le=HIGHEST_ZONE)
+    hard_running_from_band: Intensity
 
 
 class PlanningRules(BaseModel):

@@ -1,7 +1,7 @@
 id = "water-polo-match-recovery"
 card = "disciplines/water-polo-demands"
 evidence = "practice"
-summary = "Flag a running session at or above this zone planned less than this many hours after the start of a water-polo match."
+summary = "At planning time, before the match is rated, flag a running session of this effort band or harder (zone 4 and up) planned less than this many hours after the end of a water-polo match."
 
 hours_after_match = 24
-hard_running_from_zone = 4
+hard_running_from_band = "high"

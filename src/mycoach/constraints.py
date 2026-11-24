@@ -1,12 +1,11 @@
 """The athlete's weekly constraints: fixed commitments, availability, facilities.
 
 Read from a private file the athlete fills, validated into typed records. A value the
-athlete did not give stays None: the planner asks for it instead of guessing.
+athlete did not give stays None, so the planner can ask for it instead of guessing.
+Contradictions inside the file are refused.
 """
 
 import datetime as dt
-import re
-from datetime import time
 from enum import StrEnum
 from pathlib import Path
 from typing import Literal, Self
@@ -19,17 +18,13 @@ from pydantic import (
     PositiveInt,
     ValidationError,
     field_validator,
+    model_validator,
 )
 
+from mycoach.clock import ClockTime
 from mycoach.days import WEEKDAY_ORDER, Weekday
 from mycoach.errors import ConfigurationError
 from mycoach.facts import Intensity, Sport
-
-CONSTRAINTS_SCHEMA_VERSION = 1
-"""Version of the constraints file format this code reads."""
-
-CLOCK_TIME = re.compile(r"(?P<hour>[01]?\d|2[0-3])[:h](?P<minute>[0-5]\d)")
-"""A time of day as athletes write it: "20:45" or "20h45"."""
 
 
 class Slot(StrEnum):
@@ -55,24 +50,29 @@ class PoolLength(StrEnum):
     LONG = "50"
 
 
-def _clock_time(value: object) -> object:
-    """Read a time written "20:45" or "20h45", and let anything else fail validation.
+class CommitmentKind(StrEnum):
+    """What a fixed commitment is, since some rules apply to matches only."""
+
+    PRACTICE = "practice"
+    MATCH = "match"
+    OTHER = "other"
+
+
+def _unique(days: list[Weekday]) -> list[Weekday]:
+    """Refuse a weekday listed twice.
 
     Args:
-        value: The raw value.
+        days: Weekdays as written.
 
     Returns:
-        The time, or the value unchanged when it is not text.
+        The weekdays, unchanged.
 
     Raises:
-        ValueError: Text that is not a time of day.
+        ValueError: A weekday is repeated.
     """
-    if not isinstance(value, str):
-        return value
-    match = CLOCK_TIME.fullmatch(value.strip())
-    if match is None:
-        raise ValueError(f"{value!r} is not a time such as 20:45")
-    return time(int(match["hour"]), int(match["minute"]))
+    if len(set(days)) != len(days):
+        raise ValueError("a weekday is listed twice")
+    return days
 
 
 class WeeklyCommitment(BaseModel):
@@ -80,23 +80,27 @@ class WeeklyCommitment(BaseModel):
 
     Attributes:
         name: The athlete's name for it.
+        kind: Practice, match or other.
         sport: Its sport.
-        weekdays: Days it happens, at least one.
+        weekdays: Days it happens, at least one, each once.
         start: Start time, None when not given.
         duration_minutes: Usual duration, None when not given.
         intensity: Usual intensity, None when not given.
+        skipped_dates: Dates it does not happen, such as holidays.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    name: str
+    name: str = Field(min_length=1)
+    kind: CommitmentKind
     sport: Sport
     weekdays: list[Weekday] = Field(min_length=1)
-    start: time | None
+    start: ClockTime | None
     duration_minutes: PositiveInt | None
-    intensity: Intensity | None = None
+    intensity: Intensity | None
+    skipped_dates: list[dt.date]
 
-    _read_start = field_validator("start", mode="before")(_clock_time)
+    _unique_weekdays = field_validator("weekdays")(_unique)
 
 
 class DatedCommitment(BaseModel):
@@ -104,6 +108,7 @@ class DatedCommitment(BaseModel):
 
     Attributes:
         name: The athlete's name for it.
+        kind: Practice, match or other.
         sport: Its sport.
         date: Its date.
         start: Start time, None when not given.
@@ -113,28 +118,46 @@ class DatedCommitment(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    name: str
+    name: str = Field(min_length=1)
+    kind: CommitmentKind
     sport: Sport
     date: dt.date
-    start: time | None
+    start: ClockTime | None
     duration_minutes: PositiveInt | None
-    intensity: Intensity | None = None
-
-    _read_start = field_validator("start", mode="before")(_clock_time)
+    intensity: Intensity | None
 
 
 class DayAvailability(BaseModel):
-    """What the athlete usually has on one weekday, besides fixed commitments.
+    """What the athlete usually has on one weekday, fixed commitments not counted.
 
     Attributes:
-        minutes: Training time available, None when not given, 0 for none.
-        slots: Parts of the day when it is possible.
+        minutes: Training time available besides fixed commitments, None when not
+            given, 0 for none.
+        slots: Parts of the day when it is possible, empty when not given or for none.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     minutes: NonNegativeInt | None
     slots: list[Slot]
+
+    @model_validator(mode="after")
+    def _consistent(self) -> Self:
+        """Refuse slots on a day without time, and time without slots.
+
+        Returns:
+            The availability, unchanged.
+
+        Raises:
+            ValueError: Minutes and slots contradict each other, or a slot repeats.
+        """
+        if len(set(self.slots)) != len(self.slots):
+            raise ValueError("a slot is listed twice")
+        no_time_with_slots = self.minutes == 0 and bool(self.slots)
+        time_without_slots = bool(self.minutes) and not self.slots
+        if no_time_with_slots or time_without_slots:
+            raise ValueError("give slots exactly when minutes are above 0")
+        return self
 
 
 class Availability(BaseModel):
@@ -167,7 +190,7 @@ class Pool(BaseModel):
     """Swimming outside fixed commitments.
 
     Attributes:
-        weekdays: Days the athlete can swim.
+        weekdays: Days the athlete can swim, each once.
         length_m: Pool length, None when not given.
     """
 
@@ -176,18 +199,21 @@ class Pool(BaseModel):
     weekdays: list[Weekday]
     length_m: PoolLength | None
 
+    _unique_weekdays = field_validator("weekdays")(_unique)
+
     @field_validator("length_m", mode="before")
     @classmethod
     def _length_as_text(cls, value: object) -> object:
-        """Accept the length written as a number, such as 25.
+        """Accept the length written as a whole number, such as 25.
 
         Args:
             value: The raw value.
 
         Returns:
-            The value as text when it is a number.
+            The value as text when it is a whole number.
         """
-        return str(value) if isinstance(value, int) else value
+        is_whole_number = isinstance(value, int) and not isinstance(value, bool)
+        return str(value) if is_whole_number else value
 
 
 class Hills(BaseModel):
@@ -227,14 +253,30 @@ class Preferences(BaseModel):
     """Where the athlete prefers some sessions.
 
     Attributes:
-        long_run_weekdays: Preferred days for the long run.
-        rest_weekdays: Preferred rest days.
+        long_run_weekdays: Preferred days for the long run, each once.
+        rest_weekdays: Preferred rest days, each once, none of them a long-run day.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     long_run_weekdays: list[Weekday]
     rest_weekdays: list[Weekday]
+
+    _unique_weekdays = field_validator("long_run_weekdays", "rest_weekdays")(_unique)
+
+    @model_validator(mode="after")
+    def _apart(self) -> Self:
+        """Refuse a day that is both a long-run day and a rest day.
+
+        Returns:
+            The preferences, unchanged.
+
+        Raises:
+            ValueError: A day is in both lists.
+        """
+        if set(self.long_run_weekdays) & set(self.rest_weekdays):
+            raise ValueError("a day cannot be both a long-run day and a rest day")
+        return self
 
 
 class AthleteConstraints(BaseModel):

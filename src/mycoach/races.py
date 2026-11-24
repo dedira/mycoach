@@ -14,10 +14,10 @@ from pydantic import (
     ValidationError,
 )
 
+from mycoach.clock import ClockTime
+from mycoach.days import DAYS_IN_WEEK
 from mycoach.errors import ConfigurationError
-
-DAYS_IN_WEEK = 7
-"""Days in a week, to count the weeks before a race."""
+from mycoach.facts import Sport
 
 
 class RacePriority(StrEnum):
@@ -33,6 +33,7 @@ class TargetRace(BaseModel):
 
     Attributes:
         name: The athlete's name for it.
+        sport: Its sport, such as trail_running.
         date: Race day.
         start: Start time, None when not known.
         distance_km: Distance.
@@ -42,9 +43,10 @@ class TargetRace(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    name: str
+    name: str = Field(min_length=1)
+    sport: Sport
     date: dt.date
-    start: dt.time | None
+    start: ClockTime | None
     distance_km: PositiveFloat
     climb_m: NonNegativeInt | None
     priority: RacePriority
