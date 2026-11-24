@@ -17,7 +17,7 @@ from mycoach.facts import (
     SleepQuality,
     UnavailabilityFact,
 )
-from mycoach.journal import FACTS_FILE, JOURNAL_DIR, LocalJournal
+from mycoach.journal import FACTS_FILE, JOURNAL_DIR, REMOVED_FACTS_FILE, LocalJournal
 
 MESSAGE = AthleteMessage(
     message_id="message-1", received_at=datetime(2030, 1, 2, 8, tzinfo=UTC), text="hello"
@@ -90,3 +90,47 @@ def test_outcomes_are_read_back(tmp_path: Path) -> None:
         journal.record_outcome(outcome)
 
     assert journal.outcomes() == outcomes
+
+
+REMOVED_AT = datetime(2030, 1, 3, 9, tzinfo=UTC)
+"""When the athlete removes facts in the tests."""
+
+
+def _unavailable_days(count: int) -> list[Fact]:
+    """Build unavailable days of one message, one per day from 1 January 2030.
+
+    Args:
+        count: How many.
+
+    Returns:
+        The facts.
+    """
+    return [
+        UnavailabilityFact(message_id="message-1", day=date(2030, 1, day))
+        for day in range(1, count + 1)
+    ]
+
+
+def test_removed_facts_leave_the_journal_and_are_kept_apart(tmp_path: Path) -> None:
+    """The other facts stay in order, the removed one is kept with when it was removed."""
+    journal = LocalJournal(tmp_path)
+    first, second, third = _unavailable_days(3)
+    journal.record_facts([first, second, third])
+
+    removed = journal.remove_facts({1}, REMOVED_AT)
+
+    assert removed == [second]
+    assert journal.facts() == [first, third]
+    (kept,) = journal.removed_facts()
+    assert (kept.fact, kept.removed_at) == (second, REMOVED_AT)
+
+
+def test_removing_nothing_leaves_the_journal_untouched(tmp_path: Path) -> None:
+    """No index means no file is written."""
+    journal = LocalJournal(tmp_path)
+    journal.record_facts(_unavailable_days(1))
+    before = (tmp_path / JOURNAL_DIR / FACTS_FILE).stat().st_mtime_ns
+
+    assert journal.remove_facts(set(), REMOVED_AT) == []
+    assert (tmp_path / JOURNAL_DIR / FACTS_FILE).stat().st_mtime_ns == before
+    assert not (tmp_path / JOURNAL_DIR / REMOVED_FACTS_FILE).exists()

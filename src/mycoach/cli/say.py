@@ -9,9 +9,10 @@ import argparse
 import os
 import sys
 import uuid
-from datetime import date, datetime
+from datetime import datetime
 from pathlib import Path
 
+from mycoach.cli.describe import describe
 from mycoach.cli.settings import EXIT_ERROR, EXIT_OK, data_directory
 from mycoach.errors import (
     ConfigurationError,
@@ -20,15 +21,7 @@ from mycoach.errors import (
     LanguageModelUnavailableError,
     MyCoachError,
 )
-from mycoach.facts import (
-    AthleteMessage,
-    CheckInFact,
-    Fact,
-    MessageOutcome,
-    ProcessingOutcome,
-    SessionFact,
-    UnavailabilityFact,
-)
+from mycoach.facts import AthleteMessage, Fact, MessageOutcome, ProcessingOutcome
 from mycoach.journal import LocalJournal
 from mycoach.model_gateway import ModelGateway
 from mycoach.privacy import PersonalIdentifiers
@@ -47,9 +40,6 @@ DEFAULT_IDENTIFIERS = Path("private/identifiers.json")
 
 USAGE_LOG = Path("usage/model_usage.jsonl")
 """Token usage log, under the data directory."""
-
-UNKNOWN = "unknown"
-"""Shown for a detail the athlete did not give."""
 
 SAVED = "error: your message is saved, but the coach"
 """Start of every failure message: the athlete's words are never lost."""
@@ -168,67 +158,7 @@ def _print_facts(facts: list[Fact]) -> None:
         return
     print("Recorded from your message:")
     for fact in facts:
-        print(f"  {_describe(fact)}")
-
-
-def _describe(fact: Fact) -> str:
-    """Describe one fact on a line, naming each unknown detail.
-
-    Args:
-        fact: The fact.
-
-    Returns:
-        The description.
-    """
-    match fact:
-        case SessionFact():
-            details = [
-                _value(fact.sport, "sport"),
-                _value(fact.duration_minutes, "duration", " min"),
-                _value(fact.intensity, "intensity", " intensity"),
-                _value(fact.effort, "effort", "/10 effort"),
-                _value(fact.in_group, "group", ""),
-            ]
-            label = "" if fact.label is None else f" ({fact.label})"
-            return f"{fact.status} session{label}, {_day(fact.day)}: {', '.join(details)}"
-        case CheckInFact():
-            details = [
-                _value(fact.sleep_quality, "sleep", " sleep"),
-                _value(fact.heavy_legs, "heavy legs", ""),
-            ]
-            return f"check-in, {_day(fact.day)}: {', '.join(details)}"
-        case UnavailabilityFact():
-            return f"unavailable, {_day(fact.day)}"
-
-
-def _value(value: object, name: str, suffix: str = "") -> str:
-    """Show one detail, or say it is unknown.
-
-    Args:
-        value: The detail, None when unknown.
-        name: Its name, shown when unknown, and before a yes or no answer.
-        suffix: Text after a known value.
-
-    Returns:
-        The detail as shown.
-    """
-    if value is None:
-        return f"{name} {UNKNOWN}"
-    if isinstance(value, bool):
-        return f"{name}: {'yes' if value else 'no'}"
-    return f"{value}{suffix}"
-
-
-def _day(day: date | None) -> str:
-    """Show a day with its weekday, or say it is unknown.
-
-    Args:
-        day: The day, None when unknown.
-
-    Returns:
-        The day as shown.
-    """
-    return f"day {UNKNOWN}" if day is None else f"{day:%A %Y-%m-%d}"
+        print(f"  {describe(fact)}")
 
 
 if __name__ == "__main__":

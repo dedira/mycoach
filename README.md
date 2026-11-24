@@ -82,6 +82,22 @@ Unit test fixtures are real answers to an invented message, recorded with (an op
 set -a && . ./.env && set +a && PYTHONPATH=. pdm run python scripts/record_mistral_response.py tests/fixtures/mistral/structured_answer.json
 ```
 
+## Correct what the coach recorded
+
+List what the coach recorded, under the message each fact comes from, with a reference for each fact:
+
+```bash
+mise run facts -- list
+```
+
+Remove what is wrong, one fact (`812bd20b/2`) or every fact of a message (`812bd20b`), then send the right message again:
+
+```bash
+mise run facts -- remove 812bd20b/2
+```
+
+Your message stays in the conversation as you wrote it. Removed facts move to `data/coach/removed_facts.jsonl`, so you can find them again. Positions change after a removal: take references from the latest list.
+
 ## Training load
 
 Show the load of the last 7 and 28 days, computed by code from the fetched activities and what you reported to the coach (method and sources in `knowledge/load/`, numbers in `knowledge/rules/`):

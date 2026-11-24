@@ -16,6 +16,7 @@ dependencies = [
 mycoach-fetch = "mycoach.cli.fetch:main"
 mycoach-say = "mycoach.cli.say:main"
 mycoach-load = "mycoach.cli.load:main"
+mycoach-facts = "mycoach.cli.facts:main"
 
 [dependency-groups]
 dev = [
@@ -95,6 +96,7 @@ source_modules = [
     "mycoach.activities",
     "mycoach.days",
     "mycoach.errors",
+    "mycoach.fact_references",
     "mycoach.facts",
     "mycoach.heart_rate",
     "mycoach.language_model",

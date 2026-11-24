@@ -1,13 +1,14 @@
 """Local journal of the athlete's messages and of the facts recorded from them.
 
 One JSON Lines file each, under the data directory. Its content is personal and never
-committed.
+committed. Facts the athlete removes are moved to a file of their own, never lost.
 """
 
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Collection, Iterable
+from datetime import datetime
 from pathlib import Path
 
-from pydantic import TypeAdapter, ValidationError
+from pydantic import BaseModel, ConfigDict, TypeAdapter, ValidationError
 
 from mycoach.errors import ConfigurationError
 from mycoach.facts import AthleteMessage, Fact, MessageOutcome
@@ -24,8 +25,29 @@ FACTS_FILE = "facts.jsonl"
 OUTCOMES_FILE = "outcomes.jsonl"
 """File of the processing outcome of each message, one per line."""
 
+REMOVED_FACTS_FILE = "removed_facts.jsonl"
+"""File of the facts the athlete removed, with when, one per line."""
+
+REWRITE_SUFFIX = ".rewrite"
+"""Suffix of the copy a journal file is written to before it replaces the file, so an
+interrupted rewrite never leaves a half-written journal."""
+
 FACT_ADAPTER: TypeAdapter[Fact] = TypeAdapter(Fact)
 """Reads and writes any kind of fact."""
+
+
+class RemovedFact(BaseModel):
+    """A fact the athlete removed, kept apart so it can be found again.
+
+    Attributes:
+        removed_at: When the athlete removed it, with the time zone.
+        fact: The fact, as it was recorded.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    removed_at: datetime
+    fact: Fact
 
 
 class LocalJournal:
@@ -95,6 +117,56 @@ class LocalJournal:
             ConfigurationError: A line is not a valid fact.
         """
         return self._read(FACTS_FILE, FACT_ADAPTER.validate_json)
+
+    def removed_facts(self) -> list[RemovedFact]:
+        """Read every fact the athlete removed.
+
+        Returns:
+            The removed facts, oldest removal first.
+
+        Raises:
+            ConfigurationError: A line is not a valid removed fact.
+        """
+        return self._read(REMOVED_FACTS_FILE, RemovedFact.model_validate_json)
+
+    def remove_facts(self, indexes: Collection[int], removed_at: datetime) -> list[Fact]:
+        """Move facts out of the journal, into the file of removed facts.
+
+        They are copied to the removed facts first, then the journal is rewritten without
+        them, so a failure between the two keeps them twice, never zero times.
+
+        Args:
+            indexes: Places of the facts in the journal, 0 for the first recorded.
+            removed_at: When the athlete removed them.
+
+        Returns:
+            The removed facts, in journal order.
+
+        Raises:
+            ConfigurationError: A line of the journal is not a valid fact.
+        """
+        facts = self.facts()
+        removed = [fact for index, fact in enumerate(facts) if index in indexes]
+        kept = [fact for index, fact in enumerate(facts) if index not in indexes]
+        self._append(
+            REMOVED_FACTS_FILE,
+            [RemovedFact(removed_at=removed_at, fact=fact).model_dump_json() for fact in removed],
+        )
+        if removed:
+            self._rewrite(FACTS_FILE, [FACT_ADAPTER.dump_json(fact).decode() for fact in kept])
+        return removed
+
+    def _rewrite(self, name: str, lines: list[str]) -> None:
+        """Replace one journal file with new lines, all at once.
+
+        Args:
+            name: File name.
+            lines: JSON documents, one per line.
+        """
+        path = self._dir / name
+        copy = path.with_name(name + REWRITE_SUFFIX)
+        copy.write_text("".join(line + "\n" for line in lines), encoding="utf-8")
+        copy.replace(path)
 
     def _append(self, name: str, lines: list[str]) -> None:
         """Append lines to one journal file.
