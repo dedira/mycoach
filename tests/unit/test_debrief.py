@@ -1,0 +1,40 @@
+"""Unit tests for choosing the activities the coach debriefs."""
+
+from datetime import timedelta
+
+from mycoach.debrief import pending_debriefs
+from mycoach.facts import Fact
+from mycoach.load import load_summary
+from tests.unit.test_load import RATED_EFFORT, RULES, TODAY, _activity, _fact
+
+SHORT_DAYS = RULES.windows.short_days
+"""Days of the short load window, the debrief's horizon."""
+
+
+def test_unrated_recorded_activities_of_the_short_window_newest_first() -> None:
+    """Only recorded activities without effort, inside the window, newest first."""
+    first_day = TODAY - timedelta(days=SHORT_DAYS - 1)
+    activities = [
+        _activity(first_day - timedelta(days=1), identifier="before-window"),
+        _activity(first_day, identifier="first-day"),
+        _activity(TODAY - timedelta(days=1), identifier="rated"),
+        _activity(TODAY, identifier="today"),
+    ]
+    facts: list[Fact] = [
+        _fact(TODAY - timedelta(days=1), effort=RATED_EFFORT),
+        _fact(TODAY - timedelta(days=2), effort=RATED_EFFORT, minutes=30),
+    ]
+
+    summary = load_summary(activities, facts, None, RULES, TODAY)
+
+    assert [session.activity_id for session in pending_debriefs(summary)] == [
+        "today",
+        "first-day",
+    ]
+
+
+def test_nothing_pending_without_activity() -> None:
+    """Sessions reported without an activity are never debriefed."""
+    facts: list[Fact] = [_fact(TODAY, minutes=30)]
+
+    assert pending_debriefs(load_summary([], facts, None, RULES, TODAY)) == []
