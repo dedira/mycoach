@@ -7,6 +7,7 @@ import pytest
 from mycoach.activities import SportFamily
 from mycoach.cli.open import ANSWER_WORDS, example_answer
 from mycoach.load import EffortSource, LoadOrigin, SessionLoad
+from mycoach.understanding import EXTRACTION_INSTRUCTIONS
 
 
 def _session(family: SportFamily) -> SessionLoad:
@@ -49,3 +50,9 @@ def test_example_names_the_family_and_the_day_of_month(family: SportFamily) -> N
 def test_every_family_an_answer_can_reach_has_a_word() -> None:
     """Only the mixed family has no word, since no answer can reach it."""
     assert set(SportFamily) - set(ANSWER_WORDS) == {SportFamily.OTHER}
+
+
+@pytest.mark.parametrize("word", list(ANSWER_WORDS.values()))
+def test_each_answer_word_is_one_the_extraction_knows(word: str) -> None:
+    """The example only uses words the extraction instructions map to a sport."""
+    assert f'"{word}"' in EXTRACTION_INSTRUCTIONS

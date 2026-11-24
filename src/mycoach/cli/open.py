@@ -72,10 +72,21 @@ def example_answer(session: SessionLoad) -> str:
     Returns:
         The example, such as "vélo du 4 : RPE 5".
     """
-    family = SportFamily(str(session.sport_family))
     return EXAMPLE_ANSWER.format(
-        sport=ANSWER_WORDS[family], day=session.day.day, effort=EXAMPLE_EFFORT
+        sport=answer_word(session), day=session.day.day, effort=EXAMPLE_EFFORT
     )
+
+
+def answer_word(session: SessionLoad) -> str:
+    """Find the athlete's word for the sport of an activity an answer can reach.
+
+    Args:
+        session: An activity of a family other than the mixed one.
+
+    Returns:
+        The word, such as "vélo".
+    """
+    return ANSWER_WORDS[SportFamily(str(session.sport_family))]
 
 
 def _debrief(summary: LoadSummary, debrief: Debrief) -> str:
@@ -92,10 +103,10 @@ def _debrief(summary: LoadSummary, debrief: Debrief) -> str:
     lines: list[str] = []
     if debrief.to_ask:
         lines.append(f"Debrief, activities of the last {days} days without effort:")
-        lines.extend(f"  {_activity(session)}" for session in debrief.to_ask)
+        lines.extend(f"  {_activity(session, answer_word(session))}" for session in debrief.to_ask)
     if debrief.cannot_reach:
         lines.append(CANNOT_REACH)
-        lines.extend(f"  {_activity(session)}" for session in debrief.cannot_reach)
+        lines.extend(f"  {_activity(session, None)}" for session in debrief.cannot_reach)
     if not debrief.to_ask:
         lines.append(f"Nothing to debrief: no activity of the last {days} days to ask about.")
         return "\n".join(lines)
@@ -104,16 +115,18 @@ def _debrief(summary: LoadSummary, debrief: Debrief) -> str:
     return "\n".join(lines)
 
 
-def _activity(session: SessionLoad) -> str:
+def _activity(session: SessionLoad, word: str | None) -> str:
     """Describe one activity to debrief.
 
     Args:
         session: The activity's load.
+        word: The athlete's word for its sport, when an answer can reach it.
 
     Returns:
         Its day, sport, duration and, on foot, distance.
     """
-    details = [f"{session.day:%A %Y-%m-%d}", f"{session.sport}"]
+    sport = f"{session.sport}" if word is None else f"{word} ({session.sport})"
+    details = [f"{session.day:%A %Y-%m-%d}", sport]
     if session.duration_minutes is not None:
         details.append(f"{session.duration_minutes:.0f} min")
     if session.distance_km is not None:
