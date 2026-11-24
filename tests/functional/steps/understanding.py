@@ -42,7 +42,7 @@ from tests.fixtures.extraction import (
     mention_message,
 )
 
-BUILT_SCENARIOS = frozenset({"AC-900", "AC-902", "AC-903", "AC-905", "AC-910"})
+BUILT_SCENARIOS = frozenset({"AC-900", "AC-902", "AC-903", "AC-905", "AC-910", "AC-911", "AC-912"})
 """Scenarios of the feature whose behaviour is fully built and verified here."""
 
 API_KEY = "functional-test-key"  # pragma: allowlist secret
@@ -69,6 +69,9 @@ PROCESSING_FAILED = "could not process"
 
 SEND_AGAIN_LATER = "Send it again later"
 """Words telling the athlete they can send the message again later."""
+
+UNKNOWN = "unknown"
+"""How a scenario table writes a detail that must stay unknown."""
 
 
 @dataclass
@@ -477,3 +480,56 @@ def told_to_send_again(coach_dir: Path, say_run: SayRun) -> None:
     assert SEND_AGAIN_LATER in say_run.errors
     outcomes = [outcome.outcome for outcome in LocalJournal(coach_dir).outcomes()]
     assert outcomes == [ProcessingOutcome.RETRY_LATER]
+
+
+def _cell(text: str) -> str | None:
+    """Read a cell of a scenario table.
+
+    Args:
+        text: The cell.
+
+    Returns:
+        The value, None for a detail that must stay unknown.
+    """
+    return None if text == UNKNOWN else text
+
+
+@then("these reported sessions are recorded:")
+def reported_sessions(coach_dir: Path, say_run: SayRun, datatable: list[list[str]]) -> None:
+    """Exactly the sessions of the table are recorded, as done, with their details.
+
+    Args:
+        coach_dir: Data directory of the product.
+        say_run: Run of the scenario.
+        datatable: Expected sessions, one per row after the header.
+    """
+    assert say_run.exit_code == EXIT_OK
+    header, *rows = datatable
+    expected = []
+    for row in rows:
+        cells = {name: _cell(value) for name, value in zip(header, row, strict=True)}
+        expected.append(
+            {
+                "day": _parse_day(row[header.index("day")]),
+                "sport": Sport(row[header.index("sport")]),
+                "duration_minutes": _number(cells["duration"]),
+                "intensity": None if cells["intensity"] is None else Intensity(cells["intensity"]),
+                "effort": _number(cells["effort"]),
+            }
+        )
+    sessions = [fact for fact in _facts(coach_dir) if isinstance(fact, SessionFact)]
+    assert {session.status for session in sessions} == {SessionStatus.REPORTED}
+    recorded = [session.model_dump(include=set(expected[0])) for session in sessions]
+    assert sorted(recorded, key=str) == sorted(expected, key=str)
+
+
+def _number(text: str | None) -> int | None:
+    """Read a whole number cell.
+
+    Args:
+        text: The cell, None when unknown.
+
+    Returns:
+        The number, None when unknown.
+    """
+    return None if text is None else int(text)
