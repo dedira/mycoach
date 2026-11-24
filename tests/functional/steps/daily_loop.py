@@ -73,7 +73,8 @@ def lists_unrated(open_run: OpenRun) -> None:
     ]
     newest_first = sorted(unrated, key=lambda activity: activity.start_local, reverse=True)
     expected = [
-        f"{activity.start_local:%A %Y-%m-%d}, {activity.sport}" for activity in newest_first
+        (f"{activity.start_local:%A %Y-%m-%d}, ", f"({activity.sport})")
+        for activity in newest_first
     ]
     listed = [
         line.removeprefix(ACTIVITY_INDENT)
@@ -81,8 +82,9 @@ def lists_unrated(open_run: OpenRun) -> None:
         if line.startswith(ACTIVITY_INDENT)
     ]
     assert len(listed) == len(expected)
-    for line, start in zip(listed, expected, strict=True):
-        assert line.startswith(start)
+    for line, (day, sport) in zip(listed, expected, strict=True):
+        assert line.startswith(day)
+        assert sport in line
 
 
 @then("the coach asks for their perceived effort in a single question")
