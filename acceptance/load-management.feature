@@ -31,7 +31,7 @@ Feature: Global load management across sports
   Scenario: An announced group ride becomes the week's intensity
     Given a tempo run is planned on Sunday
     When the athlete announces a hard group mountain-bike ride on Saturday
-    Then Saturday is counted as a high-intensity session
+    Then Saturday is counted as a high or maximal intensity session
     And the Sunday tempo run is replaced by an easy session or rest
 
   @AC-204 @N-18 @J-10 @poc @deterministic

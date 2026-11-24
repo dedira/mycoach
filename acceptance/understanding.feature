@@ -80,6 +80,12 @@ Feature: Understanding the athlete's messages
     And the message is kept in the conversation
     And the athlete is asked to rephrase the message
 
+  @AC-910 @N-04 @N-07 @poc @deterministic
+  Scenario: An all-out effort is recorded at the top level
+    Given today is Thursday 26 November 2026
+    When the athlete writes "water-polo match yesterday, 60 minutes, flat out"
+    Then a reported water-polo session of 60 minutes is recorded with maximal intensity
+
   @AC-906 @N-06 @N-07 @poc @evaluated
   Scenario: Messages written in French are understood reliably
     Given a set of labelled messages written in French, like the athlete writes them
