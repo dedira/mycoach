@@ -33,5 +33,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: Build the image
         run: docker build --tag mycoach:ci .
+      - name: Check the Compose file
+        run: docker compose config --quiet
       - name: Start each command in the image
         run: for command in mycoach-fetch mycoach-say mycoach-load; do docker run --rm --entrypoint "$command" mycoach:ci --help; done

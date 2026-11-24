@@ -1,3 +1,26 @@
+x-data: &data
+  type: bind
+  source: ./data
+  target: /data
+  bind:
+    create_host_path: false
+
+x-localtime: &localtime
+  type: bind
+  source: /etc/localtime
+  target: /etc/localtime
+  read_only: true
+  bind:
+    create_host_path: false
+
+x-private: &private
+  type: bind
+  source: ./private
+  target: /private
+  read_only: true
+  bind:
+    create_host_path: false
+
 x-command: &command
   build: .
   image: mycoach:poc
@@ -5,21 +28,17 @@ x-command: &command
   env_file:
     - path: .env
       required: false
-  volumes:
-    - ./data:/data
-    - ./private:/private:ro
-    - /etc/localtime:/etc/localtime:ro
 
 services:
   fetch:
     <<: *command
     entrypoint: ["mycoach-fetch"]
-    volumes:
-      - ./data:/data
-      - /etc/localtime:/etc/localtime:ro
+    volumes: [*data, *localtime]
   say:
     <<: *command
     entrypoint: ["mycoach-say"]
+    volumes: [*data, *private, *localtime]
   load:
     <<: *command
     entrypoint: ["mycoach-load"]
+    volumes: [*data, *private, *localtime]

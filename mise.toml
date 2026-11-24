@@ -18,12 +18,12 @@ run = "mkdir -p data && docker compose run --rm fetch"
 [tasks."say"]
 description = "Send one message to the coach, in a container: mise run say -- \"your message\""
 depends = ["build"]
-run = "mkdir -p data && docker compose run --rm say"
+run = "mkdir -p data private && docker compose run --rm say"
 
 [tasks."load"]
 description = "Show the training load of the last 7 and 28 days, in a container (--json after --)"
 depends = ["build"]
-run = "docker compose run --rm load"
+run = "mkdir -p data private && docker compose run --rm load"
 
 [tasks."hooks:run"]
 description = "Run every git hook on the whole tree (same as CI)"

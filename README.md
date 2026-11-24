@@ -30,11 +30,11 @@ MyCoach should do what a good human coach does. It plans training toward a targe
 
 ## Run the commands
 
-Every command runs in the project's Docker image, started by a [mise](https://mise.jdx.dev) task that rebuilds the image first when the code or the rules changed. The container reads the keys from `.env`, writes to `data/`, reads `private/` without writing to it, and uses the host's time zone, so "today" and "yesterday" are your days. Options go after `--`. `mise tasks` lists them all.
+Every command needs Docker and mise, and runs in the project's Docker image, started by a [mise](https://mise.jdx.dev) task that rebuilds the image first when the code or the rules changed. The container reads the keys from `.env`, writes to `data/`, reads `private/` without writing to it, and uses the host's time zone, so "today" and "yesterday" are your days. Options go after `--`. `mise tasks` lists them all. The container runs as user id 1000: if yours differs (`id -u`, `id -g`), set `MYCOACH_UID` and `MYCOACH_GID` in your shell, or it cannot read `private/` nor write to `data/`.
 
 ## Fetch Garmin Connect activities
 
-Reads activities through the official, read-only [Garmin Connect Personal API](https://developer.garmin.com/gc-developer-program/personal/swagger-docs/) (choice in [ADR 0003](docs/decisions/0003-poc-technical-choices.md)) and stores them in `data/`, which git ignores. Needs Docker.
+Reads activities through the official, read-only [Garmin Connect Personal API](https://developer.garmin.com/gc-developer-program/personal/swagger-docs/) (choice in [ADR 0003](docs/decisions/0003-poc-technical-choices.md)) and stores them in `data/`, which git ignores.
 
 Create a personal API key in [Garmin Connect settings](https://connect.garmin.com/app/settings/personalApiToken) and put it in `.env` as `GARMIN_PERSONAL_API_KEY` (template: `.env.example`, never commit `.env`). Each run exchanges the key for a 24-hour token. The key itself expires after at most one year.
 
