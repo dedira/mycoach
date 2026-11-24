@@ -112,6 +112,7 @@ class RpeCategoryAnchors(Rule):
     easy: EffortAnchor
     moderate: EffortAnchor
     high: EffortAnchor
+    maximal: EffortAnchor
 
     def for_intensity(self, intensity: Intensity) -> EffortAnchor:
         """Find the anchor of a level.
@@ -126,6 +127,7 @@ class RpeCategoryAnchors(Rule):
             Intensity.EASY: self.easy,
             Intensity.MODERATE: self.moderate,
             Intensity.HIGH: self.high,
+            Intensity.MAXIMAL: self.maximal,
         }
         return anchors[intensity]
 

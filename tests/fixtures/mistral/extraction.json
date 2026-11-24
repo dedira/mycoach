@@ -4,7 +4,7 @@
       "model": "mistral-small-2603",
       "messages": [
         {
-          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date, and you do not know today's weekday. When the athlete says today, yesterday, tomorrow or in two days, give an offset (0, -1, 1, 2). Only when the athlete names a weekday, give that weekday with its direction (upcoming for a day still to come, past for one already gone).\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming, \"hike\" is hiking, \"gym\" or \"weights\" is strength. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
+          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date, and you do not know today's weekday. When the athlete says today, yesterday, tomorrow or in two days, give an offset (0, -1, 1, 2). Only when the athlete names a weekday, give that weekday with its direction (upcoming for a day still to come, past for one already gone).\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming, \"hike\" is hiking, \"gym\" or \"weights\" is strength. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: only when the athlete says how hard it is or will be: easy (very light, \"easy\", \"cool\"), moderate (\"steady\", \"moderate\"), high (sustained: \"hard\", \"it'll be hard\", \"solid\") or maximal (very intense to all-out: \"flat out\", \"all out\", \"max\", \"à bloc\", \"à fond\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
           "role": "system"
         },
         {
@@ -35,7 +35,8 @@
                 "enum": [
                   "easy",
                   "moderate",
-                  "high"
+                  "high",
+                  "maximal"
                 ],
                 "title": "Intensity",
                 "type": "string"
@@ -331,8 +332,8 @@
       "created": 1900000000,
       "model": "mistral-small-2603",
       "usage": {
-        "prompt_tokens": 566,
-        "total_tokens": 599,
+        "prompt_tokens": 613,
+        "total_tokens": 646,
         "completion_tokens": 33,
         "prompt_tokens_details": {
           "cached_tokens": 0
@@ -361,7 +362,7 @@
       "model": "mistral-small-2603",
       "messages": [
         {
-          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date, and you do not know today's weekday. When the athlete says today, yesterday, tomorrow or in two days, give an offset (0, -1, 1, 2). Only when the athlete names a weekday, give that weekday with its direction (upcoming for a day still to come, past for one already gone).\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming, \"hike\" is hiking, \"gym\" or \"weights\" is strength. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
+          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date, and you do not know today's weekday. When the athlete says today, yesterday, tomorrow or in two days, give an offset (0, -1, 1, 2). Only when the athlete names a weekday, give that weekday with its direction (upcoming for a day still to come, past for one already gone).\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming, \"hike\" is hiking, \"gym\" or \"weights\" is strength. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: only when the athlete says how hard it is or will be: easy (very light, \"easy\", \"cool\"), moderate (\"steady\", \"moderate\"), high (sustained: \"hard\", \"it'll be hard\", \"solid\") or maximal (very intense to all-out: \"flat out\", \"all out\", \"max\", \"à bloc\", \"à fond\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
           "role": "system"
         },
         {
@@ -392,7 +393,8 @@
                 "enum": [
                   "easy",
                   "moderate",
-                  "high"
+                  "high",
+                  "maximal"
                 ],
                 "title": "Intensity",
                 "type": "string"
@@ -688,11 +690,11 @@
       "created": 1900000000,
       "model": "mistral-small-2603",
       "usage": {
-        "prompt_tokens": 562,
-        "total_tokens": 581,
+        "prompt_tokens": 609,
+        "total_tokens": 628,
         "completion_tokens": 19,
         "prompt_tokens_details": {
-          "cached_tokens": 532
+          "cached_tokens": 576
         },
         "completion_tokens_details": {
           "reasoning_tokens": 0
@@ -718,7 +720,7 @@
       "model": "mistral-small-2603",
       "messages": [
         {
-          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date, and you do not know today's weekday. When the athlete says today, yesterday, tomorrow or in two days, give an offset (0, -1, 1, 2). Only when the athlete names a weekday, give that weekday with its direction (upcoming for a day still to come, past for one already gone).\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming, \"hike\" is hiking, \"gym\" or \"weights\" is strength. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
+          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date, and you do not know today's weekday. When the athlete says today, yesterday, tomorrow or in two days, give an offset (0, -1, 1, 2). Only when the athlete names a weekday, give that weekday with its direction (upcoming for a day still to come, past for one already gone).\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming, \"hike\" is hiking, \"gym\" or \"weights\" is strength. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: only when the athlete says how hard it is or will be: easy (very light, \"easy\", \"cool\"), moderate (\"steady\", \"moderate\"), high (sustained: \"hard\", \"it'll be hard\", \"solid\") or maximal (very intense to all-out: \"flat out\", \"all out\", \"max\", \"à bloc\", \"à fond\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
           "role": "system"
         },
         {
@@ -749,7 +751,8 @@
                 "enum": [
                   "easy",
                   "moderate",
-                  "high"
+                  "high",
+                  "maximal"
                 ],
                 "title": "Intensity",
                 "type": "string"
@@ -1045,11 +1048,11 @@
       "created": 1900000000,
       "model": "mistral-small-2603",
       "usage": {
-        "prompt_tokens": 566,
-        "total_tokens": 656,
+        "prompt_tokens": 613,
+        "total_tokens": 703,
         "completion_tokens": 90,
         "prompt_tokens_details": {
-          "cached_tokens": 532
+          "cached_tokens": 576
         },
         "completion_tokens_details": {
           "reasoning_tokens": 0
@@ -1075,7 +1078,7 @@
       "model": "mistral-small-2603",
       "messages": [
         {
-          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date, and you do not know today's weekday. When the athlete says today, yesterday, tomorrow or in two days, give an offset (0, -1, 1, 2). Only when the athlete names a weekday, give that weekday with its direction (upcoming for a day still to come, past for one already gone).\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming, \"hike\" is hiking, \"gym\" or \"weights\" is strength. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
+          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date, and you do not know today's weekday. When the athlete says today, yesterday, tomorrow or in two days, give an offset (0, -1, 1, 2). Only when the athlete names a weekday, give that weekday with its direction (upcoming for a day still to come, past for one already gone).\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming, \"hike\" is hiking, \"gym\" or \"weights\" is strength. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: only when the athlete says how hard it is or will be: easy (very light, \"easy\", \"cool\"), moderate (\"steady\", \"moderate\"), high (sustained: \"hard\", \"it'll be hard\", \"solid\") or maximal (very intense to all-out: \"flat out\", \"all out\", \"max\", \"à bloc\", \"à fond\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
           "role": "system"
         },
         {
@@ -1106,7 +1109,8 @@
                 "enum": [
                   "easy",
                   "moderate",
-                  "high"
+                  "high",
+                  "maximal"
                 ],
                 "title": "Intensity",
                 "type": "string"
@@ -1402,11 +1406,11 @@
       "created": 1900000000,
       "model": "mistral-small-2603",
       "usage": {
-        "prompt_tokens": 571,
-        "total_tokens": 653,
+        "prompt_tokens": 618,
+        "total_tokens": 700,
         "completion_tokens": 82,
         "prompt_tokens_details": {
-          "cached_tokens": 532
+          "cached_tokens": 576
         },
         "completion_tokens_details": {
           "reasoning_tokens": 0
@@ -1432,7 +1436,7 @@
       "model": "mistral-small-2603",
       "messages": [
         {
-          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date, and you do not know today's weekday. When the athlete says today, yesterday, tomorrow or in two days, give an offset (0, -1, 1, 2). Only when the athlete names a weekday, give that weekday with its direction (upcoming for a day still to come, past for one already gone).\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming, \"hike\" is hiking, \"gym\" or \"weights\" is strength. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
+          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date, and you do not know today's weekday. When the athlete says today, yesterday, tomorrow or in two days, give an offset (0, -1, 1, 2). Only when the athlete names a weekday, give that weekday with its direction (upcoming for a day still to come, past for one already gone).\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming, \"hike\" is hiking, \"gym\" or \"weights\" is strength. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: only when the athlete says how hard it is or will be: easy (very light, \"easy\", \"cool\"), moderate (\"steady\", \"moderate\"), high (sustained: \"hard\", \"it'll be hard\", \"solid\") or maximal (very intense to all-out: \"flat out\", \"all out\", \"max\", \"à bloc\", \"à fond\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
           "role": "system"
         },
         {
@@ -1463,7 +1467,8 @@
                 "enum": [
                   "easy",
                   "moderate",
-                  "high"
+                  "high",
+                  "maximal"
                 ],
                 "title": "Intensity",
                 "type": "string"
@@ -1759,11 +1764,11 @@
       "created": 1900000000,
       "model": "mistral-small-2603",
       "usage": {
-        "prompt_tokens": 562,
-        "total_tokens": 643,
+        "prompt_tokens": 609,
+        "total_tokens": 690,
         "completion_tokens": 81,
         "prompt_tokens_details": {
-          "cached_tokens": 532
+          "cached_tokens": 592
         },
         "completion_tokens_details": {
           "reasoning_tokens": 0
@@ -1789,7 +1794,7 @@
       "model": "mistral-small-2603",
       "messages": [
         {
-          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date, and you do not know today's weekday. When the athlete says today, yesterday, tomorrow or in two days, give an offset (0, -1, 1, 2). Only when the athlete names a weekday, give that weekday with its direction (upcoming for a day still to come, past for one already gone).\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming, \"hike\" is hiking, \"gym\" or \"weights\" is strength. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
+          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date, and you do not know today's weekday. When the athlete says today, yesterday, tomorrow or in two days, give an offset (0, -1, 1, 2). Only when the athlete names a weekday, give that weekday with its direction (upcoming for a day still to come, past for one already gone).\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming, \"hike\" is hiking, \"gym\" or \"weights\" is strength. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: only when the athlete says how hard it is or will be: easy (very light, \"easy\", \"cool\"), moderate (\"steady\", \"moderate\"), high (sustained: \"hard\", \"it'll be hard\", \"solid\") or maximal (very intense to all-out: \"flat out\", \"all out\", \"max\", \"à bloc\", \"à fond\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
           "role": "system"
         },
         {
@@ -1820,7 +1825,8 @@
                 "enum": [
                   "easy",
                   "moderate",
-                  "high"
+                  "high",
+                  "maximal"
                 ],
                 "title": "Intensity",
                 "type": "string"
@@ -2116,11 +2122,11 @@
       "created": 1900000000,
       "model": "mistral-small-2603",
       "usage": {
-        "prompt_tokens": 577,
-        "total_tokens": 691,
+        "prompt_tokens": 624,
+        "total_tokens": 738,
         "completion_tokens": 114,
         "prompt_tokens_details": {
-          "cached_tokens": 532
+          "cached_tokens": 576
         },
         "completion_tokens_details": {
           "reasoning_tokens": 0
@@ -2146,7 +2152,7 @@
       "model": "mistral-small-2603",
       "messages": [
         {
-          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date, and you do not know today's weekday. When the athlete says today, yesterday, tomorrow or in two days, give an offset (0, -1, 1, 2). Only when the athlete names a weekday, give that weekday with its direction (upcoming for a day still to come, past for one already gone).\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming, \"hike\" is hiking, \"gym\" or \"weights\" is strength. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
+          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date, and you do not know today's weekday. When the athlete says today, yesterday, tomorrow or in two days, give an offset (0, -1, 1, 2). Only when the athlete names a weekday, give that weekday with its direction (upcoming for a day still to come, past for one already gone).\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming, \"hike\" is hiking, \"gym\" or \"weights\" is strength. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: only when the athlete says how hard it is or will be: easy (very light, \"easy\", \"cool\"), moderate (\"steady\", \"moderate\"), high (sustained: \"hard\", \"it'll be hard\", \"solid\") or maximal (very intense to all-out: \"flat out\", \"all out\", \"max\", \"à bloc\", \"à fond\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
           "role": "system"
         },
         {
@@ -2177,7 +2183,8 @@
                 "enum": [
                   "easy",
                   "moderate",
-                  "high"
+                  "high",
+                  "maximal"
                 ],
                 "title": "Intensity",
                 "type": "string"
@@ -2473,8 +2480,8 @@
       "created": 1900000000,
       "model": "mistral-small-2603",
       "usage": {
-        "prompt_tokens": 561,
-        "total_tokens": 580,
+        "prompt_tokens": 608,
+        "total_tokens": 627,
         "completion_tokens": 19,
         "prompt_tokens_details": {
           "cached_tokens": 0
@@ -2503,7 +2510,7 @@
       "model": "mistral-small-2603",
       "messages": [
         {
-          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date, and you do not know today's weekday. When the athlete says today, yesterday, tomorrow or in two days, give an offset (0, -1, 1, 2). Only when the athlete names a weekday, give that weekday with its direction (upcoming for a day still to come, past for one already gone).\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming, \"hike\" is hiking, \"gym\" or \"weights\" is strength. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
+          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date, and you do not know today's weekday. When the athlete says today, yesterday, tomorrow or in two days, give an offset (0, -1, 1, 2). Only when the athlete names a weekday, give that weekday with its direction (upcoming for a day still to come, past for one already gone).\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming, \"hike\" is hiking, \"gym\" or \"weights\" is strength. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: only when the athlete says how hard it is or will be: easy (very light, \"easy\", \"cool\"), moderate (\"steady\", \"moderate\"), high (sustained: \"hard\", \"it'll be hard\", \"solid\") or maximal (very intense to all-out: \"flat out\", \"all out\", \"max\", \"à bloc\", \"à fond\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
           "role": "system"
         },
         {
@@ -2534,7 +2541,8 @@
                 "enum": [
                   "easy",
                   "moderate",
-                  "high"
+                  "high",
+                  "maximal"
                 ],
                 "title": "Intensity",
                 "type": "string"
@@ -2830,11 +2838,11 @@
       "created": 1900000000,
       "model": "mistral-small-2603",
       "usage": {
-        "prompt_tokens": 566,
-        "total_tokens": 650,
+        "prompt_tokens": 613,
+        "total_tokens": 697,
         "completion_tokens": 84,
         "prompt_tokens_details": {
-          "cached_tokens": 532
+          "cached_tokens": 576
         },
         "completion_tokens_details": {
           "reasoning_tokens": 0
@@ -2860,7 +2868,7 @@
       "model": "mistral-small-2603",
       "messages": [
         {
-          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date, and you do not know today's weekday. When the athlete says today, yesterday, tomorrow or in two days, give an offset (0, -1, 1, 2). Only when the athlete names a weekday, give that weekday with its direction (upcoming for a day still to come, past for one already gone).\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming, \"hike\" is hiking, \"gym\" or \"weights\" is strength. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
+          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date, and you do not know today's weekday. When the athlete says today, yesterday, tomorrow or in two days, give an offset (0, -1, 1, 2). Only when the athlete names a weekday, give that weekday with its direction (upcoming for a day still to come, past for one already gone).\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming, \"hike\" is hiking, \"gym\" or \"weights\" is strength. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: only when the athlete says how hard it is or will be: easy (very light, \"easy\", \"cool\"), moderate (\"steady\", \"moderate\"), high (sustained: \"hard\", \"it'll be hard\", \"solid\") or maximal (very intense to all-out: \"flat out\", \"all out\", \"max\", \"à bloc\", \"à fond\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
           "role": "system"
         },
         {
@@ -2891,7 +2899,8 @@
                 "enum": [
                   "easy",
                   "moderate",
-                  "high"
+                  "high",
+                  "maximal"
                 ],
                 "title": "Intensity",
                 "type": "string"
@@ -3187,11 +3196,11 @@
       "created": 1900000000,
       "model": "mistral-small-2603",
       "usage": {
-        "prompt_tokens": 560,
-        "total_tokens": 640,
+        "prompt_tokens": 607,
+        "total_tokens": 687,
         "completion_tokens": 80,
         "prompt_tokens_details": {
-          "cached_tokens": 532
+          "cached_tokens": 576
         },
         "completion_tokens_details": {
           "reasoning_tokens": 0
@@ -3217,7 +3226,7 @@
       "model": "mistral-small-2603",
       "messages": [
         {
-          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date, and you do not know today's weekday. When the athlete says today, yesterday, tomorrow or in two days, give an offset (0, -1, 1, 2). Only when the athlete names a weekday, give that weekday with its direction (upcoming for a day still to come, past for one already gone).\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming, \"hike\" is hiking, \"gym\" or \"weights\" is strength. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
+          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date, and you do not know today's weekday. When the athlete says today, yesterday, tomorrow or in two days, give an offset (0, -1, 1, 2). Only when the athlete names a weekday, give that weekday with its direction (upcoming for a day still to come, past for one already gone).\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming, \"hike\" is hiking, \"gym\" or \"weights\" is strength. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: only when the athlete says how hard it is or will be: easy (very light, \"easy\", \"cool\"), moderate (\"steady\", \"moderate\"), high (sustained: \"hard\", \"it'll be hard\", \"solid\") or maximal (very intense to all-out: \"flat out\", \"all out\", \"max\", \"à bloc\", \"à fond\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
           "role": "system"
         },
         {
@@ -3248,7 +3257,8 @@
                 "enum": [
                   "easy",
                   "moderate",
-                  "high"
+                  "high",
+                  "maximal"
                 ],
                 "title": "Intensity",
                 "type": "string"
@@ -3544,11 +3554,11 @@
       "created": 1900000000,
       "model": "mistral-small-2603",
       "usage": {
-        "prompt_tokens": 560,
-        "total_tokens": 640,
+        "prompt_tokens": 607,
+        "total_tokens": 687,
         "completion_tokens": 80,
         "prompt_tokens_details": {
-          "cached_tokens": 532
+          "cached_tokens": 0
         },
         "completion_tokens_details": {
           "reasoning_tokens": 0
@@ -3574,7 +3584,7 @@
       "model": "mistral-small-2603",
       "messages": [
         {
-          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date, and you do not know today's weekday. When the athlete says today, yesterday, tomorrow or in two days, give an offset (0, -1, 1, 2). Only when the athlete names a weekday, give that weekday with its direction (upcoming for a day still to come, past for one already gone).\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming, \"hike\" is hiking, \"gym\" or \"weights\" is strength. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
+          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date, and you do not know today's weekday. When the athlete says today, yesterday, tomorrow or in two days, give an offset (0, -1, 1, 2). Only when the athlete names a weekday, give that weekday with its direction (upcoming for a day still to come, past for one already gone).\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming, \"hike\" is hiking, \"gym\" or \"weights\" is strength. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: only when the athlete says how hard it is or will be: easy (very light, \"easy\", \"cool\"), moderate (\"steady\", \"moderate\"), high (sustained: \"hard\", \"it'll be hard\", \"solid\") or maximal (very intense to all-out: \"flat out\", \"all out\", \"max\", \"à bloc\", \"à fond\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
           "role": "system"
         },
         {
@@ -3605,7 +3615,8 @@
                 "enum": [
                   "easy",
                   "moderate",
-                  "high"
+                  "high",
+                  "maximal"
                 ],
                 "title": "Intensity",
                 "type": "string"
@@ -3901,11 +3912,11 @@
       "created": 1900000000,
       "model": "mistral-small-2603",
       "usage": {
-        "prompt_tokens": 561,
-        "total_tokens": 654,
+        "prompt_tokens": 608,
+        "total_tokens": 701,
         "completion_tokens": 93,
         "prompt_tokens_details": {
-          "cached_tokens": 532
+          "cached_tokens": 576
         },
         "completion_tokens_details": {
           "reasoning_tokens": 0
@@ -3931,7 +3942,7 @@
       "model": "mistral-small-2603",
       "messages": [
         {
-          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date, and you do not know today's weekday. When the athlete says today, yesterday, tomorrow or in two days, give an offset (0, -1, 1, 2). Only when the athlete names a weekday, give that weekday with its direction (upcoming for a day still to come, past for one already gone).\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming, \"hike\" is hiking, \"gym\" or \"weights\" is strength. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
+          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date, and you do not know today's weekday. When the athlete says today, yesterday, tomorrow or in two days, give an offset (0, -1, 1, 2). Only when the athlete names a weekday, give that weekday with its direction (upcoming for a day still to come, past for one already gone).\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming, \"hike\" is hiking, \"gym\" or \"weights\" is strength. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: only when the athlete says how hard it is or will be: easy (very light, \"easy\", \"cool\"), moderate (\"steady\", \"moderate\"), high (sustained: \"hard\", \"it'll be hard\", \"solid\") or maximal (very intense to all-out: \"flat out\", \"all out\", \"max\", \"à bloc\", \"à fond\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
           "role": "system"
         },
         {
@@ -3962,7 +3973,8 @@
                 "enum": [
                   "easy",
                   "moderate",
-                  "high"
+                  "high",
+                  "maximal"
                 ],
                 "title": "Intensity",
                 "type": "string"
@@ -4258,11 +4270,11 @@
       "created": 1900000000,
       "model": "mistral-small-2603",
       "usage": {
-        "prompt_tokens": 562,
-        "total_tokens": 642,
+        "prompt_tokens": 609,
+        "total_tokens": 689,
         "completion_tokens": 80,
         "prompt_tokens_details": {
-          "cached_tokens": 532
+          "cached_tokens": 576
         },
         "completion_tokens_details": {
           "reasoning_tokens": 0
@@ -4288,7 +4300,7 @@
       "model": "mistral-small-2603",
       "messages": [
         {
-          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date, and you do not know today's weekday. When the athlete says today, yesterday, tomorrow or in two days, give an offset (0, -1, 1, 2). Only when the athlete names a weekday, give that weekday with its direction (upcoming for a day still to come, past for one already gone).\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming, \"hike\" is hiking, \"gym\" or \"weights\" is strength. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: easy, moderate or high, only when the athlete says how hard it is or will be (\"easy\", \"it'll be hard\", \"flat out\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
+          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A habit or a preference (\"I prefer long runs on Saturday\", \"I usually swim on Mondays\") is not a session: leave it out.\n- day: never compute a calendar date, and you do not know today's weekday. When the athlete says today, yesterday, tomorrow or in two days, give an offset (0, -1, 1, 2). Only when the athlete names a weekday, give that weekday with its direction (upcoming for a day still to come, past for one already gone).\n- sport: when the message names the sport or its gear: \"run\" or \"jog\" is running, \"trail\" is trail_running, \"bike\" or \"ride\" is road_cycling, \"MTB\" is mountain_biking, \"swim\" or \"pool\" is swimming, \"hike\" is hiking, \"gym\" or \"weights\" is strength. A workout type alone, such as intervals, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: only when the athlete says how hard it is or will be: easy (very light, \"easy\", \"cool\"), moderate (\"steady\", \"moderate\"), high (sustained: \"hard\", \"it'll be hard\", \"solid\") or maximal (very intense to all-out: \"flat out\", \"all out\", \"max\", \"à bloc\", \"à fond\"). A workout type or a sport alone says nothing about intensity: null.\n- effort: only a perceived exertion the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when with friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train.\n- A message with nothing to record gives an empty sessions list, a null check_in and an empty unavailable_days list.\n",
           "role": "system"
         },
         {
@@ -4319,7 +4331,8 @@
                 "enum": [
                   "easy",
                   "moderate",
-                  "high"
+                  "high",
+                  "maximal"
                 ],
                 "title": "Intensity",
                 "type": "string"
@@ -4615,11 +4628,11 @@
       "created": 1900000000,
       "model": "mistral-small-2603",
       "usage": {
-        "prompt_tokens": 561,
-        "total_tokens": 653,
+        "prompt_tokens": 608,
+        "total_tokens": 700,
         "completion_tokens": 92,
         "prompt_tokens_details": {
-          "cached_tokens": 0
+          "cached_tokens": 576
         },
         "completion_tokens_details": {
           "reasoning_tokens": 0

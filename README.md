@@ -86,7 +86,7 @@ Show the load of the last 7 and 28 days, computed by code from the fetched activ
 pdm run mycoach-load
 ```
 
-- Systemic load, every sport: duration x the effort you rated (sRPE). A session you did not rate has an unknown load until you do; a level you gave (easy, moderate, high) for a session without activity counts on the scale's anchor, marked as estimated with its range.
+- Systemic load, every sport: duration x the effort you rated (sRPE). A session you did not rate has an unknown load until you do; a level you gave for a session without activity counts at the middle of its band of `knowledge/rules/rpe-category-anchors.toml` (easy 1-3, moderate 4-6, high 7-8, maximal 9-10), marked as estimated with its range.
 - Heart rate cross-check (Banister TRIMP), never added to sRPE: on once you write `private/heart_rate.json`, shaped like `{"max_bpm": 0, "resting_bpm": 0, "coefficient_set": "male"}` (or `"female"`).
 - Mechanical exposure, on foot only (running, trail, hiking): duration, distance, elevation gain and loss, with the number of sessions missing each. A run much longer than the longest run of the days before is flagged, with the ratio and window of `knowledge/rules/running-session-spike.toml`.
 - A report that fits several activities of its day ("RPE 7 yesterday" after two runs) counts nowhere and is listed, so you can say which session you meant.

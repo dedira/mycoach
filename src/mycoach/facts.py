@@ -38,6 +38,7 @@ class Intensity(StrEnum):
     EASY = "easy"
     MODERATE = "moderate"
     HIGH = "high"
+    MAXIMAL = "maximal"
 
 
 class SleepQuality(StrEnum):

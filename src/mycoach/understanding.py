@@ -48,9 +48,10 @@ session, does not name a sport: null.
 - label: the athlete's own short name for the session, such as "intervals", or null.
 - duration_minutes: any duration the athlete gives, even approximate, in minutes: \
 "about two hours" is 120, "45 min" is 45, "an hour and a half" is 90.
-- intensity: easy, moderate or high, only when the athlete says how hard it is or will \
-be ("easy", "it'll be hard", "flat out"). A workout type or a sport alone says nothing \
-about intensity: null.
+- intensity: only when the athlete says how hard it is or will be: easy (very light, \
+"easy", "cool"), moderate ("steady", "moderate"), high (sustained: "hard", "it'll be \
+hard", "solid") or maximal (very intense to all-out: "flat out", "all out", "max", "à \
+bloc", "à fond"). A workout type or a sport alone says nothing about intensity: null.
 - effort: only a perceived exertion the athlete rates from 1 to 10, such as "RPE 6".
 - in_group: true when with friends, a club or a group, false when alone, else null.
 - check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.
