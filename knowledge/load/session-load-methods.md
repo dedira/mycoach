@@ -28,7 +28,7 @@ The session rating of perceived exertion (sRPE) method, minutes multiplied by a 
 ## Nuances and limits
 - Long sessions and tactical or game sessions (water-polo) bias sRPE [6].
 - Heart rate is lower in water and maximum heart rate differs by sport, so TRIMP from swimming or water-polo does not compare with running.
-- A band is a range, not a rating: a load estimated from it is shown with its range, and its middle can be off by up to 1.5 points of effort.
+- A band is a range, not a rating: a load estimated from it is shown with its range, and its middle can be off by up to 1 point of effort.
 
 ## How the coach uses it
 - Systemic load of a session = sRPE, summed across all sports.
