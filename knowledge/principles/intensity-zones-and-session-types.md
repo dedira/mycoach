@@ -1,0 +1,82 @@
+---
+id: principles/intensity-zones-and-session-types
+title: Intensity zones and the words for training sessions
+domain: principles
+status: draft
+evidence: moderate
+applies_to: [running, trail, cycling, swimming, water-polo]
+related: [load/session-load-methods, principles/intensity-distribution (to write)]
+last_reviewed: null
+---
+
+# Intensity zones and the words for training sessions
+
+## Summary
+Coaches, clubs and books name sessions in different ways: by zone number, by the physiological quality they target, or by a named format. Behind every vocabulary sits the same thing: an intensity, anchored on a measurable reference (power or speed at threshold or at maximal aerobic power, heart rate reserve or threshold heart rate, perceived effort) [1][3][5][6]. The coach therefore anchors every session on clearly identified zones, and only then names it in the vocabulary of the person it talks to.
+
+## Key points
+- **Zones by power (cycling).** Coggan levels in % of functional threshold power (FTP): 1 active recovery <55 %, 2 endurance 56-75 %, 3 tempo 76-90 %, 4 lactate threshold 91-105 %, 5 VO2max 106-120 %, 6 anaerobic capacity >121 %, 7 neuromuscular power [1][2].
+- **Zones by maximal aerobic power.** Grappe's ESIE scale in % of maximal aerobic power (PMA): I1 <50 %, I2 50-65 % (fatigue after 3 to 4 h), I3 65-75 % (about 2 h), I4 75-80 %, the critical intensity (from about 20 min), I5 about 100 % (3 to 7 min), I6 about 150 % (30 s to 1 min), I7 about 250 % (7 to 10 s) [3] (secondary source, to check against the book).
+- **Zones by heart rate.**
+  - Heart rate reserve (Karvonen): target = resting HR + fraction x (maximum HR - resting HR) [4].
+  - Threshold heart rate (LTHR): Friel's field test is a 30 minute solo time trial run as a race, the average of the last 20 minutes being the LTHR, "not in a race" [5]. Friel's zones in % LTHR, running: Z1 <85, Z2 85-89, Z3 90-94, Z4 95-99, Z5a 100-102, Z5b 103-106, Z5c >106; cycling Z1 <81, Z2 81-89, Z3 90-93, then as running [5]. Coggan's heart rate levels: 1 <68, 2 69-83, 3 84-94, 4 95-105, 5 >106 % LTHR [1].
+  - The systems put the top of the endurance zone at different heights (83 % LTHR for Coggan, 89 % for Friel in running): which one is used must be stated.
+- **Talk test.** Comfortable speech means an intensity below the first ventilatory threshold; the point where speech first becomes difficult is almost exactly that threshold [6][7].
+- **Heart rate in water.** Maximal heart rate is about 7 to 13 bpm lower swimming than running [8][9][10], so running heart rate zones do not apply in the pool.
+- **French puissance and capacité.** For each energy pathway, "puissance" is the highest rate (how high) and "capacité" the total amount (how long) [11]. Thibault defines anaerobic capacity as the total energy supplied without oxygen during an effort to exhaustion, and maximal aerobic power (PAM) as the power at which VO2 reaches VO2max in a progressive test; VAM is the same as a speed [12][13].
+- **Thibault's session vocabulary** [14]. Each of his 100 sessions lists the "determinants" it targets and an intensity in % of PAM (VAM on foot), "-85" meaning up to about 85 %, "110-" at least 110 %:
+  - EA, endurance aérobie: long intervals (1 to 6 min, or 5 to 10 race-pace sections) up to about 85-90 % PAM, to hold a high fraction of the aerobic maximum for long. Not easy endurance.
+  - PAM, VAM, VO2max: about 95-105 % PAM, efforts of 30 s to 3 min 30, to raise the aerobic ceiling.
+  - CA: at least 110 % PAM, efforts of 10 s to 1 min 30 with long recoveries, read as anaerobic capacity (the abbreviation itself is not expanded in the pages read).
+  - EPI, interval training [12]: "classique" (equal intervals) or "complexe"; EPIC, short-interval modes from 10/10 to 20/40 s; session 100, "EPI ultime": 3 blocks of 3 sets of 3 reps of 40/20, 30/30 and 20/40 s (effort / recovery at medium intensity), about 2 min very easy after each set, at least 80 % PAM, targeting EA and PAM [14][15]. Claims that it is the best format come from blogs without cited studies.
+- **Other words for the same zones** (international): recovery, endurance or zone 2, tempo, sweet spot (88-94 % FTP, practice), threshold, VO2max, anaerobic, sprint.
+
+## Correspondence across vocabularies
+Approximate, for orientation (practice): the systems use different references, and a zone boundary in one is not a boundary in another.
+
+| Zone | Coggan | Grappe | Thibault | French usage | Feel: breathing, speech | Feel: legs and duration |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 1 recovery | I1 | | Récupération | Nose breathing, chatting freely | No fatigue, hours |
+| 2 | 2 endurance | I2 | | Endurance fondamentale | Full sentences, light breathing | Hours with food; running sooner limited by the legs |
+| 3 | 3 tempo | I3 | | Capacité aérobie (tempo) | Speech becoming difficult | Muscle discomfort as volume grows, about 2 h |
+| 4 | 4 threshold | I4 | EA (lower part) | Seuil | Short sentences only | Hard but controlled, 20 to 60 min |
+| 5 | 5 VO2max | I5 | EA (upper part), PAM/VAM | Puissance maximale aérobie | Words only, breathless at the end | 3 to 7 min |
+| 6 | 6 anaerobic | I6 | CA | Capacité anaérobie lactique | Breathless after the effort | Burning legs, 30 s to 2 min |
+| 7 | 7 neuromuscular | I7 | | Puissance anaérobie alactique | Breath held, breathless after | Maximal, under 10 to 20 s |
+
+## Nuances and limits
+- Thibault's EA intervals sit between Grappe's critical intensity and PMA: by name they are "endurance", by intensity they are threshold to VO2max work.
+- The feel columns are practice: they follow the talk test for zones 1 to 3 [6][7] and common coaching descriptions above.
+- **Per sport:**
+  - **Running on the flat:** pace or % VAM is the main reference.
+  - **Trail:** pace says nothing on slopes, so use heart rate and feel.
+  - **Cycling:** power is the main reference; heart rate lags in short intervals.
+  - **Swimming:** use feel and pace per 100 m; running heart rates are too high in water.
+  - **Water-polo:** use feel, since there is rarely a device and the effort is intermittent.
+- A threshold estimated from a race may differ from the solo test [5].
+
+## How the coach uses it
+- Every session states its zone, its target in the athlete's own references (power, speed, heart rate, effort band from `rules/rpe-category-anchors.toml`) and a feel cue for the sport.
+- The athlete's references and favourite labels live in `private/`, never here. The coach talks the way the person does: zone numbers, Thibault's determinants, Coggan levels or plain words, and translates through the zone.
+- When a word is ambiguous (for example "capacité aérobie", which means tempo work in French usage but is sometimes used for anaerobic capacity, or "EA", which in Thibault is hard interval work), the coach names the zone instead of guessing.
+- A reference older than a few months, or estimated rather than measured, is flagged and a test is suggested.
+
+## Safety notes
+Heart rate zones built from age formulas or from another sport can be wrong by more than a zone. With pain or unusual breathlessness at an intensity that is normally easy, the pain and red flags rules take precedence.
+
+## Sources
+1. Coggan AR, *Power Training Levels*, TrainingPeaks, 2016. https://www.trainingpeaks.com/learn/articles/power-training-levels/
+2. Allen H, Coggan AR, McGregor SJ, *Training and Racing with a Power Meter*, 3rd ed., VeloPress, 2019. ISBN 978-1-937715-93-9
+3. Judas G, *The different training intensities* (Grappe's ESIE scale), 3bikes.fr, 2019. https://www.3bikes.fr/en/2019/02/18/the-different-training-intensities/ (secondary). Primary: Grappe F, *Cyclisme et optimisation de la performance*, 4th ed., De Boeck, 2022. ISBN 978-2-8073-3648-3 (to check)
+4. Karvonen MJ, Kentala E, Mustala O, *The effects of training on heart rate; a longitudinal study*, Ann Med Exp Biol Fenn, 1957, 35(3):307-315. PMID 13470504 (formula from Ignaszewski M et al., BCMJ, 2017, 59(1):38-41)
+5. Friel J, *Joe Friel's Quick Guide to Setting Zones*, TrainingPeaks, 2012. https://www.trainingpeaks.com/learn/articles/joe-friel-s-quick-guide-to-setting-zones/
+6. Persinger R, Foster C, Gibson M, Fater DC, Porcari JP, *Consistency of the talk test for exercise prescription*, Med Sci Sports Exerc, 2004, 36(9):1632-1636. PMID 15354048
+7. Foster C et al., *The talk test as a marker of exercise training intensity*, J Cardiopulm Rehabil Prev, 2008, 28(1):24-30. doi:10.1097/01.HCR.0000311504.41775.78
+8. Olstad BH, Bjørlykke V, Olstad DS, *Maximal heart rate for swimmers*, Sports (Basel), 2019, 7(11):235. doi:10.3390/sports7110235
+9. DiCarlo LJ et al., *Peak heart rates during maximal running and swimming: implications for exercise prescription*, Int J Sports Med, 1991, 12(3):309-312. doi:10.1055/s-2007-1024687
+10. Holmér I, *Swimming physiology*, Ann Physiol Anthropol, 1992, 11(3):269-276. PMID 1642724
+11. Decathlon Conseil Sport, *Comprendre la filière anaérobie lactique*. https://conseilsport.decathlon.fr/comprendre-la-filiere-anaerobie-lactique (practice source)
+12. Thibault G, *Fiche d'information scientifique* 92 (capacité anaérobie) and 94 (entraînement par intervalles), Kino-Québec. https://bel.uqtr.ca/id/eprint/4047/1/Fiche92.pdf, https://bel.uqtr.ca/id/eprint/4049/1/Fiche94.pdf
+13. Thibault G, *Fiche d'information scientifique* 99 (PAM) and 101 (VAM), Kino-Québec. https://bel.uqtr.ca/id/eprint/4054/1/Fiche99.pdf, https://bel.uqtr.ca/3952/1/Fiche101.pdf
+14. Thibault G, *Entraînement cardio : sports d'endurance et performance*, Vélo Québec Éditions, 2009, pages 116-129 (table of 100 sessions). ISBN 978-2-922072-50-1
+15. Le Grand Défi Pierre Lavoie, training programme 2012 citing session 100 "EPI ultime" of [14] (secondary)
