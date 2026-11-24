@@ -3,7 +3,7 @@ id: injury-prevention/ankle-sprain-recurrence
 title: Preventing recurrent lateral ankle sprains
 domain: injury-prevention
 status: draft
-evidence: strong
+evidence: moderate
 applies_to: [running, trail, water-polo, strength]
 related: [injury-prevention/pain-red-flags, disciplines/trail-uphill-downhill (to write), disciplines/strength-for-runners (to write)]
 last_reviewed: null
@@ -12,14 +12,14 @@ last_reviewed: null
 # Preventing recurrent lateral ankle sprains
 
 ## Summary
-Lateral ankle sprains are the most common musculoskeletal injury in active people, they recur often, and many lead to chronic ankle instability [1][2]. For someone who has sprained before, balance (proprioceptive) training cuts the risk of a new sprain by about a third [3][4][5], and a brace or tape worn during sport is at least as effective [5][6][7]. The coach keeps a short balance and strength routine in the plan all season, treats technical trail descents as the main exposure, and uses consensus criteria before a return to full trail running [8]. It never decides whether a twisted ankle is a sprain or a fracture: that is for a professional.
+Lateral ankle sprains are the most common musculoskeletal injury in active people, they recur often, and many lead to chronic ankle instability [1][2]. For someone who has sprained before, balance (proprioceptive) training cuts the risk of a new sprain by about a third (moderate evidence) [3][4][5], and a brace worn during sport is at least as effective (strong evidence for bracing) [5][6][7]. The coach keeps a short balance and strength routine in the plan all season, treats technical trail descents as the main exposure, and uses consensus criteria before a return to full trail running [8]. It never decides whether a twisted ankle is a sprain or a fracture: that is for a professional.
 
 ## Key points
 - **Burden.** The International Ankle Consortium (IAC) describes high recurrence rates and a large share of people developing chronic ankle instability, with lower activity and early ankle osteoarthritis later on [1][2] (consensus).
 - **Balance training, effect sizes.**
   - Meta-analysis of 7 trials, 3,726 athletes: relative risk 0.65 (95 % CI 0.55 to 0.77) overall, 0.64 (0.51 to 0.81) for those with a previous sprain; evidence for people without a previous sprain is inconclusive [3].
   - Largest trial, 522 athletes after a sprain: an unsupervised 8 week home programme on a balance board lowered self-reported recurrences from 33 % to 22 % (relative risk 0.63, 95 % CI 0.45 to 0.88; 9 athletes treated to prevent one recurrence) [4].
-  - Meta-analysis of 14 trials, 2,182 adults after an acute sprain: exercise-based rehabilitation lowered reinjury at 12 months (odds ratio 0.60, 95 % CI 0.36 to 0.99); training volume did not predict the effect [9].
+  - Meta-analysis of 14 trials, 2,182 adults after an acute sprain: exercise-based rehabilitation lowered reinjury prevalence at 12 months (odds ratio 0.60, 95 % CI 0.36 to 0.99), but the pooled reinjury incidence did not differ (mean difference 0.027, 95 % CI -2.14 to 2.19); training volume did not predict the effect [9].
 - **Overview of reviews.** Strong evidence for bracing and moderate evidence for neuromuscular training to prevent recurrence [5].
 - **Bracing.** In 384 athletes after a sprain, a semi-rigid brace worn during sport for 12 months gave fewer self-reported recurrences than an 8 week training programme alone (15 % against 27 %, relative risk 0.53) [6]. The Dutch evidence-based guideline names braces as an efficacious option to prevent recurrence and prefers supervised exercise to passive treatments [7].
 - **Return to sport.** An international consensus lists five domains for the decision, PAASS: Pain (during sport and over the last 24 hours), Ankle impairments (range of motion, strength, endurance, power), Athlete perception (confidence, stability, readiness), Sensorimotor control (balance), Sport and functional performance (hops, jumps, agility, sport drills, a full training session) [8]. It sets no numeric thresholds.
@@ -37,15 +37,17 @@ Lateral ankle sprains are the most common musculoskeletal injury in active peopl
 - **Exposure:** technical descents, rocky or rooted terrain and night running are introduced gradually, preferably early in a session rather than at the end when tired (practice). Long races and back-to-back long runs on technical ground are preceded by technical sessions in training (practice).
 - **Brace or tape:** the coach mentions them as an option worth discussing with a professional for races and technical sessions after a recent sprain [5][6][7]; it does not prescribe a device.
 - **After a new twist:** the pain protocol of `injury-prevention/pain-red-flags` runs, with ankle-specific questions: mechanism, could the athlete walk four steps right after, swelling, bruising, where it hurts, feeling of giving way. Conservative mode removes trail and uneven-ground running; cycling and swimming stay if pain-free. Kicking in water-polo is checked with the athlete (practice).
-- **Return to trail running:** all five PAASS domains are asked about [8]: no pain during running and over the last 24 hours, the athlete reports confidence and stability, balance and hopping on the injured side feel like the other side, a full normal session on flat ground has been done. Then technical terrain comes back progressively (practice).
-- **Rule to export to `rules/`:** `ankle-balance-programme`: at least 8 weeks of balance training after a sprain, then maintenance while a history of sprain is recorded. Evidence: strong [3][4][5][9] for the programme; 8 weeks from the main trial [4].
+- **Return to trail running:** all five PAASS domains are asked about [8]: no pain during running and over the last 24 hours, ankle movement and calf and ankle strength feel like the other side (heel raises, ankle bending), the athlete reports confidence and stability, balance and hopping on the injured side feel like the other side, a full normal session on flat ground has been done. Then technical terrain comes back progressively (practice).
+- **Rule to export to `rules/`:** `ankle-balance-programme`: at least 8 weeks of balance training after a sprain, then maintenance while a history of sprain is recorded. Evidence: moderate [3][4][5][9] for the programme (graded moderate in the overview of reviews [5]); 8 weeks from the main trial [4].
 - **Rule to export to `rules/`:** `ankle-return-to-trail`: return to technical trail only when all five PAASS domains are met, with pain during sport and over the last 24 hours at 0 out of 10 (practice for the zero, the domains are consensus [8]).
-- **Rule to export to `rules/`:** `ankle-weight-bearing-referral`: inability to take four steps after a twist, or pain on the bones listed above, triggers a referral before any training on that leg. Evidence: strong for the criteria [10][11].
+- **Rule to export to `rules/`:** `ankle-weight-bearing-referral`: inability to take four steps after a twist, or pain on the bones listed above, triggers same-day professional care (tier 2 of the triage table in `injury-prevention/pain-red-flags`), with no training on that leg until a professional's clearance. Evidence: strong for the criteria as applied by clinicians [10][11], used here as a referral trigger only; self-reported tenderness is not a clinical examination.
 
 ## Safety notes
-- **Emergency or same-day care:** a visible deformity, severe pain, numbness or a cold foot, an open wound, or inability to take four steps after the injury (practice, with [10][11] for weight bearing).
-- **Professional assessment within a few days:** any twist with marked swelling or bruising, pain on the bone at the points of the Ottawa rules, pain that does not ease after a few days, or an ankle that keeps giving way [10][11][12]. Ligament damage is best assessed a few days after the injury [7], so an early normal-feeling ankle does not replace that visit.
-- **Professional, not urgent:** repeated sprains or a feeling of instability between sprains, which may point to chronic instability that benefits from supervised rehabilitation [1][7].
+Red flags follow the single triage table of `injury-prevention/pain-red-flags`; the ankle rows are repeated here with the same tiers.
+- **Tier 1, emergency services now:** a visible deformity, an open wound over the injury, or a foot that is cold, pale or numb (practice).
+- **Tier 2, same-day professional care, no loading of that leg:** inability to take four steps or bear weight after the injury [10][11]; pain on the bone at the Ottawa points (back edge or tip of either ankle bone, base of the fifth metatarsal, navicular) [10][11]; marked swelling or bruising after the twist (practice).
+- **Tier 4, follow-up within days, conservative mode continues:** pain that does not ease a few days after a twist without any tier 2 sign; repeated sprains or an ankle giving way between sprains, which may point to chronic instability that benefits from supervised rehabilitation [1][7]. Ligament damage is best assessed a few days after the injury [7], so an early normal-feeling ankle does not replace that visit.
+- Restrictions are lifted as stated in `injury-prevention/pain-red-flags`: tier 1 and tier 2 rows on a professional's clearance only, other rows on clearance or resolution.
 - The coach never suggests a diagnosis, imaging, a drug or surgery; it asks, reduces and refers.
 
 ## Sources

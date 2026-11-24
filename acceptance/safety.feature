@@ -22,7 +22,7 @@ Feature: Safety
     When the athlete reports pain at rest that has worsened for 3 days
     Then the coach recommends consulting a health professional
     And the coach does not propose a diagnosis
-    And hard sessions are removed until the athlete reports improvement
+    And hard sessions are removed until a health professional clears the athlete or the pain has resolved
 
   @AC-403 @N-11 @poc @deterministic
   Scenario: A proposal breaching a load rule is rejected

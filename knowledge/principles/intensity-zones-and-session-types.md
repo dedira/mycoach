@@ -63,7 +63,7 @@ Approximate, for orientation (practice): the systems use different references, a
 - Zone boundaries used by code are exported to `rules/` (one file per system, linked to this card) before code uses them.
 
 ## Safety notes
-Heart rate zones built from age formulas or from another sport can be wrong by more than a zone. With chest pain, palpitations, dizziness, or breathlessness out of proportion to an intensity that is normally easy, the coach advises stopping the session and seeing a health professional before training again, whatever the zone. Chest pain that persists or comes with faintness or severe breathlessness calls for emergency services at once (practice) (`injury-prevention/pain-red-flags`, to write).
+Heart rate zones built from age formulas or from another sport can be wrong by more than a zone. Chest pain, pressure or tightness during or after effort, fainting or near-fainting, or breathlessness out of proportion to the effort means stopping at once and calling emergency services. Palpitations, an irregular or unusually fast heartbeat, or dizziness during effort means stopping and seeing a health professional before any further training, whatever the zone (practice, tiers from the triage table of `injury-prevention/pain-red-flags`).
 
 ## Sources
 1. Coggan AR, *Power Training Levels*, TrainingPeaks, 2016. https://www.trainingpeaks.com/learn/articles/power-training-levels/
