@@ -5,7 +5,6 @@ import pytest
 from mycoach.cli.say import _failed_outcome
 from mycoach.errors import (
     ConfigurationError,
-    ContradictoryDayError,
     LanguageModelAnswerError,
     LanguageModelBudgetError,
     LanguageModelError,
@@ -23,7 +22,6 @@ from mycoach.facts import ProcessingOutcome
         (LanguageModelRateLimitError("x"), ProcessingOutcome.RETRY_LATER),
         (LanguageModelUnavailableError("x"), ProcessingOutcome.RETRY_LATER),
         (LanguageModelAnswerError("x"), ProcessingOutcome.NOT_UNDERSTOOD),
-        (ContradictoryDayError("x"), ProcessingOutcome.NOT_UNDERSTOOD),
         (LanguageModelBudgetError("x"), ProcessingOutcome.NOT_PROCESSED),
         (LanguageModelError("x"), ProcessingOutcome.NOT_PROCESSED),
         (ConfigurationError("x"), ProcessingOutcome.NOT_PROCESSED),

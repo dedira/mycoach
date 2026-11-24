@@ -42,7 +42,7 @@ from tests.fixtures.extraction import (
     mention_message,
 )
 
-BUILT_SCENARIOS = frozenset({"AC-900", "AC-902", "AC-903", "AC-905"})
+BUILT_SCENARIOS = frozenset({"AC-900", "AC-902", "AC-903", "AC-905", "AC-910"})
 """Scenarios of the feature whose behaviour is fully built and verified here."""
 
 API_KEY = "functional-test-key"  # pragma: allowlist secret
@@ -352,6 +352,28 @@ def announced_details(coach_dir: Path) -> None:
     assert session.duration_minutes == ANNOUNCED_DURATION_MINUTES
     assert session.intensity is Intensity.HIGH
     assert session.in_group is True
+
+
+@then(
+    parsers.parse(
+        "a reported water-polo session of {minutes:d} minutes is recorded with {level} intensity"
+    )
+)
+def reported_session_level(coach_dir: Path, say_run: SayRun, minutes: int, level: str) -> None:
+    """One water-polo session done is recorded with its duration and level.
+
+    Args:
+        coach_dir: Data directory of the product.
+        say_run: Run of the scenario.
+        minutes: Duration said.
+        level: Level said.
+    """
+    assert say_run.exit_code == EXIT_OK
+    session = _only_session(coach_dir)
+    assert session.status is SessionStatus.REPORTED
+    assert session.sport is Sport.WATER_POLO
+    assert session.duration_minutes == minutes
+    assert session.intensity is Intensity(level)
 
 
 @then("its duration and expected intensity are recorded as unknown, not as default values")

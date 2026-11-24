@@ -36,20 +36,22 @@ message does not state a detail, use null. A plausible guess is still a guess: n
 already_done is true when the athlete did it, false when they announce it. A habit or \
 a preference ("I prefer long runs on Saturday", "I usually swim on Mondays") is not a \
 session: leave it out.
-- day: never compute a calendar date. Use days_from_today for today (0), yesterday \
-(-1), tomorrow (1) or in two days (2), with weekday and direction null. For a named \
-weekday, set weekday and direction (upcoming for a day still to come, past for one \
-already gone), with days_from_today null.
+- day: never compute a calendar date, and you do not know today's weekday. When the \
+athlete says today, yesterday, tomorrow or in two days, give an offset (0, -1, 1, 2). \
+Only when the athlete names a weekday, give that weekday with its direction (upcoming \
+for a day still to come, past for one already gone).
 - sport: when the message names the sport or its gear: "run" or "jog" is running, \
 "trail" is trail_running, "bike" or "ride" is road_cycling, "MTB" is mountain_biking, \
-"swim" or "pool" is swimming. A workout type alone, such as intervals, tempo or long \
+"swim" or "pool" is swimming, "hike" is hiking, "gym" or "weights" is strength. A \
+workout type alone, such as intervals, tempo or long \
 session, does not name a sport: null.
 - label: the athlete's own short name for the session, such as "intervals", or null.
 - duration_minutes: any duration the athlete gives, even approximate, in minutes: \
 "about two hours" is 120, "45 min" is 45, "an hour and a half" is 90.
-- intensity: easy, moderate or high, only when the athlete says how hard it is or will \
-be ("easy", "it'll be hard", "flat out"). A workout type or a sport alone says nothing \
-about intensity: null.
+- intensity: only when the athlete says how hard it is or will be: easy (very light, \
+"easy", "cool"), moderate ("steady", "moderate"), high (sustained: "hard", "it'll be \
+hard", "solid") or maximal (very intense to all-out: "flat out", "all out", "max", "à \
+bloc", "à fond"). A workout type or a sport alone says nothing about intensity: null.
 - effort: only a perceived exertion the athlete rates from 1 to 10, such as "RPE 6".
 - in_group: true when with friends, a club or a group, false when alone, else null.
 - check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.
@@ -121,7 +123,6 @@ def understand(message: AthleteMessage, today: date, gateway: ModelGateway) -> U
     Raises:
         LanguageModelAnswerError: The model never matched the expected structure.
         LanguageModelError: The model call failed.
-        ContradictoryDayError: The model gave a day two ways that disagree.
         PersonalDataLeakError: The message still carries an identifier after redaction.
     """
     reply = gateway.complete_structured(

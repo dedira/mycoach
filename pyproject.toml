@@ -15,6 +15,7 @@ dependencies = [
 [project.scripts]
 mycoach-fetch = "mycoach.cli.fetch:main"
 mycoach-say = "mycoach.cli.say:main"
+mycoach-load = "mycoach.cli.load:main"
 
 [dependency-groups]
 dev = [
@@ -95,9 +96,12 @@ source_modules = [
     "mycoach.days",
     "mycoach.errors",
     "mycoach.facts",
+    "mycoach.heart_rate",
     "mycoach.language_model",
+    "mycoach.load",
     "mycoach.privacy",
     "mycoach.quality",
+    "mycoach.rules",
     "mycoach.understanding",
 ]
 forbidden_modules = [
