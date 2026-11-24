@@ -16,6 +16,23 @@ Feature: Daily coaching loop
     Then the coach compares planned and actual duration and intensity
     And the coach asks for the perceived effort in a single question
 
+  @AC-306 @N-06 @N-07 @J-04 @poc @deterministic
+  Scenario: Opening the coach debriefs the recent activities without effort
+    Given running, cycling and swimming activities were imported this week
+    And the athlete reported afterwards a moderate effort for Friday's indoor ride
+    When the athlete opens the coach
+    Then the coach lists the other activities of the last 7 days, newest day first
+    And the coach asks for their perceived effort in a single question
+
+  @AC-307 @N-06 @N-07 @J-04 @poc @deterministic
+  Scenario: An effort given in answer to the debrief closes it
+    Given a 45-minute indoor ride was imported for Friday
+    When the athlete opens the coach
+    Then the coach gives the example answer "vélo du 4 : RPE 5"
+    When the athlete writes "vélo du 4 : RPE 5"
+    And the athlete opens the coach
+    Then the coach has nothing to debrief
+
   @AC-302 @N-07 @J-04 @poc @deterministic
   Scenario: A free-text check-in is understood
     When the athlete writes "legs heavy, slept badly, RPE 7"

@@ -5,32 +5,19 @@ the coaching rules and, when the athlete wrote it, the private heart rate profil
 """
 
 import argparse
-import os
 import sys
-from datetime import datetime
 from pathlib import Path
 
-from mycoach.cli.settings import EXIT_ERROR, EXIT_OK, data_directory, rules_directory
+from mycoach.cli.settings import EXIT_ERROR, EXIT_OK
+from mycoach.cli.training import current_summary, heart_rate_path
 from mycoach.errors import MyCoachError
-from mycoach.heart_rate import HeartRateProfile
-from mycoach.journal import LocalJournal
 from mycoach.load import (
     EffortSource,
     LoadSummary,
     SessionLoad,
     UnassignedReason,
     WindowTotals,
-    load_summary,
 )
-from mycoach.rules import LoadRules
-from mycoach.sources.garmin_personal_api import SOURCE_NAME, parse_activity
-from mycoach.store import LocalActivityStore
-
-HEART_RATE_ENV = "MYCOACH_HEART_RATE"
-"""Environment variable overriding the heart rate profile file."""
-
-DEFAULT_HEART_RATE = Path("private/heart_rate.json")
-"""Heart rate profile used when the environment variable is not set."""
 
 UNKNOWN = "unknown"
 """Shown for a value the data does not give."""
@@ -50,21 +37,15 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--json", action="store_true", help="print the summary as JSON")
     arguments = parser.parse_args(argv)
-    data_dir = data_directory()
-    heart_rate_path = Path(os.environ.get(HEART_RATE_ENV, DEFAULT_HEART_RATE))
     try:
-        payloads = LocalActivityStore(data_dir, SOURCE_NAME).plausible_payloads()
-        summary = load_summary(
-            [parse_activity(payload) for payload in payloads],
-            LocalJournal(data_dir).facts(),
-            HeartRateProfile.load(heart_rate_path),
-            LoadRules.load(rules_directory()),
-            datetime.now().astimezone().date(),
-        )
+        summary = current_summary()
     except MyCoachError as error:
         print(f"error: {error}", file=sys.stderr)
         return EXIT_ERROR
-    print(summary.model_dump_json(indent=2) if arguments.json else _text(summary, heart_rate_path))
+    if arguments.json:
+        print(summary.model_dump_json(indent=2))
+    else:
+        print(_text(summary, heart_rate_path()))
     return EXIT_OK
 
 

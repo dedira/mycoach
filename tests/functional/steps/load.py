@@ -16,8 +16,9 @@ from pathlib import Path
 import pytest
 from pytest_bdd import given, parsers, then, when
 
-from mycoach.cli.load import HEART_RATE_ENV, main
+from mycoach.cli.load import main
 from mycoach.cli.settings import DATA_DIR_ENV, EXIT_OK, RULES_DIR_ENV
+from mycoach.cli.training import HEART_RATE_ENV
 from mycoach.facts import Intensity, SessionFact, SessionStatus, Sport
 from mycoach.heart_rate import HeartRateProfile
 from mycoach.journal import LocalJournal
@@ -33,6 +34,7 @@ from mycoach.rules import CoefficientSet, LoadRules
 from mycoach.sources.garmin_personal_api import SOURCE_NAME, parse_activity
 from mycoach.store import LocalActivityStore
 from tests.fixtures import load_garmin_payload
+from tests.fixtures.recorded_week import RECORDED_WEEK, VIRTUAL_RIDE
 
 BUILT_SCENARIOS = frozenset({"AC-200", "AC-206", "AC-907", "AC-908"})
 """Load scenarios fully built and verified here."""
@@ -46,8 +48,6 @@ TEST_PROFILE = HeartRateProfile(max_bpm=190, resting_bpm=50, coefficient_set=Coe
 WEEK_OF_RECORDED_ACTIVITIES = date(2030, 1, 7)
 """Monday after the recorded run, ride and swim of 2 to 5 January 2030 (shifted dates)."""
 
-RECORDED_WEEK = ("run_with_heart_rate", "run_without_heart_rate", "virtual_ride", "pool_swim")
-"""Recorded activities of that week, all plausible."""
 
 RECORDED_RUNS = frozenset({"run_with_heart_rate", "run_without_heart_rate"})
 """Which of them are runs."""
@@ -63,9 +63,6 @@ SCENARIO_DAYS = {"Tuesday": date(2030, 1, 8), "Friday": date(2030, 1, 11)}
 
 MOUNTAIN_BIKE_RIDE = "mountain_bike_ride"
 """Recorded ride of Friday 11 January 2030 (shifted date)."""
-
-VIRTUAL_RIDE = "virtual_ride"
-"""Recorded indoor ride of Friday 4 January 2030 (shifted date)."""
 
 VIRTUAL_RIDE_DAY = date(2030, 1, 4)
 """Day of that ride."""

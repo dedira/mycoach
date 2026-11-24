@@ -36,4 +36,4 @@ jobs:
       - name: Check the Compose file
         run: docker compose config --quiet
       - name: Start each command in the image
-        run: for command in mycoach-fetch mycoach-say mycoach-load mycoach-facts; do docker run --rm --entrypoint "$command" mycoach:ci --help; done
+        run: for command in mycoach-fetch mycoach-say mycoach-load mycoach-facts mycoach-open; do docker run --rm --entrypoint "$command" mycoach:ci --help; done
