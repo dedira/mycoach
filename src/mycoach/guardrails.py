@@ -33,6 +33,7 @@ class Check(StrEnum):
     HARD_SESSIONS = "rules/hard-session-cap"
     MATCH_RECOVERY = "rules/water-polo-match-recovery"
     RUN_SPIKE = "rules/running-session-spike"
+    PLAN_SHAPE = "plan/shape"
 
 
 class Finding(BaseModel):
@@ -75,12 +76,13 @@ class GuardrailReport(BaseModel):
 
 
 class History(BaseModel):
-    """What happened, or is planned, before the week, for windows that reach back.
+    """What happened, is planned or was said, for windows that reach beyond the week.
 
     Attributes:
         hard_days: Day of each hard session, done or planned, in the days before.
         unrated_sessions: Sessions of those days whose effort is unknown, not counted.
         runs: Runs, done or planned, in the days before.
+        unavailable_days: Days the athlete said they cannot train.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -88,6 +90,7 @@ class History(BaseModel):
     hard_days: list[dt.date]
     unrated_sessions: NonNegativeInt
     runs: list[DatedRun]
+    unavailable_days: list[dt.date]
 
 
 def commitment_is_hard(commitment: PlannedCommitment, rules: PlanningRules) -> bool:
@@ -143,6 +146,7 @@ def check_week(
     notices: list[Finding] = []
     violations.extend(_commitments_changed(plan, constraints))
     violations.extend(_over_availability(plan, constraints))
+    violations.extend(_on_unavailable_days(plan, history))
     hard = _hard_sessions(plan, rules, history)
     violations.extend(hard.violations)
     notices.extend(hard.notices)
@@ -225,6 +229,27 @@ def _over_availability(plan: WeekPlan, constraints: AthleteConstraints) -> list[
             if s.slot not in available.slots
         )
     return findings
+
+
+def _on_unavailable_days(plan: WeekPlan, history: History) -> list[Finding]:
+    """Find coached sessions on a day the athlete said they cannot train.
+
+    Args:
+        plan: The week.
+        history: What the athlete said, among the rest.
+
+    Returns:
+        One violation per such session; fixed commitments stay as declared.
+    """
+    return [
+        Finding(
+            check=Check.AVAILABILITY,
+            day=s.day,
+            reason=f"{s.title} planned on a day you said you cannot train",
+        )
+        for s in plan.sessions
+        if s.day in history.unavailable_days
+    ]
 
 
 def _hard_sessions(plan: WeekPlan, rules: PlanningRules, history: History) -> GuardrailReport:

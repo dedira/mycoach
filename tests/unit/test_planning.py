@@ -1,0 +1,247 @@
+"""Unit tests for proposing a week through the reasoning model, with a scripted model."""
+
+import datetime as dt
+import json
+from collections.abc import Sequence
+from pathlib import Path
+from typing import Any
+
+from pydantic import BaseModel
+
+from mycoach.constraints import AthleteConstraints
+from mycoach.facts import Sport
+from mycoach.guardrails import Check, History, check_week
+from mycoach.knowledge import planning_knowledge
+from mycoach.language_model import ChatMessage, MessageRole, ModelAnswer, ModelRole, TokenUsage
+from mycoach.model_gateway import ModelGateway
+from mycoach.planning import (
+    MAX_PROPOSALS,
+    PlanningContext,
+    ProposedWeek,
+    build_context,
+    propose_week,
+    to_plan,
+)
+from mycoach.planning_rules import PlanningRules
+from mycoach.privacy import PersonalIdentifiers
+from mycoach.races import RacePriority, TargetRace
+from mycoach.rules import RunningSessionSpike
+from mycoach.usage_log import LocalUsageLog
+from mycoach.week_plan import commitments_on, week_days
+from tests.fixtures.extraction import SYNTHETIC_IDENTIFIERS
+from tests.fixtures.planning import MONDAY, constraints_document
+
+ROOT = Path(__file__).parents[2]
+"""Repository root."""
+
+RULES = PlanningRules.load(ROOT / "knowledge" / "rules")
+"""Planning rules."""
+
+SPIKE = RunningSessionSpike.load(ROOT / "knowledge" / "rules")
+"""Run spike rule."""
+
+CONSTRAINTS = AthleteConstraints.model_validate(constraints_document())
+"""Invented constraints: a Tuesday practice and a Thursday match."""
+
+COMMITMENTS = commitments_on(CONSTRAINTS, week_days(MONDAY))
+"""Commitments of the invented week."""
+
+HISTORY = History(hard_days=[], unrated_sessions=0, runs=[], unavailable_days=[MONDAY])
+"""Nothing before the week; Monday said unavailable."""
+
+TOKENS = 10
+"""Tokens billed by the scripted model per call."""
+
+
+def _session(weekday: str, zone: int = 2, minutes: int = 45) -> dict[str, Any]:
+    """Build a proposed ride.
+
+    Args:
+        weekday: Its weekday.
+        zone: Its zone.
+        minutes: Its duration.
+
+    Returns:
+        The session, as the model writes it.
+    """
+    return {
+        "weekday": weekday,
+        "slot": "morning",
+        "sport": "road_cycling",
+        "title": f"Ride {weekday}",
+        "purpose": "Endurance",
+        "zone": zone,
+        "duration_minutes": minutes,
+        "distance_km": None,
+        "is_key": False,
+        "description": "Easy ride",
+    }
+
+
+def _week(*sessions: dict[str, Any]) -> str:
+    """Write a proposed week as the model answers it.
+
+    Args:
+        sessions: The sessions.
+
+    Returns:
+        The answer text.
+    """
+    return json.dumps({"sessions": list(sessions), "rationale": "Intent"})
+
+
+class ScriptedModel:
+    """Answers the given texts in order and keeps every conversation it received."""
+
+    def __init__(self, contents: Sequence[str]) -> None:
+        """Set the answers.
+
+        Args:
+            contents: Text of each answer, in order.
+        """
+        self._contents = list(contents)
+        self.received: list[list[ChatMessage]] = []
+
+    def complete_json(
+        self, role: ModelRole, messages: Sequence[ChatMessage], output_type: type[BaseModel]
+    ) -> ModelAnswer:
+        """Return the next scripted answer.
+
+        Args:
+            role: Logical model name.
+            messages: Messages sent.
+            output_type: Expected answer type.
+
+        Returns:
+            The answer, billed with fixed tokens.
+        """
+        assert role is ModelRole.REASONING
+        self.received.append(list(messages))
+        return ModelAnswer(
+            content=self._contents.pop(0),
+            usage=TokenUsage(
+                model_role=role,
+                model_id="scripted",
+                input_tokens=TOKENS,
+                output_tokens=TOKENS,
+                called_at=dt.datetime(2030, 1, 6, 18, tzinfo=dt.UTC),
+            ),
+            is_truncated=False,
+        )
+
+
+def _context() -> PlanningContext:
+    """Build the context of the invented week.
+
+    Returns:
+        The context.
+    """
+    race = TargetRace(
+        name="Secret race name",
+        sport=Sport.TRAIL_RUNNING,
+        date=dt.date(2030, 4, 7),
+        start=None,
+        distance_km=43,
+        climb_m=1500,
+        priority=RacePriority.A,
+    )
+    return build_context(
+        MONDAY,
+        CONSTRAINTS,
+        COMMITMENTS,
+        HISTORY.unavailable_days,
+        [race],
+        [],
+        None,
+        RULES,
+        SPIKE,
+        [],
+        [],
+        planning_knowledge(ROOT / "knowledge"),
+    )
+
+
+def _propose(tmp_path: Path, contents: Sequence[str]) -> tuple[Any, ScriptedModel]:
+    """Propose the invented week with scripted answers.
+
+    Args:
+        tmp_path: Folder for the usage log.
+        contents: Answers of the model, in order.
+
+    Returns:
+        The proposal and the model.
+    """
+    model = ScriptedModel(contents)
+    gateway = ModelGateway(
+        model,
+        PersonalIdentifiers(identifiers=SYNTHETIC_IDENTIFIERS),
+        LocalUsageLog(tmp_path / "usage.jsonl"),
+    )
+
+    def check(plan: Any) -> Any:
+        """Check with the invented constraints.
+
+        Args:
+            plan: The plan.
+
+        Returns:
+            The report.
+        """
+        return check_week(plan, CONSTRAINTS, RULES, SPIKE, HISTORY)
+
+    return propose_week(_context(), COMMITMENTS, gateway, check), model
+
+
+def test_the_context_holds_what_code_computed_and_no_race_name() -> None:
+    """Days, commitments, unavailable days, first hard zones; the race name is left out."""
+    context = _context()
+
+    assert [d.athlete_cannot_train for d in context.days][:2] == [True, False]
+    assert [c.name for c in context.days[1].commitments] == ["Practice"]
+    assert (context.rules.hard_from_zone, context.rules.hard_run_from_zone) == (3, 4)
+    assert context.races[0].weeks_until == 12
+    assert "Secret race name" not in context.model_dump_json()
+    assert len(context.knowledge) == 10
+
+
+def test_a_proposal_becomes_a_plan_with_dates_and_the_commitments() -> None:
+    """Weekdays become dates of the week; commitments come from code."""
+    proposed = ProposedWeek.model_validate_json(_week(_session("sunday")))
+
+    plan = to_plan(proposed, MONDAY, COMMITMENTS)
+
+    assert plan.sessions[0].day == dt.date(2030, 1, 13)
+    assert plan.commitments == COMMITMENTS
+
+
+def test_a_rejected_proposal_is_repaired_with_the_rules_it_breaks(tmp_path: Path) -> None:
+    """A week on the unavailable Monday is sent back; the repaired week is accepted."""
+    proposal, model = _propose(tmp_path, [_week(_session("monday")), _week(_session("wednesday"))])
+
+    assert proposal.plan is not None
+    assert [s.day for s in proposal.plan.sessions] == [dt.date(2030, 1, 9)]
+    assert [[v.check for v in a.violations] for a in proposal.attempts] == [
+        [Check.AVAILABILITY],
+        [],
+    ]
+    repair = model.received[1][-1]
+    assert repair.role is MessageRole.USER
+    assert "monday" in repair.content and Check.AVAILABILITY in repair.content
+
+
+def test_no_week_is_accepted_after_the_last_proposal(tmp_path: Path) -> None:
+    """When every proposal breaks a rule, no plan comes out."""
+    proposal, _ = _propose(tmp_path, [_week(_session("monday"))] * MAX_PROPOSALS)
+
+    assert proposal.plan is None
+    assert len(proposal.attempts) == MAX_PROPOSALS
+    assert not proposal.report.passes
+
+
+def test_the_instructions_and_context_open_the_conversation(tmp_path: Path) -> None:
+    """The system message names no athlete; the user message is the context."""
+    _, model = _propose(tmp_path, [_week()])
+
+    system, user = model.received[0]
+    assert system.role is MessageRole.SYSTEM
+    assert PlanningContext.model_validate_json(user.content).week_start == MONDAY

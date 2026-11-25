@@ -103,7 +103,7 @@ def show_plan(plan_dir: Path, plan_run: PlanRun, capsys: pytest.CaptureFixture[s
         capsys: Pytest helper capturing the output.
     """
     capsys.readouterr()
-    plan_run.exit_code = main([])
+    plan_run.exit_code = main(["show"])
     plan_run.output = capsys.readouterr().out
 
 

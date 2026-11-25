@@ -26,7 +26,9 @@ SPIKE = RunningSessionSpike.load(RULES_DIR)
 EARLIER_LONG_RUN = DatedRun(day=day_of_week(-6), distance_km=20, label="earlier")
 """The longest run of the days before the week."""
 
-QUIET_HISTORY = History(hard_days=[], unrated_sessions=0, runs=[EARLIER_LONG_RUN])
+QUIET_HISTORY = History(
+    hard_days=[], unrated_sessions=0, runs=[EARLIER_LONG_RUN], unavailable_days=[]
+)
 """Days before the week without hard session, with one long run."""
 
 
@@ -271,3 +273,12 @@ def test_a_stale_plan_names_the_commitments_that_changed() -> None:
         (day_of_week(3), Check.COMMITMENTS),
         (day_of_week(5), Check.COMMITMENTS),
     }
+
+
+def test_a_session_on_a_day_said_unavailable_is_refused() -> None:
+    """A day the athlete said they cannot train stays free of coached sessions."""
+    history = QUIET_HISTORY.model_copy(update={"unavailable_days": [day_of_week(2)]})
+
+    report = _report([session(2), session(4)], history=history)
+
+    assert [(f.check, f.day) for f in report.violations] == [(Check.AVAILABILITY, day_of_week(2))]
