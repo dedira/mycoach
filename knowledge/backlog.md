@@ -18,7 +18,7 @@ Prioritised by the 2027 season: a ~43 km / ~1,500 m D+ trail in April, then ~58 
 | P1 | injury-prevention/ankle-sprain-recurrence | Preventing recurrent ankle sprains (balance, proprioception, strength) | Health note. Written, draft |
 | P1 | injury-prevention/pain-red-flags | Pain monitoring and red flags requiring a professional | N-11, safety. Written, draft |
 | P2 | physiology/recovery-and-adaptation | Recovery, sleep, adaptation timelines | Readiness |
-| P2 | physiology/alcohol-and-sleep-loss | Alcohol and short nights against next-day hard sessions | Evenings out (AC-105 to AC-107, Q-26) |
+| P2 | physiology/alcohol-and-sleep-loss | Alcohol and short nights against next-day hard sessions | Evenings out (AC-105 to AC-107, AC-119, Q-26) |
 | P2 | physiology/subjective-wellness-markers | Validity of RPE and wellness questionnaires | Partial recovery data |
 | P2 | disciplines/strength-for-runners | Strength & mobility for endurance/trail runners | N-21 |
 | P2 | principles/long-runs-and-back-to-back | Long runs, time on feet, back-to-back sessions | N-19 |

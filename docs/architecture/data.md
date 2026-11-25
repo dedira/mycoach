@@ -82,6 +82,11 @@ Facts are matched to activities when the load is computed, not stored together: 
 - What leaves the computer is described in [Language model](language-model.md) and [Context](context.md).
 - Where the data finally lives, beyond the athlete's computer, is open ([ADR 0002](../decisions/0002-data-storage-location.md)). Full export is a copy of the two folders (NFR-P3).
 
+## Planned
+
+- **Week versions with a decision:** a new version of a week that already has a plan is stored as a proposal, then accepted or declined by the athlete (AC-113, AC-114). Today the latest stored version is the plan.
+- **Evening-out facts:** the day, alcohol or not and the bedtime when given (AC-105 to AC-108). They are health data: kept private, never proposed for memory, never sent to the planning model as text.
+
 ## See also
 
 - [Architecture index](README.md)

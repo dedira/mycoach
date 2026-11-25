@@ -25,7 +25,7 @@ Feature: Global load management across sports
     And intervals are planned on Wednesday morning
     When the athlete reports an effort of 9 out of 10 for the match
     Then the coach proposes to soften or postpone the Wednesday session
-    And the brief for Wednesday states the reason
+    And the proposal states the reason
 
   @AC-202 @N-02 @N-04 @J-03 @poc @deterministic
   Scenario: An easy water-polo match keeps the plan
