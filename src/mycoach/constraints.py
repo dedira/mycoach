@@ -33,6 +33,7 @@ class Slot(StrEnum):
 
     MORNING = "morning"
     MIDDAY = "midday"
+    AFTERNOON = "afternoon"
     EVENING = "evening"
 
 

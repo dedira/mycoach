@@ -15,7 +15,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     MYCOACH_DATA_DIR=/data \
     MYCOACH_RULES_DIR=/app/knowledge/rules \
     MYCOACH_IDENTIFIERS=/private/identifiers.json \
-    MYCOACH_HEART_RATE=/private/heart_rate.json
+    MYCOACH_HEART_RATE=/private/heart_rate.json \
+    MYCOACH_CONSTRAINTS=/private/constraints.json \
+    MYCOACH_RACES=/private/races.json
 RUN useradd --create-home --uid 1000 coach && mkdir -p /data && chown coach /data
 COPY --from=build /app/.venv /app/.venv
 COPY knowledge/rules /app/knowledge/rules

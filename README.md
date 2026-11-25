@@ -130,7 +130,7 @@ The weekly planner, being built, reads two private files, validated by code. A v
 - `private/constraints.json`:
   - weekly commitments: `name`, `kind` (`practice`, `match`, `other`), `sport`, `weekdays`, `start`, `duration_minutes`, `intensity`, and `skipped_dates` for weeks without them;
   - dated commitments such as matches, with a `date` instead of weekdays;
-  - per weekday, the `minutes` available besides fixed commitments and their `slots` (`morning`, `midday`, `evening`), given exactly when minutes are above 0;
+  - per weekday, the `minutes` available besides fixed commitments and their `slots` (`morning`, `midday`, `afternoon`, `evening`), given exactly when minutes are above 0;
   - facilities: indoor trainer, treadmill, pool days and length, hill access and climb per session;
   - preferred long-run days and rest days, never the same day.
 
