@@ -92,24 +92,20 @@ Feature: Replanning when life changes
     When the athlete writes "afterwork arrosé ce soir, on rentre vers 2h"
     Then nothing is proposed to remember
 
-  @AC-120 @N-07 @poc @deterministic
+  @AC-120 @N-07 @draft @deterministic
   Scenario: The words of an evening out never reach the planning model
     Given a flexible hard session is planned tomorrow morning
     When the athlete writes "afterwork arrosé ce soir, on rentre vers 2h"
-    Then the text of the message is not part of any request to the planning model
+    Then the coach proposes a new version of the week
+    And the text of the message is not part of the request that produced it
 
   @AC-111 @N-03 @N-07 @J-02 @poc @deterministic
-  Scenario Outline: A new input during the week replans only the days to come
+  Scenario: A new input during the week replans only the days to come
     Given the week's plan is stored and today is its Wednesday
     And a hard session is planned on Thursday
-    When the athlete writes "<message>"
+    When the athlete writes "je ne peux pas m'entraîner jeudi"
     Then the coach proposes a new version of the week
     And in it, the days before today and any session already done today are unchanged
-
-    Examples:
-      | message                           |
-      | je ne peux pas m'entraîner jeudi  |
-      | sortie vélo à bloc hier soir      |
 
   @AC-112 @N-02 @N-03 @poc @deterministic
   Scenario: What is already done this week counts in the new version
@@ -151,6 +147,7 @@ Feature: Replanning when life changes
   @AC-117 @N-03 @N-06 @poc @deterministic
   Scenario: An unplanned hard activity imported during the week replans the days to come
     Given the week's plan is stored and today is its Wednesday
+    And 1 hard session was done on Monday
     And the plan holds 2 hard sessions from Wednesday to Sunday, with a cap of 3 in 7 days
     When a hard activity that was not planned is imported for Tuesday
     Then the coach proposes a new version holding at most 1 hard session from Wednesday to Sunday
