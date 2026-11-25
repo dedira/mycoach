@@ -94,13 +94,13 @@ Five sub-decisions are independent and are decided separately: the interface sty
 
 ### Build cost against the timebox
 
-Rough estimates by the maintainer, with agents, to check against the first increment: the application layer (3.3) about 1 day, the jobs (4.2) about 1 day, the API endpoints over them about 1 to 2 days. Options 3.2 and 4.1 save about 1 day each now and cost more when a second client comes.
+Rough estimates by the maintainer, with agents, to check against the first increment: the application layer (3.3) about 1 day, the jobs (4.2) about 1 day, the API endpoints over them about 1 to 2 days, the store lock, the static serving with its Docker build stage and the OpenAPI check in CI about half a day each. That is about 4.5 to 5.5 days for the back end of the web app. Options 3.2 and 4.1 and no OpenAPI check would save about 2.5 days now and cost more when a second client comes.
 
 ## Decision
 
 None yet: this record is proposed for the athlete's decision.
 
-The recommendation is **1.1, a versioned JSON API over HTTP with an OpenAPI document; 2.1, FastAPI served by Uvicorn; 3.3, an application layer shared by the commands and the API; 4.2, jobs the client polls for slow operations; 5.1, one long-running server process in Docker Compose**. A JSON API serves the web app now and a phone app later with the same contract; FastAPI turns the Pydantic records the code already has into that contract with the least new code; the application layer keeps one place per operation; polling a job is the simplest pattern that works on a phone; one process is enough for one athlete. The extra cost, about 2 days, fits the timebox and is mostly needed by the web app anyway.
+The recommendation is **1.1, a versioned JSON API over HTTP with an OpenAPI document; 2.1, FastAPI served by Uvicorn; 3.3, an application layer shared by the commands and the API; 4.2, jobs the client polls for slow operations; 5.1, one long-running server process in Docker Compose**. A JSON API serves the web app now and a phone app later with the same contract; FastAPI turns the Pydantic records the code already has into that contract with the least new code; the application layer keeps one place per operation; polling a job is the simplest pattern that works on a phone; one process is enough for one athlete. The part of the cost due to this recommendation, about 2.5 days, fits the timebox.
 
 ## Consequences
 
@@ -114,7 +114,7 @@ If the recommendation is accepted:
 - Every response and request body is a typed record, validated at the boundary; errors map from the domain exceptions to HTTP statuses in one place.
 - The OpenAPI document is committed and checked in CI, so a change to the contract shows in review; a breaking change needs a new version prefix.
 - Acceptance scenarios behind a screen of the web app run against the API over HTTP; the others stay on the commands, which keep their functional tests.
-- Every operation that may call the reasoning model is a job: proposing a week, and a chat message when it can escalate. Only one runs at a time, which also bounds model spending.
+- Proposing a week and sending a chat message are jobs, since code decides to escalate a message to the reasoning model only while processing it. One job of each kind runs at a time, so a chat message never waits behind a week proposal, and model spending stays bounded.
 - The stores take a lock on write, so a command and the server never interleave writes; this is new work with its own tests.
 - The server serves the built web app of ADR 0006 as static files, with a fallback route to the app's entry page; the Docker image gets a build stage for it.
 - In the container the server binds all interfaces, and Compose publishes its port on the host's `127.0.0.1` only, until the access record is decided. The phone cannot reach it before then: that record blocks the first use from the phone.

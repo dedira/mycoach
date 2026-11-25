@@ -79,7 +79,7 @@ If the recommendation is accepted:
 - A router and a data-fetching library are chosen in a follow-up change; the API client and its types are generated from the OpenAPI document of ADR 0007, never written by hand.
 - The built files are served by the back end (ADR 0007), so nothing loads from outside the home network: no third-party CDN, fonts or analytics.
 - The app shows text from the athlete and the model as text, never as HTML.
-- Acceptance scenarios assert behaviour on the API (ADR 0007); the app has component tests and a few browser tests for the screens' scenarios; free text from a model is never asserted exactly.
+- Acceptance scenarios behind a screen assert behaviour on the API (ADR 0007); the app has component tests and a few browser tests for the screens' scenarios; free text from a model is never asserted exactly.
 - Slow operations show progress by polling the job, and resume when the screen is reopened.
 
 Reversal cost (NFR-A1): the app depends only on the API contract. Moving to another framework, or to server-rendered pages (1.2), replaces the front-end folder and its tests; the back end does not change.
