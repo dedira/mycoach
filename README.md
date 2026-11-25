@@ -135,7 +135,7 @@ mise run plan -- --week next
 Your fixed commitments are placed by code from `private/constraints.json`, at their declared time and intensity; the coach only plans the sessions around them, each in a slot of the day. The guardrails are code, not a model:
 - the commitments are exactly the declared ones;
 - coached sessions fit the minutes and the slots available each day;
-- hard sessions stay within `rules/hard-session-cap.toml` in every 7-day window, counting the days before the week; a commitment without declared intensity counts as hard. When your commitments alone exceed it, it is shown, not refused;
+- hard sessions stay within `rules/hard-session-cap.toml` in every 7-day window, counting the days before the week; a match always counts as hard, and a commitment without declared intensity too, the cautious side. When your commitments alone exceed it, it is shown, not refused;
 - no hard run comes less than `rules/water-polo-match-recovery.toml` after a match ends, including a match the day before the week; the end of the match day is used when its time is unknown;
 - no planned run exceeds `rules/running-session-spike.toml`, against your recorded runs and the runs planned before it. A run with nothing to compare with is shown as unchecked.
 
@@ -148,7 +148,7 @@ The weekly planner, being built, reads two private files, validated by code. A v
 - `private/constraints.json`:
   - weekly commitments: `name`, `kind` (`practice`, `match`, `other`), `sport`, `weekdays`, `start`, `duration_minutes`, `intensity`, and `skipped_dates` for weeks without them;
   - dated commitments such as matches, with a `date` instead of weekdays;
-  - per weekday, the `minutes` available besides fixed commitments and their `slots` (`morning`, `midday`, `afternoon`, `evening`), given exactly when minutes are above 0;
+  - per weekday, the `minutes` available besides fixed commitments and their `slots`, also outside the time of commitments (`morning`, `midday`, `afternoon`, `evening`), given exactly when minutes are above 0;
   - facilities: indoor trainer, treadmill, pool days and length, hill access and climb per session;
   - preferred long-run days and rest days, never the same day.
 

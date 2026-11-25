@@ -138,7 +138,7 @@ class RpeCategoryAnchors(Rule):
             effort: An effort on the 0 to 10 scale.
 
         Returns:
-            The level, None when no range holds it.
+            The level, None when no range holds it, such as 0 for a rest.
         """
         levels = [i for i in Intensity if self._range(i, effort)]
         return levels[0] if levels else None

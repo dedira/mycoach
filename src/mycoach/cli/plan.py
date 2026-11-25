@@ -1,8 +1,7 @@
 """Command `mycoach-plan`: show the planned week and whether it passes the rules.
 
 The latest stored version of the week is shown day by day, then the result of every
-guardrail. The guardrails look back before the week: sessions done up to today, with
-their effort, and for next week the sessions planned for the rest of this one.
+guardrail, which also look at what comes before the week.
 """
 
 import argparse
@@ -10,24 +9,16 @@ import datetime as dt
 import sys
 from enum import StrEnum
 
-from mycoach.activities import Activity, SportFamily
 from mycoach.cli.settings import EXIT_ERROR, EXIT_OK, data_directory, rules_directory
 from mycoach.cli.training import constraints_path, current_summary, recorded_activities
 from mycoach.constraints import AthleteConstraints
 from mycoach.days import DAYS_IN_WEEK
 from mycoach.errors import MyCoachError
-from mycoach.guardrails import (
-    GuardrailReport,
-    History,
-    check_week,
-    commitment_is_hard,
-    session_is_hard,
-)
-from mycoach.load import FACT_SPORT_FAMILIES, METRES_PER_KILOMETRE, LoadSummary
+from mycoach.guardrails import GuardrailReport, check_week
 from mycoach.plan_store import LocalPlanStore, StoredPlan
-from mycoach.planning_rules import PlanningRules, at_least
+from mycoach.planning_history import history_before
+from mycoach.planning_rules import PlanningRules
 from mycoach.rules import RpeCategoryAnchors, RunningSessionSpike
-from mycoach.run_spikes import DatedRun
 from mycoach.week_plan import PlannedCommitment, PlannedSession, WeekPlan, week_start_of
 
 
@@ -87,82 +78,19 @@ def _check(plan: WeekPlan, store: LocalPlanStore, today: dt.date) -> GuardrailRe
     rules_dir = rules_directory()
     rules = PlanningRules.load(rules_dir)
     spike = RunningSessionSpike.load(rules_dir)
-    history = _history(
+    this_week = store.latest(week_start_of(today))
+    history = history_before(
         plan.week_start,
         today,
-        current_summary(),
+        current_summary().sessions,
         recorded_activities(),
-        store.latest(week_start_of(today)),
+        None if this_week is None else this_week.plan,
         rules,
         RpeCategoryAnchors.load(rules_dir),
         spike,
     )
     constraints = AthleteConstraints.load(constraints_path())
     return check_week(plan, constraints, rules, spike, history)
-
-
-def _history(
-    week_start: dt.date,
-    today: dt.date,
-    summary: LoadSummary,
-    activities: list[Activity],
-    this_week: StoredPlan | None,
-    rules: PlanningRules,
-    anchors: RpeCategoryAnchors,
-    spike: RunningSessionSpike,
-) -> History:
-    """Gather the hard sessions and runs before a week: done up to today, planned after.
-
-    Args:
-        week_start: Monday of the planned week.
-        today: The athlete's current date.
-        summary: The load up to today, for the efforts of recent sessions.
-        activities: Recorded activities, for the runs of the spike look-back.
-        this_week: The plan of the current week, for its days after today.
-        rules: The planning rules.
-        anchors: The effort bands, to read a recorded effort.
-        spike: The run spike rule, for its look-back window.
-
-    Returns:
-        The history.
-    """
-    hard_from = week_start - dt.timedelta(days=rules.hard_cap.window_days - 1)
-    runs_from = week_start - dt.timedelta(days=spike.lookback_days)
-    done = [s for s in summary.sessions if s.day < week_start]
-    bands = [(s, anchors.band_of(s.effort) if s.effort is not None else None) for s in done]
-    hard_days = [
-        s.day
-        for s, band in bands
-        if s.day >= hard_from and band is not None and at_least(band, rules.hard_cap.hard_from_band)
-    ]
-    unrated = sum(1 for s, band in bands if s.day >= hard_from and band is None)
-    runs = [
-        DatedRun(
-            day=a.start_local.date(),
-            distance_km=a.distance_m / METRES_PER_KILOMETRE,
-            label=a.source_id,
-        )
-        for a in activities
-        if a.sport_family is SportFamily.RUNNING
-        and a.distance_m
-        and runs_from <= a.start_local.date() < week_start
-    ]
-    planned: list[PlannedCommitment | PlannedSession] = []
-    if this_week is not None and this_week.plan.week_start < week_start:
-        plan = this_week.plan
-        planned.extend(c for c in plan.commitments if today < c.day < week_start)
-        planned.extend(s for s in plan.sessions if today < s.day < week_start)
-    for item in planned:
-        if isinstance(item, PlannedCommitment):
-            if commitment_is_hard(item, rules) and item.day >= hard_from:
-                hard_days.append(item.day)
-            continue
-        if session_is_hard(item, rules) and item.day >= hard_from:
-            hard_days.append(item.day)
-        is_run = FACT_SPORT_FAMILIES[item.sport] is SportFamily.RUNNING
-        if is_run and item.distance_km:
-            runs.append(DatedRun(day=item.day, distance_km=item.distance_km, label=item.title))
-    return History(hard_days=hard_days, unrated_sessions=unrated, runs=runs)
 
 
 def _text(stored: StoredPlan, report: GuardrailReport) -> str:

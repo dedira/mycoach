@@ -98,10 +98,11 @@ def commitment_is_hard(commitment: PlannedCommitment, rules: PlanningRules) -> b
         rules: The planning rules.
 
     Returns:
-        True from the cap's band up; True when its intensity is not declared, since a
-        match and water-polo are assumed hard unless rated easy, as their card says.
+        True for a match whatever its declared intensity, since a match is assumed hard
+        for planning, as the water-polo card says; otherwise True from the cap's band up,
+        and True when the intensity is not declared, the cautious side.
     """
-    if commitment.intensity is None:
+    if commitment.kind is CommitmentKind.MATCH or commitment.intensity is None:
         return True
     return at_least(commitment.intensity, rules.hard_cap.hard_from_band)
 
@@ -163,17 +164,29 @@ def _commitments_changed(plan: WeekPlan, constraints: AthleteConstraints) -> lis
         constraints: The athlete's constraints.
 
     Returns:
-        One violation when the commitments differ.
+        One violation per declared commitment missing or changed, and per commitment of
+        the plan that is not declared, as after an edit of the constraints.
     """
     declared = commitments_on(constraints, plan.days())
-    if sorted(plan.commitments, key=repr) == sorted(declared, key=repr):
-        return []
+    missing = [c for c in declared if c not in plan.commitments]
+    extra = [c for c in plan.commitments if c not in declared]
     return [
-        Finding(
-            check=Check.COMMITMENTS,
-            day=plan.week_start,
-            reason="the commitments of the plan differ from the declared ones",
-        )
+        *(
+            Finding(
+                check=Check.COMMITMENTS,
+                day=c.day,
+                reason=f"{c.name} is declared but missing from the plan, or changed",
+            )
+            for c in missing
+        ),
+        *(
+            Finding(
+                check=Check.COMMITMENTS,
+                day=c.day,
+                reason=f"{c.name} is in the plan but not declared like this",
+            )
+            for c in extra
+        ),
     ]
 
 
@@ -218,7 +231,8 @@ def _hard_sessions(plan: WeekPlan, rules: PlanningRules, history: History) -> Gu
     """Count hard sessions in every window that ends in the week.
 
     Commitments and the days before the week are fixed: when they alone exceed the cap
-    it is a notice; coached hard sessions that take a window over the cap are rejected.
+    it is a notice. Each coached hard session in a window over the cap is rejected once,
+    on its own day, so a repair knows which session to move.
 
     Args:
         plan: The week.
@@ -230,24 +244,36 @@ def _hard_sessions(plan: WeekPlan, rules: PlanningRules, history: History) -> Gu
     """
     cap = rules.hard_cap
     fixed = [*history.hard_days, *(c.day for c in plan.commitments if commitment_is_hard(c, rules))]
-    coached = [s.day for s in plan.sessions if session_is_hard(s, rules)]
-    violations: list[Finding] = []
+    coached = [s for s in plan.sessions if session_is_hard(s, rules)]
+    over: dict[int, tuple[PlannedSession, int]] = {}
     notices: list[Finding] = []
     for day in plan.days():
         start = day - dt.timedelta(days=cap.window_days - 1)
         fixed_count = sum(1 for d in fixed if start <= d <= day)
-        coached_count = sum(1 for d in coached if start <= d <= day)
-        if fixed_count + coached_count <= cap.max_hard_sessions:
+        in_window = [s for s in coached if start <= s.day <= day]
+        total = fixed_count + len(in_window)
+        if total <= cap.max_hard_sessions:
             continue
-        reason = (
-            f"{fixed_count + coached_count} hard sessions in the {cap.window_days} days to "
-            f"this day, at most {cap.max_hard_sessions}; {fixed_count} of them fixed"
+        if not in_window:
+            reason = (
+                f"{total} hard sessions from your commitments and the days before in the "
+                f"{cap.window_days} days to this day, at most {cap.max_hard_sessions}"
+            )
+            notices.append(Finding(check=Check.HARD_SESSIONS, day=day, reason=reason))
+        for session in in_window:
+            worst = max(total, over.get(id(session), (session, 0))[1])
+            over[id(session)] = (session, worst)
+    violations = [
+        Finding(
+            check=Check.HARD_SESSIONS,
+            day=session.day,
+            reason=(
+                f"{session.title}: makes {total} hard sessions in {cap.window_days} days, "
+                f"at most {cap.max_hard_sessions}"
+            ),
         )
-        finding = Finding(check=Check.HARD_SESSIONS, day=day, reason=reason)
-        if coached_count:
-            violations.append(finding)
-        else:
-            notices.append(finding)
+        for session, total in over.values()
+    ]
     if history.unrated_sessions:
         notices.append(
             Finding(

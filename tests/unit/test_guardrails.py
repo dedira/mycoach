@@ -234,3 +234,40 @@ def test_findings_name_the_session_and_numbers() -> None:
 
     assert finding.day == dt.date(2030, 1, 13)
     assert finding.reason.startswith("Long run: 23.0 km")
+
+
+def test_a_match_declared_easy_still_counts_as_hard() -> None:
+    """A match is assumed hard for planning, whatever intensity is declared."""
+    document = constraints_document()
+    document["dated_commitments"][0]["intensity"] = "easy"
+    constraints = AthleteConstraints.model_validate(document)
+
+    report = _report([session(0, zone=4), session(6, zone=3)], constraints)
+
+    assert Check.HARD_SESSIONS in _violations(report)
+
+
+def test_the_hard_session_to_move_is_named_once() -> None:
+    """Each coached hard session in a window over the cap is reported once, by title."""
+    sessions = [session(0, zone=4, title="Intervals"), session(6, zone=3, title="Tempo")]
+
+    findings = [f for f in _report(sessions).violations if f.check is Check.HARD_SESSIONS]
+
+    assert sorted(f.reason.split(":")[0] for f in findings) == ["Intervals", "Tempo"]
+
+
+def test_a_stale_plan_names_the_commitments_that_changed() -> None:
+    """After the constraints change, the commitments missing or extra are named."""
+    old = _constraints()
+    plan = week(old, [])
+    document = constraints_document()
+    document["dated_commitments"][0]["date"] = day_of_week(5).isoformat()
+
+    report = check_week(
+        plan, AthleteConstraints.model_validate(document), RULES, SPIKE, QUIET_HISTORY
+    )
+
+    assert {(f.day, f.check) for f in report.violations} == {
+        (day_of_week(3), Check.COMMITMENTS),
+        (day_of_week(5), Check.COMMITMENTS),
+    }

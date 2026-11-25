@@ -129,7 +129,7 @@ class WeekPlan(BaseModel):
         planned_days = [s.day for s in self.sessions] + [c.day for c in self.commitments]
         outside = [day for day in planned_days if day not in days]
         if outside:
-            raise ValueError(f"sessions outside the week: {outside}")
+            raise ValueError(f"sessions or commitments outside the week: {outside}")
         return self
 
     def days(self) -> list[dt.date]:

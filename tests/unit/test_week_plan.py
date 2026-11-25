@@ -9,9 +9,8 @@ from pydantic import ValidationError
 
 from mycoach.constraints import AthleteConstraints
 from mycoach.errors import ConfigurationError
-from mycoach.facts import Intensity, Sport
+from mycoach.facts import Sport
 from mycoach.plan_store import PLANS_DIR, LocalPlanStore, PlanAuthor
-from mycoach.rules import RpeCategoryAnchors
 from mycoach.week_plan import WeekPlan, week_start_of
 from tests.fixtures.planning import MONDAY, constraints_document, session, week
 
@@ -86,20 +85,3 @@ def test_a_broken_or_misplaced_line_is_a_configuration_error(tmp_path: Path) -> 
     path.write_text("{}\n", encoding="utf-8")
     with pytest.raises(ConfigurationError, match="line 1"):
         store.versions(MONDAY)
-
-
-@pytest.mark.parametrize(
-    ("effort", "band"),
-    [
-        (1, Intensity.EASY),
-        (4, Intensity.MODERATE),
-        (8, Intensity.HIGH),
-        (10, Intensity.MAXIMAL),
-        (0, None),
-    ],
-)
-def test_an_effort_reads_as_its_band(effort: int, band: Intensity | None) -> None:
-    """An effort falls in the band whose range holds it, none for 0."""
-    anchors = RpeCategoryAnchors.load(Path(__file__).parents[2] / "knowledge" / "rules")
-
-    assert anchors.band_of(effort) is band

@@ -28,6 +28,9 @@ SECONDS_PER_MINUTE = 60
 METRES_PER_KILOMETRE = 1000
 """Metres in a kilometre."""
 
+REPORTED_RUN_LABEL = "reported"
+"""Label of a reported run without activity, a reference only, never checked."""
+
 FACT_SPORT_FAMILIES = {
     Sport.RUNNING: SportFamily.RUNNING,
     Sport.TRAIL_RUNNING: SportFamily.RUNNING,
@@ -674,6 +677,23 @@ class _SpikeCheck(BaseModel):
     without_reference: list[str]
 
 
+def _dated(session: SessionLoad, distance_km: float) -> DatedRun:
+    """Turn a run's load into a dated run for the spike rule.
+
+    Args:
+        session: A run.
+        distance_km: Its distance, known.
+
+    Returns:
+        The run, labelled with its activity, or "reported" without one.
+    """
+    return DatedRun(
+        day=session.day,
+        distance_km=distance_km,
+        label=session.activity_id or REPORTED_RUN_LABEL,
+    )
+
+
 def _spikes(sessions: Sequence[SessionLoad], since: date, rules: LoadRules) -> _SpikeCheck:
     """Flag the recorded runs much longer than the longest run of the days before.
 
@@ -688,13 +708,13 @@ def _spikes(sessions: Sequence[SessionLoad], since: date, rules: LoadRules) -> _
         compared.
     """
     runs = [
-        DatedRun(day=s.day, distance_km=s.distance_km, label=s.activity_id or "")
+        (_dated(s, km), s.day >= since and s.activity_id is not None)
         for s in sessions
-        if s.is_run and s.distance_km
+        if s.is_run and (km := s.distance_km)
     ]
-    checked = [r for r in runs if r.day >= since and r.label]
-    earlier = [r for r in runs if r not in checked]
-    results = check_runs(earlier, checked, rules.spike)
+    references = [run for run, is_checked in runs if not is_checked]
+    checked_runs = [run for run, is_checked in runs if is_checked]
+    results = check_runs(references, checked_runs, rules.spike)
     return _SpikeCheck(
         spikes=[
             Spike(
