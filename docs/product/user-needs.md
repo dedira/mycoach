@@ -52,6 +52,7 @@ Priority uses MoSCoW for the **first usable version** (Must / Should / Could / W
 - Replanning keeps the week's priorities: key sessions are protected and filler sessions are dropped.
 - The coach explains what was dropped and why.
 - Missed sessions are not blindly pushed onto later days.
+- New inputs during the week (an unavailable day, a poor night, an evening out, an unplanned hard session) replan the days to come, never the days already past.
 
 ### N-04: Water-polo integration (Must)
 **As** a member of a leisure water-polo team, **I want** practices and matches to be fixed anchors in my plan, **so that** hard running sessions are not scheduled where they conflict.

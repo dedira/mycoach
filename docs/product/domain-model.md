@@ -42,8 +42,10 @@ flowchart LR
 | **Load** | A quantified training stress, distinguishing systemic and mechanical/impact components, aggregated across sports |
 | **Recovery metric** | Objective indicators (sleep, resting HR, HRV, …) when available |
 | **Subjective check-in** | RPE, soreness, mood, stress, pain, given in natural language |
+| **Evening out** | A late evening, with alcohol or not, announced or reported: it may lighten the next day's session. Health data, kept to what the plan needs |
 | **Readiness** | The coach's assessment of today's capacity, combining load, recovery metrics and check-ins |
 | **Adaptation** | A change to the plan, with a trigger, a rationale, and an author (coach or athlete override) |
+| **Week version** | One version of a week's plan. A new version from the coach is a proposal the athlete accepts or declines; every version is kept |
 | **Conversation** | Exchanges between athlete and coach, initiated by either side |
 | **Memory** | Durable facts and preferences learned over time. It can be viewed and edited by the athlete |
 | **Nudge** | A coach-initiated message: brief, debrief, review or alert |
