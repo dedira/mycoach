@@ -1,6 +1,6 @@
 # Flows
 
-The main uses of MyCoach, end to end, as they run today with the commands. Each will keep its shape in the web app; only the entry point changes.
+The main uses of MyCoach, end to end, as they run today with the commands. Each will keep its shape in the web app; the steps would move into an application layer shared by the commands and the API ([ADR 0007](../decisions/0007-back-end-api.md), proposed).
 
 > **TL;DR**
 > - Fetch activities, talk to the coach, open the coach for the debrief, check the load.
