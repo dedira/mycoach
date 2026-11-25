@@ -5,10 +5,13 @@ dates and builds the facts. The model never changes the plan and never gives adv
 """
 
 from datetime import date
+from typing import Literal
 
-from pydantic import BaseModel, Field, PositiveInt
+from pydantic import BaseModel, ConfigDict, Field, PositiveInt
 
-from mycoach.days import DayReference
+from mycoach.clock import ClockTime
+from mycoach.constraints import CommitmentKind
+from mycoach.days import DayOfMonth, DayReference, Direction, NamedWeekday, Weekday
 from mycoach.facts import (
     MAX_EFFORT,
     MIN_EFFORT,
@@ -23,6 +26,13 @@ from mycoach.facts import (
     UnavailabilityFact,
 )
 from mycoach.language_model import ChatMessage, MessageRole, ModelRole, TokenUsage
+from mycoach.memory import (
+    AvailabilityUpdate,
+    DatedCommitmentUpdate,
+    MemoryUpdate,
+    PreferenceUpdate,
+    WeeklyCommitmentUpdate,
+)
 from mycoach.model_gateway import ModelGateway
 
 EXTRACTION_INSTRUCTIONS = """\
@@ -37,8 +47,8 @@ already_done is true when the athlete did it, false when they announce it. A ses
 a past day ("hier", "lundi dernier") is done, and so is a session the athlete rates \
 with an RPE number or describes how it went. "ce soir, ça va être dur" is announced. \
 A habit or a preference ("I prefer long runs on Saturday", "je nage le lundi") is not \
-a session, nor is a session the athlete missed or cancelled ("j'ai raté la sortie \
-d'hier"): leave them out.
+a session but memory, below; a session the athlete missed or cancelled ("j'ai raté la \
+sortie d'hier") is not a session either: leave it out.
 - day: never compute a calendar date, and you do not know today's date. Give one form:
   - a day said relative to today, as an offset: today or aujourd'hui 0, yesterday or \
 hier -1, avant-hier -2, tomorrow or demain 1, in two days or après-demain 2;
@@ -67,9 +77,17 @@ intensity. A workout type or a sport alone says nothing about intensity: null.
 - in_group: true when the athlete says friends, a club or a group, false when alone, \
 else null.
 - check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.
-- unavailable_days: days the athlete says they cannot train.
-- A message with nothing to record gives an empty sessions list, a null check_in and an \
-empty unavailable_days list.
+- unavailable_days: days the athlete says they cannot train, this time only.
+- memory: what the athlete states about their routine from now on, not about one week:
+  - preference: the days they prefer for the long run or for rest; the other list null;
+  - weekly_commitment: a session fixed every week, such as a team practice, with its \
+sport, weekdays, and start, duration_minutes and intensity when said, else null;
+  - dated_commitment: a match or event on one day, with its day as above;
+  - availability: the time they usually have on one weekday, in minutes, and its \
+slots (morning, midday, afternoon, evening).
+  "cette semaine je ne peux pas mercredi" is an unavailable day, not memory.
+- A message with nothing to record gives an empty sessions list, a null check_in, an \
+empty unavailable_days list and an empty memory list.
 """
 """System message of the extraction task. It names no athlete and carries no date."""
 
@@ -101,12 +119,48 @@ class MentionedCheckIn(BaseModel):
     heavy_legs: bool | None = Field(description="True when the athlete reports heavy legs.")
 
 
+class MentionedWeeklyCommitment(BaseModel):
+    """A session fixed every week, as the message mentions it; its kind is left to code."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["weekly_commitment"] = "weekly_commitment"
+    sport: Sport
+    weekdays: list[Weekday] = Field(min_length=1, description="Days it happens.")
+    start: ClockTime | None = Field(description="Start time, such as 20:45, null when not said.")
+    duration_minutes: PositiveInt | None = Field(description="Duration said by the athlete.")
+    intensity: Intensity | None = Field(description="Intensity said by the athlete.")
+
+
+class MentionedDatedCommitment(BaseModel):
+    """A match or event on one day, as the message mentions it."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["dated_commitment"] = "dated_commitment"
+    sport: Sport
+    commitment_kind: CommitmentKind
+    day: DayReference = Field(description="Day of the commitment.")
+    start: ClockTime | None = Field(description="Start time, such as 20:45, null when not said.")
+    duration_minutes: PositiveInt | None = Field(description="Duration said by the athlete.")
+    intensity: Intensity | None = Field(description="Intensity said by the athlete.")
+
+
+MentionedMemory = (
+    PreferenceUpdate | MentionedWeeklyCommitment | MentionedDatedCommitment | AvailabilityUpdate
+)
+"""A change to the memory as the message states it, days not yet resolved. A plain union,
+stated as `anyOf` in the model's schema like `DayReference`; the `kind` of each form and
+their refusal of other keys tell them apart."""
+
+
 class MessageContent(BaseModel):
     """Everything a message states that the coach records."""
 
     sessions: list[MentionedSession]
     check_in: MentionedCheckIn | None
     unavailable_days: list[DayReference]
+    memory: list[MentionedMemory]
 
 
 class Understanding(BaseModel):
@@ -114,10 +168,12 @@ class Understanding(BaseModel):
 
     Attributes:
         facts: Facts to record, possibly none.
+        memory_updates: Changes to the memory to propose, days resolved.
         usages: Tokens of each model call made, already logged by the gateway.
     """
 
     facts: list[Fact]
+    memory_updates: list[MemoryUpdate]
     usages: tuple[TokenUsage, ...]
 
 
@@ -145,7 +201,37 @@ def understand(message: AthleteMessage, today: date, gateway: ModelGateway) -> U
         ],
         MessageContent,
     )
-    return Understanding(facts=_facts(reply.value, message.message_id, today), usages=reply.usages)
+    return Understanding(
+        facts=_facts(reply.value, message.message_id, today),
+        memory_updates=[_resolved(m, today) for m in reply.value.memory],
+        usages=reply.usages,
+    )
+
+
+def _resolved(mentioned: MentionedMemory, today: date) -> MemoryUpdate:
+    """Turn a mentioned change into a memory change, its day computed by code.
+
+    Args:
+        mentioned: The change as the model gave it.
+        today: The athlete's current date.
+
+    Returns:
+        The change.
+    """
+    if isinstance(mentioned, MentionedWeeklyCommitment):
+        return WeeklyCommitmentUpdate(
+            commitment_kind=None, **mentioned.model_dump(exclude={"kind"})
+        )
+    if not isinstance(mentioned, MentionedDatedCommitment):
+        return mentioned
+    return DatedCommitmentUpdate(
+        sport=mentioned.sport,
+        commitment_kind=mentioned.commitment_kind,
+        date=mentioned.day.resolve(today),
+        start=mentioned.start,
+        duration_minutes=mentioned.duration_minutes,
+        intensity=mentioned.intensity,
+    )
 
 
 def _facts(content: MessageContent, message_id: str, today: date) -> list[Fact]:
@@ -158,15 +244,21 @@ def _facts(content: MessageContent, message_id: str, today: date) -> list[Fact]:
 
     Returns:
         Sessions first, then the check-in, then the unavailable days. A check-in that
-        states nothing is not recorded.
+        states nothing is not recorded. A session with a rated effort is done, since an
+        effort is rated after the session: its named day is the last one, whatever
+        direction the model gave.
     """
     facts: list[Fact] = []
     for session in content.sessions:
-        day = None if session.day is None else session.day.resolve(today)
+        reference = session.day
+        is_rated = session.effort is not None
+        if is_rated and isinstance(reference, NamedWeekday | DayOfMonth):
+            reference = reference.model_copy(update={"direction": Direction.PAST})
+        day = None if reference is None else reference.resolve(today)
         facts.append(
             SessionFact(
                 message_id=message_id,
-                status=_status(session.already_done, day, today),
+                status=_status(session.already_done or is_rated, day, today),
                 day=day,
                 sport=session.sport,
                 label=session.label,

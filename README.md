@@ -92,6 +92,24 @@ mise run coach
 
 Answer with `mise run say`, in one message for several sessions. An activity with an effort, rated or from a level, is not asked again. Two activities of the same sport on the same day, or an activity of a sport the coach does not group (yoga, for example), are listed apart: an answer cannot be tied to one of them yet (Q-22).
 
+## What the coach remembers
+
+The coach's memory of your routine is `private/constraints.json`. When a message states something lasting, the coach proposes to remember it and changes nothing until you accept:
+- a preferred day for the long run or for rest ("je préfère la sortie longue le samedi");
+- a weekly commitment, new or moved ("le water-polo passe au mardi et jeudi, 20h");
+- a match or event on a date;
+- the time you usually have on a weekday.
+
+A change for one week only ("cette semaine je ne peux pas mercredi") stays an unavailable day and does not touch the memory. A change that contradicts the rest, such as a long-run day that is a rest day, is not proposed, with the reason.
+
+```bash
+mise run memory
+mise run memory -- accept 1a2b3c4d
+mise run memory -- reject 1a2b3c4d
+```
+
+The first command shows what the coach remembers, what waits for your decision, and the fixed commitments it will place next week. Accepting rewrites the file at once; every change is kept, before and after, in `data/coach/memory_changes.jsonl`. A weekly commitment named only by its sport changes the only one of that sport you have; when there is none, say whether it is a practice, a match or other.
+
 ## Correct what the coach recorded
 
 List what the coach recorded, under the message each fact comes from, with a reference for each fact:

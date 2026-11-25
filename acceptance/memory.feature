@@ -12,7 +12,8 @@ Feature: Coach memory
   @AC-501 @N-08 @poc @deterministic
   Scenario: The athlete can view and correct memory
     Given the memory contains "water-polo on Monday and Thursday"
-    When the athlete changes it to "water-polo on Tuesday and Thursday"
+    When the athlete writes "Le water-polo passe au mardi et jeudi"
+    And the athlete accepts the change the coach proposed
     Then the memory contains "water-polo on Tuesday and Thursday"
     And the next plan uses the corrected days
 

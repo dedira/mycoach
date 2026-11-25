@@ -21,6 +21,13 @@ x-private: &private
   bind:
     create_host_path: false
 
+x-private-writable: &private-writable
+  type: bind
+  source: ./private
+  target: /private
+  bind:
+    create_host_path: false
+
 x-command: &command
   build: .
   image: mycoach:poc
@@ -50,6 +57,10 @@ services:
     <<: *command
     entrypoint: ["mycoach-plan"]
     volumes: [*data, *private, *localtime]
+  memory:
+    <<: *command
+    entrypoint: ["mycoach-memory"]
+    volumes: [*data, *private-writable, *localtime]
   facts:
     <<: *command
     entrypoint: ["mycoach-facts"]
