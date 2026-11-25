@@ -55,3 +55,11 @@ class FactReferenceError(MyCoachError):
 
 class JournalChangedError(MyCoachError):
     """The journal changed between reading facts and removing them."""
+
+
+class MemoryConflictError(MyCoachError):
+    """A change to the memory contradicts the rest of it, or cannot be placed."""
+
+
+class MemoryReferenceError(MyCoachError):
+    """A reference the athlete gave names no single pending memory proposal."""

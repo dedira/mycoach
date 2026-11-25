@@ -40,6 +40,11 @@ description = "Ask the coach to propose a week, checked by the guardrails (-- --
 depends = ["build"]
 run = "mkdir -p data private && docker compose run --rm plan propose"
 
+[tasks."memory"]
+description = "Show what the coach remembers, or accept or reject a proposal (-- accept REF), in a container"
+depends = ["build"]
+run = "mkdir -p data private && docker compose run --rm memory"
+
 [tasks."facts"]
 description = "Show what the coach recorded (-- list) or remove facts (-- remove 812bd20b/2), in a container"
 depends = ["build"]

@@ -11,6 +11,7 @@ import uuid
 from datetime import datetime
 
 from mycoach.cli.describe import describe
+from mycoach.cli.memory import propose_changes
 from mycoach.cli.model import model_gateway
 from mycoach.cli.settings import EXIT_ERROR, EXIT_OK, data_directory
 from mycoach.errors import (
@@ -60,7 +61,18 @@ def main(argv: list[str] | None = None) -> int:
     journal.record_outcome(
         MessageOutcome(message_id=message.message_id, outcome=ProcessingOutcome.UNDERSTOOD)
     )
-    _print_facts(understanding.facts)
+    if understanding.facts or not understanding.memory_updates:
+        _print_facts(understanding.facts)
+    failure: str | None = None
+    try:
+        lines = propose_changes(understanding.memory_updates, message.message_id, now)
+    except MyCoachError as error:
+        lines = []
+        failure = f"Your message is recorded, but nothing could be proposed to remember: {error}"
+    for line in lines:
+        print(line)
+    if failure is not None:
+        print(failure, file=sys.stderr)
     return EXIT_OK
 
 

@@ -5,6 +5,7 @@ HTTP transport by the recorded answers of `tests/fixtures/mistral/extraction.jso
 a request without a recording fails the scenario. The day is frozen with time-machine.
 """
 
+import json
 import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
@@ -21,6 +22,7 @@ from pytest_bdd import given, parsers, then, when
 from mycoach.cli.model import API_KEY_ENV, IDENTIFIERS_ENV
 from mycoach.cli.say import main
 from mycoach.cli.settings import DATA_DIR_ENV, EXIT_ERROR, EXIT_OK
+from mycoach.cli.training import CONSTRAINTS_ENV
 from mycoach.facts import (
     CheckInFact,
     Fact,
@@ -42,7 +44,9 @@ from tests.fixtures.extraction import (
     load_recordings,
     mention_message,
 )
+from tests.fixtures.planning import constraints_document
 from tests.fixtures.planning_scenario import load_planning_recordings
+from tests.fixtures.say_run import SayRun
 
 BUILT_SCENARIOS = frozenset({"AC-900", "AC-902", "AC-903", "AC-905", "AC-910", "AC-911", "AC-912"})
 """Scenarios of the feature whose behaviour is fully built and verified here."""
@@ -74,23 +78,6 @@ SEND_AGAIN_LATER = "Send it again later"
 
 UNKNOWN = "unknown"
 """How a scenario table writes a detail that must stay unknown."""
-
-
-@dataclass
-class SayRun:
-    """One message sent to the coach and what the command answered.
-
-    Attributes:
-        text: The message.
-        exit_code: Exit code of the command.
-        output: Standard output.
-        errors: Standard error.
-    """
-
-    text: str = ""
-    exit_code: int | None = None
-    output: str = ""
-    errors: str = ""
 
 
 @dataclass
@@ -134,9 +121,12 @@ def coach_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         PersonalIdentifiers(identifiers=SYNTHETIC_IDENTIFIERS).model_dump_json(),
         encoding="utf-8",
     )
+    constraints = tmp_path / "constraints.json"
+    constraints.write_text(json.dumps(constraints_document()), encoding="utf-8")
     data_dir = tmp_path / "data"
     monkeypatch.setenv(DATA_DIR_ENV, str(data_dir))
     monkeypatch.setenv(IDENTIFIERS_ENV, str(identifiers))
+    monkeypatch.setenv(CONSTRAINTS_ENV, str(constraints))
     monkeypatch.setenv(API_KEY_ENV, API_KEY)
     return data_dir
 

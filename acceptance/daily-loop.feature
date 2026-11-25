@@ -28,8 +28,8 @@ Feature: Daily coaching loop
   Scenario: An effort given in answer to the debrief closes it
     Given a 45-minute indoor ride was imported for Friday
     When the athlete opens the coach
-    Then the coach gives the example answer "vélo du 4 : RPE 5"
-    When the athlete writes "vélo du 4 : RPE 5"
+    Then the coach gives the example answer "RPE 5 pour le vélo d'hier"
+    When the athlete writes "RPE 5 pour le vélo d'hier"
     And the athlete opens the coach
     Then the coach has nothing to debrief
 

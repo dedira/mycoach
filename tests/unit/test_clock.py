@@ -1,5 +1,6 @@
 """Unit tests for reading a time of day from a private file."""
 
+import datetime as dt
 from datetime import time
 
 import pytest
@@ -37,3 +38,10 @@ def test_anything_else_is_refused(written: object) -> None:
     """Numbers, seconds, time zones and words are refused, never read as a time."""
     with pytest.raises(ValueError, match="time of day"):
         parse_clock_time(written)
+
+
+def test_a_time_read_by_code_is_kept_but_not_with_a_time_zone() -> None:
+    """A time already built by code passes; one with a time zone does not."""
+    assert parse_clock_time(time(21, 0)) == time(21, 0)
+    with pytest.raises(ValueError, match="time of day"):
+        parse_clock_time(time(21, 0, tzinfo=dt.UTC))
