@@ -15,6 +15,7 @@
 | Q-22 | How does the athlete give the effort of one of two activities of the same sport on the same day, or of an activity of a sport the coach does not group (yoga, for example)? By time of day, by duration, or by naming the activity? | N-06, N-07 | Open |
 | Q-23 | After fever or feeling unwell, should training resume only on a professional's clearance (the POC's strict choice), or after a period symptom-free at rest followed by a staged return as the IOC consensus allows for mild cases? | N-11 | Open |
 | Q-24 | Should the planner know where commitments take place and the travel time to them, to avoid a session right before or after? | N-03, N-04 | Open |
+| Q-25 | How much detail about an evening out should the coach record: only a late night and alcohol yes or no, or also a rough amount? It is health data, kept private, and only what the plan needs should be kept | N-07, NFR-P1 | Open |
 
 ## Resolved
 
