@@ -69,7 +69,7 @@ Feature: Replanning when life changes
 
   @AC-109 @N-03 @J-02 @poc @deterministic
   Scenario: A new input during the week replans only the days to come
-    Given today is Wednesday and the week's plan is stored
+    Given the week's plan is stored and today is its Wednesday
     When the athlete reports something that changes the week: a day unavailable, a session missed, an unplanned hard session or pain
     Then the coach proposes a new version of the week in which only the days from today on change
     And the sessions of the past days stay as they were planned and done
