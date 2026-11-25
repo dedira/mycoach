@@ -235,7 +235,7 @@ def test_a_rejected_proposal_is_repaired_with_the_rules_it_breaks(tmp_path: Path
     ]
     repair = model.received[1][-1]
     assert repair.role is MessageRole.USER
-    assert "monday" in repair.content and Check.AVAILABILITY in repair.content
+    assert "Monday" in repair.content and Check.AVAILABILITY in repair.content
 
 
 def test_no_week_is_accepted_after_the_last_proposal(tmp_path: Path) -> None:

@@ -360,3 +360,24 @@ def test_a_week_without_strength_is_refused() -> None:
     report = check_week(plan, constraints, RULES, SPIKE, QUIET_HISTORY)
 
     assert _violations(report) == [Check.STRENGTH]
+
+
+def test_a_running_commitment_is_a_notice_for_the_weekly_volume() -> None:
+    """A running commitment has no known distance: it is said, not counted."""
+    document = constraints_document()
+    document["weekly_commitments"][0]["sport"] = "running"
+    constraints = AthleteConstraints.model_validate(document)
+
+    report = _report([session(2)], constraints)
+
+    assert Check.WEEKLY_VOLUME in [f.check for f in report.notices]
+
+
+def test_no_run_in_the_weeks_before_is_refused_with_its_own_reason() -> None:
+    """A history without any run gives no running, and says so."""
+    history = QUIET_HISTORY.model_copy(update={"runs": []})
+
+    (finding,) = [f for f in _report([session(2)], history=history).violations]
+
+    assert finding.check is Check.WEEKLY_VOLUME
+    assert "no run in the weeks before" in finding.reason

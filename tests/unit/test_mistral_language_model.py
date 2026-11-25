@@ -21,6 +21,7 @@ from mycoach.providers.mistral import (
     MODEL_IDS,
     REASONING_EFFORT,
     REPEATABLE_TEMPERATURE,
+    REQUEST_TIMEOUT_MS,
     MistralLanguageModel,
 )
 from tests.fixtures import (
@@ -238,3 +239,21 @@ def test_only_the_reasoning_task_sets_a_reasoning_effort(role: ModelRole) -> Non
 
     assert sent[0].get("reasoning_effort") == REASONING_EFFORT.get(role)
     assert sent[0]["max_tokens"] == MAX_OUTPUT_TOKENS[role]
+
+
+@pytest.mark.parametrize("role", list(ModelRole))
+def test_each_task_waits_its_own_time(role: ModelRole, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The reasoning task gets a longer timeout than the short tasks."""
+    timeouts: list[int | None] = []
+    model = _replying(load_mistral_response("structured_answer"))
+    original = model._sdk.chat.complete
+
+    def complete(**kwargs: Any) -> Any:
+        timeouts.append(kwargs.get("timeout_ms"))
+        return original(**kwargs)
+
+    monkeypatch.setattr(model._sdk.chat, "complete", complete)
+
+    model.complete_json(role, MESSAGES, SyntheticAnnouncement)
+
+    assert timeouts == [REQUEST_TIMEOUT_MS[role]]

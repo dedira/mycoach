@@ -170,3 +170,18 @@ def test_a_recorded_easy_run_does_not_hide_the_match_planned_tonight() -> None:
     )
 
     assert history.hard_days == [sunday]
+
+
+def test_history_starts_at_the_first_activity_up_to_today() -> None:
+    """The first recorded activity on or before today sets where the history starts."""
+    activities = [
+        _activity(MONDAY - dt.timedelta(days=9), 10, SportFamily.CYCLING),
+        _activity(MONDAY - dt.timedelta(days=3), 8),
+        _activity(MONDAY + dt.timedelta(days=2), 5),
+    ]
+
+    history = history_before(MONDAY, MONDAY, [], activities, None, RULES, ANCHORS, SPIKE, [])
+    empty = history_before(MONDAY, MONDAY, [], [], None, RULES, ANCHORS, SPIKE, [])
+
+    assert history.data_since == MONDAY - dt.timedelta(days=9)
+    assert empty.data_since is None

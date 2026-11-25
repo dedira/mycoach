@@ -30,6 +30,7 @@ from mycoach.guardrails import (
     History,
     weekly_baseline_km,
     weekly_cap_km,
+    when,
 )
 from mycoach.knowledge import CardRules
 from mycoach.language_model import ChatMessage, MessageRole, ModelRole, TokenUsage
@@ -477,18 +478,6 @@ def to_plan(
     )
 
 
-def _when(finding: Finding) -> str:
-    """Name the day of a finding for the model.
-
-    Args:
-        finding: A finding.
-
-    Returns:
-        Its weekday, or "week" for a finding about the whole week.
-    """
-    return "week" if finding.day is None else WEEKDAY_ORDER[finding.day.weekday()].value
-
-
 def _repair_request(violations: Sequence[Finding]) -> str:
     """Ask the model to repair its week, naming each rule it breaks.
 
@@ -498,7 +487,7 @@ def _repair_request(violations: Sequence[Finding]) -> str:
     Returns:
         The repair message.
     """
-    lines = [f"- {_when(v)}: {v.reason} ({v.check})" for v in violations]
+    lines = [f"- {when(v)}: {v.reason} ({v.check})" for v in violations]
     return (
         "The guardrails rejected this week:\n"
         + "\n".join(lines)

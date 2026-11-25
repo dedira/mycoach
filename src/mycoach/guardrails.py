@@ -26,6 +26,9 @@ from mycoach.rules import RunningSessionSpike
 from mycoach.run_spikes import DatedRun, check_runs
 from mycoach.week_plan import PlannedCommitment, PlannedSession, WeekPlan, commitments_on
 
+WEEK_LABEL = "Week"
+"""Names a finding about the whole week, where a weekday would be."""
+
 TENTHS = 10
 """Tenths in a kilometre, to round the weekly cap down to a tenth."""
 
@@ -174,6 +177,18 @@ def check_week(
         violations=sorted(violations, key=_order),
         notices=sorted(notices, key=_order),
     )
+
+
+def when(finding: Finding) -> str:
+    """Name the day of a finding.
+
+    Args:
+        finding: A finding.
+
+    Returns:
+        Its weekday, or `WEEK_LABEL` for a finding about the whole week.
+    """
+    return WEEK_LABEL if finding.day is None else f"{finding.day:%A}"
 
 
 def _order(finding: Finding) -> tuple[dt.date, str]:
@@ -519,7 +534,12 @@ def _weekly_volume(plan: WeekPlan, rules: PlanningRules, history: History) -> Gu
     if baseline is None:
         reason = (
             f"{planned:.1f} km of running planned, but the activity history covers less than "
-            "a week: no running until a person sets the volume"
+            "a week: no running until runs are recorded"
+        )
+    elif not baseline:
+        reason = (
+            f"{planned:.1f} km of running planned, but no run in the weeks before: no running "
+            "until runs are recorded"
         )
     else:
         reason = (

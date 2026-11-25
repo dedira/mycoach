@@ -25,7 +25,7 @@ from mycoach.constraints import AthleteConstraints
 from mycoach.days import DAYS_IN_WEEK
 from mycoach.errors import MyCoachError
 from mycoach.facts import UnavailabilityFact
-from mycoach.guardrails import Finding, GuardrailReport, History, check_week
+from mycoach.guardrails import GuardrailReport, History, check_week, when
 from mycoach.journal import LocalJournal
 from mycoach.knowledge import planning_knowledge
 from mycoach.load import LoadSummary
@@ -43,9 +43,6 @@ from mycoach.week_plan import (
     week_days,
     week_start_of,
 )
-
-WEEK_LABEL = "Week"
-"""Shown instead of a weekday for a finding about the whole week."""
 
 
 class Action(StrEnum):
@@ -237,7 +234,7 @@ def _attempts(proposal: Proposal) -> str:
     """
     lines = [
         f"Proposal {number} rejected: "
-        + "; ".join(f"{_when(v)} {v.check}" for v in attempt.violations)
+        + "; ".join(f"{when(v)} {v.check}" for v in attempt.violations)
         for number, attempt in enumerate(proposal.attempts, 1)
         if attempt.violations
     ]
@@ -269,25 +266,13 @@ def _text(stored: StoredPlan, report: GuardrailReport) -> str:
         lines.extend(f"  {_session(s)}" for s in coached)
     if report.violations:
         lines.append("Does not pass the rules:")
-        lines.extend(f"  {_when(f)}: {f.reason} ({f.check})" for f in report.violations)
+        lines.extend(f"  {when(f)}: {f.reason} ({f.check})" for f in report.violations)
     else:
         lines.append("Passes every rule.")
     if report.notices:
         lines.append("To know:")
-        lines.extend(f"  {_when(f)}: {f.reason} ({f.check})" for f in report.notices)
+        lines.extend(f"  {when(f)}: {f.reason} ({f.check})" for f in report.notices)
     return "\n".join(lines)
-
-
-def _when(finding: Finding) -> str:
-    """Name the day of a finding for the athlete.
-
-    Args:
-        finding: A finding.
-
-    Returns:
-        Its weekday, or "Week" for a finding about the whole week.
-    """
-    return WEEK_LABEL if finding.day is None else f"{finding.day:%A}"
 
 
 def _commitment(commitment: PlannedCommitment) -> str:

@@ -140,7 +140,7 @@ Your fixed commitments are placed by code from `private/constraints.json`, at th
 - hard sessions stay within `rules/hard-session-cap.toml` in every 7-day window, counting the days before the week; a match always counts as hard, and a commitment without declared intensity too. When your commitments alone exceed it, it is shown, not refused;
 - no hard run comes less than `rules/water-polo-match-recovery.toml` after a match ends, including a match the day before the week; the end of the match day is used when its time is unknown;
 - no planned run exceeds `rules/running-session-spike.toml`, against your recorded runs and the runs planned before it;
-- the running distance of the week stays within `rules/weekly-running-volume.toml`, 1.2 times the weekly mean of the 4 weeks before, over the days your activity history covers. With less than a week of history, no running passes until you set the volume;
+- the running distance of the week stays within `rules/weekly-running-volume.toml`, 1.2 times the weekly mean of the 4 weeks before, over the days your activity history covers. With less than a week of history, or no run in it, no running is proposed: record runs first, a return-after-break rule is still to come;
 - at least one day without any session, `rules/rest-days.toml`, and one strength or mobility session as the injury prevention cards describe, `rules/injury-prevention-strength.toml`.
 
 A run or a week with nothing to compare with is shown as unchecked. Showing a week fails when it breaks a rule.
