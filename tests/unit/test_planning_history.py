@@ -132,14 +132,14 @@ def test_runs_already_done_this_week_count_for_the_current_week() -> None:
 
 
 def test_the_rest_of_this_week_counts_for_next_week() -> None:
-    """On Thursday, Saturday's planned hard run and Sunday's long run count for next week."""
+    """On Thursday, today's match, Saturday's hard run and Sunday's long run count."""
     constraints = AthleteConstraints.model_validate(constraints_document())
     this_week = week(constraints, [session(5, zone=4, km=10), session(6, km=20, minutes=90)])
     thursday = MONDAY + dt.timedelta(days=3)
 
     history = history_before(NEXT_MONDAY, thursday, [], [], this_week, RULES, ANCHORS, SPIKE)
 
-    assert history.hard_days == [MONDAY + dt.timedelta(days=5)]
+    assert history.hard_days == [thursday, MONDAY + dt.timedelta(days=5)]
     assert [r.distance_km for r in history.runs] == [10, 20]
 
 
