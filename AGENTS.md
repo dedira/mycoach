@@ -50,6 +50,7 @@ Discovery is done. The build phase is open **for the POC only** (ADR 0003). Do n
 - Pinned tools and a committed lockfile. Local and CI install the same artefacts.
 - Non-trivial changes get an AI review before merge, iterated to zero blocker and zero major.
 - Docs pass before a pull request: update docs, acceptance criteria and knowledge cards, or state that none is needed.
+- Architecture pages in `docs/architecture/` change in the same pull request as the code that would contradict them; each element is marked Built or Planned.
 - A push is unfinished until its CI run has a verdict.
 - Never disable or soften a CI check to get a merge through.
 

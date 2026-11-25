@@ -1,0 +1,84 @@
+# Flows
+
+The main uses of MyCoach, end to end, as they run today with the commands. Each will keep its shape in the web app; only the entry point changes.
+
+> **TL;DR**
+> - Fetch activities, talk to the coach, open the coach for the debrief, check the load.
+> - Correct what the coach recorded, and accept or reject what it proposes to remember.
+> - Ask for next week's plan, checked by the guardrails, then show it.
+
+## Talk to the coach and rate a session (Built)
+
+```mermaid
+sequenceDiagram
+    actor Athlete
+    participant Open as mycoach-open
+    participant Say as mycoach-say
+    participant Load as mycoach-load
+    participant Model as Mistral Small
+    participant Files as data/
+
+    Athlete->>Open: mise run coach
+    Open->>Files: activities and facts
+    Open-->>Athlete: activities of the last 7 days without effort, one question, an example answer
+    Athlete->>Say: "RPE 5 pour le vélo d'hier"
+    Say->>Files: save the message first
+    Say->>Model: extraction, through the gateway
+    Model-->>Say: typed facts
+    Say->>Files: facts and outcome
+    Say-->>Athlete: what was recorded
+    Athlete->>Load: mise run load
+    Load->>Files: activities and facts, matched by day and sport family
+    Load-->>Athlete: load of 7 and 28 days, spikes, gaps
+```
+
+A message is saved before the model is called, so a failure never loses it; the athlete is told to send it again later or to rephrase.
+
+## Correct a recorded fact (Built)
+
+`mise run facts -- list` shows every fact under its message with a reference; `mise run facts -- remove REF` moves it to `removed_facts.jsonl`, all or none, and the athlete sends the right message again.
+
+## Remember a change of routine (Built)
+
+```mermaid
+sequenceDiagram
+    actor Athlete
+    participant Say as mycoach-say
+    participant Memory as mycoach-memory
+    participant Domain as memory
+    participant Files as private/ and data/
+
+    Athlete->>Say: "Le water-polo passe au mardi et jeudi"
+    Say->>Domain: apply the change to a copy of the constraints
+    Domain-->>Say: valid, or the contradiction
+    Say->>Files: proposal, constraints untouched
+    Say-->>Athlete: what would be remembered, with a reference
+    Athlete->>Memory: mise run memory -- accept REF
+    Memory->>Domain: apply to the current constraints again
+    Memory->>Files: rewrite constraints, log before and after, record the decision
+    Memory-->>Athlete: remembered
+```
+
+A change for one week only stays an unavailable day; it never touches the memory.
+
+## Plan next week (Built)
+
+```mermaid
+flowchart LR
+    ask["mise run plan:propose<br/>-- --week next"] --> inputs["Inputs by code:<br/>constraints, races, references,<br/>load, history, unavailable days,<br/>rules, knowledge"]
+    inputs --> model["Mistral Large<br/>proposes sessions"]
+    model --> guard{"Guardrails"}
+    guard -- "violations, at most 3 proposals" --> model
+    guard -- "passes" --> store[("data/plans/")]
+    store --> show["mise run plan<br/>-- --week next"]
+    guard -- "never passes" --> refuse["Rules broken shown,<br/>nothing stored"]
+```
+
+The guardrails are listed in the README section "Planned week" with their rule files; `mycoach-plan show` checks the stored week again against today's data.
+
+## Planned
+
+- **Brief of the day** (AC-300), shown when the coach is opened on a training day.
+- **Weekly review** on Sunday evening (AC-600).
+- **Replanning from a message** (AC-100 to AC-104).
+- **Answers written by the coach**, beyond recording facts.

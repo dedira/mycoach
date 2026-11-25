@@ -1,0 +1,83 @@
+# Data
+
+Which files hold what, who writes them, and what is private. There is no database: JSON and JSON Lines files, readable and portable ([ADR 0003](../decisions/0003-poc-technical-choices.md), D-6).
+
+> **TL;DR**
+> - `private/` holds what the athlete writes; `data/` holds what MyCoach records; both are ignored by git and never enter the image.
+> - Records are appended, never overwritten: plans keep every version, removed facts and memory changes are kept apart.
+> - Only one file is ever rewritten: the constraints file, when the athlete accepts a memory change, with the change logged before and after.
+
+## Files (Built)
+
+| Path | Written by | Holds |
+| --- | --- | --- |
+| `private/identifiers.json` | Athlete | Identifiers to keep out of every model call |
+| `private/heart_rate.json` | Athlete | Maximum and resting heart rate, coefficient set |
+| `private/constraints.json` | Athlete, or `mycoach-memory accept` | Weekly and dated commitments, availability, facilities, preferences: the coach's memory |
+| `private/races.json` | Athlete | Target races |
+| `private/training-references.json` | Athlete | Free-form training references sent to the planner |
+| `data/garmin_connect/activities/<id>.json` | `mycoach-fetch` | Raw activity payloads |
+| `data/garmin_connect/quarantine/<id>.json` | `mycoach-fetch` | Payloads with an impossible measurement, with the reasons |
+| `data/garmin_connect/files/<id>.zip` | `mycoach-fetch --download-files` | Original FIT files |
+| `data/coach/messages.jsonl`, `outcomes.jsonl` | `mycoach-say` | The athlete's messages, and whether each was understood |
+| `data/coach/facts.jsonl` | `mycoach-say`, `mycoach-facts remove` | Facts recorded from messages |
+| `data/coach/removed_facts.jsonl` | `mycoach-facts remove` | Facts the athlete removed |
+| `data/coach/memory_proposals.jsonl`, `memory_decisions.jsonl`, `memory_changes.jsonl` | `mycoach-say`, `mycoach-memory` | Proposed changes, decisions, and each written change before and after |
+| `data/plans/<monday>.jsonl` | `mycoach-plan propose` | Every version of a week's plan, with its author |
+| `data/usage/model_usage.jsonl` | Every model call | Tokens per call |
+| `knowledge/` and `knowledge/rules/*.toml` | Contributors, reviewed | Coaching knowledge and the numbers code applies; public |
+
+## Main records
+
+```mermaid
+erDiagram
+    ATHLETE_MESSAGE ||--o{ FACT : "states"
+    ATHLETE_MESSAGE ||--|| MESSAGE_OUTCOME : "processed as"
+    ATHLETE_MESSAGE ||--o{ MEMORY_PROPOSAL : "may propose"
+    FACT ||--o| REMOVED_FACT : "moved to when removed"
+    MEMORY_PROPOSAL ||--o| MEMORY_DECISION : "accepted or rejected"
+    MEMORY_DECISION ||--o| MEMORY_CHANGE : "writes when accepted"
+    MEMORY_CHANGE }o--|| ATHLETE_CONSTRAINTS : "rewrites"
+    ATHLETE_CONSTRAINTS ||--o{ PLANNED_COMMITMENT : "placed in a week"
+    STORED_PLAN ||--|{ WEEK_PLAN : "one version of"
+    WEEK_PLAN ||--o{ PLANNED_COMMITMENT : "holds"
+    WEEK_PLAN ||--o{ PLANNED_SESSION : "holds"
+    ACTIVITY ||--o{ FACT : "rated by, matched on day and sport family"
+
+    ATHLETE_MESSAGE {
+        string message_id
+        datetime received_at
+        string text
+    }
+    FACT {
+        string kind "session, check_in, unavailability"
+        string message_id
+        date day
+    }
+    ACTIVITY {
+        string source_id
+        string sport_family
+        datetime start_local
+        float duration_s
+    }
+    STORED_PLAN {
+        int version
+        string author "coach or athlete"
+        datetime created_at
+    }
+    PLANNED_SESSION {
+        date day
+        string slot
+        string sport
+        int zone
+        int duration_minutes
+    }
+```
+
+Facts are matched to activities when the load is computed, not stored together: an effort reported for a day and a sport family rates the one activity of that family that day.
+
+## Privacy
+
+- The repository holds no personal data; public docs describe the athlete generically (NFR-P4).
+- What leaves the computer is described in [Language model](language-model.md) and [Context](context.md).
+- Where the data finally lives, beyond the athlete's computer, is open ([ADR 0002](../decisions/0002-data-storage-location.md)). Full export is a copy of the two folders (NFR-P3).
