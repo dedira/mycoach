@@ -42,6 +42,7 @@ from tests.fixtures.extraction import (
     load_recordings,
     mention_message,
 )
+from tests.fixtures.planning_scenario import load_planning_recordings
 
 BUILT_SCENARIOS = frozenset({"AC-900", "AC-902", "AC-903", "AC-905", "AC-910", "AC-911", "AC-912"})
 """Scenarios of the feature whose behaviour is fully built and verified here."""
@@ -151,7 +152,7 @@ def mistral(monkeypatch: pytest.MonkeyPatch) -> SimulatedMistral:
         The switch that makes the simulated Mistral unavailable.
     """
     simulated = SimulatedMistral()
-    recordings = load_recordings()
+    recordings = load_recordings() + load_planning_recordings()
 
     def handle_request(_: httpx2.HTTPTransport, request: httpx2.Request) -> httpx2.Response:
         """Answer one request from the recordings.
@@ -173,7 +174,8 @@ def mistral(monkeypatch: pytest.MonkeyPatch) -> SimulatedMistral:
         sent = canonical_request(request.content)
         matching = [recording for recording in recordings if recording["request"] == sent]
         assert matching, (
-            "no recorded answer for this request: run scripts/record_extraction_responses.py"
+            "no recorded answer for this request: run scripts/record_extraction_responses.py "
+            "or scripts/record_planning_responses.py"
         )
         recording = matching[0]
         return httpx2.Response(recording["status"], json=recording["response"], request=request)
