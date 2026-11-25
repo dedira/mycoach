@@ -56,9 +56,9 @@ flowchart TB
 
 Details that matter:
 - The container runs as user id 1000 (`MYCOACH_UID` and `MYCOACH_GID` override it) and uses the host's time zone through `/etc/localtime`, so "today" is the athlete's day.
-- Bind mounts never create a missing folder: a missing `data/` or `private/` stops the command instead of creating it owned by root.
+- Bind mounts never create a missing folder: a missing `data/` or `private/` stops the command instead of creating it owned by root. The mise tasks create them first, as the athlete's user.
 - The image holds the code, the knowledge cards and the rules; it never holds `.env`, `data/` or `private/` (`.dockerignore`).
-- CI builds the image, checks the Compose file and starts every command with `--help`.
+- CI runs every hook and test (`mise run check`), builds the image, checks the Compose file, starts every command with `--help` and reads the planning knowledge inside the image.
 
 ## Planned: the web app
 
@@ -67,7 +67,7 @@ flowchart LR
     phone["Phone browser"]
     subgraph host["Athlete's computer, home network"]
         web["Web app<br/>technology to decide"]
-        api["Back end<br/>long-running, same Python core"]
+        api["Back end<br/>same Python core, how it runs to decide"]
         files[("private/ and data/")]
     end
     garmin["Garmin"]
@@ -81,9 +81,14 @@ flowchart LR
 ```
 
 - **Runtime:** the athlete's own computer, reached from the phone over the home network ([ADR 0003](../decisions/0003-poc-technical-choices.md), D-5). Remote access is out of the POC.
-- **Core reuse:** the back end calls the same domain modules as the commands; only the entry point changes (see [Back-end modules](backend-modules.md)).
+- **Core reuse:** the back end will call the same domain modules as the commands; only the entry point changes (see [Back-end modules](backend-modules.md)).
 - **Open:**
   - the web technology, a decision record still to write;
   - the final data location (ADR 0002);
   - scheduled fetches, today run by hand;
   - authentication on the home network.
+
+## See also
+
+- [Architecture index](README.md)
+- [Responsibilities](responsibilities.md)

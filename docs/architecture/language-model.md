@@ -17,7 +17,7 @@ How MyCoach calls Mistral: which tasks, through which gateway, with which safegu
 
 Models are pinned in `providers.mistral` and chosen in [ADR 0005](../decisions/0005-model-provider-and-client.md). The EU endpoint is used, with training on API data disabled and zero data retention granted.
 
-## The gateway
+## The gateway (Built)
 
 ```mermaid
 sequenceDiagram
@@ -29,7 +29,7 @@ sequenceDiagram
     participant Mistral as Mistral EU
 
     Task->>Gateway: complete_structured(role, messages, output type)
-    Gateway->>Privacy: remove identifiers from user messages, check none left
+    Gateway->>Privacy: remove identifiers from user and assistant turns, check every message
     Privacy-->>Gateway: protected messages, or refusal
     Gateway->>Log: tokens of this month
     Log-->>Gateway: under budget, or refusal
@@ -40,11 +40,16 @@ sequenceDiagram
     Gateway->>Log: record the tokens
     alt the answer matches the type
         Gateway-->>Task: typed value and usage
+    else cut at the output cap
+        Gateway-->>Task: error, no repair
+    else no text
+        Gateway->>Model: the same request, once
     else it does not match
         Gateway->>Model: answer plus the fields and rules broken, once
         Model-->>Gateway: second answer
         Gateway-->>Task: typed value, or an error naming no content
     end
+    Note over Gateway,Log: the budget check and the token log apply to each attempt
 ```
 
 - **Identifiers:** the athlete's identifiers (`private/identifiers.json`) are removed from the messages; any message still carrying one is refused, so code that would leak one fails instead.
@@ -86,6 +91,11 @@ The model never sees commitment names, activity identifiers or race names, and n
 
 ## Tests never call Mistral
 
-- Recording scripts (`scripts/record_extraction_responses.py`, `scripts/record_planning_responses.py`) send invented messages, or an invented athlete with anonymised activities, to the real models. They store each exact request with its response, the model's thinking replaced by a placeholder.
+- Recording scripts (`scripts/record_extraction_responses.py`, `scripts/record_planning_responses.py`) send invented messages, or an invented athlete with anonymised activities, to the real models, and store each exact request with its response; the planning script replaces the model's thinking by a placeholder. `scripts/record_mistral_response.py` records the adapter's unit test answers, and `scripts/anonymise_garmin_payload.py` turns a real activity into a test fixture.
 - The functional tests replace the HTTP transport and answer only a request identical to a recorded one, so a change of prompt, schema, rule or frozen knowledge card fails until it is recorded again.
 - Unit tests use scripted models.
+
+## See also
+
+- [Architecture index](README.md)
+- [Responsibilities](responsibilities.md)

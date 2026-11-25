@@ -3,16 +3,16 @@
 How the Python package `mycoach` is split, and the rules on what may import what. Module level only; the docstrings carry the details.
 
 > **TL;DR**
-> - Four layers: entry points (`mycoach.cli`), a domain that does no input or output, adapters to external services, and stores for files.
-> - The rules are checked by import-linter on every commit (`pyproject.toml`): a violation means the code is in the wrong place.
+> - Four layers: entry points (`mycoach.cli`), a domain that imports no store, adapter or network client (it may read the athlete's private files and `knowledge/`), adapters to external services, and stores for the files under `data/`.
+> - The rules are checked by import-linter on commits that change Python code and in CI (`pyproject.toml`): a violation means the code is in the wrong place.
 > - Every model call goes through one gateway; only the entry points may reach a provider.
 
-## Layers
+## Layers (Built)
 
 ```mermaid
 flowchart TB
     cli["Entry points<br/>mycoach.cli"]
-    subgraph domain["Domain: no input or output"]
+    subgraph domain["Domain: no store, adapter or network client"]
         understanding["understanding"]
         planning["planning, planning_history,<br/>guardrails, week_plan"]
         load["load, run_spikes,<br/>debrief, heart_rate"]
@@ -42,12 +42,12 @@ flowchart TB
     gateway -. "UsageLog protocol" .-> usage
 ```
 
-## Rules checked on every commit
+## Rules checked on commit and in CI (Built)
 
 | Contract | What it means |
 | --- | --- |
 | Only the entry point wires the application | Nothing imports `mycoach.cli`; the commands assemble the rest |
-| The domain does not depend on input or output | Domain modules import no store, adapter, `httpx` or `mistralai` |
+| The domain does not depend on input or output | Domain modules import no store, adapter, `httpx` or `mistralai`; some read files themselves (`constraints`, `races`, `heart_rate`, `rules`, `knowledge`, `privacy`) |
 | The gateway depends on the model boundary, never on a provider | `model_gateway` knows the `LanguageModel` protocol, not Mistral |
 | Only the entry point reaches a model provider | `providers` is imported by `mycoach.cli` only, so every call goes through the gateway |
 | Adapters and stores are independent | None of them imports another |
@@ -64,12 +64,17 @@ flowchart TB
 | Debrief | `debrief` | Recent activities without effort that an answer can reach |
 | Planning | `planning`, `planning_history`, `guardrails`, `week_plan`, `planning_rules`, `knowledge`, `races`, `constraints`, `clock` | Context for the model, proposal and repair loop, deterministic checks, the week model, the athlete's inputs |
 | Memory | `memory` | Changes the coach may propose to the constraints, applied and validated by code |
-| Model boundary | `language_model`, `model_gateway`, `privacy` | The protocol, the single gateway (identifiers, budget, schema repair), identifier redaction |
+| Model boundary | `language_model`, `model_gateway`, `privacy` | The protocol, the single gateway (identifiers, budget, schema repair), identifier redaction; the gateway has its own contract and is not in the domain contract |
 | Adapters | `providers.mistral`, `sources.garmin_personal_api` | Mistral SDK client; Garmin Personal API client and payload parsing |
-| Stores | `store`, `journal`, `plan_store`, `memory_store`, `usage_log` | Files under `data/`, append only except the constraints file rewritten on an accepted memory change |
+| Stores | `store`, `journal`, `plan_store`, `memory_store`, `usage_log` | Files under `data/`, and `private/constraints.json` for `memory_store`; see [Data](data.md) for which are rewritten |
 | Errors | `errors` | One hierarchy, `MyCoachError` and its subclasses |
 
 ## Planned
 
 - **A web entry point** beside `mycoach.cli`, calling the same domain and stores ([Front end](frontend.md)). The first contract above will have to allow it.
 - **Writing and conversation** tasks: their model roles exist in `language_model` (`WRITING`, `CONVERSATION`), no module uses them yet.
+
+## See also
+
+- [Architecture index](README.md)
+- [Responsibilities](responsibilities.md)

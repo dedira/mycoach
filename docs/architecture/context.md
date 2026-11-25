@@ -22,7 +22,7 @@ flowchart LR
 
     athlete -- "commands and messages" --> mycoach
     mycoach -- "answers, plans, debriefs" --> athlete
-    mycoach -- "reads" --> private
+    mycoach -- "reads; rewrites constraints on an accepted memory change" --> private
     mycoach -- "reads and writes" --> data
     mycoach -- "fetch activities, HTTPS, personal key" --> garmin
     mycoach -- "messages without identifiers, context for planning" --> mistral
@@ -39,3 +39,8 @@ flowchart LR
 | MyCoach and the files | Local | Everything else | **Built**, see [Data](data.md) |
 
 Nothing is pushed to the watch: the Garmin Personal API is read only, so structured workouts (N-15) remain text for the POC ([ADR 0003](../decisions/0003-poc-technical-choices.md), D-2).
+
+## See also
+
+- [Architecture index](README.md)
+- [Responsibilities](responsibilities.md)

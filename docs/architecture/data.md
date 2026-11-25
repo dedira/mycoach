@@ -4,8 +4,8 @@ Which files hold what, who writes them, and what is private. There is no databas
 
 > **TL;DR**
 > - `private/` holds what the athlete writes; `data/` holds what MyCoach records; both are ignored by git and never enter the image.
-> - Records are appended, never overwritten: plans keep every version, removed facts and memory changes are kept apart.
-> - Only one file is ever rewritten: the constraints file, when the athlete accepts a memory change, with the change logged before and after.
+> - Messages, outcomes, plans, usage and memory records are only appended: plans keep every version.
+> - Three things are rewritten: `facts.jsonl` when the athlete removes a fact (copied first to `removed_facts.jsonl`), an activity payload when it is fetched again, and the constraints file when a memory change is accepted (logged before and after).
 
 ## Files (Built)
 
@@ -27,7 +27,7 @@ Which files hold what, who writes them, and what is private. There is no databas
 | `data/usage/model_usage.jsonl` | Every model call | Tokens per call |
 | `knowledge/` and `knowledge/rules/*.toml` | Contributors, reviewed | Coaching knowledge and the numbers code applies; public |
 
-## Main records
+## Main records (Built)
 
 ```mermaid
 erDiagram
@@ -39,7 +39,7 @@ erDiagram
     MEMORY_DECISION ||--o| MEMORY_CHANGE : "writes when accepted"
     MEMORY_CHANGE }o--|| ATHLETE_CONSTRAINTS : "rewrites"
     ATHLETE_CONSTRAINTS ||--o{ PLANNED_COMMITMENT : "placed in a week"
-    STORED_PLAN ||--|{ WEEK_PLAN : "one version of"
+    STORED_PLAN ||--|| WEEK_PLAN : "wraps one version of"
     WEEK_PLAN ||--o{ PLANNED_COMMITMENT : "holds"
     WEEK_PLAN ||--o{ PLANNED_SESSION : "holds"
     ACTIVITY ||--o{ FACT : "rated by, matched on day and sport family"
@@ -76,8 +76,13 @@ erDiagram
 
 Facts are matched to activities when the load is computed, not stored together: an effort reported for a day and a sport family rates the one activity of that family that day.
 
-## Privacy
+## Privacy (Built)
 
 - The repository holds no personal data; public docs describe the athlete generically (NFR-P4).
 - What leaves the computer is described in [Language model](language-model.md) and [Context](context.md).
 - Where the data finally lives, beyond the athlete's computer, is open ([ADR 0002](../decisions/0002-data-storage-location.md)). Full export is a copy of the two folders (NFR-P3).
+
+## See also
+
+- [Architecture index](README.md)
+- [Responsibilities](responsibilities.md)

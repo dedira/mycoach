@@ -45,10 +45,13 @@ sequenceDiagram
     actor Athlete
     participant Say as mycoach-say
     participant Memory as mycoach-memory
+    participant Model as Mistral Small
     participant Domain as memory
     participant Files as private/ and data/
 
     Athlete->>Say: "Le water-polo passe au mardi et jeudi"
+    Say->>Model: extraction, through the gateway
+    Model-->>Say: memory changes
     Say->>Domain: apply the change to a copy of the constraints
     Domain-->>Say: valid, or the contradiction
     Say->>Files: proposal, constraints untouched
@@ -82,3 +85,8 @@ The guardrails are listed in the README section "Planned week" with their rule f
 - **Weekly review** on Sunday evening (AC-600).
 - **Replanning from a message** (AC-100 to AC-104).
 - **Answers written by the coach**, beyond recording facts.
+
+## See also
+
+- [Architecture index](README.md)
+- [Responsibilities](responsibilities.md)

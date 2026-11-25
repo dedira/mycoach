@@ -29,7 +29,7 @@ Read them in this order; each answers one question.
 | [Data](data.md) | Which files hold what, and what is private? |
 | [Flows](flows.md) | What happens, end to end, in the main uses? |
 | [Front end](frontend.md) | What will the web app need, and what is left to decide? |
-| [Responsibilities](responsibilities.md) | Which component does what, by code or by model? |
+| [Responsibilities](responsibilities.md) | Which component does what, by code or by model? The logical, technology-free view: it also names components not built yet |
 
 ## Where the decisions are
 

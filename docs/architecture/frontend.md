@@ -55,6 +55,11 @@ The back end returns typed records, the ones the commands already build, so the 
 ## Left to decide
 
 - The web technology and the API style: a decision record to write before building.
-- How the back end runs: a long-running process beside the commands, with scheduled fetches.
+- How the back end runs (a long-running process or not), and how fetches are scheduled.
 - Access on the home network: authentication, and what happens away from home.
 - The final data location ([ADR 0002](../decisions/0002-data-storage-location.md)).
+
+## See also
+
+- [Architecture index](README.md)
+- [Responsibilities](responsibilities.md)
