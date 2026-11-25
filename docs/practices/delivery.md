@@ -24,6 +24,11 @@ Any capable agent can review. Give it this file and `AGENTS.md` in its prompt, s
 ### Docs pass before the pull request
 **Condensed:** Before a pull request, update the affected docs, acceptance criteria and knowledge cards in business terms, or state explicitly that none is needed.
 
+### Keep the architecture pages true
+**Condensed:** Architecture pages in `docs/architecture/` change in the same pull request as the code that would contradict them; each element is marked Built or Planned.
+
+The architecture pages are read before changing code, by people and by agents. A page that describes a module, a command or a file that no longer exists sends the next change in the wrong direction, and a planned element written as if it existed promises what is not there. Updating the page with the code keeps one source of truth; the Built and Planned marks let a reader trust what exists and see what is still a decision.
+
 ### Watch the pipeline
 **Condensed:** A push is unfinished until its CI run has a verdict. Watch it, fix what it says, then report.
 

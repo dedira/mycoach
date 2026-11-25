@@ -20,6 +20,7 @@ MyCoach should do what a good human coach does. It plans training toward a targe
 | [Non-functional requirements](docs/product/non-functional.md) | Safety, privacy, portability, cost, quality |
 | [Success metrics](docs/product/success-metrics.md) | How we know it works |
 | [Open questions](docs/product/open-questions.md) | What is still undecided |
+| [Architecture](docs/architecture/README.md) | What runs where, the modules, the Mistral calls, the data, the flows and the planned web app, with diagrams |
 | [Responsibilities](docs/architecture/responsibilities.md) | Separation of concerns: what code does, what models do |
 | [Knowledge base](knowledge/README.md) | Curated, sourced coaching knowledge the coach reasons from |
 | [POC definition](docs/poc/poc-definition.md) | Hypotheses, scope and success criteria of the proof of concept |
