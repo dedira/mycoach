@@ -66,22 +66,22 @@ Details that matter:
 flowchart LR
     phone["Phone browser"]
     subgraph host["Athlete's computer, home network"]
-        web["Web app<br/>technology to decide"]
-        api["Back end<br/>same Python core, how it runs to decide"]
+        web["Web app<br/>proposed in ADR 0006"]
+        api["Back end, JSON API<br/>proposed in ADR 0007"]
         files[("private/ and data/")]
     end
     garmin["Garmin"]
     mistral["Mistral, EU"]
 
     phone -- "HTTP on the home network" --> web
-    web --> api
+    web -- "JSON over HTTP" --> api
     api --> files
     api --> garmin
     api --> mistral
 ```
 
 - **Runtime:** the athlete's own computer, reached from the phone over the home network ([ADR 0003](../decisions/0003-poc-technical-choices.md), D-5). Remote access is out of the POC.
-- **Core reuse:** the back end will call the same domain modules as the commands; only the entry point changes (see [Back-end modules](backend-modules.md)).
+- **Core reuse:** the back end and the commands would call one application layer over the same domain modules, as proposed in [ADR 0007](../decisions/0007-back-end-api.md) (see [Back-end modules](backend-modules.md)); the back end would also serve the built web app.
 - **Open:**
   - the web technology ([ADR 0006](../decisions/0006-web-app-technology.md)) and the back-end API and how it runs ([ADR 0007](../decisions/0007-back-end-api.md)), both proposed;
   - the final data location (ADR 0002);
