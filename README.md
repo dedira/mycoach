@@ -123,6 +123,24 @@ mise run load
 
 `mise run load -- --json` prints the same summary as JSON.
 
+## Planned week
+
+Show the latest plan of the current week, or of the next one, day by day, and whether it passes every guardrail:
+
+```bash
+mise run plan
+mise run plan -- --week next
+```
+
+The guardrails are code, not a model:
+- the fixed commitments of the week are present;
+- coached sessions fit the minutes available each day;
+- hard sessions stay within `rules/hard-session-cap.toml`, a match always counting as hard;
+- no hard run comes less than `rules/water-polo-match-recovery.toml` after a match ends, the end of the match day being used when its time is unknown;
+- no planned run exceeds `rules/running-session-spike.toml`, against your recorded runs and the runs planned earlier in the week.
+
+Each version of a week is kept in `data/plans/`, with its author. The coach does not propose weeks yet.
+
 ## Planning inputs
 
 The weekly planner, being built, reads two private files, validated by code. A value that does not match, or values that contradict each other, are refused with a message; a value left `null` stays unknown, for the planner to ask instead of guessing. Times are written `18:00` or `18h00`.

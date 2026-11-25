@@ -319,9 +319,7 @@ def _run_spikes(
     planned = [
         EarlierRun(day=s.day, distance_km=s.distance_km)
         for s in plan.sessions
-        if FACT_SPORT_FAMILIES[s.sport] is SportFamily.RUNNING
-        and s.sport is not Sport.HIKING
-        and s.distance_km is not None
+        if FACT_SPORT_FAMILIES[s.sport] is SportFamily.RUNNING and s.distance_km is not None
     ]
     runs = [*earlier_runs, *planned]
     violations: list[Violation] = []
