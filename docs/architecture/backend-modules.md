@@ -71,7 +71,7 @@ flowchart TB
 
 ## Planned
 
-- **A web entry point** beside `mycoach.cli`, calling the same domain and stores ([Front end](frontend.md)). The first contract above will have to allow it.
+- **An application layer** with one function per operation, called by the commands and by an API entry point beside `mycoach.cli` ([ADR 0007](../decisions/0007-back-end-api.md), proposed). The first contract above will have to allow the API entry point.
 - **Writing and conversation** tasks: their model roles exist in `language_model` (`WRITING`, `CONVERSATION`), no module uses them yet.
 
 ## See also
