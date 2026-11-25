@@ -8,7 +8,7 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from mycoach.constraints import AthleteConstraints
+from mycoach.constraints import AthleteConstraints, CommitmentKind
 from mycoach.facts import Sport
 from mycoach.guardrails import Check, History, check_week
 from mycoach.knowledge import planning_knowledge
@@ -46,7 +46,9 @@ CONSTRAINTS = AthleteConstraints.model_validate(constraints_document())
 COMMITMENTS = commitments_on(CONSTRAINTS, week_days(MONDAY))
 """Commitments of the invented week."""
 
-HISTORY = History(hard_days=[], unrated_sessions=0, runs=[], unavailable_days=[MONDAY])
+HISTORY = History(
+    hard_days=[], unrated_sessions=0, runs=[], data_since=None, unavailable_days=[MONDAY]
+)
 """Nothing before the week; Monday said unavailable."""
 
 TOKENS = 10
@@ -160,11 +162,10 @@ def _context() -> PlanningContext:
         HISTORY.unavailable_days,
         [race],
         [],
-        None,
+        {"note": "Coached by Camille Exemple"},
         RULES,
         SPIKE,
-        [],
-        [],
+        HISTORY,
         planning_knowledge(ROOT / "knowledge"),
     )
 
@@ -205,7 +206,7 @@ def test_the_context_holds_what_code_computed_and_no_race_name() -> None:
     context = _context()
 
     assert [d.athlete_cannot_train for d in context.days][:2] == [True, False]
-    assert [c.name for c in context.days[1].commitments] == ["Practice"]
+    assert [c.kind for c in context.days[1].commitments] == [CommitmentKind.PRACTICE]
     assert (context.rules.hard_from_zone, context.rules.hard_run_from_zone) == (3, 4)
     assert context.races[0].weeks_until == 12
     assert "Secret race name" not in context.model_dump_json()
@@ -253,3 +254,37 @@ def test_the_instructions_and_context_open_the_conversation(tmp_path: Path) -> N
     system, user = model.received[0]
     assert system.role is MessageRole.SYSTEM
     assert PlanningContext.model_validate_json(user.content).week_start == MONDAY
+
+
+def test_no_week_of_history_means_no_running_in_the_context() -> None:
+    """Without a week of history, the model is told 0 km of running."""
+    rules = _context().rules
+
+    assert (rules.baseline_weekly_running_km, rules.max_running_km_this_week) == (None, 0.0)
+
+
+def test_identifiers_in_the_references_never_reach_the_model(tmp_path: Path) -> None:
+    """An identifier written in the free-form references is removed before the call."""
+    _, model = _propose(tmp_path, [_week()])
+
+    sent = model.received[0][1].content
+    assert "Camille" not in sent
+    assert "Exemple" not in sent
+
+
+def test_commitment_names_and_activity_ids_are_not_sent() -> None:
+    """The model gets kind, sport and time of commitments, and day and distance of runs."""
+    sent = _context().model_dump_json()
+
+    assert "Practice" not in sent
+    assert '"label"' not in sent
+
+
+def test_a_week_of_the_wrong_shape_is_sent_back_with_the_reason(tmp_path: Path) -> None:
+    """A run without distance is refused with the reason, then repaired."""
+    run = {**_session("wednesday"), "sport": "running"}
+    proposal, model = _propose(tmp_path, [_week(run), _week(_session("wednesday"))])
+
+    assert proposal.plan is not None
+    assert [a.violations[0].check for a in proposal.attempts[:1]] == [Check.PLAN_SHAPE]
+    assert "a run needs a planned distance" in model.received[1][-1].content

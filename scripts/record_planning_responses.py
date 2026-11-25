@@ -5,7 +5,8 @@ set -a && . ./.env && set +a && PYTHONPATH=. pdm run python scripts/record_plann
 
 Needs `MISTRAL_API_KEY`. Only invented data and the anonymised recorded activities are
 sent. The clock is set to the scenario's day. Response identifiers and timestamps are
-replaced by fixed values. Prints what the command printed, to check it before committing.
+replaced by fixed values, and the model's thinking by a placeholder. Prints what the
+command printed, to check it before committing.
 """
 
 import json
@@ -33,6 +34,28 @@ FIXED_RESPONSE_ID = "fixture-response"
 FIXED_CREATED = 1_900_000_000
 """Replaces the response timestamp."""
 
+THINKING_PLACEHOLDER = "Thinking left out of the recording."
+"""Replaces the model's thinking: the product never reads it, and it is not ours to keep."""
+
+
+def _without_thinking(body: dict[str, Any]) -> dict[str, Any]:
+    """Replace the text of every thinking chunk, keeping the chunks and their shape.
+
+    Args:
+        body: Response body.
+
+    Returns:
+        The same body, thinking text replaced.
+    """
+    for choice in body.get("choices", []):
+        content = choice["message"].get("content")
+        if not isinstance(content, list):
+            continue
+        for chunk in content:
+            if chunk.get("type") == "thinking":
+                chunk["thinking"] = [{"type": "text", "text": THINKING_PLACEHOLDER}]
+    return body
+
 
 def main_record() -> None:
     """Run the proposal on the invented athlete and write every request and response."""
@@ -50,7 +73,7 @@ def main_record() -> None:
             The real response, read.
         """
         response = original(transport, request)
-        body = json.loads(response.read())
+        body = _without_thinking(json.loads(response.read()))
         body["id"] = FIXED_RESPONSE_ID
         body["created"] = FIXED_CREATED
         captured.append(

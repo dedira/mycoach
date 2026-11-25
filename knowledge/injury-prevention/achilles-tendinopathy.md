@@ -42,7 +42,7 @@ A previous episode was the strongest risk factor for a new Achilles tendinopathy
 - **Rule to export to `rules/`:** `achilles-return-to-run`: maximum walking pain 2 (0 to 10) to run; maximum pain on 20 single-leg hops 2 (0 to 10) to start running. Evidence: limited (expert clinical review [9]).
 - **Rule to export to `rules/`:** `achilles-recovery-days`: 2 days after a medium-load tendon day, 3 days after a high-load tendon day before the next of the same level. Evidence: limited (expert clinical review [9]).
 - **Rule to export to `rules/`:** `tendon-loading-frequency`: calf loading at least 3 sessions per week while symptoms are present. Evidence: limited (grade E recommendation, theoretical or foundational, of the clinical practice guideline [4]).
-- **Rule exported to `rules/injury-prevention-strength.toml`:** at least one strength or mobility session a week for the calf and the ankle, while the routine of 2 to 3 sessions above is the aim. Evidence: practice, a floor the athlete set on 2026-11-25.
+- **Rule exported to `rules/injury-prevention-strength.toml`:** at least one strength or mobility session a week for the calf and the ankle, below the routine of 2 to 3 sessions above, which stays the aim. Evidence: practice, a floor chosen for the POC.
 - The pain thresholds themselves come from `rules/pain-monitoring` (see `injury-prevention/pain-red-flags`).
 
 ## Safety notes

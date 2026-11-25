@@ -25,7 +25,7 @@ from mycoach.constraints import AthleteConstraints
 from mycoach.days import DAYS_IN_WEEK
 from mycoach.errors import MyCoachError
 from mycoach.facts import UnavailabilityFact
-from mycoach.guardrails import GuardrailReport, History, check_week
+from mycoach.guardrails import Finding, GuardrailReport, History, check_week
 from mycoach.journal import LocalJournal
 from mycoach.knowledge import planning_knowledge
 from mycoach.load import LoadSummary
@@ -43,6 +43,9 @@ from mycoach.week_plan import (
     week_days,
     week_start_of,
 )
+
+WEEK_LABEL = "Week"
+"""Shown instead of a weekday for a finding about the whole week."""
 
 
 class Action(StrEnum):
@@ -136,12 +139,26 @@ def main(argv: list[str] | None = None) -> int:
         prog="mycoach-plan", description="Propose a week, or show the planned week."
     )
     parser.add_argument("action", choices=list(Action), help="propose a week, or show it")
-    parser.add_argument("--week", choices=list(Week), default=Week.CURRENT, help="which week")
+    parser.add_argument(
+        "--week",
+        choices=list(Week),
+        default=Week.CURRENT,
+        help="which week; only next week can be proposed",
+    )
     arguments = parser.parse_args(argv)
+    week = Week(arguments.week)
+    is_proposal = Action(arguments.action) is Action.PROPOSE
+    if is_proposal and week is not Week.NEXT:
+        print(
+            "error: only next week can be proposed, since what is already done this week "
+            "would not count: use --week next",
+            file=sys.stderr,
+        )
+        return EXIT_ERROR
     try:
-        if Action(arguments.action) is Action.PROPOSE:
-            return _propose(Inputs(Week(arguments.week)))
-        return _show(Week(arguments.week))
+        if is_proposal:
+            return _propose(Inputs(week))
+        return _show(week)
     except MyCoachError as error:
         print(f"error: {error}", file=sys.stderr)
         return EXIT_ERROR
@@ -196,8 +213,7 @@ def _propose(inputs: Inputs) -> int:
         training_references(),
         inputs.rules,
         inputs.spike,
-        inputs.history.hard_days,
-        inputs.history.runs,
+        inputs.history,
         planning_knowledge(knowledge_directory()),
     )
     proposal = propose_week(context, commitments, model_gateway(), inputs.check)
@@ -221,7 +237,7 @@ def _attempts(proposal: Proposal) -> str:
     """
     lines = [
         f"Proposal {number} rejected: "
-        + "; ".join(f"{v.day:%A} {v.check}" for v in attempt.violations)
+        + "; ".join(f"{_when(v)} {v.check}" for v in attempt.violations)
         for number, attempt in enumerate(proposal.attempts, 1)
         if attempt.violations
     ]
@@ -253,13 +269,25 @@ def _text(stored: StoredPlan, report: GuardrailReport) -> str:
         lines.extend(f"  {_session(s)}" for s in coached)
     if report.violations:
         lines.append("Does not pass the rules:")
-        lines.extend(f"  {f.day:%A}: {f.reason} ({f.check})" for f in report.violations)
+        lines.extend(f"  {_when(f)}: {f.reason} ({f.check})" for f in report.violations)
     else:
         lines.append("Passes every rule.")
     if report.notices:
         lines.append("To know:")
-        lines.extend(f"  {f.day:%A}: {f.reason} ({f.check})" for f in report.notices)
+        lines.extend(f"  {_when(f)}: {f.reason} ({f.check})" for f in report.notices)
     return "\n".join(lines)
+
+
+def _when(finding: Finding) -> str:
+    """Name the day of a finding for the athlete.
+
+    Args:
+        finding: A finding.
+
+    Returns:
+        Its weekday, or "Week" for a finding about the whole week.
+    """
+    return WEEK_LABEL if finding.day is None else f"{finding.day:%A}"
 
 
 def _commitment(commitment: PlannedCommitment) -> str:

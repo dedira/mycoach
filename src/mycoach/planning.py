@@ -9,7 +9,6 @@ the rules it breaks, and is never shown to the athlete.
 
 import datetime as dt
 from collections.abc import Callable, Sequence
-from typing import Self
 
 from pydantic import (
     BaseModel,
@@ -19,22 +18,26 @@ from pydantic import (
     PositiveFloat,
     PositiveInt,
     ValidationError,
-    model_validator,
 )
 
-from mycoach.activities import SportFamily
-from mycoach.constraints import AthleteConstraints, Slot
+from mycoach.constraints import AthleteConstraints, CommitmentKind, Slot
 from mycoach.days import WEEKDAY_ORDER, Weekday
 from mycoach.facts import Intensity, Sport
-from mycoach.guardrails import Check, Finding, GuardrailReport, weekly_baseline_km
+from mycoach.guardrails import (
+    Check,
+    Finding,
+    GuardrailReport,
+    History,
+    weekly_baseline_km,
+    weekly_cap_km,
+)
 from mycoach.knowledge import CardRules
 from mycoach.language_model import ChatMessage, MessageRole, ModelRole, TokenUsage
-from mycoach.load import FACT_SPORT_FAMILIES, SessionLoad
+from mycoach.load import SessionLoad
 from mycoach.model_gateway import ModelGateway
 from mycoach.planning_rules import ZONES, PlanningRules, Zone, at_least
-from mycoach.races import TargetRace
+from mycoach.races import RacePriority, TargetRace
 from mycoach.rules import RunningSessionSpike
-from mycoach.run_spikes import DatedRun
 from mycoach.week_plan import PlannedCommitment, PlannedSession, WeekPlan, week_days
 
 MAX_PROPOSALS = 3
@@ -61,9 +64,10 @@ are fine.
 - Respect every rule in `rules`. Matches count as hard, and so do the hard sessions \
 of the days before the week. Do not plan a run much longer than the longest recent run. \
 The running distance of the week, trail included, stays within \
-max_running_km_this_week. Keep min_rest_days days without any session, fixed ones \
-included, and plan min_strength_sessions strength or mobility sessions (sport \
-strength) for the calf and ankle.
+max_running_km_this_week; when it is 0, plan no running at all. Keep min_rest_days \
+days without any session, fixed ones included, and plan min_strength_sessions \
+strength or mobility sessions (sport strength), as the injury prevention cards \
+describe.
 - zone is the main zone of the 7-zone table. Give distance_km for running and trail \
 running, null otherwise.
 - Use the knowledge to balance the week: intensity distribution, load progression, \
@@ -105,21 +109,6 @@ class ProposedSession(BaseModel):
     is_key: bool
     description: str = Field(min_length=1)
 
-    @model_validator(mode="after")
-    def _runs_have_a_distance(self) -> Self:
-        """Require a distance for a run, so the model repairs it at once.
-
-        Returns:
-            The session, unchanged.
-
-        Raises:
-            ValueError: A run has no distance.
-        """
-        is_run = FACT_SPORT_FAMILIES[self.sport] is SportFamily.RUNNING
-        if is_run and self.distance_km is None:
-            raise ValueError("a run needs a planned distance")
-        return self
-
 
 class ProposedWeek(BaseModel):
     """The coached sessions of a week, as the model proposes them.
@@ -133,6 +122,40 @@ class ProposedWeek(BaseModel):
 
     sessions: list[ProposedSession]
     rationale: str = Field(min_length=1)
+
+
+class CommitmentContext(BaseModel):
+    """A fixed commitment as the model sees it, without the athlete's name for it.
+
+    Attributes:
+        kind: Practice, match or other.
+        sport: Its sport.
+        start: Start time, None when not given.
+        duration_minutes: Duration, None when not given.
+        intensity: Declared intensity, None when not given.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    kind: CommitmentKind
+    sport: Sport
+    start: dt.time | None
+    duration_minutes: int | None
+    intensity: Intensity | None
+
+
+class RecentRun(BaseModel):
+    """A run of the recent days: day and distance only.
+
+    Attributes:
+        date: Its day.
+        distance_km: Its distance, to a tenth.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    date: dt.date
+    distance_km: float
 
 
 class DayContext(BaseModel):
@@ -154,7 +177,7 @@ class DayContext(BaseModel):
     available_minutes: int | None
     slots: list[Slot]
     athlete_cannot_train: bool
-    commitments: list[PlannedCommitment]
+    commitments: list[CommitmentContext]
 
 
 class RecentSession(BaseModel):
@@ -198,7 +221,7 @@ class RaceContext(BaseModel):
     sport: Sport
     distance_km: float
     climb_m: int | None
-    priority: str
+    priority: RacePriority
 
 
 class RulesContext(BaseModel):
@@ -214,11 +237,12 @@ class RulesContext(BaseModel):
         run_spike_ratio: A run may not exceed this times the longest recent run.
         run_spike_lookback_days: Days that count as recent for that rule.
         recent_runs: Runs of those days, with their distance.
-        baseline_weekly_running_km: Weekly mean of running distance of the weeks before.
-        max_running_km_this_week: Running distance allowed this week, None without any
-            recent run to compare with.
+        baseline_weekly_running_km: Weekly mean of running distance of the weeks before,
+            None when the history covers less than a week.
+        max_running_km_this_week: Running distance allowed this week, 0 when the history
+            covers less than a week.
         min_rest_days: Days without any session, coached or fixed.
-        min_strength_sessions: Strength or mobility sessions for the calf and ankle.
+        min_strength_sessions: Strength or mobility sessions a week.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -231,9 +255,9 @@ class RulesContext(BaseModel):
     hard_run_from_zone: int
     run_spike_ratio: float
     run_spike_lookback_days: int
-    recent_runs: list[DatedRun]
-    baseline_weekly_running_km: float
-    max_running_km_this_week: float | None
+    recent_runs: list[RecentRun]
+    baseline_weekly_running_km: float | None
+    max_running_km_this_week: float
     min_rest_days: int
     min_strength_sessions: int
 
@@ -306,6 +330,19 @@ def _first_zone(rules: PlanningRules, threshold: Intensity) -> int:
     return next(z for z in ZONES if at_least(rules.zone_bands.band(z), threshold))
 
 
+def _rounded(value: float | None, digits: int) -> float | None:
+    """Round a measure for the model, which needs no more precision.
+
+    Args:
+        value: The measure, None when unknown.
+        digits: Decimals kept.
+
+    Returns:
+        The rounded measure, None when unknown.
+    """
+    return None if value is None else round(value, digits)
+
+
 def build_context(
     week_start: dt.date,
     constraints: AthleteConstraints,
@@ -316,8 +353,7 @@ def build_context(
     references: dict[str, JsonValue] | None,
     rules: PlanningRules,
     spike: RunningSessionSpike,
-    hard_days_before: Sequence[dt.date],
-    recent_runs: Sequence[DatedRun],
+    history: History,
     knowledge: Sequence[CardRules],
 ) -> PlanningContext:
     """Gather what the model may use, computed by code.
@@ -332,8 +368,7 @@ def build_context(
         references: The athlete's training references, None when not written.
         rules: The planning rules.
         spike: The run spike rule.
-        hard_days_before: Hard sessions of the days before the week.
-        recent_runs: Runs of the spike look-back.
+        history: Hard sessions, runs and history coverage before the week.
         knowledge: Decision rules of the knowledge cards.
 
     Returns:
@@ -346,12 +381,22 @@ def build_context(
             available_minutes=constraints.availability.of(WEEKDAY_ORDER[day.weekday()]).minutes,
             slots=constraints.availability.of(WEEKDAY_ORDER[day.weekday()]).slots,
             athlete_cannot_train=day in unavailable_days,
-            commitments=[c for c in commitments if c.day == day],
+            commitments=[
+                CommitmentContext(
+                    kind=c.kind,
+                    sport=c.sport,
+                    start=c.start,
+                    duration_minutes=c.duration_minutes,
+                    intensity=c.intensity,
+                )
+                for c in commitments
+                if c.day == day
+            ],
         )
         for day in week_days(week_start)
     ]
     recent_from = week_start - dt.timedelta(days=RECENT_DAYS)
-    baseline = weekly_baseline_km(week_start, rules, recent_runs)
+    baseline = weekly_baseline_km(week_start, rules, history.runs, history.data_since)
     return PlanningContext(
         week_start=week_start,
         days=days,
@@ -370,9 +415,9 @@ def build_context(
             RecentSession(
                 date=s.day,
                 sport=s.sport,
-                duration_minutes=s.duration_minutes,
-                distance_km=s.distance_km,
-                elevation_gain_m=s.elevation_gain_m,
+                duration_minutes=_rounded(s.duration_minutes, 0),
+                distance_km=_rounded(s.distance_km, 1),
+                elevation_gain_m=_rounded(s.elevation_gain_m, 0),
                 effort=s.effort,
             )
             for s in sessions
@@ -383,16 +428,16 @@ def build_context(
             max_hard_sessions=rules.hard_cap.max_hard_sessions,
             window_days=rules.hard_cap.window_days,
             hard_from_zone=_first_zone(rules, rules.hard_cap.hard_from_band),
-            hard_days_before_week=list(hard_days_before),
+            hard_days_before_week=list(history.hard_days),
             hours_after_match_before_hard_run=rules.match_recovery.hours_after_match,
             hard_run_from_zone=_first_zone(rules, rules.match_recovery.hard_running_from_band),
             run_spike_ratio=spike.distance_ratio,
             run_spike_lookback_days=spike.lookback_days,
-            recent_runs=list(recent_runs),
-            baseline_weekly_running_km=round(baseline, 1),
-            max_running_km_this_week=(
-                round(rules.weekly_volume.max_ratio * baseline, 1) if baseline else None
-            ),
+            recent_runs=[
+                RecentRun(date=r.day, distance_km=round(r.distance_km, 1)) for r in history.runs
+            ],
+            baseline_weekly_running_km=None if baseline is None else round(baseline, 1),
+            max_running_km_this_week=weekly_cap_km(baseline, rules),
             min_rest_days=rules.rest_days.min_rest_days,
             min_strength_sessions=rules.strength.min_sessions,
         ),
@@ -432,6 +477,18 @@ def to_plan(
     )
 
 
+def _when(finding: Finding) -> str:
+    """Name the day of a finding for the model.
+
+    Args:
+        finding: A finding.
+
+    Returns:
+        Its weekday, or "week" for a finding about the whole week.
+    """
+    return "week" if finding.day is None else WEEKDAY_ORDER[finding.day.weekday()].value
+
+
 def _repair_request(violations: Sequence[Finding]) -> str:
     """Ask the model to repair its week, naming each rule it breaks.
 
@@ -441,7 +498,7 @@ def _repair_request(violations: Sequence[Finding]) -> str:
     Returns:
         The repair message.
     """
-    lines = [f"- {WEEKDAY_ORDER[v.day.weekday()]}: {v.reason} ({v.check})" for v in violations]
+    lines = [f"- {_when(v)}: {v.reason} ({v.check})" for v in violations]
     return (
         "The guardrails rejected this week:\n"
         + "\n".join(lines)
@@ -483,10 +540,11 @@ def propose_week(
         try:
             plan = to_plan(reply.value, context.week_start, commitments)
         except ValidationError as error:
+            fields = sorted({str(detail["msg"]) for detail in error.errors()})
             problem = Finding(
                 check=Check.PLAN_SHAPE,
-                day=context.week_start,
-                reason=f"the week does not have the expected shape: {error.error_count()} errors",
+                day=None,
+                reason=f"the week does not have the expected shape: {'; '.join(fields)}",
             )
             report = GuardrailReport(violations=[problem], notices=[])
         else:

@@ -21,7 +21,7 @@ from mycoach.constraints import AthleteConstraints
 from mycoach.days import WEEKDAY_ORDER
 from mycoach.plan_store import LocalPlanStore, PlanAuthor
 from tests.fixtures.planning import MONDAY, constraints_document, session, week
-from tests.fixtures.planning_scenario import PLACEHOLDER_KEY, SCENARIO_NOON, prepare
+from tests.fixtures.planning_scenario import MATCH_OFFSET, PLACEHOLDER_KEY, SCENARIO_NOON, prepare
 
 BUILT_SCENARIOS = frozenset({"AC-406", "AC-1000"})
 """Scenarios fully built and verified here."""
@@ -213,7 +213,7 @@ def sessions_in_slots(tmp_path: Path) -> None:
     Args:
         tmp_path: Temporary directory of the test.
     """
-    constraints = AthleteConstraints.model_validate(constraints_document())
+    constraints = AthleteConstraints.model_validate(constraints_document(MATCH_OFFSET))
     stored = _stored(tmp_path).latest(SCENARIO_NOON.date() + dt.timedelta(days=1))
     assert stored is not None
     assert stored.plan.sessions

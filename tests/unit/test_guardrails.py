@@ -30,7 +30,13 @@ EARLIER_RUNS = [
 ]
 """Four weeks of 40 km before the week, the longest run 20 km."""
 
-QUIET_HISTORY = History(hard_days=[], unrated_sessions=0, runs=EARLIER_RUNS, unavailable_days=[])
+QUIET_HISTORY = History(
+    hard_days=[],
+    unrated_sessions=0,
+    runs=EARLIER_RUNS,
+    data_since=day_of_week(-28),
+    unavailable_days=[],
+)
 """Days before the week without hard session, with 40 km of running a week."""
 
 STRENGTH = session(4, sport=Sport.STRENGTH, zone=1, minutes=30, km=None, title="Calf and ankle")
@@ -209,12 +215,14 @@ def test_runs_planned_earlier_in_the_week_count_as_reference() -> None:
 
 def test_a_run_without_reference_is_a_notice() -> None:
     """With no run in the look-back window, the run is shown as unchecked."""
-    history = QUIET_HISTORY.model_copy(update={"runs": []})
+    history = QUIET_HISTORY.model_copy(
+        update={"runs": [DatedRun(day=day_of_week(-40), distance_km=50, label="old")]}
+    )
 
     report = _report([session(6, km=30, minutes=90)], history=history)
 
-    assert report.passes
     assert Check.RUN_SPIKE in [f.check for f in report.notices]
+    assert Check.RUN_SPIKE not in _violations(report)
 
 
 def test_hiking_is_never_compared() -> None:
@@ -297,14 +305,44 @@ def test_running_over_the_weekly_cap_is_refused() -> None:
     assert _violations(_report(sessions)) == [Check.WEEKLY_VOLUME]
 
 
-def test_running_without_recent_runs_is_a_notice() -> None:
-    """With no run in the 4 weeks before, the volume is shown as unchecked."""
-    history = QUIET_HISTORY.model_copy(update={"runs": []})
+def test_running_without_a_week_of_history_is_refused() -> None:
+    """When the history covers less than a week, no running passes until a person decides."""
+    history = QUIET_HISTORY.model_copy(update={"runs": [], "data_since": day_of_week(-5)})
 
-    report = _report([session(2, km=8)], history=history)
+    report = _report([session(2, km=5)], history=history)
 
-    assert Check.WEEKLY_VOLUME in [f.check for f in report.notices]
-    assert Check.WEEKLY_VOLUME not in _violations(report)
+    assert Check.WEEKLY_VOLUME in _violations(report)
+
+
+def test_the_weekly_mean_covers_only_the_days_of_history() -> None:
+    """Two weeks of history at 40 km a week give a 48 km cap, not one diluted by empty weeks."""
+    recent = [r for r in EARLIER_RUNS if r.day >= day_of_week(-14)]
+    history = QUIET_HISTORY.model_copy(update={"runs": recent, "data_since": day_of_week(-14)})
+
+    assert _report(
+        [session(0, km=18), session(2, km=18), session(5, km=12, minutes=90)], history=history
+    ).passes
+
+
+@pytest.mark.parametrize(("km", "passes"), [(12.0, True), (12.1, False)])
+def test_the_weekly_cap_is_inclusive(km: float, passes: bool) -> None:
+    """48 km exactly passes; one hundred metres more does not."""
+    sessions = [session(0, km=18), session(2, km=18), session(5, km=km, minutes=90)]
+
+    assert _report(sessions).passes is passes
+
+
+def test_week_findings_name_no_day() -> None:
+    """Weekly volume, rest days and strength concern the whole week."""
+    constraints = _constraints()
+    plan = week(constraints, [session(n, km=5, minutes=30) for n in (0, 2, 4, 5, 6)])
+
+    report = check_week(plan, constraints, RULES, SPIKE, QUIET_HISTORY)
+
+    assert {f.check for f in report.violations if f.day is None} == {
+        Check.REST_DAYS,
+        Check.STRENGTH,
+    }
 
 
 def test_a_week_without_rest_day_is_refused() -> None:

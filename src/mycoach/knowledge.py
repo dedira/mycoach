@@ -5,6 +5,7 @@ the model: the sources and nuances stay for the human reviewer.
 """
 
 import re
+from enum import StrEnum
 from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict
@@ -32,6 +33,14 @@ PLANNING_CARDS = (
 """Cards the weekly planner reasons from."""
 
 
+class CardStatus(StrEnum):
+    """Review status of a knowledge card, as `knowledge/README.md` defines it."""
+
+    DRAFT = "draft"
+    REVIEWED = "reviewed"
+    DEPRECATED = "deprecated"
+
+
 class CardRules(BaseModel):
     """The decision rules of one knowledge card.
 
@@ -44,7 +53,7 @@ class CardRules(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     card: str
-    status: str
+    status: CardStatus
     rules: str
 
 
@@ -69,12 +78,14 @@ def card_rules(knowledge_dir: Path, card: str) -> CardRules:
     status = re.search(r"^status: (?P<status>\w+)$", text, re.MULTILINE)
     headings = list(SECTION_HEADING.finditer(text))
     starts = [h for h in headings if h["title"].strip() == USE_SECTION]
-    if status is None or not starts:
-        raise ConfigurationError(f"Knowledge card {path} has no status or no '{USE_SECTION}'")
+    if status is None or status["status"] not in set(CardStatus) or not starts:
+        raise ConfigurationError(f"Knowledge card {path} has no known status or no '{USE_SECTION}'")
     start = starts[0]
     following = [h.start() for h in headings if h.start() > start.start()]
     end = following[0] if following else len(text)
-    return CardRules(card=card, status=status["status"], rules=text[start.end() : end].strip())
+    return CardRules(
+        card=card, status=CardStatus(status["status"]), rules=text[start.end() : end].strip()
+    )
 
 
 def planning_knowledge(knowledge_dir: Path) -> list[CardRules]:

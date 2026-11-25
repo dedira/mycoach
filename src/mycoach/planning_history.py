@@ -44,7 +44,8 @@ def history_before(
 
     Returns:
         Hard days and unrated sessions before the week, the runs that may serve as
-        reference, recorded up to today or planned after it, and the unavailable days.
+        reference, recorded up to today or planned after it, the day the recorded
+        history starts, and the unavailable days.
     """
     hard_from = week_start - dt.timedelta(days=rules.hard_cap.window_days - 1)
     runs_from = week_start - max(
@@ -106,9 +107,11 @@ def history_before(
             and FACT_SPORT_FAMILIES[s.sport] is SportFamily.RUNNING
             and s.distance_km
         )
+    first_days = [a.start_local.date() for a in activities if a.start_local.date() <= today]
     return History(
         hard_days=hard_days,
         unrated_sessions=unrated,
         runs=runs,
+        data_since=min(first_days) if first_days else None,
         unavailable_days=list(unavailable_days),
     )

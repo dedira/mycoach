@@ -1,9 +1,10 @@
 """The invented athlete of the proposal scenarios, recorded once against the real model.
 
 The same files are written when recording and when replaying, so the model request is
-the same. Activities are the anonymised recorded week of 2 to 5 January 2030; every
-other value is invented. Changing a file here, a rule or a knowledge card changes the
-request: record again with `scripts/record_planning_responses.py`.
+the same. Activities are the anonymised recordings of 2 to 11 January 2030; every other value is
+invented. The knowledge cards are a frozen copy under `tests/fixtures/knowledge`, so a
+review of the real cards does not change the request. Changing a file here, the copy
+or a rule changes the request: record again with `scripts/record_planning_responses.py`.
 """
 
 import datetime as dt
@@ -28,14 +29,23 @@ from tests.fixtures.extraction import SYNTHETIC_IDENTIFIERS
 from tests.fixtures.planning import constraints_document
 from tests.fixtures.recorded_week import RECORDED_WEEK
 
+MOUNTAIN_BIKE_RIDE = "mountain_bike_ride"
+"""Recorded mountain bike ride of Friday 11 January 2030 (shifted date)."""
+
 PLANNING_RECORDINGS_FILE = FIXTURES_DIR / "mistral" / "planning.json"
 """Recorded request and response pairs of the proposal scenarios."""
 
 REPOSITORY = Path(__file__).parents[2]
 """Repository root, for the real rules and knowledge."""
 
-SCENARIO_NOON = dt.datetime(2030, 1, 6, 12, tzinfo=dt.UTC)
-"""When the athlete asks for next week's plan: Sunday 6 January 2030, at noon."""
+SCENARIO_NOON = dt.datetime(2030, 1, 13, 12, tzinfo=dt.UTC)
+"""When the athlete asks for next week's plan: Sunday 13 January 2030, at noon."""
+
+MATCH_OFFSET = 10
+"""Day of the invented match from Monday 7 January: Thursday 17, in the planned week."""
+
+FROZEN_KNOWLEDGE = FIXTURES_DIR / "knowledge"
+"""Frozen copy of the planning cards, as recorded."""
 
 ATHLETE_TIME_ZONE = "Europe/Paris"
 """Time zone of the invented athlete."""
@@ -78,11 +88,11 @@ def prepare(root: Path) -> dict[str, str]:
     """
     data_dir = root / "data"
     store = LocalActivityStore(data_dir, SOURCE_NAME)
-    for name in RECORDED_WEEK:
+    for name in (*RECORDED_WEEK, MOUNTAIN_BIKE_RIDE):
         payload = load_garmin_payload(name)
         store.save_payload(parse_activity(payload).source_id, payload, [])
     files = {
-        "constraints.json": constraints_document(),
+        "constraints.json": constraints_document(match_offset=MATCH_OFFSET),
         "races.json": RACES,
         "training-references.json": REFERENCES,
         "identifiers.json": PersonalIdentifiers(identifiers=SYNTHETIC_IDENTIFIERS).model_dump(
@@ -94,7 +104,7 @@ def prepare(root: Path) -> dict[str, str]:
     return {
         DATA_DIR_ENV: str(data_dir),
         RULES_DIR_ENV: str(REPOSITORY / "knowledge" / "rules"),
-        KNOWLEDGE_DIR_ENV: str(REPOSITORY / "knowledge"),
+        KNOWLEDGE_DIR_ENV: str(FROZEN_KNOWLEDGE),
         CONSTRAINTS_ENV: str(root / "constraints.json"),
         RACES_ENV: str(root / "races.json"),
         REFERENCES_ENV: str(root / "training-references.json"),

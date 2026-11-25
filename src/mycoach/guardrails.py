@@ -10,6 +10,7 @@ match of the day before, count.
 """
 
 import datetime as dt
+import math
 from collections.abc import Sequence
 from enum import StrEnum
 
@@ -17,13 +18,16 @@ from pydantic import BaseModel, ConfigDict, NonNegativeInt
 
 from mycoach.activities import SportFamily
 from mycoach.constraints import AthleteConstraints, CommitmentKind
-from mycoach.days import WEEKDAY_ORDER
+from mycoach.days import DAYS_IN_WEEK, WEEKDAY_ORDER
 from mycoach.facts import Sport
 from mycoach.load import FACT_SPORT_FAMILIES
 from mycoach.planning_rules import PlanningRules, at_least
 from mycoach.rules import RunningSessionSpike
 from mycoach.run_spikes import DatedRun, check_runs
 from mycoach.week_plan import PlannedCommitment, PlannedSession, WeekPlan, commitments_on
+
+TENTHS = 10
+"""Tenths in a kilometre, to round the weekly cap down to a tenth."""
 
 
 class Check(StrEnum):
@@ -45,14 +49,14 @@ class Finding(BaseModel):
 
     Attributes:
         check: What it concerns.
-        day: Day concerned.
+        day: Day concerned, None for the whole week.
         reason: Why, with the numbers involved.
     """
 
     model_config = ConfigDict(frozen=True)
 
     check: Check
-    day: dt.date
+    day: dt.date | None
     reason: str
 
 
@@ -86,6 +90,8 @@ class History(BaseModel):
         hard_days: Day of each hard session, done or planned, in the days before.
         unrated_sessions: Sessions of those days whose effort is unknown, not counted.
         runs: Runs, done or planned, in the days before.
+        data_since: Day of the first recorded activity, None without any: the weekly
+            mean only covers the days the history covers.
         unavailable_days: Days the athlete said they cannot train.
     """
 
@@ -94,6 +100,7 @@ class History(BaseModel):
     hard_days: list[dt.date]
     unrated_sessions: NonNegativeInt
     runs: list[DatedRun]
+    data_since: dt.date | None
     unavailable_days: list[dt.date]
 
 
@@ -164,9 +171,21 @@ def check_week(
     violations.extend(_rest_days(plan, rules))
     violations.extend(_strength(plan, rules))
     return GuardrailReport(
-        violations=sorted(violations, key=lambda f: (f.day, f.check)),
-        notices=sorted(notices, key=lambda f: (f.day, f.check)),
+        violations=sorted(violations, key=_order),
+        notices=sorted(notices, key=_order),
     )
+
+
+def _order(finding: Finding) -> tuple[dt.date, str]:
+    """Order findings: the whole week first, then by day and check.
+
+    Args:
+        finding: A finding.
+
+    Returns:
+        Its sort key.
+    """
+    return (finding.day or dt.date.min, finding.check)
 
 
 def _commitments_changed(plan: WeekPlan, constraints: AthleteConstraints) -> list[Finding]:
@@ -311,7 +330,7 @@ def _hard_sessions(plan: WeekPlan, rules: PlanningRules, history: History) -> Gu
         notices.append(
             Finding(
                 check=Check.HARD_SESSIONS,
-                day=plan.week_start,
+                day=None,
                 reason=(
                     "sessions of the days before without effort, not counted: "
                     f"{history.unrated_sessions}"
@@ -430,21 +449,44 @@ def running_distance(plan: WeekPlan) -> float:
 
 
 def weekly_baseline_km(
-    week_start: dt.date, rules: PlanningRules, runs: Sequence[DatedRun]
-) -> float:
-    """Average the weekly running distance of the weeks before.
+    week_start: dt.date, rules: PlanningRules, runs: Sequence[DatedRun], data_since: dt.date | None
+) -> float | None:
+    """Average the weekly running distance of the weeks before, on the days covered.
 
     Args:
         week_start: Monday of the planned week.
         rules: The planning rules, for the number of weeks.
         runs: Runs done or planned before the week.
+        data_since: Day of the first recorded activity, None without any.
 
     Returns:
-        Kilometres per week, 0 without any run.
+        Kilometres per week over the days the history covers, None when it covers less
+        than a week: a gap in the data is never averaged in as no running.
     """
-    weeks = rules.weekly_volume.baseline_weeks
-    start = week_start - dt.timedelta(weeks=weeks)
-    return sum(r.distance_km for r in runs if start <= r.day < week_start) / weeks
+    window_start = week_start - dt.timedelta(weeks=rules.weekly_volume.baseline_weeks)
+    if data_since is None:
+        return None
+    covered_from = max(window_start, data_since)
+    covered_days = (week_start - covered_from).days
+    if covered_days < DAYS_IN_WEEK:
+        return None
+    total = sum(r.distance_km for r in runs if covered_from <= r.day < week_start)
+    return total * DAYS_IN_WEEK / covered_days
+
+
+def weekly_cap_km(baseline: float | None, rules: PlanningRules) -> float:
+    """Find the running distance allowed in the week, the same for the model and the check.
+
+    Args:
+        baseline: Weekly mean of the weeks before, None without a week of history.
+        rules: The planning rules.
+
+    Returns:
+        Kilometres, rounded down to a tenth; 0 without a week of history.
+    """
+    if baseline is None:
+        return 0.0
+    return math.floor(rules.weekly_volume.max_ratio * baseline * TENTHS) / TENTHS
 
 
 def _weekly_volume(plan: WeekPlan, rules: PlanningRules, history: History) -> GuardrailReport:
@@ -453,32 +495,39 @@ def _weekly_volume(plan: WeekPlan, rules: PlanningRules, history: History) -> Gu
     Args:
         plan: The week.
         rules: The planning rules.
-        history: Runs of the weeks before.
+        history: Runs of the weeks before and how far the history goes.
 
     Returns:
-        A violation over the cap, or a notice when there is no recent running.
+        A violation over the cap, including any running without a week of history,
+        and a notice for running commitments, whose distance is not known.
     """
-    volume = rules.weekly_volume
-    planned = running_distance(plan)
-    baseline = weekly_baseline_km(plan.week_start, rules, history.runs)
-    if not planned:
-        return GuardrailReport(violations=[], notices=[])
-    if not baseline:
-        reason = (
-            f"{planned:.1f} km of running planned, no run in the {volume.baseline_weeks} "
-            "weeks before to compare with"
+    notices = [
+        Finding(
+            check=Check.WEEKLY_VOLUME,
+            day=c.day,
+            reason=f"{c.name} is running without a known distance, not counted in the week",
         )
-        notice = Finding(check=Check.WEEKLY_VOLUME, day=plan.week_start, reason=reason)
-        return GuardrailReport(violations=[], notices=[notice])
-    cap = volume.max_ratio * baseline
+        for c in plan.commitments
+        if FACT_SPORT_FAMILIES[c.sport] is SportFamily.RUNNING
+    ]
+    planned = running_distance(plan)
+    baseline = weekly_baseline_km(plan.week_start, rules, history.runs, history.data_since)
+    cap = weekly_cap_km(baseline, rules)
     if planned <= cap:
-        return GuardrailReport(violations=[], notices=[])
-    reason = (
-        f"{planned:.1f} km of running planned, at most {cap:.1f} km: {volume.max_ratio} times "
-        f"the weekly mean of the {volume.baseline_weeks} weeks before ({baseline:.1f} km)"
-    )
-    violation = Finding(check=Check.WEEKLY_VOLUME, day=plan.week_start, reason=reason)
-    return GuardrailReport(violations=[violation], notices=[])
+        return GuardrailReport(violations=[], notices=notices)
+    volume = rules.weekly_volume
+    if baseline is None:
+        reason = (
+            f"{planned:.1f} km of running planned, but the activity history covers less than "
+            "a week: no running until a person sets the volume"
+        )
+    else:
+        reason = (
+            f"{planned:.1f} km of running planned, at most {cap:.1f} km: {volume.max_ratio} "
+            f"times the weekly mean of the weeks before ({baseline:.1f} km)"
+        )
+    violation = Finding(check=Check.WEEKLY_VOLUME, day=None, reason=reason)
+    return GuardrailReport(violations=[violation], notices=notices)
 
 
 def _rest_days(plan: WeekPlan, rules: PlanningRules) -> list[Finding]:
@@ -497,7 +546,7 @@ def _rest_days(plan: WeekPlan, rules: PlanningRules) -> list[Finding]:
     if len(rest) >= needed:
         return []
     reason = f"{len(rest)} days without any session, at least {needed}"
-    return [Finding(check=Check.REST_DAYS, day=plan.week_start, reason=reason)]
+    return [Finding(check=Check.REST_DAYS, day=None, reason=reason)]
 
 
 def _strength(plan: WeekPlan, rules: PlanningRules) -> list[Finding]:
@@ -514,5 +563,5 @@ def _strength(plan: WeekPlan, rules: PlanningRules) -> list[Finding]:
     needed = rules.strength.min_sessions
     if sessions >= needed:
         return []
-    reason = f"{sessions} strength or mobility sessions for the calf and ankle, at least {needed}"
-    return [Finding(check=Check.STRENGTH, day=plan.week_start, reason=reason)]
+    reason = f"{sessions} strength or mobility sessions, at least {needed}"
+    return [Finding(check=Check.STRENGTH, day=None, reason=reason)]
