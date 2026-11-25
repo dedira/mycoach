@@ -83,7 +83,8 @@ The guardrails are listed in the README section "Planned week" with their rule f
 
 - **Brief of the day** (AC-300), shown when the coach is opened on a training day.
 - **Weekly review** on Sunday evening (AC-600).
-- **Replanning from a message** (AC-100 to AC-104).
+- **Replanning from a message** (AC-100 to AC-104), and during the week (AC-111, AC-112, AC-115 to AC-118). A new version of a week that already has a plan is a proposal the athlete accepts or declines (AC-113, AC-114), except safety reductions.
+- **Evenings out** (AC-105 to AC-110, AC-119, AC-120): recorded as facts, they may lighten the day after.
 - **Answers written by the coach**, beyond recording facts.
 
 ## See also

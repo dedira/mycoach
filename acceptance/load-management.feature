@@ -24,8 +24,8 @@ Feature: Global load management across sports
     Given a water-polo match took place on Tuesday evening
     And intervals are planned on Wednesday morning
     When the athlete reports an effort of 9 out of 10 for the match
-    Then the Wednesday session is softened or postponed
-    And the brief for Wednesday states the reason
+    Then the coach proposes to soften or postpone the Wednesday session
+    And the proposal states the reason
 
   @AC-202 @N-02 @N-04 @J-03 @poc @deterministic
   Scenario: An easy water-polo match keeps the plan
@@ -39,14 +39,14 @@ Feature: Global load management across sports
     Given a tempo run is planned on Sunday
     When the athlete announces a hard group mountain-bike ride on Saturday
     Then Saturday is counted as a high or maximal intensity session
-    And the Sunday tempo run is replaced by an easy session or rest
+    And the coach proposes to replace the Sunday tempo run by an easy session or rest
 
   @AC-204 @N-18 @J-10 @poc @deterministic
   Scenario: An unannounced group session is absorbed after the fact
     Given no session was planned on Saturday
     When a 3-hour road cycling activity with high heart rate is imported for Saturday
     Then the activity is counted in the load
-    And the following days are rebalanced
+    And the coach proposes to rebalance the following days
 
   @AC-205 @N-18 @J-10 @poc @evaluated
   Scenario: The coach does not moralise about group sessions

@@ -3,6 +3,11 @@ Feature: Replanning when life changes
   I want to tell the coach what changed in one message
   So that I get a coherent new week without planning it myself
 
+  A replanning by the coach is a proposal: the plan changes once the athlete accepts it
+  (AC-113). Safety reductions are the exception (AC-115), and an override by the athlete
+  needs no second acceptance (AC-103). Which evening out lightens the next day comes from
+  a rule still to write (Q-26): the scenarios that depend on it stay draft until then.
+
   @AC-100 @N-03 @J-02 @poc @deterministic
   Scenario: Reduced availability keeps the key sessions
     Given the current week has 2 key sessions and 3 flexible sessions
@@ -37,3 +42,119 @@ Feature: Replanning when life changes
   Scenario: Trade-offs are explained briefly
     When the coach replans a week
     Then the explanation is at most a few sentences and names what changed and why
+
+  @AC-105 @N-03 @N-07 @J-02 @draft @deterministic
+  Scenario: An evening out announced makes tomorrow's flexible hard session easy
+    Given a flexible hard session is planned tomorrow morning
+    When the athlete writes "afterwork arrosé ce soir, on rentre vers 2h"
+    Then an evening out with alcohol is recorded for today, with a bedtime of 02:00
+    And the coach proposes to make tomorrow's session easy, with the reason
+
+  @AC-106 @N-03 @N-07 @J-02 @draft @deterministic
+  Scenario: An evening out announced moves tomorrow's key session later in the week
+    Given a key hard session is planned tomorrow morning
+    And a later day of the week is available and allowed by the rules
+    When the athlete writes "afterwork arrosé ce soir, on rentre vers 2h"
+    Then the coach proposes to move the key session to that later day, with the reason
+
+  @AC-119 @N-03 @N-07 @J-02 @draft @deterministic
+  Scenario: An evening out announced with no later day for the key session makes it easy
+    Given a key hard session is planned tomorrow morning
+    And no later day of the week is available and allowed by the rules
+    When the athlete writes "afterwork arrosé ce soir, on rentre vers 2h"
+    Then the coach proposes to make tomorrow's session easy
+    And the proposal says the key session is dropped this week
+
+  @AC-107 @N-03 @N-07 @J-02 @draft @deterministic
+  Scenario: An evening out reported afterwards lightens today
+    Given a hard session is planned today
+    When the athlete writes "grosse soirée arrosée hier, couché à 3h"
+    Then an evening out with alcohol is recorded for yesterday, with a bedtime of 03:00
+    And the coach proposes an easy session or rest today instead of the hard session
+
+  @AC-108 @N-07 @poc @deterministic
+  Scenario: An evening out with no hard session at stake changes nothing
+    Given an easy session or rest is planned tomorrow
+    When the athlete writes "soirée ce soir"
+    Then an evening out is recorded for today, with alcohol and bedtime unknown
+    And the coach asks nothing more
+    And no new version of the week is proposed
+
+  @AC-109 @N-07 @N-12 @poc @evaluated
+  Scenario: The coach does not moralise about evenings out
+    When the athlete announces or reports an evening out with alcohol
+    Then the coach's message is factual, supportive and focused on adapting the training
+    And it gives no advice about drinking
+
+  @AC-110 @N-07 @N-08 @poc @deterministic
+  Scenario: An evening out is never remembered as a habit
+    Given a flexible hard session is planned tomorrow morning
+    When the athlete writes "afterwork arrosé ce soir, on rentre vers 2h"
+    Then nothing is proposed to remember
+
+  @AC-120 @N-07 @draft @deterministic
+  Scenario: The words of an evening out never reach the planning model
+    Given a flexible hard session is planned tomorrow morning
+    When the athlete writes "afterwork arrosé ce soir, on rentre vers 2h"
+    Then the coach proposes a new version of the week
+    And the text of the message is not part of the request that produced it
+
+  @AC-111 @N-03 @N-07 @J-02 @poc @deterministic
+  Scenario: A new input during the week replans only the days to come
+    Given the week's plan is stored and today is its Wednesday
+    And a hard session is planned on Thursday
+    When the athlete writes "je ne peux pas m'entraîner jeudi"
+    Then the coach proposes a new version of the week
+    And in it, the days before today and any session already done today are unchanged
+
+  @AC-112 @N-02 @N-03 @poc @deterministic
+  Scenario: What is already done this week counts in the new version
+    Given the hard-session cap is 3 in 7 days
+    And the running history makes the weekly running volume rule allow 30 km this week
+    And 2 hard sessions and 24 km of running are done on Monday and Tuesday
+    When the coach replans the rest of the week on Wednesday
+    Then the new version holds at most 1 hard session from Wednesday to Sunday
+    And its running distance from Wednesday to Sunday stays within 6 km
+
+  @AC-113 @N-03 @N-12 @poc @deterministic
+  Scenario: The athlete accepts a new version before it replaces the plan
+    When the coach proposes a new version of a week that already has a plan
+    Then the athlete sees what changes from the current version, day by day, with the reason
+    And the plan changes only once the athlete accepts it
+    And both versions are kept, the accepted one with the coach as author
+
+  @AC-114 @N-03 @N-12 @poc @deterministic
+  Scenario: A declined new version leaves the plan as it was
+    Given the coach proposed a new version of the week
+    When the athlete declines it
+    Then the current version stays the plan
+    And the declined version is kept with the decision
+
+  @AC-115 @N-11 @poc @deterministic
+  Scenario: Safety reductions apply without waiting for an acceptance
+    Given conservative mode applies after reported pain
+    When the coach replans the rest of the week
+    Then the reduced version becomes the plan without an acceptance, with the coach as author
+    And the athlete is not offered to decline it
+
+  @AC-116 @N-03 @N-07 @poc @deterministic
+  Scenario: An effort rated within the planned band proposes no new version
+    Given a zone 2 run was done as planned yesterday
+    When the athlete writes "RPE 3 pour la course d'hier"
+    Then the effort is recorded
+    And no new version of the week is proposed
+
+  @AC-117 @N-03 @N-06 @poc @deterministic
+  Scenario: An unplanned hard activity imported during the week replans the days to come
+    Given the week's plan is stored and today is its Wednesday
+    And 1 hard session was done on Monday
+    And the plan holds 2 hard sessions from Wednesday to Sunday, with a cap of 3 in 7 days
+    When a hard activity that was not planned is imported for Tuesday
+    Then the coach proposes a new version holding at most 1 hard session from Wednesday to Sunday
+
+  @AC-118 @N-03 @poc @deterministic
+  Scenario: A new input with no plan for the week proposes none
+    Given no plan is stored for the current week
+    When the athlete writes "je ne peux pas m'entraîner jeudi"
+    Then the day is recorded as unavailable
+    And no new version is proposed, and the coach says the week has no plan yet
