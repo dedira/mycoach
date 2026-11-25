@@ -125,25 +125,35 @@ mise run load
 
 ## Planned week
 
-Show the latest plan of the current week, or of the next one, day by day, and whether it passes every guardrail:
+Ask the coach to propose next week, then show it. Only next week can be proposed: what is already done in the current week would not count.
 
 ```bash
-mise run plan
+mise run plan:propose -- --week next
 mise run plan -- --week next
 ```
 
+The coach (Mistral Large) receives what code computed: each day with its available minutes and slots, your fixed commitments already placed (kind, sport, time, duration, intensity, never their name), the days you said you cannot train, your sessions of the last 14 days, the day and distance of your recent runs, your races without their names, your training references, the rules with their numbers, and the decision rules of the knowledge cards. It proposes the coached sessions by weekday, never a date. Every proposal is checked by the guardrails; a rejected one goes back to the coach with the rules it breaks, at most 3 proposals, and is never shown. Only a week that passes is stored, in `data/plans/`, with every version kept. One proposal usually costs a few cents and takes one to two minutes; tokens are logged in `data/usage/`. In the worst case, 3 proposals each repaired once for their shape, it makes 6 calls of up to 5 minutes, still within the monthly token budget.
+
 Your fixed commitments are placed by code from `private/constraints.json`, at their declared time and intensity; the coach only plans the sessions around them, each in a slot of the day. The guardrails are code, not a model:
 - the commitments are exactly the declared ones;
-- coached sessions fit the minutes and the slots available each day;
-- hard sessions stay within `rules/hard-session-cap.toml` in every 7-day window, counting the days before the week; a match always counts as hard, and a commitment without declared intensity too, the cautious side. When your commitments alone exceed it, it is shown, not refused;
+- coached sessions fit the minutes and the slots available each day, and leave free the days you said you cannot train;
+- hard sessions stay within `rules/hard-session-cap.toml` in every 7-day window, counting the days before the week; a match always counts as hard, and a commitment without declared intensity too. When your commitments alone exceed it, it is shown, not refused;
 - no hard run comes less than `rules/water-polo-match-recovery.toml` after a match ends, including a match the day before the week; the end of the match day is used when its time is unknown;
-- no planned run exceeds `rules/running-session-spike.toml`, against your recorded runs and the runs planned before it. A run with nothing to compare with is shown as unchecked.
+- no planned run exceeds `rules/running-session-spike.toml`, against your recorded runs and the runs planned before it;
+- the running distance of the week stays within `rules/weekly-running-volume.toml`, 1.2 times the weekly mean of the 4 weeks before, over the days your activity history covers. With less than a week of history, or no run in it, no running is proposed: record runs first, a return-after-break rule is still to come;
+- at least one day without any session, `rules/rest-days.toml`, and one strength or mobility session as the injury prevention cards describe, `rules/injury-prevention-strength.toml`.
 
-The command fails when the shown plan breaks a rule. Each version of a week is kept in `data/plans/`, with its author. The coach does not propose weeks yet.
+A run or a week with nothing to compare with is shown as unchecked. Showing a week fails when it breaks a rule.
+
+The functional tests replay real answers of the reasoning model to an invented athlete, with a frozen copy of the planning cards in `tests/fixtures/knowledge`. Record them again after any change of the planning instructions, the context, a rule or that copy:
+
+```bash
+set -a && . ./.env && set +a && PYTHONPATH=. pdm run python scripts/record_planning_responses.py
+```
 
 ## Planning inputs
 
-The weekly planner, being built, reads two private files, validated by code. A value that does not match, or values that contradict each other, are refused with a message; a value left `null` stays unknown, for the planner to ask instead of guessing. Times are written `18:00` or `18h00`.
+The weekly planner, being built, reads two private files, validated by code. A value that does not match, or values that contradict each other, are refused with a message; a value left `null` stays unknown, for the planner to ask instead of guessing. Times are written `18:00`, `18h00` or `18h`.
 
 - `private/constraints.json`:
   - weekly commitments: `name`, `kind` (`practice`, `match`, `other`), `sport`, `weekdays`, `start`, `duration_minutes`, `intensity`, and `skipped_dates` for weeks without them;

@@ -13,7 +13,7 @@ from types import MappingProxyType
 import httpx2
 from mistralai.client import Mistral
 from mistralai.client.errors import MistralError, NoResponseError, ResponseValidationError
-from mistralai.client.models import ChatCompletionResponse
+from mistralai.client.models import ChatCompletionResponse, ReasoningEffort, TextChunk
 from mistralai.client.types import UNSET
 from mistralai.extra.utils.response_format import response_format_from_pydantic_model
 from pydantic import BaseModel
@@ -49,14 +49,20 @@ MAX_OUTPUT_TOKENS: Mapping[ModelRole, int] = MappingProxyType(
     {
         ModelRole.EXTRACTION: 1_000,
         ModelRole.WRITING: 2_000,
-        ModelRole.REASONING: 8_000,
+        ModelRole.REASONING: 32_000,
         ModelRole.CONVERSATION: 2_000,
     }
 )
 """Output cap per call, so one runaway answer cannot spend far past the monthly budget.
 
 Several times the expected size of each answer: a short record, a short text, a
-structured weekly plan, a chat turn."""
+structured weekly plan, a chat turn. The reasoning model's thinking counts in its cap."""
+
+REASONING_EFFORT: Mapping[ModelRole, ReasoningEffort] = MappingProxyType(
+    {ModelRole.REASONING: "medium"}
+)
+"""How much the model thinks before answering, for the tasks that think. Medium keeps a
+weekly plan within its token cap; the other tasks send no setting."""
 
 REPEATABLE_ROLES = frozenset({ModelRole.EXTRACTION})
 """Tasks whose answer must not vary from one call to the next: they run at temperature 0.
@@ -68,8 +74,16 @@ REPEATABLE_TEMPERATURE = 0.0
 CUT_AT_CAP = "length"
 """Finish reason of an answer stopped by the output token cap."""
 
-REQUEST_TIMEOUT_MS = 60_000
-"""Upper bound for one call. Long reasoning answers can take tens of seconds."""
+REQUEST_TIMEOUT_MS: Mapping[ModelRole, int] = MappingProxyType(
+    {
+        ModelRole.EXTRACTION: 60_000,
+        ModelRole.WRITING: 60_000,
+        ModelRole.REASONING: 300_000,
+        ModelRole.CONVERSATION: 60_000,
+    }
+)
+"""Upper bound for one call, per task. A structured weekly plan from the large model
+takes more than a minute; short answers take seconds."""
 
 
 def _now() -> datetime:
@@ -99,9 +113,7 @@ class MistralLanguageModel:
             http_client: HTTP client to use, for tests. The SDK builds one when omitted.
             clock: Source of the current time.
         """
-        self._sdk = Mistral(
-            api_key=api_key, server=SERVER, client=http_client, timeout_ms=REQUEST_TIMEOUT_MS
-        )
+        self._sdk = Mistral(api_key=api_key, server=SERVER, client=http_client)
         self._model_ids = model_ids
         self._clock = clock
 
@@ -164,6 +176,8 @@ class MistralLanguageModel:
                 response_format=response_format_from_pydantic_model(output_type),
                 max_tokens=MAX_OUTPUT_TOKENS[role],
                 temperature=REPEATABLE_TEMPERATURE if role in REPEATABLE_ROLES else UNSET,
+                reasoning_effort=REASONING_EFFORT.get(role, UNSET),
+                timeout_ms=REQUEST_TIMEOUT_MS[role],
             )
         except ResponseValidationError as error:
             raise LanguageModelError(
@@ -186,17 +200,21 @@ class MistralLanguageModel:
 
     @staticmethod
     def _content(response: ChatCompletionResponse) -> str | None:
-        """Extract the text of the first choice.
+        """Extract the text of the first choice, leaving out the model's thinking.
 
         Args:
             response: Raw response.
 
         Returns:
-            The answer text, or None when the response carries no text.
+            The answer text, the text chunks joined when the answer comes in chunks, or
+            None when the response carries no text.
         """
         message = response.choices[0].message if response.choices else None
         content = message.content if message else None
-        return content if isinstance(content, str) else None
+        if isinstance(content, str) or content is None:
+            return content
+        texts = [chunk.text for chunk in content if isinstance(chunk, TextChunk)]
+        return "".join(texts) if texts else None
 
     def _usage(
         self, role: ModelRole, model_id: str, response: ChatCompletionResponse

@@ -23,11 +23,24 @@ RULES = PlanningRules.load(RULES_DIR)
 SPIKE = RunningSessionSpike.load(RULES_DIR)
 """Run spike rule."""
 
-EARLIER_LONG_RUN = DatedRun(day=day_of_week(-6), distance_km=20, label="earlier")
-"""The longest run of the days before the week."""
+EARLIER_RUNS = [
+    DatedRun(day=day_of_week(offset - 7 * week), distance_km=km, label="earlier")
+    for week in range(4)
+    for offset, km in ((-6, 20), (-4, 10), (-2, 10))
+]
+"""Four weeks of 40 km before the week, the longest run 20 km."""
 
-QUIET_HISTORY = History(hard_days=[], unrated_sessions=0, runs=[EARLIER_LONG_RUN])
-"""Days before the week without hard session, with one long run."""
+QUIET_HISTORY = History(
+    hard_days=[],
+    unrated_sessions=0,
+    runs=EARLIER_RUNS,
+    data_since=day_of_week(-28),
+    unavailable_days=[],
+)
+"""Days before the week without hard session, with 40 km of running a week."""
+
+STRENGTH = session(4, sport=Sport.STRENGTH, zone=1, minutes=30, km=None, title="Calf and ankle")
+"""The weekly strength session the rules require, on Friday."""
 
 
 def _constraints(match_offset: int = 3, match_start: str | None = "20:00") -> AthleteConstraints:
@@ -51,7 +64,7 @@ def _report(
     """Check the invented week made of the declared commitments and the given sessions.
 
     Args:
-        sessions: Coached sessions.
+        sessions: Coached sessions, besides the weekly strength session.
         constraints: Constraints, the invented ones by default.
         history: The days before the week.
 
@@ -59,7 +72,8 @@ def _report(
         The report.
     """
     constraints = constraints or _constraints()
-    return check_week(week(constraints, sessions), constraints, RULES, SPIKE, history)
+    plan = week(constraints, [*sessions, STRENGTH])
+    return check_week(plan, constraints, RULES, SPIKE, history)
 
 
 def _violations(report: GuardrailReport) -> list[Check]:
@@ -87,7 +101,7 @@ def test_a_sound_week_passes() -> None:
 def test_commitments_changed_by_a_proposal_are_refused() -> None:
     """A plan whose commitments differ from the declared ones is refused."""
     constraints = _constraints()
-    plan = week(constraints, [])
+    plan = week(constraints, [STRENGTH])
     softened = plan.model_copy(update={"commitments": plan.commitments[:1]})
 
     report = check_week(softened, constraints, RULES, SPIKE, QUIET_HISTORY)
@@ -201,12 +215,14 @@ def test_runs_planned_earlier_in_the_week_count_as_reference() -> None:
 
 def test_a_run_without_reference_is_a_notice() -> None:
     """With no run in the look-back window, the run is shown as unchecked."""
-    history = QUIET_HISTORY.model_copy(update={"runs": []})
+    history = QUIET_HISTORY.model_copy(
+        update={"runs": [DatedRun(day=day_of_week(-40), distance_km=50, label="old")]}
+    )
 
     report = _report([session(6, km=30, minutes=90)], history=history)
 
-    assert report.passes
-    assert [f.check for f in report.notices] == [Check.RUN_SPIKE]
+    assert Check.RUN_SPIKE in [f.check for f in report.notices]
+    assert Check.RUN_SPIKE not in _violations(report)
 
 
 def test_hiking_is_never_compared() -> None:
@@ -222,7 +238,7 @@ def test_skipped_practice_is_not_placed() -> None:
     document["weekly_commitments"][0]["skipped_dates"] = [day_of_week(1).isoformat()]
     constraints = AthleteConstraints.model_validate(document)
 
-    plan = week(constraints, [])
+    plan = week(constraints, [STRENGTH])
 
     assert [c.name for c in plan.commitments] == ["Match"]
     assert check_week(plan, constraints, RULES, SPIKE, QUIET_HISTORY).passes
@@ -259,7 +275,7 @@ def test_the_hard_session_to_move_is_named_once() -> None:
 def test_a_stale_plan_names_the_commitments_that_changed() -> None:
     """After the constraints change, the commitments missing or extra are named."""
     old = _constraints()
-    plan = week(old, [])
+    plan = week(old, [STRENGTH])
     document = constraints_document()
     document["dated_commitments"][0]["date"] = day_of_week(5).isoformat()
 
@@ -271,3 +287,97 @@ def test_a_stale_plan_names_the_commitments_that_changed() -> None:
         (day_of_week(3), Check.COMMITMENTS),
         (day_of_week(5), Check.COMMITMENTS),
     }
+
+
+def test_a_session_on_a_day_said_unavailable_is_refused() -> None:
+    """A day the athlete said they cannot train stays free of coached sessions."""
+    history = QUIET_HISTORY.model_copy(update={"unavailable_days": [day_of_week(2)]})
+
+    report = _report([session(2), session(4)], history=history)
+
+    assert [(f.check, f.day) for f in report.violations] == [(Check.AVAILABILITY, day_of_week(2))]
+
+
+def test_running_over_the_weekly_cap_is_refused() -> None:
+    """With 40 km a week before, 51 km of running breaks the 1.2 cap of 48 km."""
+    sessions = [session(0, km=18), session(2, km=18), session(5, km=15, minutes=90)]
+
+    assert _violations(_report(sessions)) == [Check.WEEKLY_VOLUME]
+
+
+def test_running_without_a_week_of_history_is_refused() -> None:
+    """When the history covers less than a week, no running passes until a person decides."""
+    history = QUIET_HISTORY.model_copy(update={"runs": [], "data_since": day_of_week(-5)})
+
+    report = _report([session(2, km=5)], history=history)
+
+    assert Check.WEEKLY_VOLUME in _violations(report)
+
+
+def test_the_weekly_mean_covers_only_the_days_of_history() -> None:
+    """Two weeks of history at 40 km a week give a 48 km cap, not one diluted by empty weeks."""
+    recent = [r for r in EARLIER_RUNS if r.day >= day_of_week(-14)]
+    history = QUIET_HISTORY.model_copy(update={"runs": recent, "data_since": day_of_week(-14)})
+
+    assert _report(
+        [session(0, km=18), session(2, km=18), session(5, km=12, minutes=90)], history=history
+    ).passes
+
+
+@pytest.mark.parametrize(("km", "passes"), [(12.0, True), (12.1, False)])
+def test_the_weekly_cap_is_inclusive(km: float, passes: bool) -> None:
+    """48 km exactly passes; one hundred metres more does not."""
+    sessions = [session(0, km=18), session(2, km=18), session(5, km=km, minutes=90)]
+
+    assert _report(sessions).passes is passes
+
+
+def test_week_findings_name_no_day() -> None:
+    """Weekly volume, rest days and strength concern the whole week."""
+    constraints = _constraints()
+    plan = week(constraints, [session(n, km=5, minutes=30) for n in (0, 2, 4, 5, 6)])
+
+    report = check_week(plan, constraints, RULES, SPIKE, QUIET_HISTORY)
+
+    assert {f.check for f in report.violations if f.day is None} == {
+        Check.REST_DAYS,
+        Check.STRENGTH,
+    }
+
+
+def test_a_week_without_rest_day_is_refused() -> None:
+    """Commitments on Tuesday and Thursday, strength on Friday, sessions every other day."""
+    sessions = [session(n, km=5, minutes=30) for n in (0, 2, 5, 6)]
+
+    assert _violations(_report(sessions)) == [Check.REST_DAYS]
+
+
+def test_a_week_without_strength_is_refused() -> None:
+    """The calf and ankle routine is required every week."""
+    constraints = _constraints()
+    plan = week(constraints, [session(2)])
+
+    report = check_week(plan, constraints, RULES, SPIKE, QUIET_HISTORY)
+
+    assert _violations(report) == [Check.STRENGTH]
+
+
+def test_a_running_commitment_is_a_notice_for_the_weekly_volume() -> None:
+    """A running commitment has no known distance: it is said, not counted."""
+    document = constraints_document()
+    document["weekly_commitments"][0]["sport"] = "running"
+    constraints = AthleteConstraints.model_validate(document)
+
+    report = _report([session(2)], constraints)
+
+    assert Check.WEEKLY_VOLUME in [f.check for f in report.notices]
+
+
+def test_no_run_in_the_weeks_before_is_refused_with_its_own_reason() -> None:
+    """A history without any run gives no running, and says so."""
+    history = QUIET_HISTORY.model_copy(update={"runs": []})
+
+    (finding,) = [f for f in _report([session(2)], history=history).violations]
+
+    assert finding.check is Check.WEEKLY_VOLUME
+    assert "no run in the weeks before" in finding.reason

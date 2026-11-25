@@ -6,16 +6,14 @@ stated nothing.
 """
 
 import argparse
-import os
 import sys
 import uuid
 from datetime import datetime
-from pathlib import Path
 
 from mycoach.cli.describe import describe
+from mycoach.cli.model import model_gateway
 from mycoach.cli.settings import EXIT_ERROR, EXIT_OK, data_directory
 from mycoach.errors import (
-    ConfigurationError,
     LanguageModelAnswerError,
     LanguageModelRateLimitError,
     LanguageModelUnavailableError,
@@ -23,23 +21,7 @@ from mycoach.errors import (
 )
 from mycoach.facts import AthleteMessage, Fact, MessageOutcome, ProcessingOutcome
 from mycoach.journal import LocalJournal
-from mycoach.model_gateway import ModelGateway
-from mycoach.privacy import PersonalIdentifiers
-from mycoach.providers.mistral import MistralLanguageModel
 from mycoach.understanding import understand
-from mycoach.usage_log import LocalUsageLog
-
-API_KEY_ENV = "MISTRAL_API_KEY"  # pragma: allowlist secret
-"""Environment variable holding the Mistral API key."""
-
-IDENTIFIERS_ENV = "MYCOACH_IDENTIFIERS"
-"""Environment variable overriding the personal identifiers file."""
-
-DEFAULT_IDENTIFIERS = Path("private/identifiers.json")
-"""Personal identifiers file used when the environment variable is not set."""
-
-USAGE_LOG = Path("usage/model_usage.jsonl")
-"""Token usage log, under the data directory."""
 
 SAVED = "error: your message is saved, but the coach"
 """Start of every failure message: the athlete's words are never lost."""
@@ -68,12 +50,7 @@ def main(argv: list[str] | None = None) -> int:
     message = AthleteMessage(message_id=str(uuid.uuid4()), received_at=now, text=text)
     journal.record_message(message)
     try:
-        gateway = ModelGateway(
-            MistralLanguageModel(_read_api_key()),
-            PersonalIdentifiers.load(_identifiers_path()),
-            LocalUsageLog(data_dir / USAGE_LOG),
-        )
-        understanding = understand(message, now.date(), gateway)
+        understanding = understand(message, now.date(), model_gateway())
     except MyCoachError as error:
         outcome = _failed_outcome(error)
         journal.record_outcome(MessageOutcome(message_id=message.message_id, outcome=outcome))
@@ -121,30 +98,6 @@ def _parse_arguments(argv: list[str] | None) -> str:
     )
     parser.add_argument("words", nargs="+", help="the message, quoted or not")
     return " ".join(parser.parse_args(argv).words)
-
-
-def _read_api_key() -> str:
-    """Read the Mistral API key from the environment.
-
-    Returns:
-        The key, stripped of surrounding whitespace.
-
-    Raises:
-        ConfigurationError: The variable is missing or empty.
-    """
-    api_key = os.environ.get(API_KEY_ENV, "").strip()
-    if not api_key:
-        raise ConfigurationError(f"{API_KEY_ENV} is not set: put it in the .env file")
-    return api_key
-
-
-def _identifiers_path() -> Path:
-    """Locate the personal identifiers file.
-
-    Returns:
-        The file named by `IDENTIFIERS_ENV`, or `DEFAULT_IDENTIFIERS`.
-    """
-    return Path(os.environ.get(IDENTIFIERS_ENV, DEFAULT_IDENTIFIERS))
 
 
 def _print_facts(facts: list[Fact]) -> None:

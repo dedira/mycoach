@@ -1,0 +1,6 @@
+id = "rest-days"
+card = "principles/progressive-overload"
+evidence = "practice"
+summary = "At least this many days a week without any session, coached or fixed; a practice choice."
+
+min_rest_days = 1

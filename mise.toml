@@ -33,7 +33,12 @@ run = "mkdir -p data private && docker compose run --rm open"
 [tasks."plan"]
 description = "Show the planned week and whether it passes the rules (-- --week next), in a container"
 depends = ["build"]
-run = "mkdir -p data private && docker compose run --rm plan"
+run = "mkdir -p data private && docker compose run --rm plan show"
+
+[tasks."plan:propose"]
+description = "Ask the coach to propose a week, checked by the guardrails (-- --week next), in a container"
+depends = ["build"]
+run = "mkdir -p data private && docker compose run --rm plan propose"
 
 [tasks."facts"]
 description = "Show what the coach recorded (-- list) or remove facts (-- remove 812bd20b/2), in a container"

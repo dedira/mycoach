@@ -4,8 +4,11 @@ import os
 from datetime import datetime
 from pathlib import Path
 
+from pydantic import JsonValue, TypeAdapter, ValidationError
+
 from mycoach.activities import Activity
 from mycoach.cli.settings import data_directory, rules_directory
+from mycoach.errors import ConfigurationError
 from mycoach.heart_rate import HeartRateProfile
 from mycoach.journal import LocalJournal
 from mycoach.load import LoadSummary, load_summary
@@ -18,6 +21,27 @@ HEART_RATE_ENV = "MYCOACH_HEART_RATE"
 
 DEFAULT_HEART_RATE = Path("private/heart_rate.json")
 """Heart rate profile used when the environment variable is not set."""
+
+RACES_ENV = "MYCOACH_RACES"
+"""Environment variable overriding the athlete's races file."""
+
+DEFAULT_RACES = Path("private/races.json")
+"""Races file used when the environment variable is not set."""
+
+REFERENCES_ENV = "MYCOACH_TRAINING_REFERENCES"
+"""Environment variable overriding the athlete's training references file."""
+
+DEFAULT_REFERENCES = Path("private/training-references.json")
+"""Training references file used when the environment variable is not set."""
+
+KNOWLEDGE_DIR_ENV = "MYCOACH_KNOWLEDGE_DIR"
+"""Environment variable overriding the knowledge folder."""
+
+DEFAULT_KNOWLEDGE_DIR = Path("knowledge")
+"""Knowledge folder used when the environment variable is not set."""
+
+REFERENCES_ADAPTER: TypeAdapter[dict[str, JsonValue]] = TypeAdapter(dict[str, JsonValue])
+"""Reads the training references as a JSON object, whatever its keys."""
 
 CONSTRAINTS_ENV = "MYCOACH_CONSTRAINTS"
 """Environment variable overriding the athlete's constraints file."""
@@ -42,6 +66,51 @@ def constraints_path() -> Path:
         The file named by `CONSTRAINTS_ENV`, or `DEFAULT_CONSTRAINTS`.
     """
     return Path(os.environ.get(CONSTRAINTS_ENV, DEFAULT_CONSTRAINTS))
+
+
+def races_path() -> Path:
+    """Locate the athlete's races file.
+
+    Returns:
+        The file named by `RACES_ENV`, or `DEFAULT_RACES`.
+    """
+    return Path(os.environ.get(RACES_ENV, DEFAULT_RACES))
+
+
+def references_path() -> Path:
+    """Locate the athlete's training references file.
+
+    Returns:
+        The file named by `REFERENCES_ENV`, or `DEFAULT_REFERENCES`.
+    """
+    return Path(os.environ.get(REFERENCES_ENV, DEFAULT_REFERENCES))
+
+
+def knowledge_directory() -> Path:
+    """Locate the knowledge folder.
+
+    Returns:
+        The folder named by `KNOWLEDGE_DIR_ENV`, or `DEFAULT_KNOWLEDGE_DIR`.
+    """
+    return Path(os.environ.get(KNOWLEDGE_DIR_ENV, DEFAULT_KNOWLEDGE_DIR))
+
+
+def training_references() -> dict[str, JsonValue] | None:
+    """Read the athlete's training references, as they wrote them.
+
+    Returns:
+        The references, None when the athlete has not written the file.
+
+    Raises:
+        ConfigurationError: The file is not a JSON object.
+    """
+    path = references_path()
+    if not path.is_file():
+        return None
+    try:
+        return REFERENCES_ADAPTER.validate_json(path.read_text(encoding="utf-8"))
+    except (OSError, ValidationError) as error:
+        raise ConfigurationError(f"Invalid training references {path}: {error}") from error
 
 
 def recorded_activities() -> list[Activity]:

@@ -27,6 +27,7 @@ def history_before(
     rules: PlanningRules,
     anchors: RpeCategoryAnchors,
     spike: RunningSessionSpike,
+    unavailable_days: Sequence[dt.date],
 ) -> History:
     """Gather the hard sessions and runs that the windows of a planned week reach.
 
@@ -39,13 +40,18 @@ def history_before(
         rules: The planning rules.
         anchors: The effort bands, to read a recorded effort.
         spike: The run spike rule, for its look-back window.
+        unavailable_days: Days the athlete said they cannot train.
 
     Returns:
-        Hard days and unrated sessions before the week, and the runs that may serve as
-        reference, recorded up to today or planned after it.
+        Hard days and unrated sessions before the week, the runs that may serve as
+        reference, recorded up to today or planned after it, the day the recorded
+        history starts, and the unavailable days.
     """
     hard_from = week_start - dt.timedelta(days=rules.hard_cap.window_days - 1)
-    runs_from = week_start - dt.timedelta(days=spike.lookback_days)
+    runs_from = week_start - max(
+        dt.timedelta(days=spike.lookback_days),
+        dt.timedelta(weeks=rules.weekly_volume.baseline_weeks),
+    )
     week_end = week_days(week_start)[-1]
     recent = [s for s in done if hard_from <= s.day < week_start and s.day <= today]
     hard_days: list[dt.date] = []
@@ -101,4 +107,11 @@ def history_before(
             and FACT_SPORT_FAMILIES[s.sport] is SportFamily.RUNNING
             and s.distance_km
         )
-    return History(hard_days=hard_days, unrated_sessions=unrated, runs=runs)
+    first_days = [a.start_local.date() for a in activities if a.start_local.date() <= today]
+    return History(
+        hard_days=hard_days,
+        unrated_sessions=unrated,
+        runs=runs,
+        data_since=min(first_days) if first_days else None,
+        unavailable_days=list(unavailable_days),
+    )

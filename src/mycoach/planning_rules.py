@@ -8,7 +8,7 @@ limits are written as bands, so both are compared on the same ordered scale.
 from pathlib import Path
 from typing import Literal, Self, get_args
 
-from pydantic import BaseModel, ConfigDict, PositiveInt, model_validator
+from pydantic import BaseModel, ConfigDict, Field, NonNegativeInt, PositiveInt, model_validator
 
 from mycoach.facts import INTENSITY_ORDER, Intensity
 from mycoach.rules import Rule
@@ -94,6 +94,31 @@ class WaterPoloMatchRecovery(Rule):
     hard_running_from_band: Intensity
 
 
+class WeeklyRunningVolume(Rule):
+    """Running distance of a week at most a ratio of the recent weekly mean."""
+
+    FILE_NAME = "weekly-running-volume"
+
+    max_ratio: float = Field(ge=1)
+    baseline_weeks: PositiveInt
+
+
+class RestDays(Rule):
+    """Days a week without any session."""
+
+    FILE_NAME = "rest-days"
+
+    min_rest_days: NonNegativeInt
+
+
+class InjuryPreventionStrength(Rule):
+    """Strength or mobility sessions a week for the injury areas."""
+
+    FILE_NAME = "injury-prevention-strength"
+
+    min_sessions: NonNegativeInt
+
+
 class PlanningRules(BaseModel):
     """Every rule the weekly planner applies.
 
@@ -101,6 +126,9 @@ class PlanningRules(BaseModel):
         zone_bands: Effort band of each zone.
         hard_cap: Cap on hard sessions.
         match_recovery: Delay before a hard run after a water-polo match.
+        weekly_volume: Cap on the running distance of a week.
+        rest_days: Days without any session.
+        strength: Strength or mobility sessions for the injury areas.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -108,6 +136,9 @@ class PlanningRules(BaseModel):
     zone_bands: ZoneEffortBands
     hard_cap: HardSessionCap
     match_recovery: WaterPoloMatchRecovery
+    weekly_volume: WeeklyRunningVolume
+    rest_days: RestDays
+    strength: InjuryPreventionStrength
 
     @classmethod
     def load(cls, rules_dir: Path) -> PlanningRules:
@@ -126,4 +157,7 @@ class PlanningRules(BaseModel):
             zone_bands=ZoneEffortBands.load(rules_dir),
             hard_cap=HardSessionCap.load(rules_dir),
             match_recovery=WaterPoloMatchRecovery.load(rules_dir),
+            weekly_volume=WeeklyRunningVolume.load(rules_dir),
+            rest_days=RestDays.load(rules_dir),
+            strength=InjuryPreventionStrength.load(rules_dir),
         )

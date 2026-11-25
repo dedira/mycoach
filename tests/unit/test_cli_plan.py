@@ -17,5 +17,5 @@ def test_a_week_without_plan_says_so(
     """No stored plan is not an error: the command says so, for the week asked."""
     monkeypatch.setenv(DATA_DIR_ENV, str(tmp_path))
 
-    assert main(["--week", "next"]) == EXIT_OK
+    assert main(["show", "--week", "next"]) == EXIT_OK
     assert capsys.readouterr().out.startswith("No plan for the week of Monday 2030-01-14")

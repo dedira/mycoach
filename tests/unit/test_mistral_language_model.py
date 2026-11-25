@@ -19,10 +19,17 @@ from mycoach.language_model import ChatMessage, MessageRole, ModelRole
 from mycoach.providers.mistral import (
     MAX_OUTPUT_TOKENS,
     MODEL_IDS,
+    REASONING_EFFORT,
     REPEATABLE_TEMPERATURE,
+    REQUEST_TIMEOUT_MS,
     MistralLanguageModel,
 )
-from tests.fixtures import SYNTHETIC_MESSAGE, SyntheticAnnouncement, load_mistral_response
+from tests.fixtures import (
+    FIXTURES_DIR,
+    SYNTHETIC_MESSAGE,
+    SyntheticAnnouncement,
+    load_mistral_response,
+)
 
 NOW = datetime(2030, 2, 10, 8, tzinfo=UTC)
 """Fixed current time."""
@@ -181,3 +188,72 @@ def test_only_repeatable_tasks_set_the_temperature() -> None:
     _model(handler).complete_json(ModelRole.WRITING, MESSAGES, SyntheticAnnouncement)
 
     assert "temperature" not in sent[0]
+
+
+def _planning_answer() -> dict[str, Any]:
+    """Load the recorded answer of the reasoning model, which comes in chunks.
+
+    Returns:
+        The response body.
+    """
+    recordings: list[dict[str, Any]] = json.loads(
+        (FIXTURES_DIR / "mistral" / "planning.json").read_text(encoding="utf-8")
+    )
+    body: dict[str, Any] = recordings[0]["response"]
+    return body
+
+
+def test_a_chunked_answer_keeps_the_text_and_leaves_the_thinking_out() -> None:
+    """The reasoning model answers in thinking and text chunks: only the text is kept."""
+    body = _planning_answer()
+    chunks = body["choices"][0]["message"]["content"]
+    texts = [c["text"] for c in chunks if c["type"] == "text"]
+    assert len(texts) < len(chunks)
+
+    answer = _replying(body).complete_json(ModelRole.REASONING, MESSAGES, SyntheticAnnouncement)
+
+    assert answer.content == "".join(texts)
+
+
+def test_a_thinking_only_answer_has_no_text() -> None:
+    """Without any text chunk, the answer has no text."""
+    body = copy.deepcopy(_planning_answer())
+    message = body["choices"][0]["message"]
+    message["content"] = [c for c in message["content"] if c["type"] != "text"]
+
+    answer = _replying(body).complete_json(ModelRole.REASONING, MESSAGES, SyntheticAnnouncement)
+
+    assert answer.content is None
+
+
+@pytest.mark.parametrize("role", list(ModelRole))
+def test_only_the_reasoning_task_sets_a_reasoning_effort(role: ModelRole) -> None:
+    """The effort is sent for the reasoning task only, so other requests do not change."""
+    sent: list[dict[str, Any]] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        sent.append(json.loads(request.content))
+        return httpx2.Response(200, json=load_mistral_response("structured_answer"))
+
+    _model(handler).complete_json(role, MESSAGES, SyntheticAnnouncement)
+
+    assert sent[0].get("reasoning_effort") == REASONING_EFFORT.get(role)
+    assert sent[0]["max_tokens"] == MAX_OUTPUT_TOKENS[role]
+
+
+@pytest.mark.parametrize("role", list(ModelRole))
+def test_each_task_waits_its_own_time(role: ModelRole, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The reasoning task gets a longer timeout than the short tasks."""
+    timeouts: list[int | None] = []
+    model = _replying(load_mistral_response("structured_answer"))
+    original = model._sdk.chat.complete
+
+    def complete(**kwargs: Any) -> Any:
+        timeouts.append(kwargs.get("timeout_ms"))
+        return original(**kwargs)
+
+    monkeypatch.setattr(model._sdk.chat, "complete", complete)
+
+    model.complete_json(role, MESSAGES, SyntheticAnnouncement)
+
+    assert timeouts == [REQUEST_TIMEOUT_MS[role]]
