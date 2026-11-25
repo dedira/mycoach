@@ -1,0 +1,6 @@
+id = "injury-prevention-strength"
+card = "injury-prevention/achilles-tendinopathy"
+evidence = "practice"
+summary = "At least this many strength or mobility sessions a week for the athlete's injury areas, calf and ankle; the cards offer 2 to 3, the athlete set the floor."
+
+min_sessions = 1

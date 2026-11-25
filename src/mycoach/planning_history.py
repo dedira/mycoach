@@ -47,7 +47,10 @@ def history_before(
         reference, recorded up to today or planned after it, and the unavailable days.
     """
     hard_from = week_start - dt.timedelta(days=rules.hard_cap.window_days - 1)
-    runs_from = week_start - dt.timedelta(days=spike.lookback_days)
+    runs_from = week_start - max(
+        dt.timedelta(days=spike.lookback_days),
+        dt.timedelta(weeks=rules.weekly_volume.baseline_weeks),
+    )
     week_end = week_days(week_start)[-1]
     recent = [s for s in done if hard_from <= s.day < week_start and s.day <= today]
     hard_days: list[dt.date] = []

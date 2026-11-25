@@ -26,7 +26,7 @@ from mycoach.activities import SportFamily
 from mycoach.constraints import AthleteConstraints, Slot
 from mycoach.days import WEEKDAY_ORDER, Weekday
 from mycoach.facts import Intensity, Sport
-from mycoach.guardrails import Check, Finding, GuardrailReport
+from mycoach.guardrails import Check, Finding, GuardrailReport, weekly_baseline_km
 from mycoach.knowledge import CardRules
 from mycoach.language_model import ChatMessage, MessageRole, ModelRole, TokenUsage
 from mycoach.load import FACT_SPORT_FAMILIES, SessionLoad
@@ -59,7 +59,11 @@ them. Plan the coached sessions around them.
 day fit its available minutes. Leave the days the athlete cannot train free. Rest days \
 are fine.
 - Respect every rule in `rules`. Matches count as hard, and so do the hard sessions \
-of the days before the week. Do not plan a run much longer than the longest recent run.
+of the days before the week. Do not plan a run much longer than the longest recent run. \
+The running distance of the week, trail included, stays within \
+max_running_km_this_week. Keep min_rest_days days without any session, fixed ones \
+included, and plan min_strength_sessions strength or mobility sessions (sport \
+strength) for the calf and ankle.
 - zone is the main zone of the 7-zone table. Give distance_km for running and trail \
 running, null otherwise.
 - Use the knowledge to balance the week: intensity distribution, load progression, \
@@ -210,6 +214,11 @@ class RulesContext(BaseModel):
         run_spike_ratio: A run may not exceed this times the longest recent run.
         run_spike_lookback_days: Days that count as recent for that rule.
         recent_runs: Runs of those days, with their distance.
+        baseline_weekly_running_km: Weekly mean of running distance of the weeks before.
+        max_running_km_this_week: Running distance allowed this week, None without any
+            recent run to compare with.
+        min_rest_days: Days without any session, coached or fixed.
+        min_strength_sessions: Strength or mobility sessions for the calf and ankle.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -223,6 +232,10 @@ class RulesContext(BaseModel):
     run_spike_ratio: float
     run_spike_lookback_days: int
     recent_runs: list[DatedRun]
+    baseline_weekly_running_km: float
+    max_running_km_this_week: float | None
+    min_rest_days: int
+    min_strength_sessions: int
 
 
 class PlanningContext(BaseModel):
@@ -338,6 +351,7 @@ def build_context(
         for day in week_days(week_start)
     ]
     recent_from = week_start - dt.timedelta(days=RECENT_DAYS)
+    baseline = weekly_baseline_km(week_start, rules, recent_runs)
     return PlanningContext(
         week_start=week_start,
         days=days,
@@ -375,6 +389,12 @@ def build_context(
             run_spike_ratio=spike.distance_ratio,
             run_spike_lookback_days=spike.lookback_days,
             recent_runs=list(recent_runs),
+            baseline_weekly_running_km=round(baseline, 1),
+            max_running_km_this_week=(
+                round(rules.weekly_volume.max_ratio * baseline, 1) if baseline else None
+            ),
+            min_rest_days=rules.rest_days.min_rest_days,
+            min_strength_sessions=rules.strength.min_sessions,
         ),
         knowledge=list(knowledge),
     )

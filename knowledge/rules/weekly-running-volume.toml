@@ -1,0 +1,7 @@
+id = "weekly-running-volume"
+card = "principles/progressive-overload"
+evidence = "practice"
+summary = "Running distance of a planned week at most this ratio times the weekly mean of running distance over this many weeks before it; set by the athlete, the evidence gives no weekly limit."
+
+max_ratio = 1.2
+baseline_weeks = 4

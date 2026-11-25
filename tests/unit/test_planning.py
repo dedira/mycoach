@@ -78,16 +78,24 @@ def _session(weekday: str, zone: int = 2, minutes: int = 45) -> dict[str, Any]:
     }
 
 
+STRENGTH = {
+    **_session("friday", zone=1, minutes=30),
+    "sport": "strength",
+    "title": "Calf and ankle",
+}
+"""The weekly strength session the rules require."""
+
+
 def _week(*sessions: dict[str, Any]) -> str:
-    """Write a proposed week as the model answers it.
+    """Write a proposed week as the model answers it, with the strength session.
 
     Args:
-        sessions: The sessions.
+        sessions: The other sessions.
 
     Returns:
         The answer text.
     """
-    return json.dumps({"sessions": list(sessions), "rationale": "Intent"})
+    return json.dumps({"sessions": [*sessions, STRENGTH], "rationale": "Intent"})
 
 
 class ScriptedModel:
@@ -219,7 +227,7 @@ def test_a_rejected_proposal_is_repaired_with_the_rules_it_breaks(tmp_path: Path
     proposal, model = _propose(tmp_path, [_week(_session("monday")), _week(_session("wednesday"))])
 
     assert proposal.plan is not None
-    assert [s.day for s in proposal.plan.sessions] == [dt.date(2030, 1, 9)]
+    assert [s.day for s in proposal.plan.sessions] == [dt.date(2030, 1, 9), dt.date(2030, 1, 11)]
     assert [[v.check for v in a.violations] for a in proposal.attempts] == [
         [Check.AVAILABILITY],
         [],
