@@ -5,7 +5,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 
 import pytest
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from mycoach.facts import (
     AthleteMessage,
@@ -22,6 +22,7 @@ from mycoach.privacy import PersonalIdentifiers
 from mycoach.understanding import (
     EXTRACTION_INSTRUCTIONS,
     MentionedCheckIn,
+    MentionedSession,
     MessageContent,
     understand,
 )
@@ -201,3 +202,55 @@ def test_calendar_decides_done_or_announced_when_it_can(
 
     assert isinstance(session, SessionFact)
     assert session.status is expected
+
+
+def _rated(day: dict[str, object] | None, already_done: bool) -> dict[str, object]:
+    """Build a mentioned session with an effort.
+
+    Args:
+        day: The day as the model writes it.
+        already_done: What the model read.
+
+    Returns:
+        The session, as the model writes it.
+    """
+    return {
+        "already_done": already_done,
+        "day": day,
+        "sport": "running",
+        "label": None,
+        "duration_minutes": None,
+        "intensity": None,
+        "effort": 6,
+        "in_group": None,
+    }
+
+
+@pytest.mark.parametrize(
+    ("day", "already_done"),
+    [
+        ({"kind": "offset", "days_from_today": -1}, False),
+        ({"kind": "offset", "days_from_today": 1}, True),
+        ({"kind": "weekday", "weekday": "saturday", "direction": "upcoming"}, True),
+        ({"kind": "day_of_month", "day_of_month": 4, "month": None, "direction": "upcoming"}, True),
+    ],
+)
+def test_an_effort_on_a_session_not_done_is_sent_back(
+    day: dict[str, object], already_done: bool
+) -> None:
+    """An effort is rated after the session: a session to come or not done is refused."""
+    with pytest.raises(ValidationError, match="rated after the session"):
+        MentionedSession.model_validate(_rated(day, already_done))
+
+
+@pytest.mark.parametrize(
+    "day",
+    [
+        {"kind": "offset", "days_from_today": 0},
+        None,
+        {"kind": "weekday", "weekday": "monday", "direction": "past"},
+    ],
+)
+def test_an_effort_on_a_session_done_is_kept(day: dict[str, object] | None) -> None:
+    """Today, no day said, or a past day, with the session done: the effort stays."""
+    assert MentionedSession.model_validate(_rated(day, True)).effort == 6

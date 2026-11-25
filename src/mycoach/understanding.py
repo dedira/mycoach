@@ -80,10 +80,12 @@ such as intervals, fractionné, tempo or long session, does not name a sport: nu
 "élevé") or maximal (very intense to all-out: "flat out", "all out", "max", "à bloc", \
 "à fond"). A level word after RPE, such as "RPE moderate" or "RPE élevé", is an \
 intensity. A workout type or a sport alone says nothing about intensity: null.
-- effort: only a number the athlete rates from 1 to 10, such as "RPE 6".
+- effort: only a number the athlete rates from 1 to 10, such as "RPE 6". A number is \
+an effort, never an intensity: leave intensity null unless a level word is said.
 - in_group: true when the athlete says friends, a club or a group, false when alone, \
 else null.
-- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.
+- check_in: how the athlete feels now: sleep, and heavy_legs only when the athlete says \
+their legs are heavy or tired (pain is not heavy legs), else null.
 - unavailable_days: days the athlete says they cannot train, this time only.
 - memory: what the athlete states about their routine from now on, not about one week:
   - preference: the days they prefer for the long run or for rest; the other list null;

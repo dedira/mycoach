@@ -175,6 +175,7 @@ def test_one_repair_attempt_names_fields_without_quoting_the_answer(tmp_path: Pa
     assert len(reply.usages) == 2
     assert repair.role is MessageRole.USER
     assert "days_from_today" in repair.content
+    assert "rules:" in repair.content
     assert "mtb" not in repair.content
     assert _log(tmp_path).tokens_in_month(NOW) == 2 * (INPUT_TOKENS + OUTPUT_TOKENS)
 

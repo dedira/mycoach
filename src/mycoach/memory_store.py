@@ -195,9 +195,10 @@ class LocalMemoryStore:
     ) -> None:
         """Record a change, then replace the constraints file with the new constraints.
 
-        The change is recorded first, so the file before it can always be found again. The
-        new file is written to a private copy beside the real one, a link followed, then
-        swapped in with the permissions of the old one.
+        The new file is written to a private copy beside the real one, a link followed,
+        then swapped in with the permissions of the old one. The change, with the file
+        before it, is recorded once the new file is in place, so the log never holds a
+        change that did not happen.
 
         Args:
             path: The athlete's constraints file.
@@ -212,7 +213,6 @@ class LocalMemoryStore:
         change = MemoryChange(
             proposal_id=proposal.proposal_id, changed_at=changed_at, before=before, after=after
         )
-        self._append(CHANGES_FILE, change.model_dump_json())
         target = path.resolve()
         try:
             mode = stat.S_IMODE(target.stat().st_mode)
@@ -241,6 +241,7 @@ class LocalMemoryStore:
             raise ConfigurationError(
                 f"Cannot write the constraints file {path}: {error}"
             ) from error
+        self._append(CHANGES_FILE, change.model_dump_json())
 
     def _append(self, name: str, line: str) -> None:
         """Append one line to a memory file.

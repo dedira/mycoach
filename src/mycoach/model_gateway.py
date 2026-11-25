@@ -49,8 +49,8 @@ def _repair_request(error: ValidationError) -> str:
         error: Validation error of the previous answer.
 
     Returns:
-        The repair message. It never quotes the previous answer: only field paths and the
-        rule messages, which never include the values.
+        The repair message: field paths and rule messages. A rule message may repeat a
+        value of the model's own answer, never anything the athlete wrote.
     """
     fields = sorted(
         {".".join(str(part) for part in detail["loc"]) or "(root)" for detail in error.errors()}

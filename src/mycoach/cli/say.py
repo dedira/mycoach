@@ -63,12 +63,16 @@ def main(argv: list[str] | None = None) -> int:
     )
     if understanding.facts or not understanding.memory_updates:
         _print_facts(understanding.facts)
+    failure: str | None = None
     try:
         lines = propose_changes(understanding.memory_updates, message.message_id, now)
     except MyCoachError as error:
-        lines = [f"Your message is recorded, but nothing could be proposed to remember: {error}"]
+        lines = []
+        failure = f"Your message is recorded, but nothing could be proposed to remember: {error}"
     for line in lines:
         print(line)
+    if failure is not None:
+        print(failure, file=sys.stderr)
     return EXIT_OK
 
 
