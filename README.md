@@ -132,14 +132,14 @@ mise run plan
 mise run plan -- --week next
 ```
 
-The guardrails are code, not a model:
-- the fixed commitments of the week are present;
-- coached sessions fit the minutes available each day;
-- hard sessions stay within `rules/hard-session-cap.toml`, a match always counting as hard;
-- no hard run comes less than `rules/water-polo-match-recovery.toml` after a match ends, the end of the match day being used when its time is unknown;
-- no planned run exceeds `rules/running-session-spike.toml`, against your recorded runs and the runs planned earlier in the week.
+Your fixed commitments are placed by code from `private/constraints.json`, at their declared time and intensity; the coach only plans the sessions around them, each in a slot of the day. The guardrails are code, not a model:
+- the commitments are exactly the declared ones;
+- coached sessions fit the minutes and the slots available each day;
+- hard sessions stay within `rules/hard-session-cap.toml` in every 7-day window, counting the days before the week; a commitment without declared intensity counts as hard. When your commitments alone exceed it, it is shown, not refused;
+- no hard run comes less than `rules/water-polo-match-recovery.toml` after a match ends, including a match the day before the week; the end of the match day is used when its time is unknown;
+- no planned run exceeds `rules/running-session-spike.toml`, against your recorded runs and the runs planned before it. A run with nothing to compare with is shown as unchecked.
 
-Each version of a week is kept in `data/plans/`, with its author. The coach does not propose weeks yet.
+The command fails when the shown plan breaks a rule. Each version of a week is kept in `data/plans/`, with its author. The coach does not propose weeks yet.
 
 ## Planning inputs
 

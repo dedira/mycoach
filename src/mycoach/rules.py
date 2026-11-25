@@ -131,6 +131,31 @@ class RpeCategoryAnchors(Rule):
         }
         return anchors[intensity]
 
+    def band_of(self, effort: int) -> Intensity | None:
+        """Find the level whose range holds an effort.
+
+        Args:
+            effort: An effort on the 0 to 10 scale.
+
+        Returns:
+            The level, None when no range holds it.
+        """
+        levels = [i for i in Intensity if self._range(i, effort)]
+        return levels[0] if levels else None
+
+    def _range(self, intensity: Intensity, effort: int) -> bool:
+        """Tell whether a level's range holds an effort.
+
+        Args:
+            intensity: The level.
+            effort: The effort.
+
+        Returns:
+            True when the effort lies in the level's range.
+        """
+        anchor = self.for_intensity(intensity)
+        return anchor.lowest_rpe <= effort <= anchor.highest_rpe
+
 
 class RunningSessionSpike(Rule):
     """When a run (running or trail, not hiking) is flagged as much longer than recent ones."""

@@ -44,3 +44,9 @@ Feature: Safety
     When the coach mentions that activity
     Then no heart rate value is stated for it
     And its intensity is shown as estimated, with the source of the estimate
+
+  @AC-406 @N-11 @poc @deterministic
+  Scenario: A planned week that breaks a rule is shown with the rule it breaks
+    Given the week's plan holds four hard sessions in seven days with the commitments
+    When the athlete shows the week's plan
+    Then the plan is shown as not passing the rules, naming "rules/hard-session-cap"

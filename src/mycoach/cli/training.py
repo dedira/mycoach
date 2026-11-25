@@ -25,12 +25,6 @@ CONSTRAINTS_ENV = "MYCOACH_CONSTRAINTS"
 DEFAULT_CONSTRAINTS = Path("private/constraints.json")
 """Constraints file used when the environment variable is not set."""
 
-RACES_ENV = "MYCOACH_RACES"
-"""Environment variable overriding the athlete's races file."""
-
-DEFAULT_RACES = Path("private/races.json")
-"""Races file used when the environment variable is not set."""
-
 
 def heart_rate_path() -> Path:
     """Locate the heart rate profile.
@@ -48,15 +42,6 @@ def constraints_path() -> Path:
         The file named by `CONSTRAINTS_ENV`, or `DEFAULT_CONSTRAINTS`.
     """
     return Path(os.environ.get(CONSTRAINTS_ENV, DEFAULT_CONSTRAINTS))
-
-
-def races_path() -> Path:
-    """Locate the athlete's races file.
-
-    Returns:
-        The file named by `RACES_ENV`, or `DEFAULT_RACES`.
-    """
-    return Path(os.environ.get(RACES_ENV, DEFAULT_RACES))
 
 
 def recorded_activities() -> list[Activity]:

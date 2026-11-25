@@ -144,6 +144,7 @@ name = "Adapters and stores are independent"
 type = "independence"
 modules = [
     "mycoach.journal",
+    "mycoach.plan_store",
     "mycoach.providers",
     "mycoach.sources",
     "mycoach.store",

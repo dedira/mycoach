@@ -1,10 +1,13 @@
-"""A week of training as the coach plans it: one record per session, Monday to Sunday.
+"""A week of training, Monday to Sunday: fixed commitments and coached sessions.
 
-The plan carries no load figure: zones, durations and distances are planned, and the
-code derives efforts and checks the plan against the coaching rules.
+The athlete's fixed commitments are placed by code, the coached sessions around them.
+Commitments are copied from the athlete's constraints with their declared time and
+intensity, so a proposal can neither move, drop nor soften them. The plan carries no
+load figure: the code derives efforts from zones and checks the plan against the rules.
 """
 
 import datetime as dt
+from collections.abc import Sequence
 from typing import Self
 
 from pydantic import (
@@ -16,17 +19,44 @@ from pydantic import (
     model_validator,
 )
 
-from mycoach.constraints import CommitmentKind
-from mycoach.days import DAYS_IN_WEEK
-from mycoach.facts import Sport
+from mycoach.activities import SportFamily
+from mycoach.constraints import AthleteConstraints, CommitmentKind, Slot
+from mycoach.days import DAYS_IN_WEEK, WEEKDAY_ORDER, Weekday
+from mycoach.facts import Intensity, Sport
+from mycoach.load import FACT_SPORT_FAMILIES
 from mycoach.planning_rules import Zone
 
 
+class PlannedCommitment(BaseModel):
+    """A fixed commitment on its day, as the athlete declared it.
+
+    Attributes:
+        name: The athlete's name for it.
+        kind: Practice, match or other.
+        sport: Its sport.
+        day: Its day.
+        start: Start time, None when not given.
+        duration_minutes: Duration, None when not given.
+        intensity: Declared intensity, None when not given.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    name: str
+    kind: CommitmentKind
+    sport: Sport
+    day: dt.date
+    start: dt.time | None
+    duration_minutes: PositiveInt | None
+    intensity: Intensity | None
+
+
 class PlannedSession(BaseModel):
-    """One planned session.
+    """One coached session.
 
     Attributes:
         day: Its day.
+        slot: Part of the day, one the athlete is available in.
         sport: Its sport.
         title: Short name, such as "Long run".
         purpose: Why it is in the week.
@@ -34,14 +64,13 @@ class PlannedSession(BaseModel):
         duration_minutes: Planned duration.
         distance_km: Planned distance, required for running and trail running.
         is_key: True for a session the week is built around.
-        commitment: Kind of the fixed commitment it stands for, None for a coached
-            session.
         description: Structure, targets in the athlete's references and a feel cue.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     day: dt.date
+    slot: Slot
     sport: Sport
     title: str = Field(min_length=1)
     purpose: str = Field(min_length=1)
@@ -49,7 +78,6 @@ class PlannedSession(BaseModel):
     duration_minutes: PositiveInt
     distance_km: PositiveFloat | None
     is_key: bool
-    commitment: CommitmentKind | None
     description: str = Field(min_length=1)
 
     @model_validator(mode="after")
@@ -62,40 +90,44 @@ class PlannedSession(BaseModel):
         Raises:
             ValueError: A run has no distance.
         """
-        is_run = self.sport in (Sport.RUNNING, Sport.TRAIL_RUNNING)
+        is_run = FACT_SPORT_FAMILIES[self.sport] is SportFamily.RUNNING
         if is_run and self.distance_km is None:
             raise ValueError("a run needs a planned distance")
         return self
 
 
 class WeekPlan(BaseModel):
-    """The sessions of one week, Monday to Sunday.
+    """One week, Monday to Sunday.
 
     Attributes:
         week_start: Monday of the week.
-        sessions: Its sessions, in any order.
+        commitments: Fixed commitments of the week, placed by code.
+        sessions: Coached sessions, in any order.
         rationale: The intent of the week, in a few sentences.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     week_start: dt.date
+    commitments: list[PlannedCommitment]
     sessions: list[PlannedSession]
     rationale: str = Field(min_length=1)
 
     @model_validator(mode="after")
     def _inside_the_week(self) -> Self:
-        """Require a Monday start and every session inside the week.
+        """Require a Monday start and every session and commitment inside the week.
 
         Returns:
             The plan, unchanged.
 
         Raises:
-            ValueError: The week does not start on a Monday, or a session is outside it.
+            ValueError: The week does not start on a Monday, or something is outside it.
         """
-        if self.week_start.weekday() != 0:
+        if WEEKDAY_ORDER[self.week_start.weekday()] is not Weekday.MONDAY:
             raise ValueError("a week starts on a Monday")
-        outside = [s.day for s in self.sessions if s.day not in self.days()]
+        days = week_days(self.week_start)
+        planned_days = [s.day for s in self.sessions] + [c.day for c in self.commitments]
+        outside = [day for day in planned_days if day not in days]
         if outside:
             raise ValueError(f"sessions outside the week: {outside}")
         return self
@@ -106,7 +138,19 @@ class WeekPlan(BaseModel):
         Returns:
             Monday to Sunday.
         """
-        return [self.week_start + dt.timedelta(days=n) for n in range(DAYS_IN_WEEK)]
+        return week_days(self.week_start)
+
+
+def week_days(week_start: dt.date) -> list[dt.date]:
+    """List the days of a week.
+
+    Args:
+        week_start: Its Monday.
+
+    Returns:
+        Monday to Sunday.
+    """
+    return [week_start + dt.timedelta(days=n) for n in range(DAYS_IN_WEEK)]
 
 
 def week_start_of(day: dt.date) -> dt.date:
@@ -119,3 +163,46 @@ def week_start_of(day: dt.date) -> dt.date:
         The Monday on or before it.
     """
     return day - dt.timedelta(days=day.weekday())
+
+
+def commitments_on(
+    constraints: AthleteConstraints, days: Sequence[dt.date]
+) -> list[PlannedCommitment]:
+    """Place the athlete's fixed commitments on the given days.
+
+    Args:
+        constraints: The athlete's constraints.
+        days: The days to cover.
+
+    Returns:
+        Weekly commitments on their weekdays, except skipped dates, then dated ones,
+        each in day order.
+    """
+    weekly = [
+        PlannedCommitment(
+            name=c.name,
+            kind=c.kind,
+            sport=c.sport,
+            day=day,
+            start=c.start,
+            duration_minutes=c.duration_minutes,
+            intensity=c.intensity,
+        )
+        for c in constraints.weekly_commitments
+        for day in days
+        if WEEKDAY_ORDER[day.weekday()] in c.weekdays and day not in c.skipped_dates
+    ]
+    dated = [
+        PlannedCommitment(
+            name=c.name,
+            kind=c.kind,
+            sport=c.sport,
+            day=c.date,
+            start=c.start,
+            duration_minutes=c.duration_minutes,
+            intensity=c.intensity,
+        )
+        for c in constraints.dated_commitments
+        if c.date in days
+    ]
+    return sorted([*weekly, *dated], key=lambda c: c.day)

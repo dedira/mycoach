@@ -1,14 +1,18 @@
 """Deterministic checks of a planned week against the athlete's constraints and the rules.
 
-Every plan is checked before it is shown. A check returns the rule it applies and why
-the plan breaks it, so the planner can repair the plan and the athlete can see why.
+Every plan is checked before it is shown. A violation names the rule or constraint it
+breaks, with the numbers, so the planner can repair the plan and the athlete can see
+why. A notice is shown but does not reject the plan: a gap in the data, or a limit that
+the athlete's own commitments already reach.
+
+Windows reach back before the week: hard sessions and runs of the previous days, and a
+match of the day before, count.
 """
 
 import datetime as dt
-from collections.abc import Sequence
 from enum import StrEnum
 
-from pydantic import BaseModel, ConfigDict, PositiveFloat
+from pydantic import BaseModel, ConfigDict, NonNegativeInt
 
 from mycoach.activities import SportFamily
 from mycoach.constraints import AthleteConstraints, CommitmentKind
@@ -17,11 +21,12 @@ from mycoach.facts import Sport
 from mycoach.load import FACT_SPORT_FAMILIES
 from mycoach.planning_rules import PlanningRules, at_least
 from mycoach.rules import RunningSessionSpike
-from mycoach.week_plan import PlannedSession, WeekPlan
+from mycoach.run_spikes import DatedRun, check_runs
+from mycoach.week_plan import PlannedCommitment, PlannedSession, WeekPlan, commitments_on
 
 
 class Check(StrEnum):
-    """What a violation breaks: a rule file or the athlete's constraints."""
+    """What a finding concerns: a rule file or the athlete's constraints."""
 
     COMMITMENTS = "constraints/commitments"
     AVAILABILITY = "constraints/availability"
@@ -30,11 +35,11 @@ class Check(StrEnum):
     RUN_SPIKE = "rules/running-session-spike"
 
 
-class Violation(BaseModel):
-    """One way a plan breaks a rule or a constraint.
+class Finding(BaseModel):
+    """One way a plan breaks, or comes close to, a rule or a constraint.
 
     Attributes:
-        check: What it breaks.
+        check: What it concerns.
         day: Day concerned.
         reason: Why, with the numbers involved.
     """
@@ -46,74 +51,72 @@ class Violation(BaseModel):
     reason: str
 
 
-class EarlierRun(BaseModel):
-    """A run done before the planned week, for the run spike check.
+class GuardrailReport(BaseModel):
+    """The result of checking a plan.
 
     Attributes:
-        day: Its day.
-        distance_km: Its distance.
+        violations: What rejects the plan.
+        notices: What is shown without rejecting it.
     """
 
     model_config = ConfigDict(frozen=True)
 
-    day: dt.date
-    distance_km: PositiveFloat
+    violations: list[Finding]
+    notices: list[Finding]
+
+    @property
+    def passes(self) -> bool:
+        """Tell whether the plan passes every rule.
+
+        Returns:
+            True without any violation.
+        """
+        return not self.violations
 
 
-class Expected(BaseModel):
-    """A fixed commitment the week must contain.
+class History(BaseModel):
+    """What happened, or is planned, before the week, for windows that reach back.
 
     Attributes:
-        day: Its day.
-        sport: Its sport.
-        kind: Practice, match or other.
-        start: Its start, None when not given.
-        duration_minutes: Its duration, None when not given.
+        hard_days: Day of each hard session, done or planned, in the days before.
+        unrated_sessions: Sessions of those days whose effort is unknown, not counted.
+        runs: Runs, done or planned, in the days before.
     """
 
     model_config = ConfigDict(frozen=True)
 
-    day: dt.date
-    sport: Sport
-    kind: CommitmentKind
-    start: dt.time | None
-    duration_minutes: int | None
+    hard_days: list[dt.date]
+    unrated_sessions: NonNegativeInt
+    runs: list[DatedRun]
 
 
-def expected_commitments(plan: WeekPlan, constraints: AthleteConstraints) -> list[Expected]:
-    """List the fixed commitments that fall in the planned week.
+def commitment_is_hard(commitment: PlannedCommitment, rules: PlanningRules) -> bool:
+    """Tell whether a commitment counts as hard.
 
     Args:
-        plan: The week.
-        constraints: The athlete's constraints.
+        commitment: The commitment.
+        rules: The planning rules.
 
     Returns:
-        Weekly commitments on their days, except skipped dates, then dated ones.
+        True from the cap's band up; True when its intensity is not declared, since a
+        match and water-polo are assumed hard unless rated easy, as their card says.
     """
-    expected = [
-        Expected(
-            day=day,
-            sport=c.sport,
-            kind=c.kind,
-            start=c.start,
-            duration_minutes=c.duration_minutes,
-        )
-        for c in constraints.weekly_commitments
-        for day in plan.days()
-        if WEEKDAY_ORDER[day.weekday()] in c.weekdays and day not in c.skipped_dates
-    ]
-    expected.extend(
-        Expected(
-            day=c.date,
-            sport=c.sport,
-            kind=c.kind,
-            start=c.start,
-            duration_minutes=c.duration_minutes,
-        )
-        for c in constraints.dated_commitments
-        if c.date in plan.days()
-    )
-    return expected
+    if commitment.intensity is None:
+        return True
+    return at_least(commitment.intensity, rules.hard_cap.hard_from_band)
+
+
+def session_is_hard(session: PlannedSession, rules: PlanningRules) -> bool:
+    """Tell whether a coached session counts as hard.
+
+    Args:
+        session: The session.
+        rules: The planning rules.
+
+    Returns:
+        True when its zone's band reaches the cap's band.
+    """
+    return at_least(rules.zone_bands.band(session.zone), rules.hard_cap.hard_from_band)
 
 
 def check_week(
@@ -121,8 +124,8 @@ def check_week(
     constraints: AthleteConstraints,
     rules: PlanningRules,
     spike: RunningSessionSpike,
-    earlier_runs: Sequence[EarlierRun],
-) -> list[Violation]:
+    history: History,
+) -> GuardrailReport:
     """Check a planned week against the athlete's constraints and the coaching rules.
 
     Args:
@@ -130,125 +133,143 @@ def check_week(
         constraints: The athlete's constraints.
         rules: The planning rules.
         spike: The run spike rule.
-        earlier_runs: Runs done before the week, at least over the spike look-back.
+        history: Hard sessions and runs of the days before the week.
 
     Returns:
-        Every violation, by day; none when the plan passes.
+        The violations and the notices, by day.
     """
-    expected = expected_commitments(plan, constraints)
-    violations = [
-        *_missing_commitments(plan, expected),
-        *_over_availability(plan, constraints),
-        *_too_many_hard_sessions(plan, rules),
-        *_runs_after_matches(plan, expected, rules),
-        *_run_spikes(plan, spike, earlier_runs),
-    ]
-    return sorted(violations, key=lambda v: (v.day, v.check))
+    violations: list[Finding] = []
+    notices: list[Finding] = []
+    violations.extend(_commitments_changed(plan, constraints))
+    violations.extend(_over_availability(plan, constraints))
+    hard = _hard_sessions(plan, rules, history)
+    violations.extend(hard.violations)
+    notices.extend(hard.notices)
+    violations.extend(_runs_after_matches(plan, constraints, rules))
+    runs = _run_spikes(plan, spike, history)
+    violations.extend(runs.violations)
+    notices.extend(runs.notices)
+    return GuardrailReport(
+        violations=sorted(violations, key=lambda f: (f.day, f.check)),
+        notices=sorted(notices, key=lambda f: (f.day, f.check)),
+    )
 
 
-def _missing_commitments(plan: WeekPlan, expected: Sequence[Expected]) -> list[Violation]:
-    """Find fixed commitments the week leaves out.
-
-    Args:
-        plan: The week.
-        expected: Commitments of the week.
-
-    Returns:
-        One violation per commitment without a matching session.
-    """
-    return [
-        Violation(
-            check=Check.COMMITMENTS,
-            day=e.day,
-            reason=f"the {e.sport} {e.kind} of this day is missing",
-        )
-        for e in expected
-        if not any(
-            s.day == e.day and s.sport is e.sport and s.commitment is e.kind for s in plan.sessions
-        )
-    ]
-
-
-def _over_availability(plan: WeekPlan, constraints: AthleteConstraints) -> list[Violation]:
-    """Find days whose coached sessions exceed the time the athlete has.
+def _commitments_changed(plan: WeekPlan, constraints: AthleteConstraints) -> list[Finding]:
+    """Refuse a plan whose commitments are not exactly the declared ones.
 
     Args:
         plan: The week.
         constraints: The athlete's constraints.
 
     Returns:
-        One violation per day over its available minutes, or without known minutes.
+        One violation when the commitments differ.
     """
-    violations: list[Violation] = []
-    for day in plan.days():
-        coached = [s for s in plan.sessions if s.day == day and s.commitment is None]
-        if not coached:
-            continue
-        available = constraints.availability.of(WEEKDAY_ORDER[day.weekday()]).minutes
-        planned = sum(s.duration_minutes for s in coached)
-        if available is None:
-            reason = f"{planned} min planned, but the available time of this day is unknown"
-        elif planned > available:
-            reason = f"{planned} min planned for {available} min available"
-        else:
-            continue
-        violations.append(Violation(check=Check.AVAILABILITY, day=day, reason=reason))
-    return violations
+    declared = commitments_on(constraints, plan.days())
+    if sorted(plan.commitments, key=repr) == sorted(declared, key=repr):
+        return []
+    return [
+        Finding(
+            check=Check.COMMITMENTS,
+            day=plan.week_start,
+            reason="the commitments of the plan differ from the declared ones",
+        )
+    ]
 
 
-def _is_hard(session: PlannedSession, rules: PlanningRules) -> bool:
-    """Tell whether a session counts as hard: from the cap's band up, or any match.
+def _over_availability(plan: WeekPlan, constraints: AthleteConstraints) -> list[Finding]:
+    """Find coached sessions outside the athlete's time or slots.
 
     Args:
-        session: A planned session.
-        rules: The planning rules.
+        plan: The week.
+        constraints: The athlete's constraints.
 
     Returns:
-        True for a hard session. A match is assumed hard for planning, as its card says.
+        One violation per day over its minutes or without known minutes, and one per
+        session in a slot the athlete does not have that day, when the day is known.
     """
-    band = rules.zone_bands.band(session.zone)
-    return session.commitment is CommitmentKind.MATCH or at_least(
-        band, rules.hard_cap.hard_from_band
-    )
+    findings: list[Finding] = []
+    for day in plan.days():
+        coached = [s for s in plan.sessions if s.day == day]
+        if not coached:
+            continue
+        available = constraints.availability.of(WEEKDAY_ORDER[day.weekday()])
+        planned = sum(s.duration_minutes for s in coached)
+        if available.minutes is None:
+            reason = f"{planned} min planned, but the available time of this day is unknown"
+            findings.append(Finding(check=Check.AVAILABILITY, day=day, reason=reason))
+            continue
+        if planned > available.minutes:
+            reason = f"{planned} min planned for {available.minutes} min available"
+            findings.append(Finding(check=Check.AVAILABILITY, day=day, reason=reason))
+        findings.extend(
+            Finding(
+                check=Check.AVAILABILITY,
+                day=day,
+                reason=f"{s.title} planned in the {s.slot}, not an available slot of this day",
+            )
+            for s in coached
+            if s.slot not in available.slots
+        )
+    return findings
 
 
-def _too_many_hard_sessions(plan: WeekPlan, rules: PlanningRules) -> list[Violation]:
-    """Find the hard sessions beyond the cap of the window.
+def _hard_sessions(plan: WeekPlan, rules: PlanningRules, history: History) -> GuardrailReport:
+    """Count hard sessions in every window that ends in the week.
+
+    Commitments and the days before the week are fixed: when they alone exceed the cap
+    it is a notice; coached hard sessions that take a window over the cap are rejected.
 
     Args:
         plan: The week.
         rules: The planning rules.
+        history: Hard sessions of the days before.
 
     Returns:
-        One violation on the day of the first hard session over the cap.
+        The violations and the notices.
     """
     cap = rules.hard_cap
-    hard = sorted((s for s in plan.sessions if _is_hard(s, rules)), key=lambda s: s.day)
-    for index, session in enumerate(hard):
-        start = session.day - dt.timedelta(days=cap.window_days - 1)
-        in_window = [s for s in hard[: index + 1] if s.day >= start]
-        if len(in_window) > cap.max_hard_sessions:
-            return [
-                Violation(
-                    check=Check.HARD_SESSIONS,
-                    day=session.day,
-                    reason=(
-                        f"{len(in_window)} hard sessions in {cap.window_days} days, "
-                        f"at most {cap.max_hard_sessions}"
-                    ),
-                )
-            ]
-    return []
+    fixed = [*history.hard_days, *(c.day for c in plan.commitments if commitment_is_hard(c, rules))]
+    coached = [s.day for s in plan.sessions if session_is_hard(s, rules)]
+    violations: list[Finding] = []
+    notices: list[Finding] = []
+    for day in plan.days():
+        start = day - dt.timedelta(days=cap.window_days - 1)
+        fixed_count = sum(1 for d in fixed if start <= d <= day)
+        coached_count = sum(1 for d in coached if start <= d <= day)
+        if fixed_count + coached_count <= cap.max_hard_sessions:
+            continue
+        reason = (
+            f"{fixed_count + coached_count} hard sessions in the {cap.window_days} days to "
+            f"this day, at most {cap.max_hard_sessions}; {fixed_count} of them fixed"
+        )
+        finding = Finding(check=Check.HARD_SESSIONS, day=day, reason=reason)
+        if coached_count:
+            violations.append(finding)
+        else:
+            notices.append(finding)
+    if history.unrated_sessions:
+        notices.append(
+            Finding(
+                check=Check.HARD_SESSIONS,
+                day=plan.week_start,
+                reason=(
+                    f"{history.unrated_sessions} sessions of the days before have no effort "
+                    "yet and are not counted"
+                ),
+            )
+        )
+    return GuardrailReport(violations=violations, notices=notices)
 
 
-def _match_end(match: Expected) -> dt.datetime:
+def _match_end(match: PlannedCommitment) -> dt.datetime:
     """Find when a match ends, as late as its day allows when its time is not known.
 
     Args:
         match: The match.
 
     Returns:
-        Its end: start plus duration, else the end of its day.
+        Its end: start plus duration, else the end of its day, the cautious side.
     """
     if match.start is None or match.duration_minutes is None:
         return dt.datetime.combine(match.day, dt.time.max)
@@ -257,88 +278,77 @@ def _match_end(match: Expected) -> dt.datetime:
 
 
 def _runs_after_matches(
-    plan: WeekPlan, expected: Sequence[Expected], rules: PlanningRules
-) -> list[Violation]:
+    plan: WeekPlan, constraints: AthleteConstraints, rules: PlanningRules
+) -> list[Finding]:
     """Find hard runs planned too soon after a water-polo match.
 
-    A planned run has a day, not a time: it is flagged when its day starts before the
+    A planned run has a slot, not a time: it is flagged when its day starts before the
     end of the recovery delay, so on the match day and, for 24 hours, on the next day.
+    A match of the day before the week counts.
 
     Args:
         plan: The week.
-        expected: Commitments of the week.
+        constraints: The athlete's constraints.
         rules: The planning rules.
 
     Returns:
         One violation per hard run inside a recovery delay.
     """
     recovery = rules.match_recovery
+    day_before = plan.week_start - dt.timedelta(days=1)
     matches = [
-        e for e in expected if e.kind is CommitmentKind.MATCH and e.sport is Sport.WATER_POLO
+        c
+        for c in commitments_on(constraints, [day_before, *plan.days()])
+        if c.kind is CommitmentKind.MATCH and c.sport is Sport.WATER_POLO
     ]
-    violations: list[Violation] = []
+    findings: list[Finding] = []
     for match in matches:
         until = _match_end(match) + dt.timedelta(hours=recovery.hours_after_match)
         for session in plan.sessions:
             is_run = FACT_SPORT_FAMILIES[session.sport] is SportFamily.RUNNING
             band = rules.zone_bands.band(session.zone)
             is_hard_run = is_run and at_least(band, recovery.hard_running_from_band)
-            too_soon = (
-                match.day <= session.day and dt.datetime.combine(session.day, dt.time.min) < until
-            )
-            if is_hard_run and too_soon:
-                violations.append(
-                    Violation(
-                        check=Check.MATCH_RECOVERY,
-                        day=session.day,
-                        reason=(
-                            f"hard run less than {recovery.hours_after_match} h after the "
-                            f"water-polo match of {match.day}"
-                        ),
-                    )
+            day_start = dt.datetime.combine(session.day, dt.time.min)
+            if is_hard_run and match.day <= session.day and day_start < until:
+                reason = (
+                    f"{session.title}: hard run less than {recovery.hours_after_match} h "
+                    f"after the water-polo match of {match.day:%A %Y-%m-%d}"
                 )
-    return violations
+                findings.append(Finding(check=Check.MATCH_RECOVERY, day=session.day, reason=reason))
+    return findings
 
 
-def _run_spikes(
-    plan: WeekPlan, spike: RunningSessionSpike, earlier_runs: Sequence[EarlierRun]
-) -> list[Violation]:
-    """Find planned runs much longer than the longest run of the days before.
-
-    Runs done before the week and runs planned earlier in the week are both counted.
+def _run_spikes(plan: WeekPlan, spike: RunningSessionSpike, history: History) -> GuardrailReport:
+    """Check planned runs against the longest run of the days before each.
 
     Args:
         plan: The week.
         spike: The run spike rule.
-        earlier_runs: Runs done before the week.
+        history: Runs of the days before the week.
 
     Returns:
-        One violation per planned run over the ratio; a run without any earlier run in
-        its look-back window has no reference and is not flagged.
+        A violation per planned run over the ratio, a notice per run without reference.
     """
     planned = [
-        EarlierRun(day=s.day, distance_km=s.distance_km)
+        DatedRun(day=s.day, distance_km=s.distance_km, label=s.title)
         for s in plan.sessions
         if FACT_SPORT_FAMILIES[s.sport] is SportFamily.RUNNING and s.distance_km is not None
     ]
-    runs = [*earlier_runs, *planned]
-    violations: list[Violation] = []
-    for run in planned:
-        start = run.day - dt.timedelta(days=spike.lookback_days)
-        earlier = [r.distance_km for r in runs if start <= r.day < run.day]
-        if not earlier:
-            continue
-        longest = max(earlier)
-        if run.distance_km > spike.distance_ratio * longest:
-            violations.append(
-                Violation(
-                    check=Check.RUN_SPIKE,
-                    day=run.day,
-                    reason=(
-                        f"{run.distance_km:.1f} km planned, over {spike.distance_ratio} times "
-                        f"the longest run of the {spike.lookback_days} days before "
-                        f"({longest:.1f} km)"
-                    ),
-                )
+    violations: list[Finding] = []
+    notices: list[Finding] = []
+    for result in check_runs(history.runs, planned, spike):
+        run = result.run
+        if result.previous_longest_km is None:
+            reason = (
+                f"{run.label}: {run.distance_km:.1f} km, no run in the {spike.lookback_days} "
+                "days before to compare with"
             )
-    return violations
+            notices.append(Finding(check=Check.RUN_SPIKE, day=run.day, reason=reason))
+        elif result.is_spike:
+            reason = (
+                f"{run.label}: {run.distance_km:.1f} km, over {spike.distance_ratio} times the "
+                f"longest run of the {spike.lookback_days} days before "
+                f"({result.previous_longest_km:.1f} km)"
+            )
+            violations.append(Finding(check=Check.RUN_SPIKE, day=run.day, reason=reason))
+    return GuardrailReport(violations=violations, notices=notices)

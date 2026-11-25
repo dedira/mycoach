@@ -8,7 +8,7 @@ import datetime as dt
 from enum import StrEnum
 from pathlib import Path
 
-from pydantic import BaseModel, ConfigDict, PositiveInt, ValidationError
+from pydantic import AwareDatetime, BaseModel, ConfigDict, PositiveInt, ValidationError
 
 from mycoach.errors import ConfigurationError
 from mycoach.week_plan import WeekPlan
@@ -37,7 +37,7 @@ class StoredPlan(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     version: PositiveInt
-    created_at: dt.datetime
+    created_at: AwareDatetime
     author: PlanAuthor
     plan: WeekPlan
 
@@ -68,12 +68,23 @@ class LocalPlanStore:
         path = self._path(week_start)
         if not path.is_file():
             return []
+        try:
+            lines = path.read_text(encoding="utf-8").splitlines()
+        except OSError as error:
+            raise ConfigurationError(f"Cannot read the plans of {path}: {error}") from error
         stored: list[StoredPlan] = []
-        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        for number, line in enumerate(lines, 1):
             try:
-                stored.append(StoredPlan.model_validate_json(line))
+                plan = StoredPlan.model_validate_json(line)
             except ValidationError:
-                raise ConfigurationError(f"Invalid plan line {number} in {path}") from None
+                raise ConfigurationError(
+                    f"Invalid plan line {number} in {path}: fix or remove that line"
+                ) from None
+            if plan.plan.week_start != week_start or plan.version != number:
+                raise ConfigurationError(
+                    f"Plan line {number} in {path} is not version {number} of this week"
+                )
+            stored.append(plan)
         return stored
 
     def latest(self, week_start: dt.date) -> StoredPlan | None:
@@ -103,7 +114,8 @@ class LocalPlanStore:
             The stored version.
 
         Raises:
-            ConfigurationError: A stored line of that week is not a valid plan.
+            ConfigurationError: A stored line of that week is not a valid plan, or the
+                plan cannot be written.
         """
         stored = StoredPlan(
             version=len(self.versions(plan.week_start)) + 1,
@@ -111,9 +123,12 @@ class LocalPlanStore:
             author=author,
             plan=plan,
         )
-        self._dir.mkdir(parents=True, exist_ok=True)
-        with self._path(plan.week_start).open("a", encoding="utf-8") as plans:
-            plans.write(stored.model_dump_json() + "\n")
+        try:
+            self._dir.mkdir(parents=True, exist_ok=True)
+            with self._path(plan.week_start).open("a", encoding="utf-8") as plans:
+                plans.write(stored.model_dump_json() + "\n")
+        except OSError as error:
+            raise ConfigurationError(f"Cannot store the plan: {error}") from error
         return stored
 
     def _path(self, week_start: dt.date) -> Path:
