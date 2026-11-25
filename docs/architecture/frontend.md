@@ -4,7 +4,7 @@ What the web app must offer, and what is left to decide. Nothing on this page is
 
 > **TL;DR**
 > - **Planned:** a web app used from the athlete's phone browser, served from the athlete's own computer over the home network.
-> - Its technology is not chosen: a decision record will compare options against the needs below.
+> - Its technology is not chosen: [ADR 0006](../decisions/0006-web-app-technology.md) compares the options against the needs below and waits for a decision.
 > - It adds no coaching logic: it calls the same back end as the commands.
 
 ## Needs it serves
@@ -54,7 +54,7 @@ The back end returns typed records, the ones the commands already build, so the 
 
 ## Left to decide
 
-- The web technology and the API style: a decision record to write before building.
+- The web technology and the API style: proposed in [ADR 0006](../decisions/0006-web-app-technology.md), not decided.
 - How the back end runs (a long-running process or not), and how fetches are scheduled.
 - Access on the home network: authentication, and what happens away from home.
 - The final data location ([ADR 0002](../decisions/0002-data-storage-location.md)).
