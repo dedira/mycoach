@@ -244,13 +244,13 @@ def _hard_sessions(plan: WeekPlan, rules: PlanningRules, history: History) -> Gu
     """
     cap = rules.hard_cap
     fixed = [*history.hard_days, *(c.day for c in plan.commitments if commitment_is_hard(c, rules))]
-    coached = [s for s in plan.sessions if session_is_hard(s, rules)]
-    over: dict[int, tuple[PlannedSession, int]] = {}
+    coached = [i for i, s in enumerate(plan.sessions) if session_is_hard(s, rules)]
+    worst: dict[int, int] = {}
     notices: list[Finding] = []
     for day in plan.days():
         start = day - dt.timedelta(days=cap.window_days - 1)
         fixed_count = sum(1 for d in fixed if start <= d <= day)
-        in_window = [s for s in coached if start <= s.day <= day]
+        in_window = [i for i in coached if start <= plan.sessions[i].day <= day]
         total = fixed_count + len(in_window)
         if total <= cap.max_hard_sessions:
             continue
@@ -260,19 +260,18 @@ def _hard_sessions(plan: WeekPlan, rules: PlanningRules, history: History) -> Gu
                 f"{cap.window_days} days to this day, at most {cap.max_hard_sessions}"
             )
             notices.append(Finding(check=Check.HARD_SESSIONS, day=day, reason=reason))
-        for session in in_window:
-            worst = max(total, over.get(id(session), (session, 0))[1])
-            over[id(session)] = (session, worst)
+        for index in in_window:
+            worst[index] = max(total, worst.get(index, 0))
     violations = [
         Finding(
             check=Check.HARD_SESSIONS,
-            day=session.day,
+            day=plan.sessions[index].day,
             reason=(
-                f"{session.title}: makes {total} hard sessions in {cap.window_days} days, "
-                f"at most {cap.max_hard_sessions}"
+                f"{plan.sessions[index].title}: makes {total} hard sessions in "
+                f"{cap.window_days} days, at most {cap.max_hard_sessions}"
             ),
         )
-        for session, total in over.values()
+        for index, total in sorted(worst.items())
     ]
     if history.unrated_sessions:
         notices.append(

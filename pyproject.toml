@@ -107,6 +107,7 @@ source_modules = [
     "mycoach.heart_rate",
     "mycoach.language_model",
     "mycoach.load",
+    "mycoach.planning_history",
     "mycoach.planning_rules",
     "mycoach.privacy",
     "mycoach.quality",

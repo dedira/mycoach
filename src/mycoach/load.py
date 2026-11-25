@@ -707,13 +707,14 @@ def _spikes(sessions: Sequence[SessionLoad], since: date, rules: LoadRules) -> _
         look-back window, which have no reference and are not flagged. Hiking is never
         compared.
     """
-    runs = [
-        (_dated(s, km), s.day >= since and s.activity_id is not None)
-        for s in sessions
-        if s.is_run and (km := s.distance_km)
-    ]
-    references = [run for run, is_checked in runs if not is_checked]
-    checked_runs = [run for run, is_checked in runs if is_checked]
+    references: list[DatedRun] = []
+    checked_runs: list[DatedRun] = []
+    for session in sessions:
+        if not session.is_run or not session.distance_km:
+            continue
+        run = _dated(session, session.distance_km)
+        is_checked = session.day >= since and session.activity_id is not None
+        (checked_runs if is_checked else references).append(run)
     results = check_runs(references, checked_runs, rules.spike)
     return _SpikeCheck(
         spikes=[

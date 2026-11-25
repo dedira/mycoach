@@ -4,7 +4,7 @@ import datetime as dt
 from pathlib import Path
 
 from mycoach.activities import Activity, SportFamily
-from mycoach.constraints import AthleteConstraints
+from mycoach.constraints import AthleteConstraints, Slot
 from mycoach.load import EffortSource, LoadOrigin, SessionLoad
 from mycoach.planning_history import history_before
 from mycoach.planning_rules import PlanningRules
@@ -143,8 +143,8 @@ def test_the_rest_of_this_week_counts_for_next_week() -> None:
     assert [r.distance_km for r in history.runs] == [10, 20]
 
 
-def test_a_session_planned_today_counts_until_something_is_recorded_today() -> None:
-    """The match planned today counts, unless a session is already recorded today."""
+def test_a_session_planned_today_counts_beside_what_is_recorded() -> None:
+    """The match planned today counts, with or without a hard run recorded today."""
     constraints = AthleteConstraints.model_validate(constraints_document(match_offset=6))
     this_week = week(constraints, [])
     sunday = MONDAY + dt.timedelta(days=6)
@@ -155,4 +155,16 @@ def test_a_session_planned_today_counts_until_something_is_recorded_today() -> N
     )
 
     assert planned.hard_days == [sunday]
-    assert recorded.hard_days == [sunday]
+    assert recorded.hard_days == [sunday, sunday]
+
+
+def test_a_recorded_easy_run_does_not_hide_the_match_planned_tonight() -> None:
+    """A session recorded today covers only planned items of its own sport family."""
+    constraints = AthleteConstraints.model_validate(constraints_document(match_offset=6))
+    this_week = week(constraints, [session(6, zone=4, km=10, slot=Slot.MORNING)])
+    sunday = MONDAY + dt.timedelta(days=6)
+    easy_run = _done(sunday, 2)
+
+    history = history_before(NEXT_MONDAY, sunday, [easy_run], [], this_week, RULES, ANCHORS, SPIKE)
+
+    assert history.hard_days == [sunday]

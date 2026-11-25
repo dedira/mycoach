@@ -1,14 +1,15 @@
 """What comes before a planned week, for guardrail windows that reach back.
 
 Sessions done up to today count with their effort; for a week after the current one,
-the sessions still planned this week count too. A session planned today counts only
-when nothing is recorded today yet, so a day is never counted twice.
+the sessions still planned this week count too. A session planned today counts unless a
+session of the same sport family is already recorded today, so it is never counted twice.
 """
 
 import datetime as dt
 from collections.abc import Sequence
 
 from mycoach.activities import Activity, SportFamily
+from mycoach.facts import Sport
 from mycoach.guardrails import History, commitment_is_hard, session_is_hard
 from mycoach.load import FACT_SPORT_FAMILIES, METRES_PER_KILOMETRE, SessionLoad
 from mycoach.planning_rules import PlanningRules, at_least
@@ -68,22 +69,35 @@ def history_before(
         and runs_from <= a.start_local.date() <= min(today, week_end)
     ]
     if this_week is not None and this_week.week_start < week_start:
-        recorded_today = any(s.day == today for s in done)
-        first = today + dt.timedelta(days=1) if recorded_today else today
+        done_today = {s.sport_family for s in done if s.day == today}
+
+        def still_planned(day: dt.date, sport: Sport) -> bool:
+            """Tell whether a planned item is still to come and not already recorded.
+
+            Args:
+                day: Its day.
+                sport: Its sport.
+
+            Returns:
+                True after today, or today when no session of its family is recorded.
+            """
+            is_covered = day == today and FACT_SPORT_FAMILIES[sport] in done_today
+            return today <= day < week_start and not is_covered
+
         hard_days.extend(
             c.day
             for c in this_week.commitments
-            if first <= c.day < week_start and commitment_is_hard(c, rules)
+            if still_planned(c.day, c.sport) and commitment_is_hard(c, rules)
         )
         hard_days.extend(
             s.day
             for s in this_week.sessions
-            if first <= s.day < week_start and session_is_hard(s, rules)
+            if still_planned(s.day, s.sport) and session_is_hard(s, rules)
         )
         runs.extend(
             DatedRun(day=s.day, distance_km=s.distance_km, label=s.title)
             for s in this_week.sessions
-            if first <= s.day < week_start
+            if still_planned(s.day, s.sport)
             and FACT_SPORT_FAMILIES[s.sport] is SportFamily.RUNNING
             and s.distance_km
         )
