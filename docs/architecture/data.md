@@ -5,7 +5,7 @@ Which files hold what, who writes them, and what is private. There is no databas
 > **TL;DR**
 > - `private/` holds what the athlete writes; `data/` holds what MyCoach records; both are ignored by git and never enter the image.
 > - Messages, outcomes, plans, usage and memory records are only appended: plans keep every version.
-> - Three things are rewritten: `facts.jsonl` when the athlete removes a fact (copied first to `removed_facts.jsonl`), an activity payload when it is fetched again, and the constraints file when a memory change is accepted (logged before and after).
+> - Three things are rewritten: `facts.jsonl` when the athlete removes a fact (copied first to `removed_facts.jsonl`), an activity payload or its original file when it is fetched again, and the constraints file when a memory change is accepted (logged before and after).
 
 ## Files (Built)
 
