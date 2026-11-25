@@ -20,7 +20,7 @@ The forces:
 - **A phone app may follow:** what is built for the web should carry over to it, or at least its API client and its screens' logic.
 - **The core is Python** and stays the only place where coaching logic lives: the app formats, it never computes.
 - **Phone first:** a chat, a "today" screen, a week view, the memory to inspect and edit (NFR-E2); daily use under a minute (NFR-U1).
-- **Slow operations:** proposing a week can take minutes; the app shows progress by polling the job of ADR 0007.
+- **Slow operations:** proposing a week can take minutes, and a chat answer can too; both are jobs and the app shows progress by polling them (ADR 0007).
 - **One user, one maintainer working with AI agents:** the less code and tooling to keep up, the better; well-known tools help the agents and the reviews.
 - **Privacy and cost:** nothing loads from or goes to a third party (NFR-P1, NFR-P5); no hosting cost beyond the cap (NFR-C1).
 

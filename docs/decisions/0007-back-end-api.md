@@ -114,7 +114,7 @@ If the recommendation is accepted:
 - Every response and request body is a typed record, validated at the boundary; errors map from the domain exceptions to HTTP statuses in one place.
 - The OpenAPI document is committed and checked in CI, so a change to the contract shows in review; a breaking change needs a new version prefix.
 - Acceptance scenarios behind a screen of the web app run against the API over HTTP; the others stay on the commands, which keep their functional tests.
-- Proposing a week and sending a chat message are jobs, since code decides to escalate a message to the reasoning model only while processing it. One job of each kind runs at a time, so a chat message never waits behind a week proposal, and model spending stays bounded.
+- Proposing a week and sending a chat message are jobs, since code decides to escalate a message to the reasoning model only while processing it. One job of each kind runs at a time, so a chat message never waits behind a week proposal, and model spending stays bounded. A week proposal reads its inputs when it starts; if the memory or the facts change before it is stored, the proposal says so and the athlete can ask for a new one.
 - The stores take a lock on write, so a command and the server never interleave writes; this is new work with its own tests.
 - The server serves the built web app of ADR 0006 as static files, with a fallback route to the app's entry page; the Docker image gets a build stage for it.
 - In the container the server binds all interfaces, and Compose publishes its port on the host's `127.0.0.1` only, until the access record is decided. The phone cannot reach it before then: that record blocks the first use from the phone.
