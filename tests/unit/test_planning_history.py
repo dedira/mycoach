@@ -1,0 +1,170 @@
+"""Unit tests for gathering what comes before a planned week."""
+
+import datetime as dt
+from pathlib import Path
+
+from mycoach.activities import Activity, SportFamily
+from mycoach.constraints import AthleteConstraints, Slot
+from mycoach.load import EffortSource, LoadOrigin, SessionLoad
+from mycoach.planning_history import history_before
+from mycoach.planning_rules import PlanningRules
+from mycoach.rules import RpeCategoryAnchors, RunningSessionSpike
+from tests.fixtures.planning import MONDAY, constraints_document, session, week
+
+RULES_DIR = Path(__file__).parents[2] / "knowledge" / "rules"
+"""The real coaching rules of the repository."""
+
+RULES = PlanningRules.load(RULES_DIR)
+"""Planning rules."""
+
+ANCHORS = RpeCategoryAnchors.load(RULES_DIR)
+"""Effort bands."""
+
+SPIKE = RunningSessionSpike.load(RULES_DIR)
+"""Run spike rule."""
+
+NEXT_MONDAY = MONDAY + dt.timedelta(days=7)
+"""Monday of the week after the invented one."""
+
+
+def _done(day: dt.date, effort: int | None) -> SessionLoad:
+    """Build a session done, with its effort.
+
+    Args:
+        day: Its day.
+        effort: Its effort, None when unrated.
+
+    Returns:
+        The session's load.
+    """
+    return SessionLoad(
+        day=day,
+        sport="running",
+        sport_family=SportFamily.RUNNING,
+        on_foot=True,
+        is_run=True,
+        origin=LoadOrigin.RECORDED,
+        activity_id=f"done-{day}",
+        duration_minutes=45,
+        effort=effort,
+        effort_source=EffortSource.UNKNOWN if effort is None else EffortSource.RATED,
+        lowest_effort=None,
+        highest_effort=None,
+        systemic_load=None,
+        trimp=None,
+        heart_rate_outside_profile=False,
+        distance_km=8,
+        elevation_gain_m=None,
+        elevation_loss_m=None,
+    )
+
+
+def _activity(day: dt.date, km: float, family: SportFamily = SportFamily.RUNNING) -> Activity:
+    """Build a recorded activity.
+
+    Args:
+        day: Its day.
+        km: Its distance.
+        family: Its sport family.
+
+    Returns:
+        The activity.
+    """
+    return Activity(
+        source="test",
+        source_id=f"activity-{day}-{km}",
+        name=None,
+        sport=family.value,
+        sport_family=family,
+        start_local=dt.datetime.combine(day, dt.time(8)),
+        duration_s=3600,
+        moving_duration_s=None,
+        distance_m=km * 1000,
+        elevation_gain_m=None,
+        elevation_loss_m=None,
+        min_elevation_m=None,
+        max_elevation_m=None,
+        average_hr_bpm=None,
+        max_hr_bpm=None,
+    )
+
+
+def test_hard_and_unrated_sessions_inside_the_window_only() -> None:
+    """Sessions of the 6 days before count: RPE 7 is hard, RPE 3 is not, unrated is counted."""
+    done = [
+        _done(MONDAY - dt.timedelta(days=7), 9),
+        _done(MONDAY - dt.timedelta(days=6), 7),
+        _done(MONDAY - dt.timedelta(days=3), 3),
+        _done(MONDAY - dt.timedelta(days=1), None),
+        _done(MONDAY - dt.timedelta(days=2), 0),
+    ]
+
+    history = history_before(MONDAY, MONDAY, done, [], None, RULES, ANCHORS, SPIKE)
+
+    assert history.hard_days == [MONDAY - dt.timedelta(days=6)]
+    assert history.unrated_sessions == 1
+
+
+def test_runs_of_the_look_back_are_references_but_not_rides_or_old_runs() -> None:
+    """Recorded runs of the 30 days before count; older runs and rides do not."""
+    activities = [
+        _activity(MONDAY - dt.timedelta(days=30), 20),
+        _activity(MONDAY - dt.timedelta(days=31), 40),
+        _activity(MONDAY - dt.timedelta(days=2), 60, SportFamily.CYCLING),
+    ]
+
+    history = history_before(MONDAY, MONDAY, [], activities, None, RULES, ANCHORS, SPIKE)
+
+    assert [r.distance_km for r in history.runs] == [20]
+
+
+def test_runs_already_done_this_week_count_for_the_current_week() -> None:
+    """On Thursday, Tuesday's recorded run is a reference for the rest of the week."""
+    thursday = MONDAY + dt.timedelta(days=3)
+    activities = [
+        _activity(MONDAY + dt.timedelta(days=1), 18),
+        _activity(thursday + dt.timedelta(days=1), 99),
+    ]
+
+    history = history_before(MONDAY, thursday, [], activities, None, RULES, ANCHORS, SPIKE)
+
+    assert [r.distance_km for r in history.runs] == [18]
+
+
+def test_the_rest_of_this_week_counts_for_next_week() -> None:
+    """On Thursday, today's match, Saturday's hard run and Sunday's long run count."""
+    constraints = AthleteConstraints.model_validate(constraints_document())
+    this_week = week(constraints, [session(5, zone=4, km=10), session(6, km=20, minutes=90)])
+    thursday = MONDAY + dt.timedelta(days=3)
+
+    history = history_before(NEXT_MONDAY, thursday, [], [], this_week, RULES, ANCHORS, SPIKE)
+
+    assert history.hard_days == [thursday, MONDAY + dt.timedelta(days=5)]
+    assert [r.distance_km for r in history.runs] == [10, 20]
+
+
+def test_a_session_planned_today_counts_beside_what_is_recorded() -> None:
+    """The match planned today counts, with or without a hard run recorded today."""
+    constraints = AthleteConstraints.model_validate(constraints_document(match_offset=6))
+    this_week = week(constraints, [])
+    sunday = MONDAY + dt.timedelta(days=6)
+
+    planned = history_before(NEXT_MONDAY, sunday, [], [], this_week, RULES, ANCHORS, SPIKE)
+    recorded = history_before(
+        NEXT_MONDAY, sunday, [_done(sunday, 8)], [], this_week, RULES, ANCHORS, SPIKE
+    )
+
+    assert planned.hard_days == [sunday]
+    assert recorded.hard_days == [sunday, sunday]
+
+
+def test_a_recorded_easy_run_does_not_hide_the_match_planned_tonight() -> None:
+    """A session recorded today covers only planned items of its own sport family."""
+    constraints = AthleteConstraints.model_validate(constraints_document(match_offset=6))
+    this_week = week(constraints, [session(6, zone=4, km=10, slot=Slot.MORNING)])
+    sunday = MONDAY + dt.timedelta(days=6)
+    easy_run = _done(sunday, 2)
+
+    history = history_before(NEXT_MONDAY, sunday, [easy_run], [], this_week, RULES, ANCHORS, SPIKE)
+
+    assert history.hard_days == [sunday]

@@ -46,6 +46,10 @@ services:
     <<: *command
     entrypoint: ["mycoach-open"]
     volumes: [*data, *private, *localtime]
+  plan:
+    <<: *command
+    entrypoint: ["mycoach-plan"]
+    volumes: [*data, *private, *localtime]
   facts:
     <<: *command
     entrypoint: ["mycoach-facts"]

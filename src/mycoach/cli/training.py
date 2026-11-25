@@ -4,6 +4,7 @@ import os
 from datetime import datetime
 from pathlib import Path
 
+from mycoach.activities import Activity
 from mycoach.cli.settings import data_directory, rules_directory
 from mycoach.heart_rate import HeartRateProfile
 from mycoach.journal import LocalJournal
@@ -18,6 +19,12 @@ HEART_RATE_ENV = "MYCOACH_HEART_RATE"
 DEFAULT_HEART_RATE = Path("private/heart_rate.json")
 """Heart rate profile used when the environment variable is not set."""
 
+CONSTRAINTS_ENV = "MYCOACH_CONSTRAINTS"
+"""Environment variable overriding the athlete's constraints file."""
+
+DEFAULT_CONSTRAINTS = Path("private/constraints.json")
+"""Constraints file used when the environment variable is not set."""
+
 
 def heart_rate_path() -> Path:
     """Locate the heart rate profile.
@@ -26,6 +33,28 @@ def heart_rate_path() -> Path:
         The file named by `HEART_RATE_ENV`, or `DEFAULT_HEART_RATE`.
     """
     return Path(os.environ.get(HEART_RATE_ENV, DEFAULT_HEART_RATE))
+
+
+def constraints_path() -> Path:
+    """Locate the athlete's constraints file.
+
+    Returns:
+        The file named by `CONSTRAINTS_ENV`, or `DEFAULT_CONSTRAINTS`.
+    """
+    return Path(os.environ.get(CONSTRAINTS_ENV, DEFAULT_CONSTRAINTS))
+
+
+def recorded_activities() -> list[Activity]:
+    """Read the plausible activities fetched from the activity source.
+
+    Returns:
+        The activities.
+
+    Raises:
+        MyCoachError: A stored payload cannot be read.
+    """
+    payloads = LocalActivityStore(data_directory(), SOURCE_NAME).plausible_payloads()
+    return [parse_activity(payload) for payload in payloads]
 
 
 def current_summary() -> LoadSummary:
@@ -37,11 +66,9 @@ def current_summary() -> LoadSummary:
     Raises:
         MyCoachError: A stored file, the rules or the profile cannot be read.
     """
-    data_dir = data_directory()
-    payloads = LocalActivityStore(data_dir, SOURCE_NAME).plausible_payloads()
     return load_summary(
-        [parse_activity(payload) for payload in payloads],
-        LocalJournal(data_dir).facts(),
+        recorded_activities(),
+        LocalJournal(data_directory()).facts(),
         HeartRateProfile.load(heart_rate_path()),
         LoadRules.load(rules_directory()),
         datetime.now().astimezone().date(),

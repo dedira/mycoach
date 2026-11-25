@@ -20,12 +20,16 @@ from mycoach.activities import ON_FOOT, Activity, SportFamily
 from mycoach.facts import Fact, SessionFact, SessionStatus, Sport
 from mycoach.heart_rate import HeartRateProfile
 from mycoach.rules import LoadRules
+from mycoach.run_spikes import DatedRun, check_runs
 
 SECONDS_PER_MINUTE = 60
 """Seconds in a minute."""
 
 METRES_PER_KILOMETRE = 1000
 """Metres in a kilometre."""
+
+REPORTED_RUN_LABEL = "reported"
+"""Label of a reported run without activity, a reference only, never checked."""
 
 FACT_SPORT_FAMILIES = {
     Sport.RUNNING: SportFamily.RUNNING,
@@ -673,11 +677,25 @@ class _SpikeCheck(BaseModel):
     without_reference: list[str]
 
 
+def _dated(session: SessionLoad, distance_km: float) -> DatedRun:
+    """Turn a run's load into a dated run for the spike rule.
+
+    Args:
+        session: A run.
+        distance_km: Its distance, known.
+
+    Returns:
+        The run, labelled with its activity, or "reported" without one.
+    """
+    return DatedRun(
+        day=session.day,
+        distance_km=distance_km,
+        label=session.activity_id or REPORTED_RUN_LABEL,
+    )
+
+
 def _spikes(sessions: Sequence[SessionLoad], since: date, rules: LoadRules) -> _SpikeCheck:
     """Flag the recorded runs much longer than the longest run of the days before.
-
-    Runs of the same day are not compared with each other: the look-back window ends the
-    day before.
 
     Args:
         sessions: Every session, oldest first.
@@ -689,32 +707,28 @@ def _spikes(sessions: Sequence[SessionLoad], since: date, rules: LoadRules) -> _
         look-back window, which have no reference and are not flagged. Hiking is never
         compared.
     """
-    runs = [s for s in sessions if s.is_run and s.distance_km is not None]
-    spikes: list[Spike] = []
-    without_reference: list[str] = []
-    for session in runs:
-        if session.day < since or session.activity_id is None or session.distance_km is None:
+    references: list[DatedRun] = []
+    checked_runs: list[DatedRun] = []
+    for session in sessions:
+        if not session.is_run or not session.distance_km:
             continue
-        start = session.day - timedelta(days=rules.spike.lookback_days)
-        earlier = [
-            s.distance_km
-            for s in runs
-            if s.distance_km is not None and start <= s.day < session.day
-        ]
-        if not earlier:
-            without_reference.append(session.activity_id)
-            continue
-        longest = max(earlier)
-        if session.distance_km > rules.spike.distance_ratio * longest:
-            spikes.append(
-                Spike(
-                    day=session.day,
-                    activity_id=session.activity_id,
-                    distance_km=session.distance_km,
-                    previous_longest_km=longest,
-                )
+        run = _dated(session, session.distance_km)
+        is_checked = session.day >= since and session.activity_id is not None
+        (checked_runs if is_checked else references).append(run)
+    results = check_runs(references, checked_runs, rules.spike)
+    return _SpikeCheck(
+        spikes=[
+            Spike(
+                day=c.run.day,
+                activity_id=c.run.label,
+                distance_km=c.run.distance_km,
+                previous_longest_km=c.previous_longest_km,
             )
-    return _SpikeCheck(spikes=spikes, without_reference=without_reference)
+            for c in results
+            if c.is_spike and c.previous_longest_km is not None
+        ],
+        without_reference=[c.run.label for c in results if c.previous_longest_km is None],
+    )
 
 
 def load_summary(

@@ -78,3 +78,20 @@ def test_profile_reads_its_coefficient_set(tmp_path: Path) -> None:
 
     assert profile is not None
     assert profile.coefficient_set is CoefficientSet.FEMALE
+
+
+@pytest.mark.parametrize(
+    ("effort", "band"),
+    [
+        (1, Intensity.EASY),
+        (4, Intensity.MODERATE),
+        (8, Intensity.HIGH),
+        (10, Intensity.MAXIMAL),
+        (0, None),
+    ],
+)
+def test_an_effort_reads_as_its_band(effort: int, band: Intensity | None) -> None:
+    """An effort falls in the band whose range holds it, none for 0."""
+    anchors = RpeCategoryAnchors.load(Path(__file__).parents[2] / "knowledge" / "rules")
+
+    assert anchors.band_of(effort) is band
