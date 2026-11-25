@@ -5,11 +5,14 @@ asked in a single question. The athlete answers with `mycoach-say`.
 """
 
 import argparse
+import datetime as dt
 import sys
+from types import MappingProxyType
 
 from mycoach.activities import SportFamily
 from mycoach.cli.settings import EXIT_ERROR, EXIT_OK
 from mycoach.cli.training import current_summary
+from mycoach.days import WEEKDAY_ORDER, Weekday
 from mycoach.debrief import Debrief, pending_debriefs
 from mycoach.errors import MyCoachError
 from mycoach.facts import MAX_EFFORT, MIN_EFFORT
@@ -33,8 +36,31 @@ ANSWER_WORDS = {
 """Word the athlete can use for each sport family that an answer can reach, one the
 extraction instructions map to a sport of that family."""
 
-EXAMPLE_ANSWER = "{sport} du {day} : RPE {effort}"
-"""Shape of the example answer, in the athlete's language: sport word, day of month."""
+EXAMPLE_ANSWER = "RPE {effort} pour le {sport} {day}"
+"""Shape of the example answer, in the athlete's language: the effort, the sport word,
+then the day said so that it can only be past."""
+
+TODAY_WORDS = "d'aujourd'hui"
+"""Names today in the example answer."""
+
+YESTERDAY_WORDS = "d'hier"
+"""Names yesterday in the example answer."""
+
+LAST_WEEKDAY_WORDS = "de {weekday} dernier"
+"""Names an earlier day of the last week in the example answer, such as "de mardi dernier"."""
+
+FRENCH_WEEKDAYS = MappingProxyType(
+    {
+        Weekday.MONDAY: "lundi",
+        Weekday.TUESDAY: "mardi",
+        Weekday.WEDNESDAY: "mercredi",
+        Weekday.THURSDAY: "jeudi",
+        Weekday.FRIDAY: "vendredi",
+        Weekday.SATURDAY: "samedi",
+        Weekday.SUNDAY: "dimanche",
+    }
+)
+"""The athlete's word for each weekday, in the example answer."""
 
 CANNOT_REACH = (
     "Not asked, an answer cannot be tied to them yet (same sport twice that day, or a mixed sport):"
@@ -63,18 +89,26 @@ def main(argv: list[str] | None = None) -> int:
     return EXIT_OK
 
 
-def example_answer(session: SessionLoad) -> str:
-    """Write an answer the coach understands for one activity.
+def example_answer(session: SessionLoad, today: dt.date) -> str:
+    """Write an answer the coach understands for one activity, its day clearly past.
 
     Args:
-        session: An activity an answer can reach.
+        session: An activity an answer can reach, of the last week.
+        today: The athlete's current date.
 
     Returns:
-        The example, such as "vélo du 4 : RPE 5".
+        The example, such as "RPE 5 pour le vélo d'hier".
     """
-    return EXAMPLE_ANSWER.format(
-        sport=answer_word(session), day=session.day.day, effort=EXAMPLE_EFFORT
-    )
+    days_ago = (today - session.day).days
+    if days_ago == 0:
+        day = TODAY_WORDS
+    elif days_ago == 1:
+        day = YESTERDAY_WORDS
+    else:
+        day = LAST_WEEKDAY_WORDS.format(
+            weekday=FRENCH_WEEKDAYS[WEEKDAY_ORDER[session.day.weekday()]]
+        )
+    return EXAMPLE_ANSWER.format(sport=answer_word(session), day=day, effort=EXAMPLE_EFFORT)
 
 
 def answer_word(session: SessionLoad) -> str:
@@ -110,7 +144,7 @@ def _debrief(summary: LoadSummary, debrief: Debrief) -> str:
     if not debrief.to_ask:
         lines.append(f"Nothing to debrief: no activity of the last {days} days to ask about.")
         return "\n".join(lines)
-    example = example_answer(debrief.to_ask[0])
+    example = example_answer(debrief.to_ask[0], summary.day)
     lines.append(f'{EFFORT_QUESTION}, for example: mise run say -- "{example}"')
     return "\n".join(lines)
 

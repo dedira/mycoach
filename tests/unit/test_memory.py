@@ -16,6 +16,7 @@ from mycoach.facts import Sport
 from mycoach.memory import (
     AvailabilityUpdate,
     DatedCommitmentUpdate,
+    MemoryUpdate,
     PreferenceUpdate,
     WeeklyCommitmentUpdate,
     apply_update,
@@ -79,8 +80,8 @@ def test_skipped_dates_that_still_fit_are_kept() -> None:
     assert dropped.weekly_commitments[0].skipped_dates == []
 
 
-def test_a_new_weekly_commitment_needs_its_kind() -> None:
-    """Without a weekly session of that sport, the kind must be said; then it is added."""
+def test_a_new_weekly_commitment_is_a_practice_unless_said() -> None:
+    """Without a weekly session of that sport, it is added as a practice, and shown so."""
     swim = WeeklyCommitmentUpdate(
         sport=Sport.SWIMMING,
         commitment_kind=None,
@@ -90,12 +91,29 @@ def test_a_new_weekly_commitment_needs_its_kind() -> None:
         intensity=None,
     )
 
-    with pytest.raises(MemoryConflictError, match="practice, a match or other"):
-        apply_update(CONSTRAINTS, swim)
-    added = apply_update(
-        CONSTRAINTS, swim.model_copy(update={"commitment_kind": CommitmentKind.PRACTICE})
-    )
-    assert [c.sport for c in added.weekly_commitments] == [Sport.WATER_POLO, Sport.SWIMMING]
+    added = apply_update(CONSTRAINTS, swim)
+
+    assert [(c.sport, c.kind) for c in added.weekly_commitments] == [
+        (Sport.WATER_POLO, CommitmentKind.PRACTICE),
+        (Sport.SWIMMING, CommitmentKind.PRACTICE),
+    ]
+    assert describe_update(swim, CONSTRAINTS) == "Swimming practice every friday"
+
+
+def test_two_weekly_commitments_of_the_sport_are_a_conflict() -> None:
+    """When the sport has two weekly entries, the change cannot choose."""
+    document = constraints_document()
+    second = {**document["weekly_commitments"][0], "name": "Second", "weekdays": ["friday"]}
+    document["weekly_commitments"].append(second)
+
+    with pytest.raises(MemoryConflictError, match="several"):
+        apply_update(AthleteConstraints.model_validate(document), _practice([Weekday.MONDAY]))
+
+
+def test_an_empty_preference_is_refused() -> None:
+    """A preference that changes nothing is not a change."""
+    with pytest.raises(ValueError):
+        PreferenceUpdate(long_run_weekdays=None, rest_weekdays=None)
 
 
 def test_a_preference_that_contradicts_the_rest_is_refused() -> None:
@@ -143,7 +161,7 @@ def test_availability_replaces_its_day() -> None:
         ),
         (
             _practice([Weekday.TUESDAY, Weekday.THURSDAY]),
-            "Water polo commitment every tuesday and thursday",
+            "Water polo practice every tuesday and thursday",
         ),
         (
             AvailabilityUpdate(weekday=Weekday.MONDAY, minutes=None, slots=[]),
@@ -151,9 +169,9 @@ def test_availability_replaces_its_day() -> None:
         ),
     ],
 )
-def test_changes_are_described_in_one_line(update: object, expected: str) -> None:
+def test_changes_are_described_in_one_line(update: MemoryUpdate, expected: str) -> None:
     """The athlete reads what would be remembered."""
-    assert describe_update(update) == expected  # type: ignore[arg-type]
+    assert describe_update(update, CONSTRAINTS) == expected
 
 
 def _environment(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
@@ -222,3 +240,56 @@ def test_an_unknown_reference_is_refused(tmp_path: Path) -> None:
     """No pending proposal starts with the reference."""
     with pytest.raises(MemoryReferenceError):
         LocalMemoryStore(tmp_path).find("nothing")
+
+
+def test_a_past_date_is_not_proposed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A match on a date already gone is said, not proposed."""
+    _environment(tmp_path, monkeypatch)
+    update = DatedCommitmentUpdate(
+        sport=Sport.WATER_POLO,
+        commitment_kind=CommitmentKind.MATCH,
+        date=dt.date(2020, 1, 1),
+        start=None,
+        duration_minutes=None,
+        intensity=None,
+    )
+
+    (line,) = memory_command.propose_changes([update], "message-1", NOW)
+
+    assert line.endswith("this date has passed")
+
+
+def test_accept_keeps_permissions_and_follows_a_link(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The private file stays private, and a linked file is written where it lives."""
+    real = _environment(tmp_path, monkeypatch)
+    real.chmod(0o600)
+    link = tmp_path / "link.json"
+    link.symlink_to(real)
+    monkeypatch.setenv(CONSTRAINTS_ENV, str(link))
+    (line,) = memory_command.propose_changes([_practice([Weekday.FRIDAY])], "message-1", NOW)
+
+    assert memory_command.main(["accept", line.rsplit(" ", 1)[1].rstrip(")")]) == EXIT_OK
+
+    assert link.is_symlink()
+    assert real.stat().st_mode & 0o777 == 0o600
+    assert AthleteConstraints.load(real).weekly_commitments[0].weekdays == [Weekday.FRIDAY]
+    assert not list(tmp_path.glob("*.rewrite"))
+
+
+def test_a_file_changed_after_the_proposal_is_checked_again(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Accepting applies the change to the file as it is now, and refuses a conflict."""
+    path = _environment(tmp_path, monkeypatch)
+    (line,) = memory_command.propose_changes([_practice([Weekday.FRIDAY])], "message-1", NOW)
+    document = constraints_document()
+    document["weekly_commitments"].append(
+        {**document["weekly_commitments"][0], "name": "Second", "weekdays": ["monday"]}
+    )
+    path.write_text(json.dumps(document), encoding="utf-8")
+    before = path.read_text(encoding="utf-8")
+
+    assert memory_command.main(["accept", line.rsplit(" ", 1)[1].rstrip(")")]) == EXIT_ERROR
+    assert path.read_text(encoding="utf-8") == before

@@ -43,20 +43,23 @@ def _now() -> datetime:
 
 
 def _repair_request(error: ValidationError) -> str:
-    """Ask the model to fix its answer, naming the failing fields only.
+    """Ask the model to fix its answer, naming the failing fields and the rules broken.
 
     Args:
         error: Validation error of the previous answer.
 
     Returns:
-        The repair message. It never quotes the previous answer.
+        The repair message. It never quotes the previous answer: only field paths and the
+        rule messages, which never include the values.
     """
     fields = sorted(
         {".".join(str(part) for part in detail["loc"]) or "(root)" for detail in error.errors()}
     )
+    rules = sorted({str(detail["msg"]) for detail in error.errors()})
     return (
         f"Your answer did not match the expected JSON schema ({error.error_count()} errors, "
-        f"fields: {', '.join(fields)}). Answer again with JSON that matches it."
+        f"fields: {', '.join(fields)}; rules: {'; '.join(rules)}). Answer again with JSON "
+        "that matches it."
     )
 
 

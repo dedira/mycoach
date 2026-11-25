@@ -108,7 +108,7 @@ mise run memory -- accept 1a2b3c4d
 mise run memory -- reject 1a2b3c4d
 ```
 
-The first command shows what the coach remembers, what waits for your decision, and the fixed commitments it will place next week. Accepting rewrites the file at once; every change is kept, before and after, in `data/coach/memory_changes.jsonl`. A weekly commitment named only by its sport changes the only one of that sport you have; when there is none, say whether it is a practice, a match or other.
+The first command shows what the coach remembers, what waits for your decision, and the fixed commitments it will place next week. Accepting rewrites the file at once; every change is kept, before and after, in `data/coach/memory_changes.jsonl`. A weekly commitment named only by its sport changes the only one of that sport you have; a new one is proposed as a practice, which you see before accepting. A change for a date already passed is not proposed.
 
 ## Correct what the coach recorded
 

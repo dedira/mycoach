@@ -66,8 +66,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         lines = propose_changes(understanding.memory_updates, message.message_id, now)
     except MyCoachError as error:
-        print(f"error: the coach could not propose what to remember: {error}", file=sys.stderr)
-        return EXIT_ERROR
+        lines = [f"Your message is recorded, but nothing could be proposed to remember: {error}"]
     for line in lines:
         print(line)
     return EXIT_OK

@@ -8,7 +8,7 @@
           "role": "system"
         },
         {
-          "content": "vélo du 4 : RPE 5",
+          "content": "RPE 5 pour le vélo d'hier",
           "role": "user"
         }
       ],
@@ -662,8 +662,8 @@
       "model": "mistral-small-2603",
       "usage": {
         "prompt_tokens": 1046,
-        "total_tokens": 1139,
-        "completion_tokens": 93,
+        "total_tokens": 1128,
+        "completion_tokens": 82,
         "prompt_tokens_details": {
           "cached_tokens": 0
         },
@@ -680,7 +680,7 @@
           "message": {
             "role": "assistant",
             "tool_calls": null,
-            "content": "{\"sessions\": [{\"already_done\": false, \"day\": {\"day_of_month\": 4, \"month\": null, \"direction\": \"upcoming\"}, \"sport\": \"road_cycling\", \"label\": null, \"duration_minutes\": null, \"intensity\": null, \"effort\": 5, \"in_group\": null}], \"check_in\": null, \"unavailable_days\": [], \"memory\": []}"
+            "content": "{\"sessions\": [{\"already_done\": true, \"day\": {\"days_from_today\": -1}, \"sport\": \"road_cycling\", \"label\": null, \"duration_minutes\": null, \"intensity\": null, \"effort\": 5, \"in_group\": null}], \"check_in\": null, \"unavailable_days\": [], \"memory\": []}"
           }
         }
       ]
@@ -1352,7 +1352,7 @@
         "total_tokens": 1083,
         "completion_tokens": 37,
         "prompt_tokens_details": {
-          "cached_tokens": 0
+          "cached_tokens": 1010
         },
         "completion_tokens_details": {
           "reasoning_tokens": 0
@@ -2039,7 +2039,7 @@
         "total_tokens": 1089,
         "completion_tokens": 47,
         "prompt_tokens_details": {
-          "cached_tokens": 1010
+          "cached_tokens": 0
         },
         "completion_tokens_details": {
           "reasoning_tokens": 0
@@ -3413,7 +3413,7 @@
         "total_tokens": 1269,
         "completion_tokens": 206,
         "prompt_tokens_details": {
-          "cached_tokens": 1010
+          "cached_tokens": 0
         },
         "completion_tokens_details": {
           "reasoning_tokens": 0
@@ -3428,7 +3428,7 @@
           "message": {
             "role": "assistant",
             "tool_calls": null,
-            "content": "{\"sessions\": [{\"already_done\": true, \"day\": {\"days_from_today\": -1}, \"sport\": \"indoor_cycling\", \"label\": \"home trainer\", \"duration_minutes\": null, \"intensity\": \"moderate\", \"effort\": null, \"in_group\": null}, {\"already_done\": true, \"day\": {\"days_from_today\": -1}, \"sport\": \"swimming\", \"label\": \"natation\", \"duration_minutes\": null, \"intensity\": \"moderate\", \"effort\": null, \"in_group\": null}, {\"already_done\": true, \"day\": {\"days_from_today\": -1}, \"sport\": \"water_polo\", \"label\": null, \"duration_minutes\": 30, \"intensity\": \"high\", \"effort\": null, \"in_group\": true}], \"check_in\": null, \"unavailable_days\": [], \"memory\": []}"
+            "content": "{\"sessions\": [{\"already_done\": true, \"day\": {\"days_from_today\": -1}, \"sport\": \"indoor_cycling\", \"label\": \"home trainer\", \"duration_minutes\": null, \"intensity\": \"moderate\", \"effort\": null, \"in_group\": null}, {\"already_done\": true, \"day\": {\"days_from_today\": -1}, \"sport\": \"swimming\", \"label\": \"natation\", \"duration_minutes\": null, \"intensity\": \"moderate\", \"effort\": null, \"in_group\": null}, {\"already_done\": true, \"day\": {\"days_from_today\": -1}, \"sport\": \"water_polo\", \"label\": null, \"duration_minutes\": 30, \"intensity\": \"high\", \"effort\": null, \"in_group\": null}], \"check_in\": null, \"unavailable_days\": [], \"memory\": []}"
           }
         }
       ]
@@ -4115,7 +4115,7 @@
           "message": {
             "role": "assistant",
             "tool_calls": null,
-            "content": "{\"sessions\": [{\"already_done\": true, \"day\": {\"days_from_today\": -1}, \"sport\": \"running\", \"label\": \"long run\", \"duration_minutes\": null, \"intensity\": null, \"effort\": null, \"in_group\": null}], \"check_in\": {\"sleep_quality\": null, \"heavy_legs\": null}, \"unavailable_days\": [], \"memory\": []}"
+            "content": "{\"sessions\": [{\"already_done\": true, \"day\": {\"days_from_today\": -1}, \"sport\": \"running\", \"label\": \"long run\", \"duration_minutes\": null, \"intensity\": null, \"effort\": null, \"in_group\": null}], \"check_in\": {\"sleep_quality\": null, \"heavy_legs\": true}, \"unavailable_days\": [], \"memory\": []}"
           }
         }
       ]
@@ -4784,10 +4784,10 @@
       "model": "mistral-small-2603",
       "usage": {
         "prompt_tokens": 1051,
-        "total_tokens": 1140,
-        "completion_tokens": 89,
+        "total_tokens": 1137,
+        "completion_tokens": 86,
         "prompt_tokens_details": {
-          "cached_tokens": 0
+          "cached_tokens": 1010
         },
         "completion_tokens_details": {
           "reasoning_tokens": 0
@@ -4802,7 +4802,7 @@
           "message": {
             "role": "assistant",
             "tool_calls": null,
-            "content": "{\"sessions\": [{\"already_done\": false, \"day\": {\"days_from_today\": 1}, \"sport\": \"mountain_biking\", \"label\": \"MTB ride\", \"duration_minutes\": 180, \"intensity\": \"high\", \"effort\": null, \"in_group\": true}], \"check_in\": null, \"unavailable_days\": [], \"memory\": []}"
+            "content": "{\"sessions\": [{\"already_done\": false, \"day\": {\"days_from_today\": 1}, \"sport\": \"mountain_biking\", \"label\": null, \"duration_minutes\": 180, \"intensity\": \"high\", \"effort\": null, \"in_group\": true}], \"check_in\": null, \"unavailable_days\": [], \"memory\": []}"
           }
         }
       ]
@@ -6848,7 +6848,7 @@
         "total_tokens": 1064,
         "completion_tokens": 23,
         "prompt_tokens_details": {
-          "cached_tokens": 1010
+          "cached_tokens": 0
         },
         "completion_tokens_details": {
           "reasoning_tokens": 0
@@ -8906,10 +8906,706 @@
       "model": "mistral-small-2603",
       "usage": {
         "prompt_tokens": 1060,
-        "total_tokens": 1220,
+        "total_tokens": 1222,
+        "completion_tokens": 162,
+        "prompt_tokens_details": {
+          "cached_tokens": 1010
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "service_tier": "standard"
+      },
+      "object": "chat.completion",
+      "choices": [
+        {
+          "index": 0,
+          "finish_reason": "stop",
+          "message": {
+            "role": "assistant",
+            "tool_calls": null,
+            "content": "{\"sessions\": [{\"already_done\": true, \"day\": {\"day_of_month\": 19, \"month\": 11, \"direction\": \"upcoming\"}, \"sport\": \"running\", \"label\": null, \"duration_minutes\": null, \"intensity\": null, \"effort\": 6, \"in_group\": null}, {\"already_done\": true, \"day\": {\"day_of_month\": 3, \"month\": null, \"direction\": \"upcoming\"}, \"sport\": \"swimming\", \"label\": null, \"duration_minutes\": null, \"intensity\": null, \"effort\": 4, \"in_group\": null}], \"check_in\": null, \"unavailable_days\": [], \"memory\": []}"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "request": {
+      "model": "mistral-small-2603",
+      "messages": [
+        {
+          "content": "You read one message from an endurance athlete to their coach. The message is often in French. Return what it states as JSON that follows the given schema.\n\nThe most important rule: record only what the words of the message state. When the message does not state a detail, use null. A plausible guess is still a guess: null.\n\n- sessions: every training session the message mentions, done or to come. already_done is true when the athlete did it, false when they announce it. A session on a past day (\"hier\", \"lundi dernier\") is done, and so is a session the athlete rates with an RPE number or describes how it went. \"ce soir, ça va être dur\" is announced. A habit or a preference (\"I prefer long runs on Saturday\", \"je nage le lundi\") is not a session but memory, below; a session the athlete missed or cancelled (\"j'ai raté la sortie d'hier\") is not a session either: leave it out.\n- day: never compute a calendar date, and you do not know today's date. Give one form:\n  - a day said relative to today, as an offset: today or aujourd'hui 0, yesterday or hier -1, avant-hier -2, tomorrow or demain 1, in two days or après-demain 2;\n  - a weekday the athlete names (Saturday, samedi), with its direction: upcoming for a day still to come, past for one already gone;\n  - a day number in the month (\"le 19 novembre\", \"du 3\", \"on the 3rd\"): that number, the month number or null when the month is not said, and the direction.\n  A day said once applies to every session after it in the message, until another day is said.\n- sport: when the message names the sport or its gear: \"run\", \"jog\", \"course\" or \"footing\" is running, \"trail\" is trail_running, \"bike\", \"ride\" or \"vélo\" is road_cycling, \"MTB\" or \"VTT\" is mountain_biking, \"home trainer\", \"virtual ride\" or \"Zwift\" is indoor_cycling, \"swim\", \"pool\", \"natation\" or \"piscine\" is swimming, \"hike\" or \"rando\" is hiking, \"gym\", \"weights\" or \"muscu\" is strength. A workout type alone, such as intervals, fractionné, tempo or long session, does not name a sport: null.\n- label: the athlete's own short name for the session, such as \"intervals\", or null.\n- duration_minutes: any duration the athlete gives, even approximate, in minutes: \"about two hours\" is 120, \"45 min\" is 45, \"an hour and a half\" is 90.\n- intensity: only when the athlete says how hard it is or was: easy (very light, \"easy\", \"cool\", \"facile\", \"tranquille\"), moderate (\"steady\", \"moderate\", \"modéré\", \"moyen\"), high (sustained: \"hard\", \"it'll be hard\", \"solid\", \"soutenu\", \"dur\", \"élevé\") or maximal (very intense to all-out: \"flat out\", \"all out\", \"max\", \"à bloc\", \"à fond\"). A level word after RPE, such as \"RPE moderate\" or \"RPE élevé\", is an intensity. A workout type or a sport alone says nothing about intensity: null.\n- effort: only a number the athlete rates from 1 to 10, such as \"RPE 6\".\n- in_group: true when the athlete says friends, a club or a group, false when alone, else null.\n- check_in: how the athlete feels now (sleep, heavy legs), or null when not mentioned.\n- unavailable_days: days the athlete says they cannot train, this time only.\n- memory: what the athlete states about their routine from now on, not about one week:\n  - preference: the days they prefer for the long run or for rest; the other list null;\n  - weekly_commitment: a session fixed every week, such as a team practice, with its sport, weekdays, and start, duration_minutes and intensity when said, else null;\n  - dated_commitment: a match or event on one day, with its day as above;\n  - availability: the time they usually have on one weekday, in minutes, and its slots (morning, midday, afternoon, evening).\n  \"cette semaine je ne peux pas mercredi\" is an unavailable day, not memory.\n- A message with nothing to record gives an empty sessions list, a null check_in, an empty unavailable_days list and an empty memory list.\n",
+          "role": "system"
+        },
+        {
+          "content": "RPE 6 pour la course du 19 novembre et RPE 4 pour la natation du 3",
+          "role": "user"
+        },
+        {
+          "role": "assistant",
+          "content": "{\"sessions\": [{\"already_done\": true, \"day\": {\"day_of_month\": 19, \"month\": 11, \"direction\": \"upcoming\"}, \"sport\": \"running\", \"label\": null, \"duration_minutes\": null, \"intensity\": null, \"effort\": 6, \"in_group\": null}, {\"already_done\": true, \"day\": {\"day_of_month\": 3, \"month\": null, \"direction\": \"upcoming\"}, \"sport\": \"swimming\", \"label\": null, \"duration_minutes\": null, \"intensity\": null, \"effort\": 4, \"in_group\": null}], \"check_in\": null, \"unavailable_days\": [], \"memory\": []}",
+          "prefix": false
+        },
+        {
+          "content": "Your answer did not match the expected JSON schema (2 errors, fields: sessions.0, sessions.1; rules: Value error, an effort is rated after the session: set already_done true and a past day, or set effort null for a session to come). Answer again with JSON that matches it.",
+          "role": "user"
+        }
+      ],
+      "temperature": 0.0,
+      "max_tokens": 1000,
+      "stream": false,
+      "response_format": {
+        "type": "json_schema",
+        "json_schema": {
+          "name": "MessageContent",
+          "schema": {
+            "$defs": {
+              "AvailabilityUpdate": {
+                "additionalProperties": false,
+                "description": "The usual time the athlete has on one weekday.\n\nAttributes:\n    kind: Always \"availability\".\n    weekday: The day.\n    minutes: Minutes besides fixed commitments, None when not given.\n    slots: Parts of the day when it is possible.",
+                "properties": {
+                  "kind": {
+                    "const": "availability",
+                    "default": "availability",
+                    "title": "Kind",
+                    "type": "string"
+                  },
+                  "weekday": {
+                    "$ref": "#/$defs/Weekday"
+                  },
+                  "minutes": {
+                    "anyOf": [
+                      {
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Minutes"
+                  },
+                  "slots": {
+                    "items": {
+                      "$ref": "#/$defs/Slot"
+                    },
+                    "title": "Slots",
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "weekday",
+                  "minutes",
+                  "slots"
+                ],
+                "title": "AvailabilityUpdate",
+                "type": "object"
+              },
+              "CommitmentKind": {
+                "description": "What a fixed commitment is, since some rules apply to matches only.",
+                "enum": [
+                  "practice",
+                  "match",
+                  "other"
+                ],
+                "title": "CommitmentKind",
+                "type": "string"
+              },
+              "DayOfMonth": {
+                "additionalProperties": false,
+                "description": "A day said by its number in the month, such as \"on 19 November\" or \"on the 3rd\".\n\nThe model gives only the numbers the athlete said, never a year: the year, and the\nmonth when the athlete leaves it out, are found from today and the direction. Any\nother key is refused, like for `OffsetDay`.",
+                "properties": {
+                  "kind": {
+                    "const": "day_of_month",
+                    "default": "day_of_month",
+                    "title": "Kind",
+                    "type": "string"
+                  },
+                  "day_of_month": {
+                    "description": "Day number said, 19 for 19 November.",
+                    "maximum": 31,
+                    "minimum": 1,
+                    "title": "Day Of Month",
+                    "type": "integer"
+                  },
+                  "month": {
+                    "anyOf": [
+                      {
+                        "maximum": 12,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Month number said, 11 for November, else null.",
+                    "title": "Month"
+                  },
+                  "direction": {
+                    "$ref": "#/$defs/Direction",
+                    "description": "past for a day already gone, upcoming for one still to come."
+                  }
+                },
+                "required": [
+                  "day_of_month",
+                  "month",
+                  "direction"
+                ],
+                "title": "DayOfMonth",
+                "type": "object"
+              },
+              "Direction": {
+                "description": "Whether a weekday is the one before today or the one after today.",
+                "enum": [
+                  "past",
+                  "upcoming"
+                ],
+                "title": "Direction",
+                "type": "string"
+              },
+              "Intensity": {
+                "description": "Intensity of a session, in the athlete's terms.",
+                "enum": [
+                  "easy",
+                  "moderate",
+                  "high",
+                  "maximal"
+                ],
+                "title": "Intensity",
+                "type": "string"
+              },
+              "MentionedCheckIn": {
+                "description": "How the athlete says they feel.",
+                "properties": {
+                  "sleep_quality": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/SleepQuality"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "How the athlete slept."
+                  },
+                  "heavy_legs": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "True when the athlete reports heavy legs.",
+                    "title": "Heavy Legs"
+                  }
+                },
+                "required": [
+                  "sleep_quality",
+                  "heavy_legs"
+                ],
+                "title": "MentionedCheckIn",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "MentionedDatedCommitment": {
+                "additionalProperties": false,
+                "description": "A match or event on one day, as the message mentions it.",
+                "properties": {
+                  "kind": {
+                    "const": "dated_commitment",
+                    "default": "dated_commitment",
+                    "title": "Kind",
+                    "type": "string"
+                  },
+                  "sport": {
+                    "$ref": "#/$defs/Sport"
+                  },
+                  "commitment_kind": {
+                    "$ref": "#/$defs/CommitmentKind"
+                  },
+                  "day": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/OffsetDay"
+                      },
+                      {
+                        "$ref": "#/$defs/NamedWeekday"
+                      },
+                      {
+                        "$ref": "#/$defs/DayOfMonth"
+                      }
+                    ],
+                    "description": "Day of the commitment.",
+                    "title": "Day"
+                  },
+                  "start": {
+                    "anyOf": [
+                      {
+                        "format": "time",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Start time, such as 20:45, null when not said.",
+                    "title": "Start"
+                  },
+                  "duration_minutes": {
+                    "anyOf": [
+                      {
+                        "exclusiveMinimum": 0,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Duration said by the athlete.",
+                    "title": "Duration Minutes"
+                  },
+                  "intensity": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Intensity"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Intensity said by the athlete."
+                  }
+                },
+                "required": [
+                  "sport",
+                  "commitment_kind",
+                  "day",
+                  "start",
+                  "duration_minutes",
+                  "intensity"
+                ],
+                "title": "MentionedDatedCommitment",
+                "type": "object"
+              },
+              "MentionedSession": {
+                "description": "A session as the message mentions it.",
+                "properties": {
+                  "already_done": {
+                    "description": "True when done, false when announced.",
+                    "title": "Already Done",
+                    "type": "boolean"
+                  },
+                  "day": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/OffsetDay"
+                      },
+                      {
+                        "$ref": "#/$defs/NamedWeekday"
+                      },
+                      {
+                        "$ref": "#/$defs/DayOfMonth"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Day of the session, null when not said.",
+                    "title": "Day"
+                  },
+                  "sport": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Sport"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Sport, only when the message names it or its gear. Null for a workout type alone, such as intervals or tempo."
+                  },
+                  "label": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The athlete's own short name for the session.",
+                    "title": "Label"
+                  },
+                  "duration_minutes": {
+                    "anyOf": [
+                      {
+                        "exclusiveMinimum": 0,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Duration said by the athlete.",
+                    "title": "Duration Minutes"
+                  },
+                  "intensity": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Intensity"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Intensity said by the athlete."
+                  },
+                  "effort": {
+                    "anyOf": [
+                      {
+                        "maximum": 10,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Perceived exertion rated by the athlete.",
+                    "title": "Effort"
+                  },
+                  "in_group": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "With friends, a club or a group.",
+                    "title": "In Group"
+                  }
+                },
+                "required": [
+                  "already_done",
+                  "day",
+                  "sport",
+                  "label",
+                  "duration_minutes",
+                  "intensity",
+                  "effort",
+                  "in_group"
+                ],
+                "title": "MentionedSession",
+                "type": "object",
+                "additionalProperties": false
+              },
+              "MentionedWeeklyCommitment": {
+                "additionalProperties": false,
+                "description": "A session fixed every week, as the message mentions it; its kind is left to code.",
+                "properties": {
+                  "kind": {
+                    "const": "weekly_commitment",
+                    "default": "weekly_commitment",
+                    "title": "Kind",
+                    "type": "string"
+                  },
+                  "sport": {
+                    "$ref": "#/$defs/Sport"
+                  },
+                  "weekdays": {
+                    "description": "Days it happens.",
+                    "items": {
+                      "$ref": "#/$defs/Weekday"
+                    },
+                    "minItems": 1,
+                    "title": "Weekdays",
+                    "type": "array"
+                  },
+                  "start": {
+                    "anyOf": [
+                      {
+                        "format": "time",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Start time, such as 20:45, null when not said.",
+                    "title": "Start"
+                  },
+                  "duration_minutes": {
+                    "anyOf": [
+                      {
+                        "exclusiveMinimum": 0,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Duration said by the athlete.",
+                    "title": "Duration Minutes"
+                  },
+                  "intensity": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Intensity"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Intensity said by the athlete."
+                  }
+                },
+                "required": [
+                  "sport",
+                  "weekdays",
+                  "start",
+                  "duration_minutes",
+                  "intensity"
+                ],
+                "title": "MentionedWeeklyCommitment",
+                "type": "object"
+              },
+              "NamedWeekday": {
+                "additionalProperties": false,
+                "description": "A day said by its weekday, such as \"on Saturday\" or \"last Sunday\".\n\nAny other key is refused, like for `OffsetDay`.",
+                "properties": {
+                  "kind": {
+                    "const": "weekday",
+                    "default": "weekday",
+                    "title": "Kind",
+                    "type": "string"
+                  },
+                  "weekday": {
+                    "$ref": "#/$defs/Weekday",
+                    "description": "Weekday named by the athlete."
+                  },
+                  "direction": {
+                    "$ref": "#/$defs/Direction",
+                    "description": "past for the last such day before today, upcoming for the next one."
+                  }
+                },
+                "required": [
+                  "weekday",
+                  "direction"
+                ],
+                "title": "NamedWeekday",
+                "type": "object"
+              },
+              "OffsetDay": {
+                "additionalProperties": false,
+                "description": "A day said relative to today: today, yesterday, tomorrow, in two days.\n\nAny other key is refused, so a weekday guessed next to an offset fails validation\nand goes back to the model instead of moving the day.",
+                "properties": {
+                  "kind": {
+                    "const": "offset",
+                    "default": "offset",
+                    "title": "Kind",
+                    "type": "string"
+                  },
+                  "days_from_today": {
+                    "description": "0 today, -1 yesterday, 1 tomorrow, 2 in two days.",
+                    "maximum": 365,
+                    "minimum": -365,
+                    "title": "Days From Today",
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "days_from_today"
+                ],
+                "title": "OffsetDay",
+                "type": "object"
+              },
+              "PreferenceUpdate": {
+                "additionalProperties": false,
+                "description": "Preferred days for the long run or for rest.\n\nAttributes:\n    kind: Always \"preference\".\n    long_run_weekdays: New long-run days, None to keep them.\n    rest_weekdays: New rest days, None to keep them.",
+                "properties": {
+                  "kind": {
+                    "const": "preference",
+                    "default": "preference",
+                    "title": "Kind",
+                    "type": "string"
+                  },
+                  "long_run_weekdays": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "$ref": "#/$defs/Weekday"
+                        },
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Long Run Weekdays"
+                  },
+                  "rest_weekdays": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "$ref": "#/$defs/Weekday"
+                        },
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Rest Weekdays"
+                  }
+                },
+                "required": [
+                  "long_run_weekdays",
+                  "rest_weekdays"
+                ],
+                "title": "PreferenceUpdate",
+                "type": "object"
+              },
+              "SleepQuality": {
+                "description": "How the athlete says they slept.",
+                "enum": [
+                  "poor",
+                  "average",
+                  "good"
+                ],
+                "title": "SleepQuality",
+                "type": "string"
+              },
+              "Slot": {
+                "description": "Part of the day when the athlete can train.",
+                "enum": [
+                  "morning",
+                  "midday",
+                  "afternoon",
+                  "evening"
+                ],
+                "title": "Slot",
+                "type": "string"
+              },
+              "Sport": {
+                "description": "Sport of a session the athlete talks about.",
+                "enum": [
+                  "running",
+                  "trail_running",
+                  "hiking",
+                  "road_cycling",
+                  "mountain_biking",
+                  "indoor_cycling",
+                  "swimming",
+                  "water_polo",
+                  "strength",
+                  "other"
+                ],
+                "title": "Sport",
+                "type": "string"
+              },
+              "Weekday": {
+                "description": "A day of the week.",
+                "enum": [
+                  "monday",
+                  "tuesday",
+                  "wednesday",
+                  "thursday",
+                  "friday",
+                  "saturday",
+                  "sunday"
+                ],
+                "title": "Weekday",
+                "type": "string"
+              }
+            },
+            "description": "Everything a message states that the coach records.",
+            "properties": {
+              "sessions": {
+                "items": {
+                  "$ref": "#/$defs/MentionedSession"
+                },
+                "title": "Sessions",
+                "type": "array"
+              },
+              "check_in": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/MentionedCheckIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "unavailable_days": {
+                "items": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/OffsetDay"
+                    },
+                    {
+                      "$ref": "#/$defs/NamedWeekday"
+                    },
+                    {
+                      "$ref": "#/$defs/DayOfMonth"
+                    }
+                  ]
+                },
+                "title": "Unavailable Days",
+                "type": "array"
+              },
+              "memory": {
+                "items": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/PreferenceUpdate"
+                    },
+                    {
+                      "$ref": "#/$defs/MentionedWeeklyCommitment"
+                    },
+                    {
+                      "$ref": "#/$defs/MentionedDatedCommitment"
+                    },
+                    {
+                      "$ref": "#/$defs/AvailabilityUpdate"
+                    }
+                  ]
+                },
+                "title": "Memory",
+                "type": "array"
+              }
+            },
+            "required": [
+              "sessions",
+              "check_in",
+              "unavailable_days",
+              "memory"
+            ],
+            "title": "MessageContent",
+            "type": "object",
+            "additionalProperties": false
+          },
+          "strict": true
+        }
+      }
+    },
+    "status": 200,
+    "response": {
+      "id": "fixture-response",
+      "created": 1900000000,
+      "model": "mistral-small-2603",
+      "usage": {
+        "prompt_tokens": 1287,
+        "total_tokens": 1447,
         "completion_tokens": 160,
         "prompt_tokens_details": {
-          "cached_tokens": 0
+          "cached_tokens": 1010
         },
         "completion_tokens_details": {
           "reasoning_tokens": 0
@@ -9596,7 +10292,7 @@
         "total_tokens": 1124,
         "completion_tokens": 84,
         "prompt_tokens_details": {
-          "cached_tokens": 0
+          "cached_tokens": 1010
         },
         "completion_tokens_details": {
           "reasoning_tokens": 0

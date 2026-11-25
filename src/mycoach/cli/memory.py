@@ -18,12 +18,24 @@ from mycoach.clock import format_clock_time
 from mycoach.constraints import AthleteConstraints
 from mycoach.days import DAYS_IN_WEEK, WEEKDAY_ORDER
 from mycoach.errors import MemoryConflictError, MyCoachError
-from mycoach.memory import MemoryUpdate, apply_update, describe_update
+from mycoach.memory import (
+    NO_DAY,
+    DatedCommitmentUpdate,
+    MemoryUpdate,
+    apply_update,
+    describe_update,
+)
 from mycoach.memory_store import Decision, LocalMemoryStore, MemoryProposal
 from mycoach.week_plan import commitments_on, week_days, week_start_of
 
 ACCEPT_HINT = "mise run memory -- accept"
 """How the athlete accepts a proposal, shown with each one."""
+
+UNKNOWN = "unknown"
+"""Shown for available minutes not given."""
+
+NO_SLOT = "no slot"
+"""Shown for a day without any slot."""
 
 
 class Action(StrEnum):
@@ -112,7 +124,11 @@ def propose_changes(
     store = LocalMemoryStore(data_directory())
     lines: list[str] = []
     for update in updates:
-        description = describe_update(update)
+        description = describe_update(update, constraints)
+        is_past = isinstance(update, DatedCommitmentUpdate) and update.date < now.date()
+        if is_past:
+            lines.append(f"Not proposed for memory, {description}: this date has passed")
+            continue
         try:
             apply_update(constraints, update)
         except MemoryConflictError as error:
@@ -157,16 +173,13 @@ def _show(
     lines.append("Availability:")
     for weekday in WEEKDAY_ORDER:
         day = constraints.availability.of(weekday)
-        minutes = "unknown" if day.minutes is None else f"{day.minutes} min"
-        lines.append(
-            f"  {weekday.value}: {minutes}, {', '.join(s.value for s in day.slots) or 'no slot'}"
-        )
+        minutes = UNKNOWN if day.minutes is None else f"{day.minutes} min"
+        slots = ", ".join(s.value for s in day.slots) or NO_SLOT
+        lines.append(f"  {weekday.value}: {minutes}, {slots}")
     preferences = constraints.preferences
-    lines.append(
-        "Preferences: long run on "
-        f"{', '.join(d.value for d in preferences.long_run_weekdays) or 'no set day'}; rest on "
-        f"{', '.join(d.value for d in preferences.rest_weekdays) or 'no set day'}"
-    )
+    long_run = ", ".join(d.value for d in preferences.long_run_weekdays) or NO_DAY
+    rest = ", ".join(d.value for d in preferences.rest_weekdays) or NO_DAY
+    lines.append(f"Preferences: long run on {long_run}; rest on {rest}")
     lines.append("Waiting for your decision:" if pending else "Nothing waits for your decision.")
     lines.extend(f"  {p.reference}: {p.description}" for p in pending)
     next_monday = week_start_of(today) + dt.timedelta(days=DAYS_IN_WEEK)

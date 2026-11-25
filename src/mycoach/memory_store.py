@@ -7,6 +7,8 @@ rewrites the constraints file all at once and records it before and after the ch
 
 import datetime as dt
 import os
+import stat
+import tempfile
 from collections.abc import Callable
 from enum import StrEnum
 from pathlib import Path
@@ -54,7 +56,7 @@ class MemoryProposal(BaseModel):
         description: What it would remember, as shown to the athlete.
     """
 
-    model_config = ConfigDict(frozen=True)
+    model_config = ConfigDict(frozen=True, extra="forbid")
 
     proposal_id: str
     message_id: str
@@ -81,7 +83,7 @@ class MemoryDecision(BaseModel):
         decided_at: When, with the time zone.
     """
 
-    model_config = ConfigDict(frozen=True)
+    model_config = ConfigDict(frozen=True, extra="forbid")
 
     proposal_id: str
     decision: Decision
@@ -98,7 +100,7 @@ class MemoryChange(BaseModel):
         after: The constraints after.
     """
 
-    model_config = ConfigDict(frozen=True)
+    model_config = ConfigDict(frozen=True, extra="forbid")
 
     proposal_id: str
     changed_at: AwareDatetime
@@ -193,7 +195,9 @@ class LocalMemoryStore:
     ) -> None:
         """Record a change, then replace the constraints file with the new constraints.
 
-        The change is recorded first, so the file before it can always be found again.
+        The change is recorded first, so the file before it can always be found again. The
+        new file is written to a private copy beside the real one, a link followed, then
+        swapped in with the permissions of the old one.
 
         Args:
             path: The athlete's constraints file.
@@ -209,15 +213,31 @@ class LocalMemoryStore:
             proposal_id=proposal.proposal_id, changed_at=changed_at, before=before, after=after
         )
         self._append(CHANGES_FILE, change.model_dump_json())
-        copy = path.with_name(path.name + REWRITE_SUFFIX)
+        target = path.resolve()
         try:
-            with copy.open("w", encoding="utf-8") as rewritten:
+            mode = stat.S_IMODE(target.stat().st_mode)
+            descriptor, name = tempfile.mkstemp(
+                dir=target.parent, prefix=target.name, suffix=REWRITE_SUFFIX
+            )
+        except OSError as error:
+            raise ConfigurationError(
+                f"Cannot write the constraints file {path}: {error}"
+            ) from error
+        copy = Path(name)
+        try:
+            with os.fdopen(descriptor, "w", encoding="utf-8") as rewritten:
+                os.fchmod(rewritten.fileno(), mode)
                 rewritten.write(after.model_dump_json(indent=2) + "\n")
                 rewritten.flush()
                 os.fsync(rewritten.fileno())
-            copy.chmod(path.stat().st_mode)
-            copy.replace(path)
+            copy.replace(target)
+            folder = os.open(target.parent, os.O_RDONLY)
+            try:
+                os.fsync(folder)
+            finally:
+                os.close(folder)
         except OSError as error:
+            copy.unlink(missing_ok=True)
             raise ConfigurationError(
                 f"Cannot write the constraints file {path}: {error}"
             ) from error

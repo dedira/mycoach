@@ -7,9 +7,17 @@ before the athlete confirms.
 """
 
 import datetime as dt
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, NonNegativeInt, PositiveInt, ValidationError
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    NonNegativeInt,
+    PositiveInt,
+    ValidationError,
+    model_validator,
+)
 
 from mycoach.clock import ClockTime, format_clock_time
 from mycoach.constraints import AthleteConstraints, CommitmentKind, Slot
@@ -33,6 +41,20 @@ class PreferenceUpdate(BaseModel):
     long_run_weekdays: list[Weekday] | None
     rest_weekdays: list[Weekday] | None
 
+    @model_validator(mode="after")
+    def _says_something(self) -> Self:
+        """Refuse a preference that changes nothing.
+
+        Returns:
+            The preference, unchanged.
+
+        Raises:
+            ValueError: Both lists are left out.
+        """
+        if self.long_run_weekdays is None and self.rest_weekdays is None:
+            raise ValueError("a preference names long-run days or rest days")
+        return self
+
 
 class WeeklyCommitmentUpdate(BaseModel):
     """A session fixed every week, new or changed.
@@ -41,7 +63,8 @@ class WeeklyCommitmentUpdate(BaseModel):
         kind: Always "weekly_commitment".
         sport: Its sport.
         commitment_kind: Practice, match or other, None when not said: it then changes
-            the only commitment of that sport.
+            the only commitment of that sport, or is proposed as a practice when there is
+            none, which the athlete sees and may reject.
         weekdays: Its days.
         start: Start time, None to keep it or when not given.
         duration_minutes: Duration, None to keep it or when not given.
@@ -111,21 +134,22 @@ MemoryUpdate = Annotated[
 NO_DAY = "no set day"
 """Said for an empty list of days."""
 
-ANY_KIND = "commitment"
-"""Names a commitment whose kind the athlete did not say."""
+NEW_WEEKLY_KIND = CommitmentKind.PRACTICE
+"""Kind proposed for a new weekly commitment whose kind was not said: a weekly session is
+usually a practice, and the athlete sees it in the proposal before accepting."""
 
 
-def _title(sport: Sport, kind: CommitmentKind | None) -> str:
+def _title(sport: Sport, kind: CommitmentKind) -> str:
     """Name a commitment from its sport and kind.
 
     Args:
         sport: Its sport.
-        kind: Its kind, None when not said.
+        kind: Its kind.
 
     Returns:
         A name such as "Water polo practice".
     """
-    return f"{sport.value.replace('_', ' ').capitalize()} {kind or ANY_KIND}"
+    return f"{sport.value.replace('_', ' ').capitalize()} {kind}"
 
 
 def _days(days: list[Weekday]) -> str:
@@ -143,11 +167,13 @@ def _days(days: list[Weekday]) -> str:
     return f"{', '.join(names[:-1])} and {names[-1]}"
 
 
-def describe_update(update: MemoryUpdate) -> str:
-    """Say what a change would remember, in one line.
+def describe_update(update: MemoryUpdate, constraints: AthleteConstraints) -> str:
+    """Say what a change would remember, in one line, as it would be written.
 
     Args:
         update: The change.
+        constraints: The current constraints, for the kind of a weekly commitment whose
+            kind was not said.
 
     Returns:
         The description.
@@ -162,10 +188,9 @@ def describe_update(update: MemoryUpdate) -> str:
             return f"preference: {'; '.join(parts)}"
         case WeeklyCommitmentUpdate():
             start = "" if update.start is None else f" at {format_clock_time(update.start)}"
-            return (
-                f"{_title(update.sport, update.commitment_kind)} every "
-                f"{_days(update.weekdays)}{start}"
-            )
+            kinds = [c.kind for c in constraints.weekly_commitments if c.sport is update.sport]
+            kind = update.commitment_kind or (kinds[0] if len(kinds) == 1 else NEW_WEEKLY_KIND)
+            return f"{_title(update.sport, kind)} every {_days(update.weekdays)}{start}"
         case DatedCommitmentUpdate():
             start = "" if update.start is None else f" at {format_clock_time(update.start)}"
             return (
@@ -245,15 +270,13 @@ def _apply_weekly(document: dict[str, Any], update: WeeklyCommitmentUpdate) -> N
     ]
     if len(same) > 1:
         raise MemoryConflictError(
-            f"several {_title(update.sport, update.commitment_kind)} entries: say which one"
-        )
-    if not same and update.commitment_kind is None:
-        raise MemoryConflictError(
-            f"no weekly {update.sport.value} yet: say whether it is a practice, a match or other"
+            f"several weekly {update.sport.value} entries: change the file to say which one"
         )
     changes = update.model_dump(mode="json", exclude={"kind", "commitment_kind", "sport"})
     if update.commitment_kind is not None:
         changes["kind"] = update.commitment_kind
+    elif not same:
+        changes["kind"] = NEW_WEEKLY_KIND
     if same:
         same[0].update({k: v for k, v in changes.items() if v is not None})
         same[0]["skipped_dates"] = [
@@ -264,7 +287,7 @@ def _apply_weekly(document: dict[str, Any], update: WeeklyCommitmentUpdate) -> N
         return
     document["weekly_commitments"].append(
         {
-            "name": _title(update.sport, update.commitment_kind),
+            "name": _title(update.sport, update.commitment_kind or NEW_WEEKLY_KIND),
             "sport": update.sport,
             **changes,
             "skipped_dates": [],

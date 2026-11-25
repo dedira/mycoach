@@ -5,13 +5,20 @@ dates and builds the facts. The model never changes the plan and never gives adv
 """
 
 from datetime import date
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, PositiveInt
+from pydantic import BaseModel, ConfigDict, Field, PositiveInt, model_validator
 
 from mycoach.clock import ClockTime
 from mycoach.constraints import CommitmentKind
-from mycoach.days import DayOfMonth, DayReference, Direction, NamedWeekday, Weekday
+from mycoach.days import (
+    DayOfMonth,
+    DayReference,
+    Direction,
+    NamedWeekday,
+    OffsetDay,
+    Weekday,
+)
 from mycoach.facts import (
     MAX_EFFORT,
     MIN_EFFORT,
@@ -110,6 +117,32 @@ class MentionedSession(BaseModel):
         ge=MIN_EFFORT, le=MAX_EFFORT, description="Perceived exertion rated by the athlete."
     )
     in_group: bool | None = Field(description="With friends, a club or a group.")
+
+    @model_validator(mode="after")
+    def _rated_after_the_session(self) -> Self:
+        """Refuse an effort on a session not done, so the model repairs one or the other.
+
+        An effort is rated after a session: a session with an effort is done, on a day
+        that is not to come.
+
+        Returns:
+            The session, unchanged.
+
+        Raises:
+            ValueError: An effort on a session announced, or on a day to come.
+        """
+        if self.effort is None:
+            return self
+        day = self.day
+        is_to_come = (isinstance(day, OffsetDay) and day.days_from_today > 0) or (
+            isinstance(day, NamedWeekday | DayOfMonth) and day.direction is Direction.UPCOMING
+        )
+        if not self.already_done or is_to_come:
+            raise ValueError(
+                "an effort is rated after the session: set already_done true and a past "
+                "day, or set effort null for a session to come"
+            )
+        return self
 
 
 class MentionedCheckIn(BaseModel):
@@ -244,21 +277,15 @@ def _facts(content: MessageContent, message_id: str, today: date) -> list[Fact]:
 
     Returns:
         Sessions first, then the check-in, then the unavailable days. A check-in that
-        states nothing is not recorded. A session with a rated effort is done, since an
-        effort is rated after the session: its named day is the last one, whatever
-        direction the model gave.
+        states nothing is not recorded.
     """
     facts: list[Fact] = []
     for session in content.sessions:
-        reference = session.day
-        is_rated = session.effort is not None
-        if is_rated and isinstance(reference, NamedWeekday | DayOfMonth):
-            reference = reference.model_copy(update={"direction": Direction.PAST})
-        day = None if reference is None else reference.resolve(today)
+        day = None if session.day is None else session.day.resolve(today)
         facts.append(
             SessionFact(
                 message_id=message_id,
-                status=_status(session.already_done or is_rated, day, today),
+                status=_status(session.already_done, day, today),
                 day=day,
                 sport=session.sport,
                 label=session.label,

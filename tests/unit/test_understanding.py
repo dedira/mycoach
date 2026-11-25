@@ -201,36 +201,3 @@ def test_calendar_decides_done_or_announced_when_it_can(
 
     assert isinstance(session, SessionFact)
     assert session.status is expected
-
-
-def test_a_rated_session_is_done_on_the_last_such_day(tmp_path: Path) -> None:
-    """An effort is rated after the session: "du 4 : RPE 5" is the last 4th, done."""
-    content = MessageContent.model_validate(
-        {
-            "sessions": [
-                {
-                    "already_done": False,
-                    "day": {
-                        "kind": "day_of_month",
-                        "day_of_month": 4,
-                        "month": None,
-                        "direction": "upcoming",
-                    },
-                    "sport": "road_cycling",
-                    "label": None,
-                    "duration_minutes": None,
-                    "intensity": None,
-                    "effort": 5,
-                    "in_group": None,
-                }
-            ],
-            "check_in": None,
-            "unavailable_days": [],
-            "memory": [],
-        }
-    ).model_dump_json()
-
-    (session,), _ = _understand(content, "vélo du 4 : RPE 5", tmp_path)
-
-    assert isinstance(session, SessionFact)
-    assert (session.day, session.status) == (date(2026, 11, 4), SessionStatus.REPORTED)

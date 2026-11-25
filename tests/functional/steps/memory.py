@@ -5,9 +5,11 @@ commands. The message steps and their recorded model answers come from the under
 steps, which also give the invented athlete a constraints file.
 """
 
+import datetime as dt
 import json
 import os
 import re
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 
@@ -116,6 +118,9 @@ def removed_kept(coach_dir: Path) -> None:
     assert removed[0].sport is Sport.WATER_POLO
 
 
+MEMORY_DAY = dt.date(2026, 11, 26)
+"""Day the memory is corrected: its next week holds no match of the invented athlete."""
+
 PROPOSAL_REFERENCE = re.compile(r"accept (?P<reference>\w+)\)")
 """The reference the coach gives with a proposal, in its accept hint."""
 
@@ -168,19 +173,23 @@ def not_stored_yet(capsys: pytest.CaptureFixture[str]) -> None:
     """
     stored = json.loads(_constraints_file().read_text(encoding="utf-8"))
     assert stored == constraints_document()
-    shown = _memory(capsys, ["show"])
-    assert "Waiting for your decision:" in shown
+    shown = _memory(capsys, ["show"]).split("Waiting for your decision:", 1)[1]
+    assert "preference: long run on saturday" in shown
 
 
 @given(parsers.parse('the memory contains "water-polo on {first} and {second}"'))
-def memory_with_practice(coach_dir: Path, first: str, second: str) -> None:
-    """Write the invented athlete's practice on the given weekdays.
+def memory_with_practice(
+    coach_dir: Path, freeze_day: Callable[[dt.date], None], first: str, second: str
+) -> None:
+    """Write the invented athlete's practice on the given weekdays, on a day without match.
 
     Args:
         coach_dir: Data directory of the product, set with the constraints file.
+        freeze_day: Freezes the clock.
         first: First weekday.
         second: Second weekday.
     """
+    freeze_day(MEMORY_DAY)
     document = constraints_document()
     document["weekly_commitments"][0]["weekdays"] = [first.lower(), second.lower()]
     _constraints_file().write_text(json.dumps(document), encoding="utf-8")
