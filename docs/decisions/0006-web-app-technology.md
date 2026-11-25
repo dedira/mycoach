@@ -63,14 +63,14 @@ The recommendation is **1.2, server-rendered HTML with htmx, with 2.3: HTML endp
 If the recommendation is accepted:
 - A web entry point is added beside `mycoach.cli`, calling the same domain modules and stores; the import contract "Only the entry point wires the application" is extended to it.
 - A Python web framework and a template engine are chosen and pinned in a follow-up change.
-- htmx is vendored in the repository, not loaded from a third-party CDN, so nothing loads from outside the home network. Its version and checksum are recorded beside it and it is updated like any pinned tool; its licence (BSD Zero Clause) suits a public repository.
+- htmx is vendored in the repository, not loaded from a third-party CDN, so nothing loads from outside the home network. Its version is recorded beside it and it is updated like any pinned tool; its licence (BSD Zero Clause) suits a public repository.
 - Athlete text and model output are rendered into HTML: the template engine escapes by default and model output is never marked safe. Endpoints that change data are protected against cross-site requests.
-- Slow operations (proposing a week) run in the background with progress shown to the athlete, which assumes the long-running back end planned in [Deployment](../architecture/deployment.md).
+- Slow operations (proposing a week) run in the background with progress shown to the athlete, which needs a long-running back end, as [Deployment](../architecture/deployment.md) plans; how it runs is still to decide.
 - Acceptance scenarios for screens drive HTTP and assert the HTML outcome; free text from a model is never asserted exactly.
 
-Reversal cost (NFR-A1): the domain modules and the stores do not depend on the rendering choice, and the typed records are the boundary. Moving to a single-page app (1.3) later replaces the web entry point and the templates only; adding JSON is a second serializer over the same records.
+Reversal cost (NFR-A1): the domain modules and the stores do not depend on the rendering choice, and the typed records are the boundary. Moving to a single-page app (1.3) later replaces the web entry point and the templates only; the screen acceptance tests, which assert HTML, are rewritten against the JSON API; adding JSON is a second serializer over the same records.
 
 Still to decide, each in its own record or change:
-- How fetches from the activity platform are scheduled.
+- How the back end runs on the athlete's computer (a long-running process or not) and how fetches from the activity platform are scheduled.
 - Access on the home network: authentication, HTTPS, and what happens away from home.
 - The final data location ([ADR 0002](0002-data-storage-location.md)).
