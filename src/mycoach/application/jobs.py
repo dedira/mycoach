@@ -11,9 +11,10 @@ each named by the identifier the client gives it, so sending the same message ag
 returns its job.
 
 One server process owns the jobs of a data directory. A job stored as queued or running
-that this process does not hold was left by a server that stopped. When it is next seen,
-a message not yet processed is queued again, since it is saved in the journal; any other
-job is failed, and the client asks for it again.
+that this process does not hold was left by a server that stopped. On the runner's first
+use, every such message not yet processed is queued again, in the order it was sent,
+before anything new, since it is saved in the journal; any other such job is failed, and
+the client asks for it again.
 
 Locks are always taken in one order: the runner's guard, then the write lock.
 """
@@ -45,6 +46,7 @@ from mycoach.errors import (
     JobIdentifierTakenError,
     JobInterruptedError,
     JobNotFoundError,
+    MessageProcessedError,
     MyCoachError,
 )
 from mycoach.job_store import JobKind as JobKind
@@ -132,6 +134,7 @@ class JobRunner:
         self._workers: dict[JobKind, threading.Thread] = {}
         self._held: set[str] = set()
         self._unsaved: dict[str, StoredJob] = {}
+        self._recovered = False
 
     def start_once(self, kind: JobKind, operation: Operation) -> StoredJob:
         """Ask for a job, or return the one of its kind already queued or running.
@@ -148,7 +151,7 @@ class JobRunner:
             WriteLockTimeoutError: Another writer held the write lock too long.
         """
         with self._guard:
-            store = _store()
+            store = self._open()
             pending = [
                 job
                 for job in (self._settled(store, job) for job in store.all() if job.kind is kind)
@@ -177,7 +180,7 @@ class JobRunner:
             WriteLockTimeoutError: Another writer held the write lock too long.
         """
         with self._guard:
-            store = _store()
+            store = self._open()
             try:
                 existing = store.get(job_id)
             except JobNotFoundError:
@@ -202,7 +205,7 @@ class JobRunner:
             WriteLockTimeoutError: Another writer held the write lock too long.
         """
         with self._guard:
-            store = _store()
+            store = self._open()
             return self._settled(store, store.get(job_id))
 
     def latest(self, kind: JobKind) -> StoredJob:
@@ -220,11 +223,27 @@ class JobRunner:
             WriteLockTimeoutError: Another writer held the write lock too long.
         """
         with self._guard:
-            store = _store()
+            store = self._open()
             jobs = [job for job in store.all() if job.kind is kind]
             if not jobs:
                 raise JobNotFoundError(f"no {kind} job was asked for yet")
             return self._settled(store, jobs[-1])
+
+    def _open(self) -> LocalJobStore:
+        """Open the job store, taking back on first use what a stopped server left.
+
+        The caller holds the guard.
+
+        Returns:
+            The store.
+        """
+        store = _store()
+        if not self._recovered:
+            for job in store.all():
+                if job.status in PENDING:
+                    self._settled(store, job)
+            self._recovered = True
+        return store
 
     def join_all(self, timeout_seconds: float) -> bool:
         """Wait until every job of this process has ended, or the timeout passes.
@@ -430,12 +449,28 @@ def send_message_job(runner: JobRunner, message_id: str, text: str) -> TypedJob[
         """Save the message, so it is never lost, and give what processes it.
 
         Returns:
-            The operation.
+            The operation; it refuses a message already processed, whose job is gone.
         """
         message = receive_message(message_id, text)
+        if is_processed(message.message_id):
+            return lambda: _already_processed(message.message_id)
         return lambda: process_message(message)
 
     return _typed(runner.enqueue(JobKind.MESSAGE, message_id, prepare), MessageResult)
+
+
+def _already_processed(message_id: str) -> MessageResult:
+    """Refuse to process a message again.
+
+    Args:
+        message_id: The message.
+
+    Raises:
+        MessageProcessedError: Always: its facts are already recorded.
+    """
+    raise MessageProcessedError(
+        f"message {message_id} was already processed: its facts are in the list"
+    )
 
 
 def job_of[ResultT: BaseModel](

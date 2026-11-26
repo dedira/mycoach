@@ -1,10 +1,12 @@
 """Tests of the job runner: one job of each kind at a time, its outcome, a server restart."""
 
 import datetime as dt
+import json
 import threading
 import time
 from collections.abc import Callable
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 from pydantic import BaseModel, ConfigDict
@@ -17,7 +19,8 @@ from mycoach.errors import (
     JobNotFoundError,
     LanguageModelUnavailableError,
 )
-from mycoach.job_store import JobStatus, LocalJobStore, StoredJob
+from mycoach.facts import AthleteMessage
+from mycoach.job_store import JOBS_DIR, JobStatus, LocalJobStore, StoredJob
 from mycoach.write_lock import WriteLock
 
 WAIT_SECONDS = 10.0
@@ -236,6 +239,87 @@ def test_a_job_left_running_by_a_stopped_server_fails_and_frees_its_kind(data_di
     assert (orphan.status, orphan.error_type) == (JobStatus.FAILED, JobInterruptedError.__name__)
     assert new.job_id != ORPHAN_ID
     assert runner.get(new.job_id).status is JobStatus.SUCCEEDED
+
+
+def test_a_job_file_of_the_first_version_is_read(data_dir: Path) -> None:
+    """A job written when the time it was asked for was named `started_at` still reads."""
+    folder = data_dir / JOBS_DIR
+    folder.mkdir(parents=True)
+    (folder / f"{FIRST_ID}.json").write_text(
+        json.dumps(
+            {
+                "job_id": FIRST_ID,
+                "kind": JobKind.WEEK_PROPOSAL,
+                "status": JobStatus.FAILED,
+                "started_at": "2030-01-13T12:00:00+00:00",
+                "finished_at": "2030-01-13T12:05:00+00:00",
+                "result": None,
+                "error_type": "LanguageModelUnavailableError",
+                "error": "the model cannot be reached",
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    job = JobRunner().get(FIRST_ID)
+
+    assert job.asked_at == dt.datetime(2030, 1, 13, 12, tzinfo=dt.UTC)
+
+
+def test_messages_left_by_a_stopped_server_are_processed_in_order(data_dir: Path) -> None:
+    """On first use, every message left queued runs again, in the order it was sent."""
+    store = LocalJobStore(data_dir, WriteLock(data_dir))
+    for minute, job_id in enumerate((FIRST_ID, SECOND_ID)):
+        store.save(
+            StoredJob(
+                job_id=job_id,
+                kind=JobKind.MESSAGE,
+                status=JobStatus.QUEUED,
+                asked_at=dt.datetime(2030, 1, 13, 12, minute, tzinfo=dt.UTC),
+                finished_at=None,
+                result=None,
+                error_type=None,
+                error=None,
+            )
+        )
+    processed: list[str] = []
+
+    def process(message: AthleteMessage) -> Answer:
+        """Note which message is processed.
+
+        Args:
+            message: The message.
+
+        Returns:
+            The answer.
+        """
+        processed.append(message.message_id)
+        return Answer(value=len(processed))
+
+    runner = JobRunner()
+    with (
+        patch("mycoach.application.jobs.saved_message", lambda job_id: _message(job_id)),
+        patch("mycoach.application.jobs.is_processed", lambda _: False),
+        patch("mycoach.application.jobs.process_message", process),
+    ):
+        runner.latest(JobKind.MESSAGE)
+        assert runner.join_all(WAIT_SECONDS)
+
+    assert processed == [FIRST_ID, SECOND_ID]
+
+
+def _message(message_id: str) -> AthleteMessage:
+    """Build a saved message.
+
+    Args:
+        message_id: Its identifier.
+
+    Returns:
+        The message.
+    """
+    return AthleteMessage(
+        message_id=message_id, received_at=dt.datetime(2030, 1, 13, tzinfo=dt.UTC), text="x"
+    )
 
 
 def test_an_identifier_that_is_not_a_job_is_not_found(data_dir: Path) -> None:

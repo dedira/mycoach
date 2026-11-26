@@ -13,9 +13,11 @@ from pathlib import Path
 from typing import Self
 
 from pydantic import (
+    AliasChoices,
     AwareDatetime,
     BaseModel,
     ConfigDict,
+    Field,
     JsonValue,
     ValidationError,
     model_validator,
@@ -58,19 +60,20 @@ class StoredJob(BaseModel):
         job_id: Its identifier, a UUID.
         kind: Which operation it runs.
         status: Where it is.
-        asked_at: When it was asked for, with the time zone.
+        asked_at: When it was asked for, with the time zone; read from `started_at` in
+            the files of the first version.
         finished_at: When it ended, None while it runs.
         result: What the operation returned, as JSON, once it succeeded.
         error_type: The name of the domain error it failed with, once it failed.
         error: That error, in words.
     """
 
-    model_config = ConfigDict(frozen=True, extra="forbid")
+    model_config = ConfigDict(frozen=True, extra="forbid", validate_by_name=True)
 
     job_id: str
     kind: JobKind
     status: JobStatus
-    asked_at: AwareDatetime
+    asked_at: AwareDatetime = Field(validation_alias=AliasChoices("asked_at", "started_at"))
     finished_at: AwareDatetime | None
     result: JsonValue | None
     error_type: str | None

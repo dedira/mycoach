@@ -91,3 +91,7 @@ class JobInterruptedError(MyCoachError):
 
 class JobIdentifierTakenError(MyCoachError):
     """A job of another kind already has the identifier given."""
+
+
+class MessageProcessedError(MyCoachError):
+    """A message was already processed, so it is not processed again."""
