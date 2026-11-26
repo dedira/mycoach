@@ -2,6 +2,7 @@
 
 import datetime as dt
 import threading
+import time
 from collections.abc import Callable
 from pathlib import Path
 
@@ -10,7 +11,12 @@ from pydantic import BaseModel, ConfigDict
 
 from mycoach.application.jobs import JobKind, JobRunner
 from mycoach.application.settings import DATA_DIR_ENV
-from mycoach.errors import JobInterruptedError, JobNotFoundError, LanguageModelUnavailableError
+from mycoach.errors import (
+    JobIdentifierTakenError,
+    JobInterruptedError,
+    JobNotFoundError,
+    LanguageModelUnavailableError,
+)
 from mycoach.job_store import JobStatus, LocalJobStore, StoredJob
 from mycoach.write_lock import WriteLock
 
@@ -25,6 +31,9 @@ FIRST_ID = "00000000-0000-4000-8000-000000000002"
 
 SECOND_ID = "00000000-0000-4000-8000-000000000003"
 """Identifier of the second named job."""
+
+POLL_SECONDS = 0.01
+"""How often a test looks at a job while it waits for it."""
 
 
 class Answer(BaseModel):
@@ -145,6 +154,42 @@ def test_named_jobs_queue_in_order_and_are_asked_for_once(data_dir: Path) -> Non
     assert runner.get(SECOND_ID).result == {"value": 2}
 
 
+def test_kinds_run_side_by_side(data_dir: Path) -> None:
+    """A message ends while a week proposal still runs: it never waits behind it."""
+    runner = JobRunner()
+    release = threading.Event()
+
+    def slow() -> Answer:
+        """Run until released.
+
+        Returns:
+            The answer.
+        """
+        release.wait(WAIT_SECONDS)
+        return Answer(value=1)
+
+    proposal = runner.start_once(JobKind.WEEK_PROPOSAL, slow)
+    message = runner.enqueue(JobKind.MESSAGE, FIRST_ID, lambda: lambda: Answer(value=2))
+    deadline = time.monotonic() + WAIT_SECONDS
+    while runner.get(message.job_id).status is not JobStatus.SUCCEEDED:
+        assert time.monotonic() < deadline, "the message waited behind the proposal"
+        time.sleep(POLL_SECONDS)
+
+    assert runner.get(proposal.job_id).status is JobStatus.RUNNING
+    release.set()
+    assert runner.join_all(WAIT_SECONDS)
+
+
+def test_an_identifier_of_another_kind_is_refused(data_dir: Path) -> None:
+    """A message cannot take the identifier of a job of another kind."""
+    runner = JobRunner()
+    runner.enqueue(JobKind.FETCH, FIRST_ID, lambda: lambda: Answer(value=1))
+    assert runner.join_all(WAIT_SECONDS)
+
+    with pytest.raises(JobIdentifierTakenError):
+        runner.enqueue(JobKind.MESSAGE, FIRST_ID, lambda: lambda: Answer(value=2))
+
+
 def test_a_failed_operation_is_recorded_with_its_error(data_dir: Path) -> None:
     """The job fails with the name and the words of the domain error."""
     runner = JobRunner()
@@ -175,7 +220,7 @@ def test_a_job_left_running_by_a_stopped_server_fails_and_frees_its_kind(data_di
             job_id=ORPHAN_ID,
             kind=JobKind.WEEK_PROPOSAL,
             status=JobStatus.RUNNING,
-            started_at=dt.datetime(2030, 1, 13, 12, tzinfo=dt.UTC),
+            asked_at=dt.datetime(2030, 1, 13, 12, tzinfo=dt.UTC),
             finished_at=None,
             result=None,
             error_type=None,

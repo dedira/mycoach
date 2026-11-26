@@ -9,11 +9,13 @@ one runner, created with it.
 
 import datetime as dt
 import uuid
+from collections.abc import Callable
+from dataclasses import dataclass
 from http import HTTPStatus
 from typing import Any
 
 from fastapi import APIRouter, Request
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
 
 from mycoach.activities import Activity
 from mycoach.api.errors import Problem, job_problem
@@ -62,11 +64,21 @@ START_ERRORS = _problems(BUSY, FAILED)
 """Error answers of asking for a week proposal or a fetch."""
 
 SEND_ERRORS = _problems(
-    (HTTPStatus.UNPROCESSABLE_ENTITY, "The body holds no whole identifier or no text"),
+    (HTTPStatus.CONFLICT, "A job of another kind has this identifier: draw another one"),
+    (
+        HTTPStatus.UNPROCESSABLE_ENTITY,
+        "The identifier is not a random UUID, or the text is empty or too long",
+    ),
     BUSY,
     FAILED,
 )
 """Error answers of sending a message."""
+
+MAX_MESSAGE_CHARACTERS = 4000
+"""Longest message accepted, far above a chat message, far below what costs much."""
+
+RANDOM_UUID_VERSION = 4
+"""Version of a random UUID, the only kind a message identifier may be."""
 
 POLL_ERRORS = _problems(
     (HTTPStatus.NOT_FOUND, "No job of this kind has this identifier"),
@@ -90,7 +102,7 @@ class JobAnswer(BaseModel):
     Attributes:
         job_id: Its identifier, to poll it.
         status: Where it is: queued, running, succeeded or failed.
-        started_at: When it was asked for, with the server's time zone.
+        asked_at: When it was asked for, with the server's time zone.
         finished_at: When it ended, None until then.
         failure: Why it failed, once it failed, as any error answer says it.
     """
@@ -99,7 +111,7 @@ class JobAnswer(BaseModel):
 
     job_id: str
     status: JobStatus
-    started_at: AwareDatetime
+    asked_at: AwareDatetime
     finished_at: AwareDatetime | None
     failure: Problem | None
 
@@ -124,7 +136,7 @@ class MessageReply(BaseModel):
         facts: The facts recorded from it.
         memory_updates: The changes to the memory it states.
         proposals: What happened to each change.
-        proposals_failed: True when no change could be proposed, the server log says why.
+        proposals_failed: True when no change could be proposed; the server log says why.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -179,15 +191,55 @@ class MessageSent(BaseModel):
     """A message the athlete sends.
 
     Attributes:
-        message_id: An identifier the app gives it, a UUID, so sending it again, after a
-            lost answer for instance, answers the same job.
+        message_id: An identifier the app draws at random for it, a version 4 UUID, so
+            sending it again, after a lost answer for instance, answers the same job.
+            Random, because references to its facts use its first characters.
         text: The athlete's words.
     """
 
-    model_config = ConfigDict(frozen=True, extra="forbid")
+    model_config = ConfigDict(frozen=True, extra="forbid", str_strip_whitespace=True)
 
     message_id: uuid.UUID
-    text: str = Field(min_length=1)
+    text: str = Field(min_length=1, max_length=MAX_MESSAGE_CHARACTERS)
+
+    @field_validator("message_id")
+    @classmethod
+    def _random(cls, message_id: uuid.UUID) -> uuid.UUID:
+        """Accept only a random identifier.
+
+        Args:
+            message_id: The identifier.
+
+        Returns:
+            It, unchanged.
+
+        Raises:
+            ValueError: It is not a version 4 UUID.
+        """
+        if message_id.version != RANDOM_UUID_VERSION:
+            raise ValueError("draw the message identifier at random, as a version 4 UUID")
+        return message_id
+
+
+@dataclass(frozen=True)
+class JobRoutes:
+    """The three routes of one kind of job.
+
+    Attributes:
+        path: Where they live, such as `/messages`.
+        start: Asks for a job.
+        latest: Reads the one asked for last.
+        read: Polls one by its identifier.
+        answer: The record each answers.
+        start_errors: The error answers of asking.
+    """
+
+    path: str
+    start: Callable[..., JobAnswer]
+    latest: Callable[[Request], JobAnswer]
+    read: Callable[[uuid.UUID, Request], JobAnswer]
+    answer: type[JobAnswer]
+    start_errors: dict[int | str, dict[str, Any]]
 
 
 def job_routes() -> APIRouter:
@@ -197,52 +249,27 @@ def job_routes() -> APIRouter:
         A router holding them, without the version prefix.
     """
     router = APIRouter()
-    for path, start, read_latest, read, answer, start_errors in (
-        (
-            "/week-proposals",
-            start_next_week_proposal,
-            read_latest_week_proposal,
-            read_week_proposal,
-            WeekProposalJobAnswer,
-            START_ERRORS,
-        ),
-        (
-            "/fetches",
-            start_activity_fetch,
-            read_latest_fetch,
-            read_fetch,
-            FetchJobAnswer,
-            START_ERRORS,
-        ),
-        (
-            "/messages",
-            send_message,
-            read_latest_message,
-            read_message,
-            MessageJobAnswer,
-            SEND_ERRORS,
-        ),
-    ):
+    for routes in JOB_ROUTES:
         router.add_api_route(
-            path,
-            start,
+            routes.path,
+            routes.start,
             methods=["POST"],
             status_code=HTTPStatus.ACCEPTED,
-            response_model=answer,
-            responses=start_errors,
+            response_model=routes.answer,
+            responses=routes.start_errors,
         )
         router.add_api_route(
-            f"{path}/latest",
-            read_latest,
+            f"{routes.path}/latest",
+            routes.latest,
             methods=["GET"],
-            response_model=answer,
+            response_model=routes.answer,
             responses=LATEST_ERRORS,
         )
         router.add_api_route(
-            f"{path}/{{job_id}}",
-            read,
+            f"{routes.path}/{{job_id}}",
+            routes.read,
             methods=["GET"],
-            response_model=answer,
+            response_model=routes.answer,
             responses=POLL_ERRORS,
         )
     return router
@@ -389,7 +416,7 @@ def _common(job: TypedJob[Any]) -> dict[str, Any]:
     return {
         "job_id": job.job_id,
         "status": job.status,
-        "started_at": job.started_at,
+        "asked_at": job.asked_at,
         "finished_at": job.finished_at,
         "failure": failure,
     }
@@ -451,3 +478,32 @@ def _message(job: TypedJob[MessageResult]) -> MessageJobAnswer:
         )
     )
     return MessageJobAnswer(**_common(job), result=result)
+
+
+JOB_ROUTES = (
+    JobRoutes(
+        path="/week-proposals",
+        start=start_next_week_proposal,
+        latest=read_latest_week_proposal,
+        read=read_week_proposal,
+        answer=WeekProposalJobAnswer,
+        start_errors=START_ERRORS,
+    ),
+    JobRoutes(
+        path="/fetches",
+        start=start_activity_fetch,
+        latest=read_latest_fetch,
+        read=read_fetch,
+        answer=FetchJobAnswer,
+        start_errors=START_ERRORS,
+    ),
+    JobRoutes(
+        path="/messages",
+        start=send_message,
+        latest=read_latest_message,
+        read=read_message,
+        answer=MessageJobAnswer,
+        start_errors=SEND_ERRORS,
+    ),
+)
+"""The routes of each kind of job."""

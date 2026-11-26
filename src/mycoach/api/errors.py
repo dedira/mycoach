@@ -21,6 +21,7 @@ from mycoach.errors import (
     ConfigurationError,
     ConstraintsChangedError,
     FactReferenceError,
+    JobIdentifierTakenError,
     JobInterruptedError,
     JobNotFoundError,
     JournalChangedError,
@@ -98,6 +99,7 @@ class _Answer(BaseModel):
 ANSWERS: dict[type[MyCoachError], _Answer] = {
     FactReferenceError: _Answer(status=HTTPStatus.NOT_FOUND, kind=ErrorKind.NOT_FOUND),
     JobNotFoundError: _Answer(status=HTTPStatus.NOT_FOUND, kind=ErrorKind.NOT_FOUND),
+    JobIdentifierTakenError: _Answer(status=HTTPStatus.CONFLICT, kind=ErrorKind.CONFLICT),
     JobInterruptedError: _Answer(status=HTTPStatus.SERVICE_UNAVAILABLE, kind=ErrorKind.UNAVAILABLE),
     MemoryReferenceError: _Answer(status=HTTPStatus.NOT_FOUND, kind=ErrorKind.NOT_FOUND),
     JournalChangedError: _Answer(status=HTTPStatus.CONFLICT, kind=ErrorKind.CONFLICT),

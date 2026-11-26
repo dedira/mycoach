@@ -5,7 +5,7 @@ import time
 from collections.abc import Iterator
 from http import HTTPStatus
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
 
 import pytest
 import time_machine
@@ -17,7 +17,7 @@ from mycoach.api.errors import HIDDEN_DETAIL, ErrorKind
 from mycoach.application.fetching import API_KEY_ENV as GARMIN_KEY_ENV
 from mycoach.application.jobs import JobKind, JobRunner, JobStatus
 from mycoach.application.model import API_KEY_ENV
-from mycoach.facts import ProcessingOutcome
+from mycoach.facts import AthleteMessage, ProcessingOutcome
 from mycoach.job_store import LocalJobStore, StoredJob
 from mycoach.journal import LocalJournal
 from mycoach.write_lock import WriteLock
@@ -191,7 +191,7 @@ def test_a_proposal_left_by_a_stopped_server_can_be_started_again(
             job_id=ORPHAN_ID,
             kind=JobKind.WEEK_PROPOSAL,
             status=JobStatus.RUNNING,
-            started_at=dt.datetime(2030, 1, 13, 11, tzinfo=dt.UTC),
+            asked_at=dt.datetime(2030, 1, 13, 11, tzinfo=dt.UTC),
             finished_at=None,
             result=None,
             error_type=None,
@@ -220,6 +220,9 @@ def test_an_unknown_job_is_not_found(athlete: TestClient) -> None:
 MESSAGE_ID = "00000000-0000-4000-8000-000000000010"
 """Identifier the app gives the message it sends."""
 
+TIME_BASED_ID = "00000000-0000-1000-8000-000000000010"
+"""A version 1 UUID, built from a clock, not drawn at random."""
+
 
 def test_a_message_is_saved_at_once_and_processed_later(
     athlete: TestClient, tmp_path: Path, mistral: SimulatedMistral
@@ -242,11 +245,63 @@ def test_a_message_is_saved_at_once_and_processed_later(
     assert message["result"]["outcome"] == ProcessingOutcome.RETRY_LATER
 
 
-def test_a_message_without_text_is_refused(athlete: TestClient) -> None:
-    """An empty message is invalid, and nothing is saved."""
-    response = athlete.post(f"{API_PREFIX}/messages", json={"message_id": MESSAGE_ID, "text": ""})
+@pytest.mark.parametrize(
+    ("message_id", "text"),
+    [(MESSAGE_ID, ""), (MESSAGE_ID, "   "), (TIME_BASED_ID, "Pas dispo samedi")],
+)
+def test_an_invalid_message_is_refused_and_not_saved(
+    athlete: TestClient, tmp_path: Path, message_id: str, text: str
+) -> None:
+    """An empty text, or an identifier not drawn at random, is invalid; nothing is saved."""
+    response = athlete.post(f"{API_PREFIX}/messages", json={"message_id": message_id, "text": text})
 
     assert response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+    data_dir = tmp_path / "data"
+    assert LocalJournal(data_dir, WriteLock(data_dir)).messages() == []
+
+
+def test_a_message_left_queued_by_a_stopped_server_is_processed_once_seen(
+    athlete: TestClient, tmp_path: Path, mistral: SimulatedMistral
+) -> None:
+    """The message was saved before the server stopped: it is queued again, not lost."""
+    mistral.is_unavailable = True
+    data_dir = tmp_path / "data"
+    LocalJournal(data_dir, WriteLock(data_dir)).record_message(
+        AthleteMessage(message_id=MESSAGE_ID, received_at=SCENARIO_NOON, text="Pas dispo samedi")
+    )
+    LocalJobStore(data_dir, WriteLock(data_dir)).save(
+        StoredJob(
+            job_id=MESSAGE_ID,
+            kind=JobKind.MESSAGE,
+            status=JobStatus.QUEUED,
+            asked_at=SCENARIO_NOON,
+            finished_at=None,
+            result=None,
+            error_type=None,
+            error=None,
+        )
+    )
+
+    seen = athlete.get(f"{API_PREFIX}/messages/{MESSAGE_ID}").json()
+    message = _ended_message(athlete)
+
+    assert seen["status"] == JobStatus.QUEUED
+    assert message["status"] == JobStatus.SUCCEEDED
+    assert message["result"]["outcome"] == ProcessingOutcome.RETRY_LATER
+
+
+def _ended_message(client: TestClient) -> dict[str, Any]:
+    """Wait for the jobs to end, then poll the message.
+
+    Args:
+        client: The API client.
+
+    Returns:
+        The message's job.
+    """
+    assert _runner(client).join_all(WAIT_SECONDS)
+    job: dict[str, Any] = client.get(f"{API_PREFIX}/messages/{MESSAGE_ID}").json()
+    return job
 
 
 def test_a_fetch_without_a_key_fails_as_a_configuration_problem(

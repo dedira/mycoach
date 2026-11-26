@@ -87,3 +87,7 @@ class JobNotFoundError(MyCoachError):
 
 class JobInterruptedError(MyCoachError):
     """A job stopped with the server before it ended."""
+
+
+class JobIdentifierTakenError(MyCoachError):
+    """A job of another kind already has the identifier given."""

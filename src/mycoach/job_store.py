@@ -58,7 +58,7 @@ class StoredJob(BaseModel):
         job_id: Its identifier, a UUID.
         kind: Which operation it runs.
         status: Where it is.
-        started_at: When it was asked for, with the time zone.
+        asked_at: When it was asked for, with the time zone.
         finished_at: When it ended, None while it runs.
         result: What the operation returned, as JSON, once it succeeded.
         error_type: The name of the domain error it failed with, once it failed.
@@ -70,7 +70,7 @@ class StoredJob(BaseModel):
     job_id: str
     kind: JobKind
     status: JobStatus
-    started_at: AwareDatetime
+    asked_at: AwareDatetime
     finished_at: AwareDatetime | None
     result: JsonValue | None
     error_type: str | None
@@ -184,7 +184,7 @@ class LocalJobStore:
         if not self._dir.is_dir():
             return []
         jobs = [self._read(path) for path in self._dir.glob(f"*{JOB_SUFFIX}")]
-        return sorted(jobs, key=lambda job: job.started_at)
+        return sorted(jobs, key=lambda job: job.asked_at)
 
     def _path(self, job_id: str) -> Path:
         """Find the file of a job, refusing anything but a UUID as its name.

@@ -11,11 +11,11 @@ each named by the identifier the client gives it, so sending the same message ag
 returns its job.
 
 One server process owns the jobs of a data directory. A job stored as queued or running
-that this process does not hold was left by a server that stopped: it is failed when it
-is next read, or when a job of its kind is asked for.
+that this process does not hold was left by a server that stopped. When it is next seen,
+a message not yet processed is queued again, since it is saved in the journal; any other
+job is failed, and the client asks for it again.
 
-Locks are always taken in one order: the runner's guard, then the write lock. A worker
-takes the guard only outside its writes.
+Locks are always taken in one order: the runner's guard, then the write lock.
 """
 
 import datetime as dt
@@ -31,10 +31,22 @@ from typing import Any
 from pydantic import AwareDatetime, BaseModel, ConfigDict, ValidationError
 
 from mycoach.application.fetching import FetchedActivities, fetch_recent_activities
-from mycoach.application.messages import MessageResult, process_message, receive_message
+from mycoach.application.messages import (
+    MessageResult,
+    is_processed,
+    process_message,
+    receive_message,
+    saved_message,
+)
 from mycoach.application.plans import WeekProposal, propose_next_week
 from mycoach.application.settings import data_directory, write_lock
-from mycoach.errors import ConfigurationError, JobInterruptedError, JobNotFoundError, MyCoachError
+from mycoach.errors import (
+    ConfigurationError,
+    JobIdentifierTakenError,
+    JobInterruptedError,
+    JobNotFoundError,
+    MyCoachError,
+)
 from mycoach.job_store import JobKind as JobKind
 from mycoach.job_store import JobStatus as JobStatus
 from mycoach.job_store import LocalJobStore, StoredJob
@@ -75,7 +87,7 @@ class TypedJob[ResultT: BaseModel](BaseModel):
     Attributes:
         job_id: Its identifier, to poll it.
         status: Where it is.
-        started_at: When it was asked for, with the server's time zone.
+        asked_at: When it was asked for, with the server's time zone.
         finished_at: When it ended, None until then.
         result: What the operation returned, once it succeeded.
         failure: Why it failed, once it failed.
@@ -85,7 +97,7 @@ class TypedJob[ResultT: BaseModel](BaseModel):
 
     job_id: str
     status: JobStatus
-    started_at: AwareDatetime
+    asked_at: AwareDatetime
     finished_at: AwareDatetime | None
     result: ResultT | None
     failure: JobFailure | None
@@ -160,16 +172,20 @@ class JobRunner:
 
         Raises:
             JobNotFoundError: The identifier is not a UUID.
+            JobIdentifierTakenError: A job of another kind has the identifier.
             ConfigurationError: A job file cannot be read or written.
             WriteLockTimeoutError: Another writer held the write lock too long.
         """
         with self._guard:
             store = _store()
             try:
-                return self._settled(store, store.get(job_id))
+                existing = store.get(job_id)
             except JobNotFoundError:
                 operation = prepare()
-            return self._queue(store, kind, job_id, operation)
+                return self._queue(store, kind, job_id, operation)
+            if existing.kind is not kind:
+                raise JobIdentifierTakenError(f"a {existing.kind} job has the identifier {job_id}")
+            return self._settled(store, existing)
 
     def get(self, job_id: str) -> StoredJob:
         """Read a job, failing it if it was left pending by a server that stopped.
@@ -251,14 +267,28 @@ class JobRunner:
             job_id=job_id,
             kind=kind,
             status=JobStatus.QUEUED,
-            started_at=dt.datetime.now().astimezone(),
+            asked_at=dt.datetime.now().astimezone(),
             finished_at=None,
             result=None,
             error_type=None,
             error=None,
         )
         store.save(job)
-        self._held.add(job_id)
+        self._hold(store, job, operation)
+        return job
+
+    def _hold(self, store: LocalJobStore, job: StoredJob, operation: Operation) -> None:
+        """Put a stored queued job in its kind's queue and make sure a worker runs it.
+
+        The caller holds the guard.
+
+        Args:
+            store: The job store.
+            job: The job, queued.
+            operation: What it runs.
+        """
+        kind = job.kind
+        self._held.add(job.job_id)
         self._queues[kind].append(_Pending(job=job, store=store, operation=operation))
         if kind not in self._workers:
             worker = threading.Thread(
@@ -266,10 +296,11 @@ class JobRunner:
             )
             self._workers[kind] = worker
             worker.start()
-        return job
 
     def _work(self, kind: JobKind) -> None:
         """Run the queued jobs of a kind one after the other, until none is left.
+
+        A job that breaks the worker itself is failed, and the next one runs.
 
         Args:
             kind: Which operation.
@@ -281,27 +312,37 @@ class JobRunner:
                     del self._workers[kind]
                     return
                 pending = queue.popleft()
-            running = StoredJob.model_validate(
-                {**pending.job.model_dump(), "status": JobStatus.RUNNING}
-            )
-            self._save(pending.store, running)
-            self._save(pending.store, _outcome(running, pending.operation))
-            with self._guard:
-                self._held.discard(running.job_id)
+            try:
+                running = StoredJob.model_validate(
+                    {**pending.job.model_dump(), "status": JobStatus.RUNNING}
+                )
+                self._save(pending.store, running)
+                self._save(pending.store, _outcome(running, pending.operation))
+            except Exception as error:
+                LOGGER.exception("Job %s broke its worker", pending.job.job_id)
+                self._save(pending.store, _failed(pending.job, UNEXPECTED_ERROR, str(error)))
+            finally:
+                with self._guard:
+                    self._held.discard(pending.job.job_id)
 
     def _save(self, store: LocalJobStore, job: StoredJob) -> None:
-        """Store a job's new state, keeping it in memory when it cannot be stored.
+        """Store a job's new state, keeping it in memory while it cannot be stored.
+
+        The guard is held across the write, so a reader never writes an older state
+        over it.
 
         Args:
             store: The job store.
             job: The job.
         """
-        try:
-            store.save(job)
-        except Exception:
-            LOGGER.exception("Job %s could not be stored as %s", job.job_id, job.status)
-            with self._guard:
+        with self._guard:
+            try:
+                store.save(job)
+            except Exception:
+                LOGGER.exception("Job %s could not be stored as %s", job.job_id, job.status)
                 self._unsaved[job.job_id] = job
+            else:
+                self._unsaved.pop(job.job_id, None)
 
     def _settled(self, store: LocalJobStore, job: StoredJob) -> StoredJob:
         """Give a job's latest state, failing it if a server that stopped left it pending.
@@ -313,8 +354,9 @@ class JobRunner:
             job: The job as stored.
 
         Returns:
-            The job: its state kept in memory, written now if it can be; or failed if
-            it was left pending; or as stored.
+            The job: its state kept in memory, written now if it can be; queued again
+            if it is a message left unprocessed; failed if it was left pending
+            otherwise; or as stored.
         """
         unsaved = self._unsaved.get(job.job_id)
         if unsaved is not None:
@@ -324,6 +366,12 @@ class JobRunner:
         is_orphan = job.status in PENDING and job.job_id not in self._held
         if not is_orphan:
             return job
+        message = saved_message(job.job_id) if job.kind is JobKind.MESSAGE else None
+        if message is not None and not is_processed(message.message_id):
+            queued = StoredJob.model_validate({**job.model_dump(), "status": JobStatus.QUEUED})
+            store.save(queued)
+            self._hold(store, queued, lambda: process_message(message))
+            return queued
         failed = _failed(job, JobInterruptedError.__name__, INTERRUPTED)
         store.save(failed)
         return failed
@@ -464,7 +512,7 @@ def _typed[ResultT: BaseModel](job: StoredJob, result_type: type[ResultT]) -> Ty
     fields: dict[str, Any] = {
         "job_id": job.job_id,
         "status": job.status,
-        "started_at": job.started_at,
+        "asked_at": job.asked_at,
         "finished_at": job.finished_at,
         "result": result,
         "failure": failure,
@@ -483,7 +531,7 @@ def _outcome(job: StoredJob, operation: Operation) -> StoredJob:
         The job, succeeded with the operation's result, or failed with its error.
     """
     try:
-        result = operation()
+        result = operation().model_dump(mode="json")
     except MyCoachError as error:
         LOGGER.warning("Job %s failed: %s", job.job_id, error)
         return _failed(job, type(error).__name__, str(error))
@@ -495,7 +543,7 @@ def _outcome(job: StoredJob, operation: Operation) -> StoredJob:
             **job.model_dump(),
             "status": JobStatus.SUCCEEDED,
             "finished_at": dt.datetime.now().astimezone(),
-            "result": result.model_dump(mode="json"),
+            "result": result,
         }
     )
 

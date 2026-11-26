@@ -764,8 +764,18 @@
               }
             }
           },
+          "409": {
+            "description": "A job of another kind has this identifier: draw another one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "422": {
-            "description": "The body holds no whole identifier or no text",
+            "description": "The identifier is not a random UUID, or the text is empty or too long",
             "content": {
               "application/json": {
                 "schema": {
@@ -1656,10 +1666,10 @@
           "status": {
             "$ref": "#/components/schemas/JobStatus"
           },
-          "started_at": {
+          "asked_at": {
             "type": "string",
             "format": "date-time",
-            "title": "Started At"
+            "title": "Asked At"
           },
           "finished_at": {
             "anyOf": [
@@ -1698,7 +1708,7 @@
         "required": [
           "job_id",
           "status",
-          "started_at",
+          "asked_at",
           "finished_at",
           "failure",
           "result"
@@ -2085,10 +2095,10 @@
           "status": {
             "$ref": "#/components/schemas/JobStatus"
           },
-          "started_at": {
+          "asked_at": {
             "type": "string",
             "format": "date-time",
-            "title": "Started At"
+            "title": "Asked At"
           },
           "finished_at": {
             "anyOf": [
@@ -2127,7 +2137,7 @@
         "required": [
           "job_id",
           "status",
-          "started_at",
+          "asked_at",
           "finished_at",
           "failure",
           "result"
@@ -2201,7 +2211,7 @@
           "proposals_failed"
         ],
         "title": "MessageReply",
-        "description": "What came of a message, as the app shows it.\n\nAttributes:\n    message: The message, as saved.\n    outcome: How its processing ended: understood, or what the athlete can do.\n    facts: The facts recorded from it.\n    memory_updates: The changes to the memory it states.\n    proposals: What happened to each change.\n    proposals_failed: True when no change could be proposed, the server log says why."
+        "description": "What came of a message, as the app shows it.\n\nAttributes:\n    message: The message, as saved.\n    outcome: How its processing ended: understood, or what the athlete can do.\n    facts: The facts recorded from it.\n    memory_updates: The changes to the memory it states.\n    proposals: What happened to each change.\n    proposals_failed: True when no change could be proposed; the server log says why."
       },
       "MessageSent": {
         "properties": {
@@ -2212,6 +2222,7 @@
           },
           "text": {
             "type": "string",
+            "maxLength": 4000,
             "minLength": 1,
             "title": "Text"
           }
@@ -2223,7 +2234,7 @@
           "text"
         ],
         "title": "MessageSent",
-        "description": "A message the athlete sends.\n\nAttributes:\n    message_id: An identifier the app gives it, a UUID, so sending it again, after a\n        lost answer for instance, answers the same job.\n    text: The athlete's words."
+        "description": "A message the athlete sends.\n\nAttributes:\n    message_id: An identifier the app draws at random for it, a version 4 UUID, so\n        sending it again, after a lost answer for instance, answers the same job.\n        Random, because references to its facts use its first characters.\n    text: The athlete's words."
       },
       "ModelRole": {
         "type": "string",
@@ -3338,10 +3349,10 @@
           "status": {
             "$ref": "#/components/schemas/JobStatus"
           },
-          "started_at": {
+          "asked_at": {
             "type": "string",
             "format": "date-time",
-            "title": "Started At"
+            "title": "Asked At"
           },
           "finished_at": {
             "anyOf": [
@@ -3380,7 +3391,7 @@
         "required": [
           "job_id",
           "status",
-          "started_at",
+          "asked_at",
           "finished_at",
           "failure",
           "result"
