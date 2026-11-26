@@ -44,14 +44,14 @@ Accepted on 2026-11-20: Python 3.14, PDM, Docker and httpx. Accepted on 2026-11-
 - One command per check, identical locally and in CI.
 - `acceptance/*.feature` become executable without rewriting them.
 
-## Front-end toolchain (proposed 2026-11-26)
+## Front-end toolchain (accepted 2026-11-26)
 
-- **Status:** Proposed, to be decided by the athlete before the first screen.
+- **Status:** Accepted by the athlete on 2026-11-26, as recommended below.
 - **Related:** ADR 0006 (a single-page app in TypeScript with React, its toolchain decided here), ADR 0007 (its API and OpenAPI document), ADR 0009 (phone access, deferred: the app runs in the computer's browser during the POC).
 
 > **TL;DR**
 > - Seven independent sub-decisions for the web app in `web/`: the Node version (F1), the package manager (F2), the build tool (F3), lint and format (F4), type checking (F5), tests (F6), and the API client generated from the OpenAPI document (F7).
-> - Proposed: Node 26 LTS pinned by mise, pnpm, Vite, ESLint with typescript-eslint, the React hooks rules and the JSDoc rules, plus Prettier, `tsc` in strict mode, Vitest with React Testing Library, and openapi-typescript with openapi-fetch.
+> - Decided: Node 26 LTS pinned by mise, pnpm, Vite, ESLint with typescript-eslint, the React hooks rules and the JSDoc rules, plus Prettier, `tsc` in strict mode, Vitest with React Testing Library, and openapi-typescript with openapi-fetch.
 > - Why: the most used and best known tools for a React app in TypeScript, so agents and reviewers know them; pnpm for its supply-chain defaults; ESLint because it alone can enforce the repository's doc-comment and no-inline-comment rules in TypeScript.
 
 ### Context
@@ -128,8 +128,8 @@ The API is simulated in component tests with Mock Service Worker, from the types
 - The Docker image gets a build stage with Node that builds the static files; the final image keeps no Node (ADR 0007).
 - AGENTS.md and `docs/practices` gain the TypeScript conventions in the same change (ADR 0006): doc comments in TSDoc, no inline comment, text from the athlete and the model shown as text, never as HTML.
 
-### Recommendation (to decide)
+### Decision
 
-**F1 Node 26, F2 pnpm, F3 Vite, F4 ESLint with typescript-eslint, the React hooks rules and the JSDoc rules, plus Prettier, F5 `tsc` strict, F6 Vitest with React Testing Library and Mock Service Worker (Browser Mode and Playwright later if a screen needs them), F7 openapi-typescript with openapi-fetch.**
+Accepted by the athlete on 2026-11-26: **F1 Node 26, F2 pnpm, F3 Vite, F4 ESLint with typescript-eslint, the React hooks rules and the JSDoc rules, plus Prettier, F5 `tsc` strict, F6 Vitest with React Testing Library and Mock Service Worker (Browser Mode and Playwright later if a screen needs them), F7 openapi-typescript with openapi-fetch.**
 
 Yarn 4 is a sound package manager with the same safety on install scripts, but its Plug'n'Play default adds editor and tool setup, and its next major is a rewrite still in release candidates; pnpm gives the same guarantees with a plain `node_modules` and a minimum release age on top.

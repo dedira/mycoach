@@ -9,7 +9,7 @@
 > - Decided: a single-page app in TypeScript, installable on the phone as a web app, calling the JSON API of [ADR 0007](0007-back-end-api.md) (1.1), written with React (2.1).
 > - Chosen because the athlete expects a phone app if the POC succeeds: the web app is the first client of the API it will use.
 > - The price, accepted: a second language, a second toolchain and about 2 to 3 more days of build than server-rendered pages, taken from a POC timebox where most behaviours are still to build.
-> - Left open, and blocking the first use from the phone: access on the home network (authentication, HTTPS). The Node toolchain and the final data location are open too.
+> - Left open, and blocking the first use from the phone: access on the home network (authentication, HTTPS). The Node toolchain is decided in ADR 0004 (2026-11-26); the final data location is open.
 
 ## Context
 
@@ -78,7 +78,7 @@ This goes against one force of the POC, "work done for the phone app is lost if 
 
 ## Consequences
 
-- The front end lives in its own folder of the repository. Its toolchain (Node version pinned by mise, package manager and committed lockfile, build tool, lint, type check, tests) is chosen with alternatives in an update of [ADR 0004](0004-development-tooling.md) before the first screen, and joins the git hook and CI.
+- The front end lives in its own folder of the repository. Its toolchain (Node version pinned by mise, package manager and committed lockfile, build tool, lint, type check, tests) is decided in [ADR 0004](0004-development-tooling.md) (front-end toolchain, accepted 2026-11-26), and joins the git hook and CI.
 - AGENTS.md and docs/practices are updated for TypeScript in the same change, including the doc-comment convention that replaces Google docstrings there.
 - A router and a data-fetching library are chosen in a follow-up change; the API client and its types are generated from the OpenAPI document of ADR 0007, never written by hand.
 - The built files are served by the back end (ADR 0007), so nothing loads from outside the home network: no third-party CDN, fonts or analytics.
@@ -91,6 +91,5 @@ Reversal cost (NFR-A1): the app depends only on the API contract. Moving to anot
 
 Still to decide, each in its own record or change:
 - Access on the home network and beyond: authentication, HTTPS, and what happens away from home. It blocks the first use from the phone and the installation on Android. Deferred until after the POC ([ADR 0009](0009-phone-access.md)): during the POC the app is used in the browser of the athlete's computer.
-- The Node toolchain and the app's test levels, in ADR 0004.
 - The router and the data-fetching library.
 - The final data location ([ADR 0002](0002-data-storage-location.md)).
