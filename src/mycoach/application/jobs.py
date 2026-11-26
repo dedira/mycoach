@@ -75,7 +75,11 @@ class WeekProposalJob(BaseModel):
 
 
 class JobRunner:
-    """Starts jobs in threads of this process and records what came of them."""
+    """Starts jobs in threads of this process and records what came of them.
+
+    The end of a job that could not be stored is kept in memory, and written when the
+    job is next seen; a handful at most, for one athlete.
+    """
 
     def __init__(self) -> None:
         """Start with no job running."""
@@ -168,7 +172,7 @@ class JobRunner:
             if not jobs:
                 raise JobNotFoundError(f"no {kind} job was started yet")
             latest = jobs[-1]
-            return self._unsaved.get(latest.job_id) or self._settled(store, latest)
+            return self._settled(store, latest)
 
     def join_all(self, timeout_seconds: float) -> bool:
         """Wait until every job of this process ends, or the timeout passes.
@@ -195,8 +199,14 @@ class JobRunner:
             job: The job.
 
         Returns:
-            The job, failed if it was left running.
+            The job, failed if it was left running, or its end kept in memory when that
+            could not be stored before, written now if it can be.
         """
+        unsaved = self._unsaved.get(job.job_id)
+        if unsaved is not None:
+            store.save(unsaved)
+            del self._unsaved[job.job_id]
+            return unsaved
         is_orphan = job.status is JobStatus.RUNNING and job.job_id not in self._threads
         if not is_orphan:
             return job
@@ -226,8 +236,9 @@ class JobRunner:
             LOGGER.exception("Job %s failed with a bug", job.job_id)
             finished = _failed(job, UNEXPECTED_ERROR, str(error))
         else:
-            finished = job.model_copy(
-                update={
+            finished = StoredJob.model_validate(
+                {
+                    **job.model_dump(),
                     "status": JobStatus.SUCCEEDED,
                     "finished_at": dt.datetime.now().astimezone(),
                     "result": result.model_dump(mode="json"),
@@ -343,8 +354,9 @@ def _failed(job: StoredJob, error_type: str, error: str) -> StoredJob:
     Returns:
         The job, failed.
     """
-    return job.model_copy(
-        update={
+    return StoredJob.model_validate(
+        {
+            **job.model_dump(),
             "status": JobStatus.FAILED,
             "finished_at": dt.datetime.now().astimezone(),
             "error_type": error_type,
