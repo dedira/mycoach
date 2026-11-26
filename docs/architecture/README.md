@@ -5,7 +5,7 @@ How MyCoach is built: what runs today, what is planned, who calls whom, where th
 > **TL;DR**
 > - Today MyCoach is a set of command line tools in Python, run in Docker on the athlete's own computer. They read Garmin, keep everything in files, and call Mistral in the EU for language tasks only.
 > - Code computes, checks and schedules; models extract facts from messages and propose training weeks, and every proposal is checked by code before anyone sees it.
-> - The web app is planned, not built: its technology is still to decide.
+> - The web app is planned, not built: a React single-page app over a FastAPI JSON API ([ADR 0006](../decisions/0006-web-app-technology.md), [ADR 0007](../decisions/0007-back-end-api.md)).
 
 ## Status of what is described
 

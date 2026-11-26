@@ -5,7 +5,7 @@ What the web app must offer, and what is left to decide. Nothing on this page is
 > **TL;DR**
 > - **Planned:** a web app used from the athlete's phone browser, served from the athlete's own computer over the home network.
 > - Its technology is decided in [ADR 0006](../decisions/0006-web-app-technology.md): a single-page app in TypeScript with React, installable on the phone. The API it calls, a versioned JSON API built with FastAPI, is decided in [ADR 0007](../decisions/0007-back-end-api.md).
-> - It adds no coaching logic: it calls the same back end as the commands.
+> - It adds no coaching logic: it calls the API, over the same application layer as the commands.
 
 ## Needs it serves
 
@@ -60,7 +60,7 @@ The back end returns typed records, the ones the commands already build, so the 
 - The Node toolchain, in an update of [ADR 0004](../decisions/0004-development-tooling.md), before the first screen.
 - The router and the data-fetching library.
 - How fetches are scheduled.
-- Access on the home network: authentication, and what happens away from home.
+- Access on the home network: authentication, HTTPS, and what happens away from home; it blocks the first use from the phone.
 - The final data location ([ADR 0002](../decisions/0002-data-storage-location.md)).
 
 ## See also

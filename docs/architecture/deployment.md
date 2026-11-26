@@ -64,17 +64,17 @@ Details that matter:
 
 ```mermaid
 flowchart LR
-    phone["Phone browser"]
+    subgraph phoneside["Phone"]
+        web["Web app, React, in the browser<br/>ADR 0006"]
+    end
     subgraph host["Athlete's computer, home network"]
-        web["Web app, React<br/>ADR 0006"]
-        api["Back end, FastAPI JSON API<br/>ADR 0007"]
+        api["Back end, FastAPI<br/>JSON API and the web app's static files<br/>ADR 0007"]
         files[("private/ and data/")]
     end
     garmin["Garmin"]
     mistral["Mistral, EU"]
 
-    phone -- "HTTP on the home network" --> web
-    web -- "JSON over HTTP" --> api
+    web -- "HTTP on the home network, after the access decision" --> api
     api --> files
     api --> garmin
     api --> mistral
@@ -85,7 +85,7 @@ flowchart LR
 - **Open:**
   - access on the home network: authentication and HTTPS, which block the first use from the phone and the installation on Android;
   - the final data location (ADR 0002);
-  - scheduled fetches, today run by hand;
+  - scheduled fetches, today run by hand.
 
 ## See also
 

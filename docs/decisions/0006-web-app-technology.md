@@ -7,18 +7,18 @@
 
 > **TL;DR**
 > - Decided: a single-page app in TypeScript, installable on the phone as a web app, calling the JSON API of [ADR 0007](0007-back-end-api.md) (1.1), written with React (2.1).
-> - Chosen because a phone app is expected after the POC: the web app is the first client of the API it will use.
+> - Chosen because the athlete expects a phone app if the POC succeeds: the web app is the first client of the API it will use.
 > - The price, accepted: a second language, a second toolchain and about 2 to 3 more days of build than server-rendered pages, taken from a POC timebox where most behaviours are still to build.
 > - Left open, and blocking the first use from the phone: access on the home network (authentication, HTTPS). The Node toolchain and the final data location are open too.
 
 ## Context
 
-The POC promises a web app used from the athlete's phone browser ([POC definition](../poc/poc-definition.md)), served from the athlete's own computer over the home network ([ADR 0003](0003-poc-technical-choices.md), D-5). The athlete may want a phone app if the POC succeeds. [ADR 0007](0007-back-end-api.md) proposes a versioned JSON API for every client; [Front end](../architecture/frontend.md) lists the screens and the operations they need.
+The POC promises a web app used from the athlete's phone browser ([POC definition](../poc/poc-definition.md)), served from the athlete's own computer over the home network ([ADR 0003](0003-poc-technical-choices.md), D-5). The athlete expects a phone app if the POC succeeds. [ADR 0007](0007-back-end-api.md) decides a versioned JSON API for every client; [Front end](../architecture/frontend.md) lists the screens and the operations they need.
 
 The forces:
 - **A timeboxed, throw-away-friendly POC:** 2 to 3 weeks of build from 2026-11-20, a native app out of scope ([POC definition](../poc/poc-definition.md)), and choices that do not bind the final product (ADR 0003). Work done for the phone app is lost if the POC stops.
-- **Most of the POC behaviour is still to build:** on 2026-11-26, 26 of the 63 `@poc @deterministic` scenarios run as functional tests, and the evaluation harness for the 7 `@poc @evaluated` ones does not exist yet. Onboarding, replanning during the week, the brief, the weekly review and part of the safety rules are not built, and they carry hypotheses H-1 to H-3, which decide go or stop. The web app carries H-5 (daily use under a minute).
-- **A phone app may follow:** what is built for the web should carry over to it, or at least its API client and its screens' logic.
+- **Most of the POC behaviour is still to build:** on 2026-11-26, 23 of the 63 `@poc @deterministic` scenarios run as functional tests, and the evaluation harness for the 7 `@poc @evaluated` ones does not exist yet. Onboarding, replanning (from a message and during the week), the brief, the weekly review and part of the safety rules are not built, and they carry hypotheses H-1 to H-3, which decide go or stop. The web app carries H-5 (daily use under a minute).
+- **A phone app is expected if the POC succeeds:** what is built for the web should carry over to it, or at least its API client and its screens' logic.
 - **The core is Python** and stays the only place where coaching logic lives: the app formats, it never computes.
 - **Phone first:** a chat, a "today" screen, a week view, the memory to inspect and edit (NFR-E2); daily use under a minute (NFR-U1).
 - **Slow operations:** proposing a week calls the reasoning model and may take minutes; it is a job and the app shows progress by polling it (ADR 0007).
@@ -72,9 +72,9 @@ Only the difference between 1.1 and 1.2 is estimated, about 2 to 3 days. The fiv
 
 ## Decision
 
-Accepted by the athlete on 2026-11-26: **1.1, a single-page app in TypeScript over the JSON API, installable on the phone, with 2.1, React**. Since a phone app may follow, the web app should be the first real client of the API a phone app will use: a screen exercises the contract now, and the installed web app may already be the phone app. React leaves the widest choice of paths later: the installed web app, the same code wrapped in a native shell, or React Native reusing the API client and the non-UI logic.
+Accepted by the athlete on 2026-11-26: **1.1, a single-page app in TypeScript over the JSON API, installable on the phone, with 2.1, React**. Since a phone app is expected if the POC succeeds, the web app should be the first real client of the API a phone app will use: a screen exercises the contract now, and the installed web app may already be the phone app. React leaves the widest choice of paths later: the installed web app, the same code wrapped in a native shell, or React Native reusing the API client and the non-UI logic.
 
-This goes against one force of the POC, "work done for the phone app is lost if the POC stops". It is accepted because the athlete expects a phone app after the POC. Server-rendered pages (1.2) were the alternative if the timebox came first: the days they save would have gone to the scenarios that decide go or stop (H-1 to H-3), which keeps their priority over screens that do not serve them.
+This goes against one force of the POC, "work done for the phone app is lost if the POC stops". It is accepted because the athlete expects a phone app if the POC succeeds. Server-rendered pages (1.2) were the alternative if the timebox came first: the days they save would have gone to the scenarios that decide go or stop (H-1 to H-3), which keeps their priority over screens that do not serve them.
 
 ## Consequences
 
@@ -82,8 +82,8 @@ This goes against one force of the POC, "work done for the phone app is lost if 
 - AGENTS.md and docs/practices are updated for TypeScript in the same change, including the doc-comment convention that replaces Google docstrings there.
 - A router and a data-fetching library are chosen in a follow-up change; the API client and its types are generated from the OpenAPI document of ADR 0007, never written by hand.
 - The built files are served by the back end (ADR 0007), so nothing loads from outside the home network: no third-party CDN, fonts or analytics.
-- The app shows text from the athlete and the model as text, never as HTML.
-- Acceptance scenarios behind a screen assert behaviour on the API (ADR 0007); the app has component tests and a few browser tests for the screens' scenarios; free text from a model is never asserted exactly.
+- The app shows text from the athlete and the model as text, never as HTML, so nothing they write can inject markup; the rule goes to docs/practices with the TypeScript conventions.
+- Acceptance scenarios behind a screen assert behaviour on the API (ADR 0007); free text from a model is never asserted exactly. The test levels of the app itself (component and browser tests) are chosen with the toolchain in ADR 0004.
 - Slow operations show progress by polling the job, and resume when the screen is reopened.
 - The screens need operations that no command offers yet (fetching activities from the app, accepting or declining a new version of the week, onboarding); [ADR 0007](0007-back-end-api.md) and [Front end](../architecture/frontend.md) list them.
 
@@ -91,5 +91,6 @@ Reversal cost (NFR-A1): the app depends only on the API contract. Moving to anot
 
 Still to decide, each in its own record or change:
 - Access on the home network and beyond: authentication, HTTPS, and what happens away from home. It blocks the first use from the phone and the installation on Android, so it is decided before the first screen.
-- The Node toolchain, in ADR 0004.
+- The Node toolchain and the app's test levels, in ADR 0004.
+- The router and the data-fetching library.
 - The final data location ([ADR 0002](0002-data-storage-location.md)).
