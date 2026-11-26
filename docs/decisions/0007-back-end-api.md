@@ -8,7 +8,7 @@
 > **TL;DR**
 > - Decided: a JSON API over HTTP described by OpenAPI and versioned (1.1), built with FastAPI served by Uvicorn (2.1), over an application layer shared with the commands (3.3); slow operations are jobs the client polls (4.2); one long-running server process in Docker Compose (5.1).
 > - The application layer (3.3) is built first, before any endpoint: it removes the orchestration from the commands and makes any later client cheap.
-> - Left open: access on the home network (authentication, HTTPS), which blocks the first use from the phone; how fetches are scheduled; the final data location.
+> - Left open: access on the home network (authentication, HTTPS), which blocks the first use from the phone, deferred until after the POC ([ADR 0009](0009-phone-access.md)); how fetches are scheduled; the final data location.
 
 ## Context
 

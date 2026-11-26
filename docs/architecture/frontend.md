@@ -3,7 +3,7 @@
 What the web app must offer, and what is left to decide. The web app is not built; the reads of its contract with the back end are.
 
 > **TL;DR**
-> - **Planned:** a web app used from the athlete's phone browser, served from the athlete's own computer over the home network.
+> - **Planned:** a web app served from the athlete's own computer: used in its browser during the POC, from the phone after it ([ADR 0009](../decisions/0009-phone-access.md)).
 > - Its technology is decided in [ADR 0006](../decisions/0006-web-app-technology.md): a single-page app in TypeScript with React, installable on the phone. The API it calls, a versioned JSON API built with FastAPI, is decided in [ADR 0007](../decisions/0007-back-end-api.md).
 > - It adds no coaching logic: it calls the API, over the same application layer as the commands.
 
@@ -60,7 +60,7 @@ The back end returns typed records, the ones the commands already build, so the 
 - The Node toolchain, in an update of [ADR 0004](../decisions/0004-development-tooling.md), before the first screen.
 - The router and the data-fetching library.
 - How fetches are scheduled.
-- Access on the home network: authentication, HTTPS, and what happens away from home; it blocks the first use from the phone.
+- Access on the home network: authentication, HTTPS, and what happens away from home; it blocks the first use from the phone. Deferred until after the POC ([ADR 0009](../decisions/0009-phone-access.md)): during the POC the app runs in the computer's browser.
 - The final data location ([ADR 0002](../decisions/0002-data-storage-location.md)).
 
 ## See also

@@ -90,7 +90,7 @@ This goes against one force of the POC, "work done for the phone app is lost if 
 Reversal cost (NFR-A1): the app depends only on the API contract. Moving to another framework, or to server-rendered pages (1.2), replaces the front-end folder and its tests; the back end does not change.
 
 Still to decide, each in its own record or change:
-- Access on the home network and beyond: authentication, HTTPS, and what happens away from home. It blocks the first use from the phone and the installation on Android, so it is decided before the first screen.
+- Access on the home network and beyond: authentication, HTTPS, and what happens away from home. It blocks the first use from the phone and the installation on Android. Deferred until after the POC ([ADR 0009](0009-phone-access.md)): during the POC the app is used in the browser of the athlete's computer.
 - The Node toolchain and the app's test levels, in ADR 0004.
 - The router and the data-fetching library.
 - The final data location ([ADR 0002](0002-data-storage-location.md)).
