@@ -5,7 +5,7 @@
 groups = ["default", "dev"]
 strategy = ["inherit_metadata"]
 lock_version = "4.5.1"
-content_hash = "sha256:bb3bc3d1215e5a8ca1b490d01ec9b7620cf55f7dbac8d8807db3647bc324a990"
+content_hash = "sha256:f2affa020c5216c14e5ab3a73346940889900862a180df3f4bea552aa31a8fda"
 
 [[metadata.targets]]
 requires_python = "==3.14.*"
@@ -368,6 +368,20 @@ dependencies = [
 files = [
     {file = "fastapi-0.165.0-py3-none-any.whl", hash = "sha256:896f48462042bb4f162147eb8fac7e858753dc1f486765709baf105d70e4fc5b"},
     {file = "fastapi-0.165.0.tar.gz", hash = "sha256:dd94d4128319c1e1d50535ab023ab698f850a4d2822f0e181747b46f4ff3c0ab"},
+]
+
+[[package]]
+name = "fastapi-offline"
+version = "1.7.7"
+requires_python = ">=3.8"
+summary = "FastAPI without reliance on CDNs for docs"
+groups = ["default"]
+dependencies = [
+    "fastapi>=0.99.0",
+]
+files = [
+    {file = "fastapi_offline-1.7.7-py3-none-any.whl", hash = "sha256:60c8399fd7d3e3b01510e14468709e3dea1a0e773ef920372d057392d736a1f9"},
+    {file = "fastapi_offline-1.7.7.tar.gz", hash = "sha256:aeeabe67dd40f867ab0fe64dd8de742949e36ba5f3ac6aeb055baef274ed91d0"},
 ]
 
 [[package]]

@@ -1,5 +1,7 @@
 """Tests of the API application: version prefix, health route, OpenAPI document."""
 
+import re
+
 from fastapi.testclient import TestClient
 from starlette.routing import Route
 
@@ -24,9 +26,19 @@ def test_every_route_is_versioned() -> None:
     assert all(path.startswith(f"{API_PREFIX}/") for path in paths)
 
 
-def test_no_documentation_page_loads_from_a_third_party() -> None:
-    """The interactive documentation pages, served from a CDN, are off."""
+def test_the_documentation_page_loads_nothing_from_a_third_party() -> None:
+    """The Swagger UI page and its files come from the API; FastAPI's CDN pages are off."""
     client = TestClient(create_app())
 
+    page = client.get(f"{API_PREFIX}/docs")
+    files = re.findall(r'(?:src|href)="([^"]+)"', page.text)
+
+    assert page.status_code == 200
+    assert files
+    assert all(path.startswith(f"{API_PREFIX}/docs/assets/") for path in files)
+    assert all(client.get(path).status_code == 200 for path in files)
+    assert "http://" not in page.text
+    assert "https://" not in page.text
+    assert '"validatorUrl": null' in page.text
     assert client.get("/docs").status_code == 404
     assert client.get("/redoc").status_code == 404

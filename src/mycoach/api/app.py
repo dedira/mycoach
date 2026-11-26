@@ -6,6 +6,7 @@ from fastapi import APIRouter, FastAPI
 from fastapi.routing import APIRoute
 from pydantic import BaseModel, ConfigDict
 
+from mycoach.api.docs import add_docs
 from mycoach.api.errors import handle_errors
 from mycoach.api.jobs import job_routes
 from mycoach.api.reads import read_routes
@@ -61,6 +62,7 @@ def create_app() -> FastAPI:
     router.include_router(write_routes())
     router.include_router(job_routes())
     app.include_router(router)
+    add_docs(app, API_PREFIX)
     handle_errors(app)
     return app
 
