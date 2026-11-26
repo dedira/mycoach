@@ -65,3 +65,18 @@ services:
     <<: *command
     entrypoint: ["mycoach-facts"]
     volumes: [*data, *localtime]
+  api:
+    <<: *command
+    entrypoint: ["mycoach-api"]
+    environment:
+      MYCOACH_API_HOST: 0.0.0.0
+      MYCOACH_API_PORT: "8000"
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes: [*data, *private-writable, *localtime]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health')"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s

@@ -66,3 +66,9 @@ repos:
         entry: pdm run lint-imports
         types: [python]
         pass_filenames: false
+      - id: openapi
+        name: OpenAPI document is current
+        language: system
+        entry: pdm run python scripts/export_openapi.py --check
+        files: ^(src/|scripts/export_openapi\.py$|docs/api/openapi\.json$|pdm\.lock$)
+        pass_filenames: false

@@ -1,0 +1,75 @@
+"""The API application: its version prefix, its routes and its OpenAPI document."""
+
+from enum import StrEnum
+
+from fastapi import APIRouter, FastAPI
+from fastapi.routing import APIRoute
+from pydantic import BaseModel, ConfigDict
+
+API_VERSION = 1
+"""Major version of the contract. A breaking change needs the next one, in a new prefix."""
+
+API_PREFIX = f"/api/v{API_VERSION}"
+"""Path prefix of every route of this version."""
+
+TITLE = "MyCoach"
+"""Name of the API in its OpenAPI document."""
+
+
+class Status(StrEnum):
+    """State of the server."""
+
+    OK = "ok"
+
+
+class Health(BaseModel):
+    """Answer of the health route.
+
+    Attributes:
+        status: The server's state.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    status: Status
+
+
+def create_app() -> FastAPI:
+    """Build the application with every route of the current version.
+
+    Returns:
+        The application.
+    """
+    app = FastAPI(
+        title=TITLE,
+        version=str(API_VERSION),
+        openapi_url=f"{API_PREFIX}/openapi.json",
+        docs_url=None,
+        redoc_url=None,
+        generate_unique_id_function=operation_id,
+    )
+    router = APIRouter(prefix=API_PREFIX)
+    router.add_api_route("/health", health, methods=["GET"], response_model=Health)
+    app.include_router(router)
+    return app
+
+
+def operation_id(route: APIRoute) -> str:
+    """Name an operation of the OpenAPI document after its route, for generated clients.
+
+    Args:
+        route: The route.
+
+    Returns:
+        The route's name, the name of the function that serves it.
+    """
+    return route.name
+
+
+def health() -> Health:
+    """Say that the server answers.
+
+    Returns:
+        The server's state.
+    """
+    return Health(status=Status.OK)

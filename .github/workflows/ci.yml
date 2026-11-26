@@ -36,6 +36,6 @@ jobs:
       - name: Check the Compose file
         run: docker compose config --quiet
       - name: Start each command in the image
-        run: for command in mycoach-fetch mycoach-say mycoach-load mycoach-facts mycoach-open mycoach-plan mycoach-memory; do docker run --rm --entrypoint "$command" mycoach:ci --help; done
+        run: for command in mycoach-fetch mycoach-say mycoach-load mycoach-facts mycoach-open mycoach-plan mycoach-memory mycoach-api; do docker run --rm --entrypoint "$command" mycoach:ci --help; done
       - name: Read the knowledge the planner needs inside the image
         run: docker run --rm --entrypoint python mycoach:ci -c "from pathlib import Path; from mycoach.knowledge import planning_knowledge; planning_knowledge(Path('/app/knowledge'))"

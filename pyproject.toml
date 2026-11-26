@@ -10,6 +10,8 @@ dependencies = [
     "pydantic>=2.12,<3",
     "mistralai>=3.8,<4",
     "httpx2>=2.16,<3",
+    "fastapi>=0.165,<1",
+    "uvicorn>=0.54,<1",
 ]
 
 [project.scripts]
@@ -20,6 +22,7 @@ mycoach-facts = "mycoach.cli.facts:main"
 mycoach-open = "mycoach.cli.open:main"
 mycoach-plan = "mycoach.cli.plan:main"
 mycoach-memory = "mycoach.cli.memory:main"
+mycoach-api = "mycoach.api.server:main"
 
 [dependency-groups]
 dev = [
@@ -89,13 +92,18 @@ include_external_packages = true
 [[tool.importlinter.contracts]]
 name = "Only the entry point wires the application"
 type = "protected"
-protected_modules = ["mycoach.cli"]
+protected_modules = ["mycoach.cli", "mycoach.api"]
 allowed_importers = []
+
+[[tool.importlinter.contracts]]
+name = "The two entry points never import each other"
+type = "independence"
+modules = ["mycoach.cli", "mycoach.api"]
 
 [[tool.importlinter.contracts]]
 name = "The entry points reach stores, sources and providers only through the application layer"
 type = "forbidden"
-source_modules = ["mycoach.cli"]
+source_modules = ["mycoach.cli", "mycoach.api"]
 forbidden_modules = [
     "mycoach.journal",
     "mycoach.memory_store",
@@ -111,7 +119,7 @@ allow_indirect_imports = true
 name = "Only an entry point runs an operation"
 type = "protected"
 protected_modules = ["mycoach.application"]
-allowed_importers = ["mycoach.cli"]
+allowed_importers = ["mycoach.cli", "mycoach.api"]
 
 [[tool.importlinter.contracts]]
 name = "The domain does not depend on input or output"
@@ -142,6 +150,7 @@ source_modules = [
     "mycoach.week_plan",
 ]
 forbidden_modules = [
+    "mycoach.api",
     "mycoach.application",
     "mycoach.cli",
     "mycoach.journal",
@@ -154,7 +163,16 @@ forbidden_modules = [
     "httpx",
     "httpx2",
     "mistralai",
+    "fastapi",
+    "starlette",
+    "uvicorn",
 ]
+
+[[tool.importlinter.contracts]]
+name = "The application layer does not depend on the web framework"
+type = "forbidden"
+source_modules = ["mycoach.application"]
+forbidden_modules = ["fastapi", "starlette", "uvicorn"]
 
 [[tool.importlinter.contracts]]
 name = "The gateway depends on the model boundary, never on a provider"

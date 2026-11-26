@@ -4,7 +4,8 @@ What runs where, today and in the planned web app.
 
 > **TL;DR**
 > - Today: one Docker image, one Compose service per command, started by mise tasks on the athlete's computer. Each run reads and writes files, then stops.
-> - Planned: a long-running back end on the same computer, serving a web app to the athlete's phone over the home network.
+> - Built: the API server runs as a long-running Compose service, `api`, reachable from this computer only (`127.0.0.1:8000`); it answers a health route so far.
+> - Planned: the API serves the operations and the web app to the athlete's phone over the home network, once access is decided.
 > - Where the data finally lives is still open ([ADR 0002](../decisions/0002-data-storage-location.md)).
 
 ## Today (Built)
@@ -12,7 +13,7 @@ What runs where, today and in the planned web app.
 ```mermaid
 flowchart TB
     subgraph host["Athlete's computer"]
-        mise["mise tasks<br/>fetch, say, load, coach, plan, plan:propose, memory, facts"]
+        mise["mise tasks<br/>fetch, say, load, coach, plan, plan:propose, memory, facts, api"]
         subgraph compose["Docker Compose, image mycoach:poc"]
             fetch["fetch"]
             say["say"]
@@ -21,6 +22,7 @@ flowchart TB
             plan["plan"]
             memory["memory"]
             facts["facts"]
+            api["api, long-running<br/>127.0.0.1:8000"]
         end
         env[".env<br/>API keys"]
         privatedir[("private/")]
@@ -38,6 +40,7 @@ flowchart TB
     open -->|"private/ read only"| privatedir
     plan -->|"private/ read only"| privatedir
     memory -->|"private/ writable"| privatedir
+    api -->|"private/ writable"| privatedir
     rules --> compose
     fetch --> garmin
     say --> mistral
@@ -53,6 +56,7 @@ flowchart TB
 | `mycoach-plan` | `plan` | `plan`, `plan:propose` | Mistral for `propose` | Read only |
 | `mycoach-memory` | `memory` | `memory` | none | Writable |
 | `mycoach-facts` | `facts` | `facts` | none | No |
+| `mycoach-api` | `api`, restarted by Docker, health checked | `api`, `api:stop` | none yet | Writable |
 
 Details that matter:
 - The container runs as user id 1000 (`MYCOACH_UID` and `MYCOACH_GID` override it) and uses the host's time zone through `/etc/localtime`, so "today" is the athlete's day.

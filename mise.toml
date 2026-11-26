@@ -50,6 +50,19 @@ description = "Show what the coach recorded (-- list) or remove facts (-- remove
 depends = ["build"]
 run = "mkdir -p data && docker compose run --rm facts"
 
+[tasks."api"]
+description = "Start the API server in the background, on this computer only (127.0.0.1:8000), restarted by Docker"
+depends = ["build"]
+run = "mkdir -p data private && docker compose up --detach --wait api"
+
+[tasks."api:stop"]
+description = "Stop the API server"
+run = "docker compose stop api"
+
+[tasks."api:openapi"]
+description = "Write the OpenAPI document after a change to a route or a record the API returns"
+run = "pdm run python scripts/export_openapi.py"
+
 [tasks."hooks:run"]
 description = "Run every git hook on the whole tree (same as CI)"
 run = "pdm run pre-commit run --all-files"
