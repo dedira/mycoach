@@ -66,8 +66,8 @@ Details that matter:
 flowchart LR
     phone["Phone browser"]
     subgraph host["Athlete's computer, home network"]
-        web["Web app<br/>proposed in ADR 0006"]
-        api["Back end, JSON API<br/>proposed in ADR 0007"]
+        web["Web app, React<br/>ADR 0006"]
+        api["Back end, FastAPI JSON API<br/>ADR 0007"]
         files[("private/ and data/")]
     end
     garmin["Garmin"]
@@ -81,12 +81,11 @@ flowchart LR
 ```
 
 - **Runtime:** the athlete's own computer, reached from the phone over the home network ([ADR 0003](../decisions/0003-poc-technical-choices.md), D-5). Remote access is out of the POC.
-- **Core reuse:** the back end and the commands would call one application layer over the same domain modules, as proposed in [ADR 0007](../decisions/0007-back-end-api.md) (see [Back-end modules](backend-modules.md)); the back end would also serve the built web app.
+- **Core reuse:** the back end and the commands will call one application layer over the same domain modules, as decided in [ADR 0007](../decisions/0007-back-end-api.md) (see [Back-end modules](backend-modules.md)); the back end will also serve the built web app.
 - **Open:**
-  - the web technology ([ADR 0006](../decisions/0006-web-app-technology.md)) and the back-end API and how it runs ([ADR 0007](../decisions/0007-back-end-api.md)), both proposed;
+  - access on the home network: authentication and HTTPS, which block the first use from the phone and the installation on Android;
   - the final data location (ADR 0002);
   - scheduled fetches, today run by hand;
-  - authentication on the home network.
 
 ## See also
 

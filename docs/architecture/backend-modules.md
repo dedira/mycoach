@@ -71,7 +71,7 @@ flowchart TB
 
 ## Planned
 
-- **An application layer** holding the wiring (today's entry point helpers: settings, stores, model provider) and one function per operation, called by the commands and by an API entry point beside `mycoach.cli` ([ADR 0007](../decisions/0007-back-end-api.md), proposed). The contracts "Only the entry point wires the application" and "Only the entry point reaches a model provider" would change as that record lists.
+- **An application layer** holding the wiring (today's entry point helpers: settings, stores, model provider) and one function per operation, called by the commands and by an API entry point beside `mycoach.cli` ([ADR 0007](../decisions/0007-back-end-api.md), accepted, not built). The contracts "Only the entry point wires the application" and "Only the entry point reaches a model provider" change as that record lists, in the change that builds the layer.
 - **Writing and conversation** tasks: their model roles exist in `language_model` (`WRITING`, `CONVERSATION`), no module uses them yet.
 
 ## See also
