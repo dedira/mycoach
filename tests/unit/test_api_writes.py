@@ -17,6 +17,7 @@ from mycoach.days import Weekday
 from mycoach.facts import AthleteMessage, UnavailabilityFact
 from mycoach.journal import LocalJournal
 from mycoach.memory import PreferenceUpdate
+from mycoach.memory_store import DECISIONS_FILE, MEMORY_DIR
 from mycoach.write_lock import WriteLock
 
 MESSAGE = AthleteMessage(
@@ -97,7 +98,7 @@ def test_deciding_twice_the_same_way_is_done_once(
 
     assert (first.status_code, second.status_code) == (HTTPStatus.OK, HTTPStatus.OK)
     assert first.json() == second.json()
-    decisions = tmp_path / "data" / "coach" / "memory_decisions.jsonl"
+    decisions = tmp_path / "data" / MEMORY_DIR / DECISIONS_FILE
     assert len(decisions.read_text(encoding="utf-8").splitlines()) == 1
 
 
