@@ -10,8 +10,16 @@ import tempfile
 import uuid
 from enum import StrEnum
 from pathlib import Path
+from typing import Self
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, JsonValue, ValidationError
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    JsonValue,
+    ValidationError,
+    model_validator,
+)
 
 from mycoach.errors import ConfigurationError, JobNotFoundError
 from mycoach.write_lock import WriteLock
@@ -24,6 +32,12 @@ JOB_SUFFIX = ".json"
 
 REWRITE_SUFFIX = ".rewrite"
 """Suffix of the copy a job is written to before it replaces the job file."""
+
+
+class JobKind(StrEnum):
+    """Which operation a job runs."""
+
+    WEEK_PROPOSAL = "week_proposal"
 
 
 class JobStatus(StrEnum):
@@ -51,13 +65,39 @@ class StoredJob(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     job_id: str
-    kind: str
+    kind: JobKind
     status: JobStatus
     started_at: AwareDatetime
     finished_at: AwareDatetime | None
     result: JsonValue | None
     error_type: str | None
     error: str | None
+
+    @model_validator(mode="after")
+    def _fits_its_status(self) -> Self:
+        """Check that a job holds exactly what its status says it has.
+
+        Returns:
+            The job.
+
+        Raises:
+            ValueError: A running job has an end, a result or an error; an ended one has
+                no end; a succeeded one has no result; a failed one has no error.
+        """
+        has_error = self.error_type is not None and self.error is not None
+        expected = {
+            JobStatus.RUNNING: self.finished_at is None
+            and self.result is None
+            and self.error_type is None
+            and self.error is None,
+            JobStatus.SUCCEEDED: self.finished_at is not None
+            and self.result is not None
+            and self.error_type is None,
+            JobStatus.FAILED: self.finished_at is not None and has_error and self.result is None,
+        }
+        if not expected[self.status]:
+            raise ValueError(f"a {self.status} job does not hold what its status says")
+        return self
 
 
 class LocalJobStore:
@@ -90,12 +130,17 @@ class LocalJobStore:
                 descriptor, name = tempfile.mkstemp(
                     dir=self._dir, prefix=target.name, suffix=REWRITE_SUFFIX
                 )
-                with os.fdopen(descriptor, "w", encoding="utf-8") as copy:
-                    copy.write(job.model_dump_json())
-                    copy.flush()
-                    os.fsync(copy.fileno())
-                Path(name).replace(target)
             except OSError as error:
+                raise ConfigurationError(f"Cannot write the job {job.job_id}: {error}") from error
+            copy = Path(name)
+            try:
+                with os.fdopen(descriptor, "w", encoding="utf-8") as rewritten:
+                    rewritten.write(job.model_dump_json())
+                    rewritten.flush()
+                    os.fsync(rewritten.fileno())
+                copy.replace(target)
+            except OSError as error:
+                copy.unlink(missing_ok=True)
                 raise ConfigurationError(f"Cannot write the job {job.job_id}: {error}") from error
 
     def get(self, job_id: str) -> StoredJob:
@@ -118,6 +163,9 @@ class LocalJobStore:
 
     def all(self) -> list[StoredJob]:
         """Read every job.
+
+        A job file that cannot be read stops this, with its name in the error: remove it
+        to go on.
 
         Returns:
             The jobs, oldest start first.

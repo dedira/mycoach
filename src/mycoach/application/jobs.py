@@ -1,10 +1,16 @@
 """Jobs: the slow operations, run in the background while a client polls them.
 
-A job starts at once and runs in a thread of the server; its state is stored under the
-data directory after every change, so a client finds it again after closing the screen.
-One job of each kind runs at a time: starting one while another of its kind runs returns
-the running one, so a double tap starts nothing twice. A job left running by a server
-that stopped is failed when it is next read or when a job of its kind starts.
+A job starts at once and runs in a thread of the server. It is stored when it starts and
+when it ends, so a client polls it by its identifier, or finds the latest one of its kind
+again after closing the screen. One job of each kind runs at a time: starting one while
+another of its kind runs returns the running one, so a double tap starts nothing twice.
+
+One server process owns the jobs of a data directory. A job stored as running that no
+thread of the process runs was left by a server that stopped: it is failed when it is
+next read, or when a job of its kind starts.
+
+Locks are always taken in one order: the runner's guard, then the write lock. A job's
+thread takes the guard only once its final write is done.
 """
 
 import datetime as dt
@@ -12,13 +18,13 @@ import logging
 import threading
 import uuid
 from collections.abc import Callable
-from enum import StrEnum
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import AwareDatetime, BaseModel, ConfigDict, ValidationError
 
 from mycoach.application.plans import WeekProposal, propose_next_week
 from mycoach.application.settings import data_directory, write_lock
-from mycoach.errors import JobInterruptedError, JobNotFoundError, MyCoachError
+from mycoach.errors import ConfigurationError, JobInterruptedError, JobNotFoundError, MyCoachError
+from mycoach.job_store import JobKind as JobKind
 from mycoach.job_store import JobStatus as JobStatus
 from mycoach.job_store import LocalJobStore, StoredJob
 
@@ -30,12 +36,6 @@ INTERRUPTED = "the server stopped while this ran: start it again"
 
 UNEXPECTED_ERROR = "Exception"
 """Error type recorded for a failure that is not a domain error, a bug."""
-
-
-class JobKind(StrEnum):
-    """Which operation a job runs."""
-
-    WEEK_PROPOSAL = "week_proposal"
 
 
 class JobFailure(BaseModel):
@@ -58,7 +58,7 @@ class WeekProposalJob(BaseModel):
     Attributes:
         job_id: Its identifier, to poll it.
         status: Where it is.
-        started_at: When it started, with the time zone.
+        started_at: When it started, with the server's time zone.
         finished_at: When it ended, None while it runs.
         result: The proposal and the week stored, once it succeeded.
         failure: Why it failed, once it failed.
@@ -68,8 +68,8 @@ class WeekProposalJob(BaseModel):
 
     job_id: str
     status: JobStatus
-    started_at: dt.datetime
-    finished_at: dt.datetime | None
+    started_at: AwareDatetime
+    finished_at: AwareDatetime | None
     result: WeekProposal | None
     failure: JobFailure | None
 
@@ -81,9 +81,13 @@ class JobRunner:
         """Start with no job running."""
         self._guard = threading.Lock()
         self._threads: dict[str, threading.Thread] = {}
+        self._unsaved: dict[str, StoredJob] = {}
 
     def start(self, kind: JobKind, operation: Callable[[], BaseModel]) -> StoredJob:
         """Start a job, or return the one of its kind already running.
+
+        The job is stored in the data directory of the moment it starts, and its end is
+        stored there too.
 
         Args:
             kind: Which operation.
@@ -101,7 +105,7 @@ class JobRunner:
             running = [
                 self._settled(store, job)
                 for job in store.all()
-                if job.kind == kind and job.status is JobStatus.RUNNING
+                if job.kind is kind and job.status is JobStatus.RUNNING
             ]
             still_running = [job for job in running if job.status is JobStatus.RUNNING]
             if still_running:
@@ -118,7 +122,7 @@ class JobRunner:
             )
             store.save(job)
             thread = threading.Thread(
-                target=self._run, args=(job, operation), name=f"job-{kind}", daemon=True
+                target=self._run, args=(store, job, operation), name=f"job-{kind}", daemon=True
             )
             self._threads[job.job_id] = thread
             thread.start()
@@ -139,23 +143,50 @@ class JobRunner:
             WriteLockTimeoutError: Another writer held the write lock too long.
         """
         with self._guard:
+            if job_id in self._unsaved:
+                return self._unsaved[job_id]
             store = _store()
             return self._settled(store, store.get(job_id))
 
-    def wait(self, job_id: str, timeout_seconds: float) -> None:
-        """Wait until a job of this process ends, or the timeout passes.
+    def latest(self, kind: JobKind) -> StoredJob:
+        """Read the job of a kind that started last.
 
         Args:
-            job_id: Its identifier.
-            timeout_seconds: How long to wait at most.
+            kind: Which operation.
+
+        Returns:
+            The job.
+
+        Raises:
+            JobNotFoundError: No job of this kind was ever started.
+            ConfigurationError: A job file cannot be read or written.
+            WriteLockTimeoutError: Another writer held the write lock too long.
         """
         with self._guard:
-            thread = self._threads.get(job_id)
-        if thread is not None:
+            store = _store()
+            jobs = [job for job in store.all() if job.kind is kind]
+            if not jobs:
+                raise JobNotFoundError(f"no {kind} job was started yet")
+            latest = jobs[-1]
+            return self._unsaved.get(latest.job_id) or self._settled(store, latest)
+
+    def join_all(self, timeout_seconds: float) -> bool:
+        """Wait until every job of this process ends, or the timeout passes.
+
+        Args:
+            timeout_seconds: How long to wait at most, for all of them.
+
+        Returns:
+            True when none is still running.
+        """
+        with self._guard:
+            threads = list(self._threads.values())
+        for thread in threads:
             thread.join(timeout_seconds)
+        return not any(thread.is_alive() for thread in threads)
 
     def _settled(self, store: LocalJobStore, job: StoredJob) -> StoredJob:
-        """Fail a job marked running that no thread of this process runs.
+        """Fail a job stored as running that no thread of this process runs.
 
         The caller holds the guard.
 
@@ -173,10 +204,16 @@ class JobRunner:
         store.save(failed)
         return failed
 
-    def _run(self, job: StoredJob, operation: Callable[[], BaseModel]) -> None:
-        """Run a job's operation and store what came of it.
+    def _run(
+        self, store: LocalJobStore, job: StoredJob, operation: Callable[[], BaseModel]
+    ) -> None:
+        """Run a job's operation and store what came of it where the job started.
+
+        If the end cannot be stored, it is kept in memory and served from there, so the
+        job is not mistaken for one left by a server that stopped.
 
         Args:
+            store: The job store of the job.
             job: The job, running.
             operation: The operation.
         """
@@ -197,20 +234,21 @@ class JobRunner:
                 }
             )
         try:
-            _store().save(finished)
-        except MyCoachError:
+            store.save(finished)
+        except Exception:
             LOGGER.exception("Job %s ended but could not be stored", job.job_id)
+            with self._guard:
+                self._unsaved[job.job_id] = finished
         finally:
             with self._guard:
                 self._threads.pop(job.job_id, None)
 
 
-RUNNER = JobRunner()
-"""The jobs of this process. The server is one process, so one runner."""
-
-
-def start_week_proposal() -> WeekProposalJob:
+def start_week_proposal(runner: JobRunner) -> WeekProposalJob:
     """Start proposing next week, or return the proposal already running.
+
+    Args:
+        runner: The jobs of the server.
 
     Returns:
         The job, running.
@@ -219,13 +257,14 @@ def start_week_proposal() -> WeekProposalJob:
         ConfigurationError: A job file cannot be read or written.
         WriteLockTimeoutError: Another writer held the write lock too long.
     """
-    return _week_proposal_job(RUNNER.start(JobKind.WEEK_PROPOSAL, propose_next_week))
+    return _week_proposal_job(runner.start(JobKind.WEEK_PROPOSAL, propose_next_week))
 
 
-def week_proposal_job(job_id: str) -> WeekProposalJob:
+def week_proposal_job(runner: JobRunner, job_id: str) -> WeekProposalJob:
     """Read a job proposing next week.
 
     Args:
+        runner: The jobs of the server.
         job_id: Its identifier.
 
     Returns:
@@ -233,13 +272,32 @@ def week_proposal_job(job_id: str) -> WeekProposalJob:
 
     Raises:
         JobNotFoundError: No week proposal has this identifier.
-        ConfigurationError: A job file cannot be read or written.
+        ConfigurationError: A job file cannot be read or written, or its result is not
+            a week proposal.
         WriteLockTimeoutError: Another writer held the write lock too long.
     """
-    job = RUNNER.get(job_id)
-    if job.kind != JobKind.WEEK_PROPOSAL:
+    job = runner.get(job_id)
+    if job.kind is not JobKind.WEEK_PROPOSAL:
         raise JobNotFoundError(f"no week proposal has the identifier {job_id!r}")
     return _week_proposal_job(job)
+
+
+def latest_week_proposal(runner: JobRunner) -> WeekProposalJob:
+    """Read the week proposal that started last, running or ended.
+
+    Args:
+        runner: The jobs of the server.
+
+    Returns:
+        The job.
+
+    Raises:
+        JobNotFoundError: No week was ever proposed through a job.
+        ConfigurationError: A job file cannot be read or written, or its result is not
+            a week proposal.
+        WriteLockTimeoutError: Another writer held the write lock too long.
+    """
+    return _week_proposal_job(runner.latest(JobKind.WEEK_PROPOSAL))
 
 
 def _week_proposal_job(job: StoredJob) -> WeekProposalJob:
@@ -250,18 +308,26 @@ def _week_proposal_job(job: StoredJob) -> WeekProposalJob:
 
     Returns:
         The typed job.
+
+    Raises:
+        ConfigurationError: Its result is not a week proposal, as an older version of
+            the product may have stored it.
     """
+    try:
+        result = None if job.result is None else WeekProposal.model_validate(job.result)
+    except ValidationError as error:
+        raise ConfigurationError(f"The result of job {job.job_id} is not valid: {error}") from error
     failure = (
-        None
-        if job.error_type is None or job.error is None
-        else JobFailure(error_type=job.error_type, detail=job.error)
+        JobFailure(error_type=job.error_type, detail=job.error)
+        if job.status is JobStatus.FAILED and job.error_type is not None and job.error is not None
+        else None
     )
     return WeekProposalJob(
         job_id=job.job_id,
         status=job.status,
         started_at=job.started_at,
         finished_at=job.finished_at,
-        result=None if job.result is None else WeekProposal.model_validate(job.result),
+        result=result,
         failure=failure,
     )
 

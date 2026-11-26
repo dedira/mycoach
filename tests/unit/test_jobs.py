@@ -65,7 +65,7 @@ def test_a_job_runs_in_the_background_and_keeps_its_result(data_dir: Path) -> No
     job = runner.start(JobKind.WEEK_PROPOSAL, operation)
     assert job.status is JobStatus.RUNNING
     release.set()
-    runner.wait(job.job_id, WAIT_SECONDS)
+    assert runner.join_all(WAIT_SECONDS)
 
     ended = runner.get(job.job_id)
     assert ended.status is JobStatus.SUCCEEDED
@@ -92,7 +92,7 @@ def test_a_second_start_returns_the_running_job(data_dir: Path) -> None:
     first = runner.start(JobKind.WEEK_PROPOSAL, operation)
     second = runner.start(JobKind.WEEK_PROPOSAL, operation)
     release.set()
-    runner.wait(first.job_id, WAIT_SECONDS)
+    assert runner.join_all(WAIT_SECONDS)
 
     assert second.job_id == first.job_id
     assert calls == [1]
@@ -111,7 +111,7 @@ def test_a_failed_operation_is_recorded_with_its_error(data_dir: Path) -> None:
         raise LanguageModelUnavailableError("the model cannot be reached")
 
     job = runner.start(JobKind.WEEK_PROPOSAL, operation)
-    runner.wait(job.job_id, WAIT_SECONDS)
+    assert runner.join_all(WAIT_SECONDS)
 
     ended = runner.get(job.job_id)
     assert ended.status is JobStatus.FAILED
@@ -139,7 +139,7 @@ def test_a_job_left_running_by_a_stopped_server_fails_and_frees_its_kind(data_di
 
     orphan = runner.get(ORPHAN_ID)
     new = runner.start(JobKind.WEEK_PROPOSAL, lambda: Answer(value=2))
-    runner.wait(new.job_id, WAIT_SECONDS)
+    assert runner.join_all(WAIT_SECONDS)
 
     assert (orphan.status, orphan.error_type) == (JobStatus.FAILED, JobInterruptedError.__name__)
     assert new.job_id != ORPHAN_ID

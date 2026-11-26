@@ -10,6 +10,7 @@ from mycoach.api.errors import handle_errors
 from mycoach.api.jobs import job_routes
 from mycoach.api.reads import read_routes
 from mycoach.api.writes import write_routes
+from mycoach.application.jobs import JobRunner
 
 API_VERSION = 1
 """Major version of the contract. A breaking change needs the next one, in a new prefix."""
@@ -53,6 +54,7 @@ def create_app() -> FastAPI:
         redoc_url=None,
         generate_unique_id_function=operation_id,
     )
+    app.state.runner = JobRunner()
     router = APIRouter(prefix=API_PREFIX)
     router.add_api_route("/health", health, methods=["GET"], response_model=Health)
     router.include_router(read_routes())

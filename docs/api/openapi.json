@@ -423,7 +423,7 @@
     "/api/v1/week-proposals": {
       "post": {
         "summary": "Start Next Week Proposal",
-        "description": "Start proposing next week; the model may work for minutes.\n\nReturns:\n    The job, running, or the one already running.",
+        "description": "Start proposing next week; the model may work for minutes.\n\nArgs:\n    request: The request, for the application's jobs.\n\nReturns:\n    The job, running, or the one already running.",
         "operationId": "start_next_week_proposal",
         "responses": {
           "202": {
@@ -459,10 +459,59 @@
         }
       }
     },
+    "/api/v1/week-proposals/latest": {
+      "get": {
+        "summary": "Read Latest Week Proposal",
+        "description": "Read the week proposal that started last, to resume a screen closed meanwhile.\n\nArgs:\n    request: The request, for the application's jobs.\n\nReturns:\n    The job, running or ended.",
+        "operationId": "read_latest_week_proposal",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeekProposalJobAnswer"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No week was proposed through the API yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Another write held the lock too long: try again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server cannot read or write its files, or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/week-proposals/{job_id}": {
       "get": {
         "summary": "Read Week Proposal",
-        "description": "Poll a job proposing next week.\n\nArgs:\n    job_id: The job's identifier, as starting it gave it.\n\nReturns:\n    The job.",
+        "description": "Poll a job proposing next week.\n\nArgs:\n    job_id: The job's identifier, as starting it gave it.\n    request: The request, for the application's jobs.\n\nReturns:\n    The job.",
         "operationId": "read_week_proposal",
         "parameters": [
           {

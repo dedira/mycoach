@@ -1,22 +1,24 @@
 """Routes of the jobs: start a slow operation, then poll it until it ends.
 
-Starting answers at once with the job; the client polls it by its identifier, and finds
-it again after closing the screen. Starting one while another of its kind runs answers
-the running one, so a double tap starts nothing twice.
+Starting answers at once with the job; the client polls it by its identifier, or reads
+the latest one of its kind after closing the screen. Starting one while another of its
+kind runs answers the running one, so a double tap starts nothing twice. The jobs of the
+application live in one runner, created with it.
 """
 
-import datetime as dt
 import uuid
 from http import HTTPStatus
 from typing import Any
 
-from fastapi import APIRouter
-from pydantic import BaseModel, ConfigDict
+from fastapi import APIRouter, Request
+from pydantic import AwareDatetime, BaseModel, ConfigDict
 
 from mycoach.api.errors import Problem, job_problem
 from mycoach.application.jobs import (
+    JobRunner,
     JobStatus,
     WeekProposalJob,
+    latest_week_proposal,
     start_week_proposal,
     week_proposal_job,
 )
@@ -52,6 +54,13 @@ POLL_ERRORS = _problems(
 )
 """Error answers of polling a job."""
 
+LATEST_ERRORS = _problems(
+    (HTTPStatus.NOT_FOUND, "No week was proposed through the API yet"),
+    BUSY,
+    FAILED,
+)
+"""Error answers of reading the latest job."""
+
 
 class WeekProposalJobAnswer(BaseModel):
     """A job proposing next week, as the client polls it.
@@ -70,8 +79,8 @@ class WeekProposalJobAnswer(BaseModel):
 
     job_id: str
     status: JobStatus
-    started_at: dt.datetime
-    finished_at: dt.datetime | None
+    started_at: AwareDatetime
+    finished_at: AwareDatetime | None
     result: WeekProposal | None
     failure: Problem | None
 
@@ -92,6 +101,13 @@ def job_routes() -> APIRouter:
         responses=START_ERRORS,
     )
     router.add_api_route(
+        "/week-proposals/latest",
+        read_latest_week_proposal,
+        methods=["GET"],
+        response_model=WeekProposalJobAnswer,
+        responses=LATEST_ERRORS,
+    )
+    router.add_api_route(
         "/week-proposals/{job_id}",
         read_week_proposal,
         methods=["GET"],
@@ -101,25 +117,54 @@ def job_routes() -> APIRouter:
     return router
 
 
-def start_next_week_proposal() -> WeekProposalJobAnswer:
+def start_next_week_proposal(request: Request) -> WeekProposalJobAnswer:
     """Start proposing next week; the model may work for minutes.
+
+    Args:
+        request: The request, for the application's jobs.
 
     Returns:
         The job, running, or the one already running.
     """
-    return _answer(start_week_proposal())
+    return _answer(start_week_proposal(runner_of(request)))
 
 
-def read_week_proposal(job_id: uuid.UUID) -> WeekProposalJobAnswer:
+def read_latest_week_proposal(request: Request) -> WeekProposalJobAnswer:
+    """Read the week proposal that started last, to resume a screen closed meanwhile.
+
+    Args:
+        request: The request, for the application's jobs.
+
+    Returns:
+        The job, running or ended.
+    """
+    return _answer(latest_week_proposal(runner_of(request)))
+
+
+def read_week_proposal(job_id: uuid.UUID, request: Request) -> WeekProposalJobAnswer:
     """Poll a job proposing next week.
 
     Args:
         job_id: The job's identifier, as starting it gave it.
+        request: The request, for the application's jobs.
 
     Returns:
         The job.
     """
-    return _answer(week_proposal_job(str(job_id)))
+    return _answer(week_proposal_job(runner_of(request), str(job_id)))
+
+
+def runner_of(request: Request) -> JobRunner:
+    """Find the jobs of the application that serves a request.
+
+    Args:
+        request: The request.
+
+    Returns:
+        The application's runner.
+    """
+    runner: JobRunner = request.app.state.runner
+    return runner
 
 
 def _answer(job: WeekProposalJob) -> WeekProposalJobAnswer:
