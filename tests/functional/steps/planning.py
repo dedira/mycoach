@@ -47,7 +47,7 @@ from tests.fixtures.planning_scenario import (
 )
 from tests.fixtures.simulated_mistral import SimulatedMistral
 
-BUILT_SCENARIOS = frozenset({"AC-406", "AC-1000", "AC-1001", "AC-1002"})
+BUILT_SCENARIOS = frozenset({"AC-406", "AC-1000", "AC-1001", "AC-1002", "AC-1003"})
 """Scenarios fully built and verified here."""
 
 RULES_DIR = Path(__file__).parents[3] / "knowledge" / "rules"
@@ -68,6 +68,12 @@ ASK_AGAIN = "Ask again"
 UNAVAILABLE_DAY = "planned on a day you said you cannot train"
 """Words of the rule against a session on a day the athlete cannot train."""
 
+WEEK_STARTED = "started while it was proposed"
+"""Words saying the week proposed started before the proposal ended."""
+
+ASK_FOR_NEXT_WEEK = "ask again for next week"
+"""Words inviting the athlete to ask for next week again."""
+
 MESSAGE_ID = "message-1"
 """Message the invented change and fact come from."""
 
@@ -82,10 +88,12 @@ class PlanRun:
     Attributes:
         exit_code: Exit code.
         output: Standard output.
+        error: Standard error.
     """
 
     exit_code: int | None = None
     output: str = ""
+    error: str = ""
 
 
 @pytest.fixture
@@ -267,6 +275,28 @@ def unavailable_on_saturday(tmp_path: Path, mistral: SimulatedMistral) -> None:
     mistral.while_answering = record
 
 
+@given("the coach is still working when that week starts")
+def week_starts_meanwhile(mistral: SimulatedMistral, freeze_day: Callable[[dt.date], None]) -> None:
+    """Move the clock to the Monday of the proposed week while the model answers.
+
+    Args:
+        mistral: The simulated Mistral.
+        freeze_day: Freezes the clock.
+    """
+    mistral.while_answering = lambda: freeze_day(PROPOSED_WEEK_START)
+
+
+@then("the athlete is told that the week started while it was proposed, so they can ask again")
+def told_the_week_started(plan_run: PlanRun) -> None:
+    """The error says the week started meanwhile and invites to ask again.
+
+    Args:
+        plan_run: Run of the scenario.
+    """
+    assert WEEK_STARTED in plan_run.error
+    assert ASK_FOR_NEXT_WEEK in plan_run.error
+
+
 @given("the proposed week has its Monday run in the morning")
 def monday_run_in_the_morning() -> None:
     """The recorded answer of the model places Monday's run in the morning."""
@@ -325,6 +355,9 @@ def proposal_ends(plan_run: PlanRun, capsys: pytest.CaptureFixture[str]) -> None
 @then("the week is stored, checked against the memory as it is now")
 def stored_after_check(tmp_path: Path, plan_run: PlanRun) -> None:
     """One version is stored, and the athlete is told it was checked again and passes.
+
+    The week passes both before and after the change, so this proves the change was seen
+    and said; AC-1002 proves the check runs against the inputs as they are at the end.
 
     Args:
         tmp_path: Temporary directory of the test.
@@ -405,7 +438,8 @@ def ask_for_next_week(plan_run: PlanRun, capsys: pytest.CaptureFixture[str]) -> 
     """
     capsys.readouterr()
     plan_run.exit_code = main(["propose", "--week", "next"])
-    plan_run.output = capsys.readouterr().out
+    captured = capsys.readouterr()
+    plan_run.output, plan_run.error = captured.out, captured.err
 
 
 def _stored(tmp_path: Path) -> LocalPlanStore:

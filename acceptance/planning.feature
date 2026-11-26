@@ -31,3 +31,12 @@ Feature: Weekly planning
     And the athlete sees that the run is planned on a day they said they cannot train
     And the athlete is told that their recorded facts changed while the week was proposed, so they can ask again
     And the model was asked once
+
+  @AC-1003 @N-01 @poc @deterministic
+  Scenario: A week that starts before its proposal ends is not stored
+    Given the athlete asked the coach for next week's plan
+    And the coach is still working when that week starts
+    When the proposal ends
+    Then no week is stored
+    And the athlete is told that the week started while it was proposed, so they can ask again
+    And the model was asked once
