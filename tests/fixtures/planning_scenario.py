@@ -25,6 +25,7 @@ from mycoach.application.settings import (
 from mycoach.privacy import PersonalIdentifiers
 from mycoach.sources.garmin_personal_api import SOURCE_NAME, parse_activity
 from mycoach.store import LocalActivityStore
+from mycoach.write_lock import WriteLock
 from tests.fixtures import FIXTURES_DIR, load_garmin_payload
 from tests.fixtures.extraction import SYNTHETIC_IDENTIFIERS
 from tests.fixtures.planning import constraints_document
@@ -88,7 +89,7 @@ def prepare(root: Path) -> dict[str, str]:
         The environment variables that point the product at them.
     """
     data_dir = root / "data"
-    store = LocalActivityStore(data_dir, SOURCE_NAME)
+    store = LocalActivityStore(data_dir, SOURCE_NAME, WriteLock(data_dir))
     for name in (*RECORDED_WEEK, MOUNTAIN_BIKE_RIDE):
         payload = load_garmin_payload(name)
         store.save_payload(parse_activity(payload).source_id, payload, [])

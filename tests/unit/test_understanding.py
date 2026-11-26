@@ -27,6 +27,7 @@ from mycoach.understanding import (
     understand,
 )
 from mycoach.usage_log import LocalUsageLog
+from mycoach.write_lock import WriteLock
 from tests.fixtures.extraction import SYNTHETIC_IDENTIFIERS, load_recordings
 
 TODAY = date(2026, 11, 26)
@@ -96,7 +97,7 @@ def _understand(content: str, text: str, tmp_path: Path) -> tuple[list[Fact], Sc
     gateway = ModelGateway(
         model,
         PersonalIdentifiers(identifiers=SYNTHETIC_IDENTIFIERS),
-        LocalUsageLog(tmp_path / "usage.jsonl"),
+        LocalUsageLog(tmp_path / "usage.jsonl", WriteLock(tmp_path)),
     )
     message = AthleteMessage(
         message_id="message-1", received_at=datetime(2026, 11, 26, 12, tzinfo=UTC), text=text

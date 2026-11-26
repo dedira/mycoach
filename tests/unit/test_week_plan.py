@@ -12,6 +12,7 @@ from mycoach.errors import ConfigurationError
 from mycoach.facts import Sport
 from mycoach.plan_store import PLANS_DIR, LocalPlanStore, PlanAuthor
 from mycoach.week_plan import WeekPlan, week_start_of
+from mycoach.write_lock import WriteLock
 from tests.fixtures.planning import MONDAY, constraints_document, session, week
 
 STORED_AT = dt.datetime(2030, 1, 6, 18, tzinfo=dt.UTC)
@@ -49,7 +50,7 @@ def test_commitments_are_placed_with_their_declared_time() -> None:
 
 def test_versions_are_appended_never_overwritten(tmp_path: Path) -> None:
     """Each new plan of a week is one more version, the latest read back."""
-    store = LocalPlanStore(tmp_path)
+    store = LocalPlanStore(tmp_path, WriteLock(tmp_path))
     first = week(CONSTRAINTS, [session(0)])
     second = week(CONSTRAINTS, [])
 
@@ -66,14 +67,14 @@ def test_versions_are_appended_never_overwritten(tmp_path: Path) -> None:
 def test_a_naive_storage_time_is_refused(tmp_path: Path) -> None:
     """A plan is stored with the time zone."""
     with pytest.raises(ValidationError):
-        LocalPlanStore(tmp_path).add(
+        LocalPlanStore(tmp_path, WriteLock(tmp_path)).add(
             week(CONSTRAINTS, []), PlanAuthor.COACH, dt.datetime(2030, 1, 6)
         )
 
 
 def test_a_broken_or_misplaced_line_is_a_configuration_error(tmp_path: Path) -> None:
     """A stored line that does not match, or of another week, stops with its line."""
-    store = LocalPlanStore(tmp_path)
+    store = LocalPlanStore(tmp_path, WriteLock(tmp_path))
     store.add(week(CONSTRAINTS, []), PlanAuthor.COACH, STORED_AT)
     path = tmp_path / PLANS_DIR / f"{MONDAY.isoformat()}.jsonl"
     line = json.loads(path.read_text(encoding="utf-8"))

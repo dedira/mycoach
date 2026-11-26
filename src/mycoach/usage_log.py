@@ -11,29 +11,35 @@ from pydantic import ValidationError
 
 from mycoach.errors import ConfigurationError
 from mycoach.language_model import TokenUsage
+from mycoach.write_lock import WriteLock
 
 
 class LocalUsageLog:
     """Appends token usage to a JSON Lines file and sums it per month (a `UsageLog`)."""
 
-    def __init__(self, path: Path) -> None:
-        """Set the log file.
+    def __init__(self, path: Path, lock: WriteLock) -> None:
+        """Set the log file and the lock its writes take.
 
         Args:
             path: JSON Lines file, such as `data/usage/model_usage.jsonl`.
+            lock: The write lock of the data directory the file is in.
         """
         self._path = path
+        self._lock = lock
 
     def record(self, usages: Iterable[TokenUsage]) -> None:
         """Append usage entries.
 
         Args:
             usages: Entries to append, in call order.
+
+        Raises:
+            WriteLockTimeoutError: Another writer held the write lock too long.
         """
-        self._path.parent.mkdir(parents=True, exist_ok=True)
-        with self._path.open("a", encoding="utf-8") as log:
-            for usage in usages:
-                log.write(usage.model_dump_json() + "\n")
+        with self._lock.held():
+            self._path.parent.mkdir(parents=True, exist_ok=True)
+            with self._path.open("a", encoding="utf-8") as log:
+                log.writelines(usage.model_dump_json() + "\n" for usage in usages)
 
     def tokens_in_month(self, moment: datetime) -> int:
         """Sum the tokens spent in the UTC calendar month of a moment.

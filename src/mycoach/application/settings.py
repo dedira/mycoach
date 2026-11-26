@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 
 from mycoach.errors import ConfigurationError
+from mycoach.write_lock import WriteLock
 
 DATA_DIR_ENV = "MYCOACH_DATA_DIR"
 """Environment variable overriding the data directory."""
@@ -89,6 +90,15 @@ def data_directory() -> Path:
         The directory named by `DATA_DIR_ENV`, or `DEFAULT_DATA_DIR`.
     """
     return _path(DATA_DIR_ENV, DEFAULT_DATA_DIR)
+
+
+def write_lock() -> WriteLock:
+    """Give the lock every write to the data takes, shared by the server and the commands.
+
+    Returns:
+        The write lock of the data directory.
+    """
+    return WriteLock(data_directory())
 
 
 def rules_directory() -> Path:

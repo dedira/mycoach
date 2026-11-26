@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict
 
 from mycoach.application.memory import ProposalOutcome, propose_changes
 from mycoach.application.model import model_gateway
-from mycoach.application.settings import data_directory
+from mycoach.application.settings import data_directory, write_lock
 from mycoach.errors import (
     LanguageModelAnswerError,
     LanguageModelRateLimitError,
@@ -60,9 +60,10 @@ def send_message(text: str) -> MessageResult:
 
     Raises:
         ConfigurationError: The journal cannot be written.
+        WriteLockTimeoutError: Another writer held the write lock too long.
     """
     now = datetime.now().astimezone()
-    journal = LocalJournal(data_directory())
+    journal = LocalJournal(data_directory(), write_lock())
     message = AthleteMessage(message_id=str(uuid.uuid4()), received_at=now, text=text)
     journal.record_message(message)
     try:

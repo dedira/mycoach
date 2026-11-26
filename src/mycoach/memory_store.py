@@ -16,8 +16,9 @@ from pathlib import Path
 from pydantic import AwareDatetime, BaseModel, ConfigDict, ValidationError
 
 from mycoach.constraints import AthleteConstraints
-from mycoach.errors import ConfigurationError, MemoryReferenceError
+from mycoach.errors import ConfigurationError, ConstraintsChangedError, MemoryReferenceError
 from mycoach.memory import MemoryUpdate
+from mycoach.write_lock import WriteLock
 
 MEMORY_DIR = "coach"
 """Folder of the memory files under the data directory, beside the journal."""
@@ -111,13 +112,15 @@ class MemoryChange(BaseModel):
 class LocalMemoryStore:
     """Appends and reads proposals, decisions and changes of the memory."""
 
-    def __init__(self, data_dir: Path) -> None:
-        """Set the memory folder.
+    def __init__(self, data_dir: Path, lock: WriteLock) -> None:
+        """Set the memory folder and the lock its writes take.
 
         Args:
             data_dir: Data directory, such as `data/`.
+            lock: The write lock of the data directory.
         """
         self._dir = data_dir / MEMORY_DIR
+        self._lock = lock
 
     def propose(self, proposal: MemoryProposal) -> None:
         """Record a proposal.
@@ -198,7 +201,9 @@ class LocalMemoryStore:
         The new file is written to a private copy beside the real one, a link followed,
         then swapped in with the permissions of the old one. The change, with the file
         before it, is recorded once the new file is in place, so the log never holds a
-        change that did not happen.
+        change that did not happen. Under the write lock, the file is read again first:
+        if it no longer holds `before`, another writer changed it, which only a lock
+        that did not exclude that writer allows, and nothing is written.
 
         Args:
             path: The athlete's constraints file.
@@ -208,11 +213,36 @@ class LocalMemoryStore:
             changed_at: When, with the time zone.
 
         Raises:
-            ConfigurationError: A file cannot be written.
+            ConfigurationError: A file cannot be read or written.
+            ConstraintsChangedError: The file no longer holds `before`.
+            WriteLockTimeoutError: Another writer held the write lock too long.
         """
-        change = MemoryChange(
-            proposal_id=proposal.proposal_id, changed_at=changed_at, before=before, after=after
-        )
+        with self._lock.held():
+            if AthleteConstraints.load(path) != before:
+                raise ConstraintsChangedError(
+                    f"The constraints file {path} changed since it was read: try again"
+                )
+            self._replace_constraints(path, after)
+            self._append(
+                CHANGES_FILE,
+                MemoryChange(
+                    proposal_id=proposal.proposal_id,
+                    changed_at=changed_at,
+                    before=before,
+                    after=after,
+                ).model_dump_json(),
+            )
+
+    def _replace_constraints(self, path: Path, after: AthleteConstraints) -> None:
+        """Replace the constraints file all at once, keeping its permissions.
+
+        Args:
+            path: The athlete's constraints file.
+            after: The new constraints.
+
+        Raises:
+            ConfigurationError: The file cannot be written.
+        """
         target = path.resolve()
         try:
             mode = stat.S_IMODE(target.stat().st_mode)
@@ -241,7 +271,6 @@ class LocalMemoryStore:
             raise ConfigurationError(
                 f"Cannot write the constraints file {path}: {error}"
             ) from error
-        self._append(CHANGES_FILE, change.model_dump_json())
 
     def _append(self, name: str, line: str) -> None:
         """Append one line to a memory file.
@@ -254,11 +283,12 @@ class LocalMemoryStore:
             ConfigurationError: The file cannot be written.
         """
         try:
-            self._dir.mkdir(parents=True, exist_ok=True)
-            with (self._dir / name).open("a", encoding="utf-8") as records:
-                records.write(line + "\n")
-                records.flush()
-                os.fsync(records.fileno())
+            with self._lock.held():
+                self._dir.mkdir(parents=True, exist_ok=True)
+                with (self._dir / name).open("a", encoding="utf-8") as records:
+                    records.write(line + "\n")
+                    records.flush()
+                    os.fsync(records.fileno())
         except OSError as error:
             raise ConfigurationError(f"Cannot write {self._dir / name}: {error}") from error
 

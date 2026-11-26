@@ -16,6 +16,7 @@ from mycoach.application.settings import (
     knowledge_directory,
     races_path,
     rules_directory,
+    write_lock,
 )
 from mycoach.application.training import (
     current_summary,
@@ -116,9 +117,9 @@ class _Inputs:
         self.rules = PlanningRules.load(rules_dir)
         self.spike = RunningSessionSpike.load(rules_dir)
         self.summary: LoadSummary = current_summary()
-        store = LocalPlanStore(data_directory())
+        store = LocalPlanStore(data_directory(), write_lock())
         this_week = store.latest(week_start_of(self.today))
-        facts = LocalJournal(data_directory()).facts()
+        facts = LocalJournal(data_directory(), write_lock()).facts()
         unavailable = [
             f.day
             for f in facts
@@ -177,7 +178,7 @@ def planned_week(week: Week) -> PlannedWeek:
         MyCoachError: A file, a rule or an activity cannot be read.
     """
     monday = week_start(week, dt.datetime.now().astimezone().date())
-    stored = LocalPlanStore(data_directory()).latest(monday)
+    stored = LocalPlanStore(data_directory(), write_lock()).latest(monday)
     if stored is None:
         return PlannedWeek(week_start=monday, checked=None)
     report = _Inputs(week).check(stored.plan)
@@ -214,7 +215,7 @@ def propose_next_week() -> WeekProposal:
     proposal = propose_week(context, commitments, model_gateway(), inputs.check)
     if proposal.plan is None:
         return WeekProposal(proposal=proposal, checked=None)
-    stored = LocalPlanStore(data_directory()).add(
+    stored = LocalPlanStore(data_directory(), write_lock()).add(
         proposal.plan, PlanAuthor.COACH, dt.datetime.now().astimezone()
     )
     return WeekProposal(

@@ -63,3 +63,11 @@ class MemoryConflictError(MyCoachError):
 
 class MemoryReferenceError(MyCoachError):
     """A reference the athlete gave names no single pending memory proposal."""
+
+
+class ConstraintsChangedError(MyCoachError):
+    """The constraints file changed between reading it and writing the accepted change."""
+
+
+class WriteLockTimeoutError(MyCoachError):
+    """Another process or thread held the write lock for longer than a write may wait."""

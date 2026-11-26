@@ -2,7 +2,12 @@
 
 from pathlib import Path
 
-from mycoach.application.settings import data_directory, identifiers_path, required_secret
+from mycoach.application.settings import (
+    data_directory,
+    identifiers_path,
+    required_secret,
+    write_lock,
+)
 from mycoach.model_gateway import ModelGateway
 from mycoach.privacy import PersonalIdentifiers
 from mycoach.providers.mistral import MistralLanguageModel
@@ -30,5 +35,5 @@ def model_gateway() -> ModelGateway:
     return ModelGateway(
         MistralLanguageModel(required_secret(API_KEY_ENV, ENV_FILE_HINT)),
         PersonalIdentifiers.load(identifiers_path()),
-        LocalUsageLog(data_directory() / USAGE_LOG),
+        LocalUsageLog(data_directory() / USAGE_LOG, write_lock()),
     )

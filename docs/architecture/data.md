@@ -5,6 +5,7 @@ Which files hold what, who writes them, and what is private. There is no databas
 > **TL;DR**
 > - `private/` holds what the athlete writes; `data/` holds what MyCoach records; both are ignored by git and never enter the image.
 > - Messages, outcomes, plans, usage and memory records are only appended: plans keep every version.
+> - Every write takes one lock, `data/.write.lock`, so the server and the commands do not interleave writes or lose an update; the two rewrites of the athlete's choices also check the file did not change, in case the lock did not exclude the other writer.
 > - Three things are rewritten: `facts.jsonl` when the athlete removes a fact (copied first to `removed_facts.jsonl`), an activity payload or its original file when it is fetched again, and the constraints file when a memory change is accepted (logged before and after).
 
 ## Files (Built)
@@ -26,6 +27,18 @@ Which files hold what, who writes them, and what is private. There is no databas
 | `data/plans/<monday>.jsonl` | `mycoach-plan propose` | Every version of a week's plan, with its author |
 | `data/usage/model_usage.jsonl` | Every model call | Tokens per call |
 | `knowledge/` and `knowledge/rules/*.toml` | Contributors, reviewed | Coaching knowledge and the numbers code applies; public |
+
+## Concurrent writes (Built)
+
+The server and the commands may write at the same time, from several processes and threads ([ADR 0008](../decisions/0008-concurrent-writes.md)). Every store write goes through `mycoach.write_lock`:
+- one lock file, `data/.write.lock`, locked with the operating system's own lock through filelock (`flock` on Linux and macOS, `LockFileEx` on Windows), and a lock between the threads of the process; it is never read as data;
+- held across a whole read and write: accepting or rejecting a memory proposal, removing facts, storing a new version of a week; never during a model call;
+- a write that waits more than 30 s stops with an error naming the lock file;
+- readers do not take it.
+
+Accepting a memory proposal and removing facts read the file again under the lock before replacing it, and stop with an error if it changed. That only happens when the lock did not exclude the other writer, as reported for bind mounts of Docker Desktop on macOS; the athlete then tries again. The check makes a lost update unlikely and visible, not impossible: two writers can still pass it at the same moment, and appends are protected by the lock alone.
+
+The monthly token budget is read before a model call and the usage appended after it, so that read and write cannot hold the lock: two calls at the same time may overshoot the budget by one call.
 
 ## Main records (Built)
 

@@ -6,6 +6,7 @@ from typing import Any
 
 from mycoach.errors import ConfigurationError
 from mycoach.quality import QualityIssue
+from mycoach.write_lock import WriteLock
 
 ACTIVITIES_DIR = "activities"
 """Folder of the plausible activities, under the source folder."""
@@ -26,13 +27,15 @@ class LocalActivityStore:
     so repeated fetches stay idempotent.
     """
 
-    def __init__(self, root: Path, source: str) -> None:
-        """Set the directory layout for one source.
+    def __init__(self, root: Path, source: str, lock: WriteLock) -> None:
+        """Set the directory layout for one source and the lock its writes take.
 
         Args:
             root: Data directory, such as `data/`.
             source: Source name, used as a sub-directory.
+            lock: The write lock of the data directory.
         """
+        self._lock = lock
         self._payload_dir = root / source / ACTIVITIES_DIR
         self._quarantine_dir = root / source / QUARANTINE_DIR
         self._file_dir = root / source / FILES_DIR
@@ -49,6 +52,9 @@ class LocalActivityStore:
 
         Returns:
             Path of the written file.
+
+        Raises:
+            WriteLockTimeoutError: Another writer held the write lock too long.
         """
         name = f"{source_id}.json"
         if issues:
@@ -60,9 +66,10 @@ class LocalActivityStore:
         else:
             target, other = self._payload_dir / name, self._quarantine_dir / name
             document = payload
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(json.dumps(document, indent=2, ensure_ascii=False), encoding="utf-8")
-        other.unlink(missing_ok=True)
+        with self._lock.held():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(json.dumps(document, indent=2, ensure_ascii=False), encoding="utf-8")
+            other.unlink(missing_ok=True)
         return target
 
     def plausible_payloads(self) -> list[dict[str, Any]]:
@@ -94,8 +101,12 @@ class LocalActivityStore:
 
         Returns:
             Path of the written file.
+
+        Raises:
+            WriteLockTimeoutError: Another writer held the write lock too long.
         """
-        self._file_dir.mkdir(parents=True, exist_ok=True)
         path = self._file_dir / f"{source_id}.{extension}"
-        path.write_bytes(content)
+        with self._lock.held():
+            self._file_dir.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(content)
         return path

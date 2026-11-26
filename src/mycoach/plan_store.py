@@ -12,6 +12,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, PositiveInt, Validati
 
 from mycoach.errors import ConfigurationError
 from mycoach.week_plan import WeekPlan
+from mycoach.write_lock import WriteLock
 
 PLANS_DIR = "plans"
 """Folder of the stored plans under the data directory."""
@@ -45,13 +46,15 @@ class StoredPlan(BaseModel):
 class LocalPlanStore:
     """Appends and reads the versions of each week's plan."""
 
-    def __init__(self, data_dir: Path) -> None:
-        """Set the plans folder.
+    def __init__(self, data_dir: Path, lock: WriteLock) -> None:
+        """Set the plans folder and the lock its writes take.
 
         Args:
             data_dir: Data directory, such as `data/`.
+            lock: The write lock of the data directory.
         """
         self._dir = data_dir / PLANS_DIR
+        self._lock = lock
 
     def versions(self, week_start: dt.date) -> list[StoredPlan]:
         """Read every version of a week.
@@ -116,19 +119,21 @@ class LocalPlanStore:
         Raises:
             ConfigurationError: A stored line of that week is not a valid plan, or the
                 plan cannot be written.
+            WriteLockTimeoutError: Another writer held the write lock too long.
         """
-        stored = StoredPlan(
-            version=len(self.versions(plan.week_start)) + 1,
-            created_at=created_at,
-            author=author,
-            plan=plan,
-        )
-        try:
-            self._dir.mkdir(parents=True, exist_ok=True)
-            with self._path(plan.week_start).open("a", encoding="utf-8") as plans:
-                plans.write(stored.model_dump_json() + "\n")
-        except OSError as error:
-            raise ConfigurationError(f"Cannot store the plan: {error}") from error
+        with self._lock.held():
+            stored = StoredPlan(
+                version=len(self.versions(plan.week_start)) + 1,
+                created_at=created_at,
+                author=author,
+                plan=plan,
+            )
+            try:
+                self._dir.mkdir(parents=True, exist_ok=True)
+                with self._path(plan.week_start).open("a", encoding="utf-8") as plans:
+                    plans.write(stored.model_dump_json() + "\n")
+            except OSError as error:
+                raise ConfigurationError(f"Cannot store the plan: {error}") from error
         return stored
 
     def _path(self, week_start: dt.date) -> Path:

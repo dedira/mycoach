@@ -12,6 +12,7 @@ from mycoach.application.messages import send_message
 from mycoach.cli.describe import describe
 from mycoach.cli.memory import proposal_line
 from mycoach.cli.settings import EXIT_ERROR, EXIT_OK
+from mycoach.errors import MyCoachError
 from mycoach.facts import Fact, ProcessingOutcome
 
 SAVED = "error: your message is saved, but the coach"
@@ -34,7 +35,12 @@ def main(argv: list[str] | None = None) -> int:
     Returns:
         Process exit code.
     """
-    result = send_message(_parse_arguments(argv))
+    text = _parse_arguments(argv)
+    try:
+        result = send_message(text)
+    except MyCoachError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return EXIT_ERROR
     if result.outcome is not ProcessingOutcome.UNDERSTOOD:
         print(f"{SAVED} {ADVICE[result.outcome].format(error=result.failure)}", file=sys.stderr)
         return EXIT_ERROR

@@ -33,6 +33,7 @@ from mycoach.load import (
 from mycoach.rules import CoefficientSet, LoadRules
 from mycoach.sources.garmin_personal_api import SOURCE_NAME, parse_activity
 from mycoach.store import LocalActivityStore
+from mycoach.write_lock import WriteLock
 from tests.fixtures import load_garmin_payload
 from tests.fixtures.recorded_week import RECORDED_WEEK, VIRTUAL_RIDE
 
@@ -136,7 +137,9 @@ def _import(load_dir: Path, load_run: LoadRun, name: str) -> None:
     """
     payload = load_garmin_payload(name)
     activity = parse_activity(payload)
-    LocalActivityStore(load_dir, SOURCE_NAME).save_payload(activity.source_id, payload, [])
+    LocalActivityStore(load_dir, SOURCE_NAME, WriteLock(load_dir)).save_payload(
+        activity.source_id, payload, []
+    )
     load_run.served[name] = payload
 
 
@@ -147,7 +150,7 @@ def _report(load_dir: Path, fact: SessionFact) -> None:
         load_dir: Data directory.
         fact: The session.
     """
-    LocalJournal(load_dir).record_facts([fact])
+    LocalJournal(load_dir, WriteLock(load_dir)).record_facts([fact])
 
 
 def _session(
@@ -346,7 +349,7 @@ def no_activity(load_dir: Path) -> None:
     Args:
         load_dir: Data directory.
     """
-    assert LocalActivityStore(load_dir, SOURCE_NAME).plausible_payloads() == []
+    assert LocalActivityStore(load_dir, SOURCE_NAME, WriteLock(load_dir)).plausible_payloads() == []
 
 
 @when(parsers.parse("a {minutes:d}-minute mountain-bike activity is imported for Friday"))
@@ -459,7 +462,7 @@ def announced_kept_apart(load_dir: Path, load_run: LoadRun) -> None:
     session = _on(load_run.result(), SCENARIO_DAYS["Friday"])
     assert session.effort_source is EffortSource.UNKNOWN
     assert session.systemic_load is None
-    (announced,) = LocalJournal(load_dir).facts()
+    (announced,) = LocalJournal(load_dir, WriteLock(load_dir)).facts()
     assert isinstance(announced, SessionFact)
     assert announced.status is SessionStatus.ANNOUNCED
     assert session.duration_minutes != announced.duration_minutes

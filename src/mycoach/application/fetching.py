@@ -6,7 +6,7 @@ from pathlib import Path
 from pydantic import BaseModel, ConfigDict
 
 from mycoach.activities import Activity
-from mycoach.application.settings import data_directory, required_secret
+from mycoach.application.settings import data_directory, required_secret, write_lock
 from mycoach.quality import QualityIssue, quality_issues
 from mycoach.sources.garmin_personal_api import (
     SOURCE_NAME,
@@ -61,7 +61,7 @@ def fetch_activities(since: date, until: date, *, download_files: bool) -> Fetch
         ActivitySourceError: The source cannot be reached or refuses the request.
     """
     data_dir = data_directory()
-    store = LocalActivityStore(data_dir, SOURCE_NAME)
+    store = LocalActivityStore(data_dir, SOURCE_NAME, write_lock())
     with GarminPersonalApiSource(required_secret(API_KEY_ENV, KEY_HINT)) as source:
         source.connect()
         payloads = source.fetch_raw_activities(since, until)

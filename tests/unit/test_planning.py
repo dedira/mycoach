@@ -28,6 +28,7 @@ from mycoach.races import RacePriority, TargetRace
 from mycoach.rules import RunningSessionSpike
 from mycoach.usage_log import LocalUsageLog
 from mycoach.week_plan import commitments_on, week_days
+from mycoach.write_lock import WriteLock
 from tests.fixtures.extraction import SYNTHETIC_IDENTIFIERS
 from tests.fixtures.planning import MONDAY, constraints_document
 
@@ -184,7 +185,7 @@ def _propose(tmp_path: Path, contents: Sequence[str]) -> tuple[Any, ScriptedMode
     gateway = ModelGateway(
         model,
         PersonalIdentifiers(identifiers=SYNTHETIC_IDENTIFIERS),
-        LocalUsageLog(tmp_path / "usage.jsonl"),
+        LocalUsageLog(tmp_path / "usage.jsonl", WriteLock(tmp_path)),
     )
 
     def check(plan: Any) -> Any:
