@@ -10,10 +10,8 @@ import time
 from collections.abc import Callable, Iterator
 from datetime import UTC, date, datetime, timedelta
 from datetime import time as time_of_day
-from http import HTTPStatus
 from pathlib import Path
 
-import httpx2
 import pytest
 import time_machine
 from pytest_bdd import given, parsers, then, when
@@ -35,28 +33,20 @@ from mycoach.facts import (
 )
 from mycoach.journal import LocalJournal
 from mycoach.privacy import PersonalIdentifiers
-from mycoach.providers.mistral import SERVER
 from mycoach.write_lock import WriteLock
-from tests.fixtures import load_mistral_response
 from tests.fixtures.extraction import (
     SYNTHETIC_IDENTIFIERS,
-    canonical_request,
-    load_recordings,
     mention_message,
 )
 from tests.fixtures.planning import constraints_document
-from tests.fixtures.planning_scenario import load_planning_recordings
 from tests.fixtures.say_run import SayRun
-from tests.fixtures.simulated_mistral import SimulatedMistral
+from tests.fixtures.simulated_mistral import SimulatedMistral, simulate_mistral
 
 BUILT_SCENARIOS = frozenset({"AC-900", "AC-902", "AC-903", "AC-905", "AC-910", "AC-911", "AC-912"})
 """Scenarios of the feature whose behaviour is fully built and verified here."""
 
 API_KEY = "functional-test-key"  # pragma: allowlist secret
 """Mistral key configured for every scenario. Requests never leave the process."""
-
-MISTRAL_HOST = f"api.{SERVER}.mistral.ai"
-"""Host every model request must go to: the endpoint in the European Economic Area."""
 
 DAY_FORMAT = "%A %d %B %Y"
 """How scenarios write a day, such as "Friday 27 November 2026"."""
@@ -131,41 +121,7 @@ def mistral(monkeypatch: pytest.MonkeyPatch) -> SimulatedMistral:
     Returns:
         The switch that makes the simulated Mistral unavailable.
     """
-    simulated = SimulatedMistral()
-    recordings = load_recordings() + load_planning_recordings()
-
-    def handle_request(_: httpx2.HTTPTransport, request: httpx2.Request) -> httpx2.Response:
-        """Answer one request from the recordings.
-
-        Args:
-            _: The transport, unused.
-            request: Request sent by the Mistral client.
-
-        Returns:
-            The recorded response.
-        """
-        assert request.url.host == MISTRAL_HOST
-        simulated.requests += 1
-        if simulated.while_answering is not None:
-            simulated.while_answering()
-            simulated.while_answering = None
-        if simulated.is_unavailable:
-            return httpx2.Response(
-                HTTPStatus.TOO_MANY_REQUESTS,
-                json=load_mistral_response("rate_limited"),
-                request=request,
-            )
-        sent = canonical_request(request.content)
-        matching = [recording for recording in recordings if recording["request"] == sent]
-        assert matching, (
-            "no recorded answer for this request: run scripts/record_extraction_responses.py "
-            "or scripts/record_planning_responses.py"
-        )
-        recording = matching[0]
-        return httpx2.Response(recording["status"], json=recording["response"], request=request)
-
-    monkeypatch.setattr(httpx2.HTTPTransport, "handle_request", handle_request)
-    return simulated
+    return simulate_mistral(monkeypatch)
 
 
 @pytest.fixture

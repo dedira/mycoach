@@ -1,0 +1,156 @@
+"""Tests of the job runner: one job of each kind at a time, its outcome, a server restart."""
+
+import datetime as dt
+import threading
+from pathlib import Path
+
+import pytest
+from pydantic import BaseModel, ConfigDict
+
+from mycoach.application.jobs import JobKind, JobRunner
+from mycoach.application.settings import DATA_DIR_ENV
+from mycoach.errors import JobInterruptedError, JobNotFoundError, LanguageModelUnavailableError
+from mycoach.job_store import JobStatus, LocalJobStore, StoredJob
+from mycoach.write_lock import WriteLock
+
+WAIT_SECONDS = 10.0
+"""How long a test waits for a job thread, far more than it needs."""
+
+ORPHAN_ID = "00000000-0000-4000-8000-000000000001"
+"""Identifier of a job left running by a server that stopped."""
+
+
+class Answer(BaseModel):
+    """What the invented operation returns.
+
+    Attributes:
+        value: A value.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    value: int
+
+
+@pytest.fixture
+def data_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Point the product at an empty data directory.
+
+    Args:
+        tmp_path: Temporary folder.
+        monkeypatch: Pytest helper to change the environment.
+
+    Returns:
+        The data directory.
+    """
+    data = tmp_path / "data"
+    monkeypatch.setenv(DATA_DIR_ENV, str(data))
+    return data
+
+
+def test_a_job_runs_in_the_background_and_keeps_its_result(data_dir: Path) -> None:
+    """Starting answers at once with a running job; it ends with the operation's result."""
+    runner = JobRunner()
+    release = threading.Event()
+
+    def operation() -> Answer:
+        """Wait until released, then answer.
+
+        Returns:
+            The answer.
+        """
+        release.wait(WAIT_SECONDS)
+        return Answer(value=7)
+
+    job = runner.start(JobKind.WEEK_PROPOSAL, operation)
+    assert job.status is JobStatus.RUNNING
+    release.set()
+    assert runner.join_all(WAIT_SECONDS)
+
+    ended = runner.get(job.job_id)
+    assert ended.status is JobStatus.SUCCEEDED
+    assert ended.result == {"value": 7}
+    assert ended.finished_at is not None
+
+
+def test_a_second_start_returns_the_running_job(data_dir: Path) -> None:
+    """A double tap starts nothing twice: the job of that kind already running comes back."""
+    runner = JobRunner()
+    release = threading.Event()
+    calls: list[int] = []
+
+    def operation() -> Answer:
+        """Count the call, wait until released, then answer.
+
+        Returns:
+            The answer.
+        """
+        calls.append(1)
+        release.wait(WAIT_SECONDS)
+        return Answer(value=1)
+
+    first = runner.start(JobKind.WEEK_PROPOSAL, operation)
+    second = runner.start(JobKind.WEEK_PROPOSAL, operation)
+    release.set()
+    assert runner.join_all(WAIT_SECONDS)
+
+    assert second.job_id == first.job_id
+    assert calls == [1]
+
+
+def test_a_failed_operation_is_recorded_with_its_error(data_dir: Path) -> None:
+    """The job fails with the name and the words of the domain error."""
+    runner = JobRunner()
+
+    def operation() -> Answer:
+        """Fail as a model that cannot be reached does.
+
+        Raises:
+            LanguageModelUnavailableError: Always.
+        """
+        raise LanguageModelUnavailableError("the model cannot be reached")
+
+    job = runner.start(JobKind.WEEK_PROPOSAL, operation)
+    assert runner.join_all(WAIT_SECONDS)
+
+    ended = runner.get(job.job_id)
+    assert ended.status is JobStatus.FAILED
+    assert (ended.error_type, ended.error) == (
+        LanguageModelUnavailableError.__name__,
+        "the model cannot be reached",
+    )
+
+
+def test_a_job_left_running_by_a_stopped_server_fails_and_frees_its_kind(data_dir: Path) -> None:
+    """After a restart, the job left running is failed, and a new one can start."""
+    LocalJobStore(data_dir, WriteLock(data_dir)).save(
+        StoredJob(
+            job_id=ORPHAN_ID,
+            kind=JobKind.WEEK_PROPOSAL,
+            status=JobStatus.RUNNING,
+            started_at=dt.datetime(2030, 1, 13, 12, tzinfo=dt.UTC),
+            finished_at=None,
+            result=None,
+            error_type=None,
+            error=None,
+        )
+    )
+    runner = JobRunner()
+
+    orphan = runner.get(ORPHAN_ID)
+    new = runner.start(JobKind.WEEK_PROPOSAL, lambda: Answer(value=2))
+    assert runner.join_all(WAIT_SECONDS)
+
+    assert (orphan.status, orphan.error_type) == (JobStatus.FAILED, JobInterruptedError.__name__)
+    assert new.job_id != ORPHAN_ID
+    assert runner.get(new.job_id).status is JobStatus.SUCCEEDED
+
+
+def test_an_identifier_that_is_not_a_job_is_not_found(data_dir: Path) -> None:
+    """Neither an unknown identifier nor a path-like one reads a file."""
+    runner = JobRunner()
+
+    with pytest.raises(JobNotFoundError):
+        runner.get(ORPHAN_ID)
+    with pytest.raises(JobNotFoundError):
+        runner.get("../constraints")

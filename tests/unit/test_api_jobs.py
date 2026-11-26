@@ -1,0 +1,214 @@
+"""Tests of the job routes, with the recorded answers of the model."""
+
+import datetime as dt
+import time
+from collections.abc import Iterator
+from http import HTTPStatus
+from pathlib import Path
+from typing import cast
+
+import pytest
+import time_machine
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from mycoach.api.app import API_PREFIX, create_app
+from mycoach.api.errors import HIDDEN_DETAIL, ErrorKind
+from mycoach.application.jobs import JobKind, JobRunner, JobStatus
+from mycoach.application.model import API_KEY_ENV
+from mycoach.job_store import LocalJobStore, StoredJob
+from mycoach.write_lock import WriteLock
+from tests.fixtures.planning_scenario import (
+    ATHLETE_TIME_ZONE,
+    PLACEHOLDER_KEY,
+    SCENARIO_NOON,
+    prepare,
+)
+from tests.fixtures.simulated_mistral import SimulatedMistral, simulate_mistral
+
+WAIT_SECONDS = 30.0
+"""How long a test waits for a job, far more than the replayed proposal needs."""
+
+ORPHAN_ID = "00000000-0000-4000-8000-000000000001"
+"""Identifier of a job left running by a server that stopped."""
+
+
+@pytest.fixture
+def mistral(monkeypatch: pytest.MonkeyPatch) -> SimulatedMistral:
+    """Answer every model request with its recorded answer.
+
+    Args:
+        monkeypatch: Pytest helper to replace the transport.
+
+    Returns:
+        The simulated Mistral.
+    """
+    return simulate_mistral(monkeypatch)
+
+
+@pytest.fixture
+def athlete(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, mistral: SimulatedMistral
+) -> Iterator[TestClient]:
+    """Point the server at the invented athlete, on the day the proposal was recorded.
+
+    Every job has ended before the environment and the simulated model are restored, so
+    no job reads the real data or calls the real model.
+
+    Args:
+        tmp_path: Temporary folder.
+        monkeypatch: Pytest helper to change the environment.
+        mistral: The simulated Mistral.
+
+    Yields:
+        A client of a new application, in process.
+    """
+    for name, value in prepare(tmp_path).items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.setenv(API_KEY_ENV, PLACEHOLDER_KEY)
+    client = TestClient(create_app())
+    with pytest.MonkeyPatch.context() as time_zone:
+        time_zone.setenv("TZ", ATHLETE_TIME_ZONE)
+        time.tzset()
+        try:
+            with time_machine.travel(SCENARIO_NOON, tick=False):
+                yield client
+        finally:
+            assert _runner(client).join_all(WAIT_SECONDS), "a job still runs"
+    time.tzset()
+
+
+def _runner(client: TestClient) -> JobRunner:
+    """Find the jobs of the application under test.
+
+    Args:
+        client: A client of the application.
+
+    Returns:
+        Its runner.
+    """
+    runner: JobRunner = cast(FastAPI, client.app).state.runner
+    return runner
+
+
+def _ended(client: TestClient, job_id: str) -> dict[str, object]:
+    """Wait for the jobs to end, then poll one as a client would.
+
+    Args:
+        client: The API client.
+        job_id: The job's identifier.
+
+    Returns:
+        The job, as polled.
+    """
+    assert _runner(client).join_all(WAIT_SECONDS)
+    response = client.get(f"{API_PREFIX}/week-proposals/{job_id}")
+    assert response.status_code == HTTPStatus.OK
+    job: dict[str, object] = response.json()
+    return job
+
+
+def test_a_week_proposal_runs_as_a_job_and_stores_the_week(athlete: TestClient) -> None:
+    """Starting answers at once; once the model answered, the job holds the week stored."""
+    response = athlete.post(f"{API_PREFIX}/week-proposals")
+
+    assert response.status_code == HTTPStatus.ACCEPTED
+    started = response.json()
+    assert started["status"] == JobStatus.RUNNING
+
+    job = _ended(athlete, started["job_id"])
+
+    assert job["status"] == JobStatus.SUCCEEDED
+    assert job["failure"] is None
+    week = athlete.get(f"{API_PREFIX}/weeks/next").json()
+    assert week["checked"]["stored"]["version"] == 1
+
+
+def test_the_latest_proposal_is_found_without_its_identifier(athlete: TestClient) -> None:
+    """A screen reopened after the job ended finds it again; before any, there is none."""
+    assert athlete.get(f"{API_PREFIX}/week-proposals/latest").status_code == HTTPStatus.NOT_FOUND
+    started = athlete.post(f"{API_PREFIX}/week-proposals").json()
+    _ended(athlete, started["job_id"])
+
+    latest = athlete.get(f"{API_PREFIX}/week-proposals/latest")
+
+    assert latest.status_code == HTTPStatus.OK
+    assert (latest.json()["job_id"], latest.json()["status"]) == (
+        started["job_id"],
+        JobStatus.SUCCEEDED,
+    )
+
+
+def test_a_failed_proposal_says_why_as_any_error(
+    athlete: TestClient, mistral: SimulatedMistral
+) -> None:
+    """The model cannot be reached: the job fails with a problem the app can act on."""
+    mistral.is_unavailable = True
+
+    started = athlete.post(f"{API_PREFIX}/week-proposals").json()
+    job = _ended(athlete, started["job_id"])
+
+    assert job["status"] == JobStatus.FAILED
+    failure = job["failure"]
+    assert isinstance(failure, dict)
+    assert failure["kind"] == ErrorKind.UNAVAILABLE
+
+
+def test_a_bug_in_a_job_keeps_its_message_on_the_server(
+    athlete: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A failure that is not a domain error is internal, its message hidden."""
+
+    def fail() -> None:
+        """Fail as a bug would.
+
+        Raises:
+            RuntimeError: Always.
+        """
+        raise RuntimeError("secret detail")
+
+    monkeypatch.setattr("mycoach.application.jobs.propose_next_week", fail)
+
+    started = athlete.post(f"{API_PREFIX}/week-proposals").json()
+    job = _ended(athlete, started["job_id"])
+
+    assert job["failure"] == {
+        "kind": ErrorKind.INTERNAL,
+        "detail": HIDDEN_DETAIL[ErrorKind.INTERNAL],
+    }
+
+
+def test_a_proposal_left_by_a_stopped_server_can_be_started_again(
+    athlete: TestClient, tmp_path: Path
+) -> None:
+    """The job left running is failed as unavailable, and a new one starts."""
+    data_dir = tmp_path / "data"
+    LocalJobStore(data_dir, WriteLock(data_dir)).save(
+        StoredJob(
+            job_id=ORPHAN_ID,
+            kind=JobKind.WEEK_PROPOSAL,
+            status=JobStatus.RUNNING,
+            started_at=dt.datetime(2030, 1, 13, 11, tzinfo=dt.UTC),
+            finished_at=None,
+            result=None,
+            error_type=None,
+            error=None,
+        )
+    )
+
+    orphan = athlete.get(f"{API_PREFIX}/week-proposals/{ORPHAN_ID}").json()
+    started = athlete.post(f"{API_PREFIX}/week-proposals").json()
+    _ended(athlete, started["job_id"])
+
+    assert orphan["status"] == JobStatus.FAILED
+    assert orphan["failure"]["kind"] == ErrorKind.UNAVAILABLE
+    assert started["job_id"] != ORPHAN_ID
+
+
+def test_an_unknown_job_is_not_found(athlete: TestClient) -> None:
+    """A whole identifier that no job has is not found; anything else is invalid."""
+    unknown = athlete.get(f"{API_PREFIX}/week-proposals/{ORPHAN_ID}")
+    invalid = athlete.get(f"{API_PREFIX}/week-proposals/not-a-job")
+
+    assert unknown.status_code == HTTPStatus.NOT_FOUND
+    assert invalid.status_code == HTTPStatus.UNPROCESSABLE_ENTITY

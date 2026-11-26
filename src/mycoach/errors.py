@@ -79,3 +79,11 @@ class ConstraintsChangedError(MyCoachError):
 
 class WriteLockTimeoutError(MyCoachError):
     """Another process or thread held the write lock for longer than a write may wait."""
+
+
+class JobNotFoundError(MyCoachError):
+    """No job has the identifier given."""
+
+
+class JobInterruptedError(MyCoachError):
+    """A job stopped with the server before it ended."""

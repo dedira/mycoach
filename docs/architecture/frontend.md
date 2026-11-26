@@ -37,7 +37,7 @@ flowchart LR
 
 Each screen maps to a command that exists today: Today to `mycoach-open`, Chat to `mycoach-say`, Week to `mycoach-plan`, Memory to `mycoach-memory`, Recorded facts to `mycoach-facts`.
 
-## Contract with the back end (reads Built, the rest Planned)
+## Contract with the back end (partly Built)
 
 The app talks to the back end through the versioned JSON API of [ADR 0007](../decisions/0007-back-end-api.md), which a phone app could use too, with a client generated from its OpenAPI document. It needs, at least, the operations the commands offer today:
 
@@ -53,7 +53,7 @@ The app talks to the back end through the versioned JSON API of [ADR 0007](../de
 | Accept or decline a new version of the week | none yet (AC-113, AC-114) |
 | Onboarding: confirm the profile, goals and constraints | none yet (AC-001 to AC-003) |
 
-The back end returns typed records, the ones the commands already build, so the app formats and never computes. Built so far: the reads (what is due today, the load, a week and its checks, the memory, the recorded facts), accepting or rejecting a memory proposal by its whole identifier, and removing facts sent back as listed (their `index` and `fact`); each write is safe to send twice, as a double tap or a retry does: a decision made again the same way changes nothing, and a fact no longer where it was listed stops the removal with a conflict; an error answers with a `kind` the app can act on (`not_found`, `conflict`, `busy`, `unavailable`, `budget_spent`, `upstream`, `invalid`, `configuration`, `internal`) and a `detail` to show; every error, a request the contract refuses and a bug included, has that shape, and a configuration problem or a bug keeps its message in the server log.
+The back end returns typed records, the ones the commands already build, so the app formats and never computes. Built so far: the reads (what is due today, the load, a week and its checks, the memory, the recorded facts), accepting or rejecting a memory proposal by its whole identifier, removing facts sent back as listed (their `index` and `fact`), and proposing next week as a job the app polls until it succeeds or fails, and finds again with `GET /week-proposals/latest` when the screen is reopened; each write is safe to send twice, as a double tap or a retry does: a decision made again the same way changes nothing, and a fact no longer where it was listed stops the removal with a conflict; an error answers with a `kind` the app can act on (`not_found`, `conflict`, `busy`, `unavailable`, `budget_spent`, `upstream`, `invalid`, `configuration`, `internal`) and a `detail` to show; every error, a request the contract refuses and a bug included, has that shape, and a configuration problem or a bug keeps its message in the server log.
 
 ## Left to decide
 

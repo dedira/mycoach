@@ -4,7 +4,7 @@ What runs where, today and in the planned web app.
 
 > **TL;DR**
 > - Today: one Docker image, one Compose service per command, started by mise tasks on the athlete's computer. Each run reads and writes files, then stops.
-> - Built: the API server runs as a long-running Compose service, `api`, reachable from this computer only (`127.0.0.1:8000`); it answers the read routes (today, load, weeks, memory, facts) and the quick writes (decide a memory proposal, remove facts); the slow operations are still commands only.
+> - Built: the API server runs as a long-running Compose service, `api`, reachable from this computer only (`127.0.0.1:8000`); it answers the read routes (today, load, weeks, memory, facts), the quick writes (decide a memory proposal, remove facts) and the week proposal as a job it polls; fetching activities and sending a message are still commands only.
 > - Planned: the API serves the operations and the web app to the athlete's phone over the home network, once access is decided.
 > - Where the data finally lives is still open ([ADR 0002](../decisions/0002-data-storage-location.md)).
 
@@ -62,6 +62,7 @@ Details that matter:
 - The container runs as user id 1000 (`MYCOACH_UID` and `MYCOACH_GID` override it) and uses the host's time zone through `/etc/localtime`, so "today" is the athlete's day.
 - Bind mounts never create a missing folder: a missing `data/` or `private/` stops the command instead of creating it owned by root. The mise tasks create them first, as the athlete's user.
 - The commands and the server may run at the same time: every write takes the lock `data/.write.lock` ([Data](data.md#concurrent-writes-built)). On Docker Desktop for macOS or Windows, where a lock between containers on a bind mount was reported not exclusive, the check before each rewrite makes a lost update unlikely and visible, not impossible.
+- One server process owns the jobs of a data directory: a job it finds marked running that none of its threads runs was left by a server that stopped, and is failed. Never run two servers on the same `data/`.
 - Running the product natively on Windows, outside Docker, is not supported yet: the stores make a replaced file durable by opening its folder, which Windows does not allow.
 - The image holds the code, the knowledge cards and the rules; it never holds `.env`, `data/` or `private/` (`.dockerignore`).
 - CI runs every hook and test (`mise run check`), runs the lock tests natively on Linux, macOS and Windows, builds the image, checks the Compose file, starts every command with `--help` and reads the planning knowledge inside the image.
