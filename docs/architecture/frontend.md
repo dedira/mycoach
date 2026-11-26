@@ -4,7 +4,7 @@ What the web app must offer, and what is left to decide. Nothing on this page is
 
 > **TL;DR**
 > - **Planned:** a web app used from the athlete's phone browser, served from the athlete's own computer over the home network.
-> - Its technology is not chosen: [ADR 0006](../decisions/0006-web-app-technology.md) compares the options against the needs below and waits for a decision. The API it calls is proposed in [ADR 0007](../decisions/0007-back-end-api.md).
+> - Its technology is decided in [ADR 0006](../decisions/0006-web-app-technology.md): a single-page app in TypeScript with React, installable on the phone. The API it calls, a versioned JSON API built with FastAPI, is decided in [ADR 0007](../decisions/0007-back-end-api.md).
 > - It adds no coaching logic: it calls the same back end as the commands.
 
 ## Needs it serves
@@ -39,7 +39,7 @@ Each screen maps to a command that exists today: Today to `mycoach-open`, Chat t
 
 ## Contract with the back end (Planned)
 
-The app talks to the back end through an API, proposed in [ADR 0007](../decisions/0007-back-end-api.md) as a versioned JSON API that a phone app could use too. It needs, at least, the operations the commands offer today:
+The app talks to the back end through the versioned JSON API of [ADR 0007](../decisions/0007-back-end-api.md), which a phone app could use too, with a client generated from its OpenAPI document. It needs, at least, the operations the commands offer today:
 
 | Operation | Today's command |
 | --- | --- |
@@ -49,13 +49,16 @@ The app talks to the back end through an API, proposed in [ADR 0007](../decision
 | Get the memory; accept or reject a proposal | `mycoach-memory` |
 | List and remove recorded facts | `mycoach-facts` |
 | Get the load | `mycoach-load --json` |
+| Fetch new activities | `mycoach-fetch`, run by hand today |
+| Accept or decline a new version of the week | none yet (AC-113, AC-114) |
+| Onboarding: confirm the profile, goals and constraints | none yet (AC-001 to AC-003) |
 
 The back end returns typed records, the ones the commands already build, so the app formats and never computes.
 
 ## Left to decide
 
-- The web technology: proposed in [ADR 0006](../decisions/0006-web-app-technology.md), not decided.
-- The API style, the framework, slow operations and how the back end runs: proposed in [ADR 0007](../decisions/0007-back-end-api.md), not decided.
+- The Node toolchain, in an update of [ADR 0004](../decisions/0004-development-tooling.md), before the first screen.
+- The router and the data-fetching library.
 - How fetches are scheduled.
 - Access on the home network: authentication, and what happens away from home.
 - The final data location ([ADR 0002](../decisions/0002-data-storage-location.md)).
