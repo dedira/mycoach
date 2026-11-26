@@ -66,7 +66,7 @@ flowchart TB
 | --- | --- | --- |
 | Entry points | `cli.fetch`, `cli.say`, `cli.load`, `cli.open`, `cli.plan`, `cli.memory`, `cli.facts` | One command each; parse arguments, call the application layer, print |
 | Entry point helpers | `cli.settings`, `cli.describe` | Exit codes, fact descriptions |
-| HTTP API | `api.app`, `api.reads`, `api.errors`, `api.server` | The FastAPI application under `/api/v1` and its OpenAPI document (committed in `docs/api/openapi.json`); the read routes (`/today`, `/load`, `/weeks/{week}`, `/memory`, `/facts`), each calling one application function; the one place that answers each error, domain error, invalid request or bug, with an HTTP status and a `Problem` body (`kind`, `detail`), keeping messages that name server files in the log; the `mycoach-api` command that serves it with Uvicorn |
+| HTTP API | `api.app`, `api.reads`, `api.writes`, `api.errors`, `api.server` | The FastAPI application under `/api/v1` and its OpenAPI document (committed in `docs/api/openapi.json`); the read routes (`/today`, `/load`, `/weeks/{week}`, `/memory`, `/facts`) and the quick writes (`POST /memory/proposals/{proposal_id}/accept` and `/reject`, `POST /facts/removals`), each calling one application function; the one place that answers each error, domain error, invalid request or bug, with an HTTP status and a `Problem` body (`kind`, `detail`), keeping messages that name server files in the log; the `mycoach-api` command that serves it with Uvicorn |
 | Operations | `application.fetching`, `application.messages`, `application.today`, `application.plans`, `application.memory`, `application.facts` | One function per operation, typed inputs, typed records returned; the load is `application.training.load_overview` |
 | Wiring | `application.settings`, `application.training`, `application.model` | Paths from the environment, shared inputs, the gateway wired to the provider |
 | Activities | `activities`, `quality` | The source-independent activity record; plausibility checks that send impossible payloads to quarantine |
@@ -83,7 +83,7 @@ flowchart TB
 
 ## Planned
 
-- **API routes that write** (send a message, accept or reject a memory proposal, remove facts) and jobs for the slow operations (propose a week, fetch activities, send a message) ([ADR 0007](../decisions/0007-back-end-api.md)).
+- **Jobs for the slow operations** (propose a week, fetch activities, send a message), with their API routes ([ADR 0007](../decisions/0007-back-end-api.md)).
 - **Writing and conversation** tasks: their model roles exist in `language_model` (`WRITING`, `CONVERSATION`), no module uses them yet.
 
 ## See also

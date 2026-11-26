@@ -16,7 +16,8 @@ from mycoach.constraints import AthleteConstraints, DatedCommitment
 from mycoach.days import DAYS_IN_WEEK
 from mycoach.errors import MemoryConflictError
 from mycoach.memory import DatedCommitmentUpdate, MemoryUpdate, apply_update, describe_update
-from mycoach.memory_store import Decision, LocalMemoryStore, MemoryProposal
+from mycoach.memory_store import Decision, LocalMemoryStore
+from mycoach.memory_store import MemoryProposal as MemoryProposal
 from mycoach.week_plan import PlannedCommitment, commitments_on, week_days, week_start_of
 
 PAST_DATE = "this date has passed"

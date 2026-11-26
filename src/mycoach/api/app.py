@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict
 
 from mycoach.api.errors import handle_errors
 from mycoach.api.reads import read_routes
+from mycoach.api.writes import write_routes
 
 API_VERSION = 1
 """Major version of the contract. A breaking change needs the next one, in a new prefix."""
@@ -54,6 +55,7 @@ def create_app() -> FastAPI:
     router = APIRouter(prefix=API_PREFIX)
     router.add_api_route("/health", health, methods=["GET"], response_model=Health)
     router.include_router(read_routes())
+    router.include_router(write_routes())
     app.include_router(router)
     handle_errors(app)
     return app

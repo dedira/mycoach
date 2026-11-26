@@ -198,7 +198,7 @@ The hooks check staged files at each commit. Before calling a branch ready, run 
 mise run check
 ```
 
-The API server runs in the background on this computer only, at `http://127.0.0.1:8000/api/v1`. It reads what the commands show (`/today`, `/load`, `/weeks/current`, `/weeks/next`, `/memory`, `/facts`); nothing can be written through it yet. Its contract is `docs/api/openapi.json`.
+The API server runs in the background on this computer only, at `http://127.0.0.1:8000/api/v1`. It reads what the commands show (`/today`, `/load`, `/weeks/current`, `/weeks/next`, `/memory`, `/facts`), accepts or rejects a memory proposal and removes facts; proposing a week, sending a message and fetching activities are still commands only. Its contract is `docs/api/openapi.json`.
 
 ```bash
 mise run api

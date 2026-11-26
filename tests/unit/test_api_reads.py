@@ -23,29 +23,12 @@ from mycoach.memory import PreferenceUpdate
 from mycoach.plan_store import LocalPlanStore, PlanAuthor
 from mycoach.write_lock import WriteLock
 from tests.fixtures.planning import MONDAY, session, week
-from tests.fixtures.planning_scenario import prepare
 
 NOON = dt.time(12)
 """Time of day the clock is frozen at, far from midnight in any time zone of the athlete."""
 
 STORED_AT = dt.datetime(2030, 1, 6, 18, tzinfo=dt.UTC)
 """When the invented plan was stored: the Sunday before its week."""
-
-
-@pytest.fixture
-def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
-    """Point the server at the invented athlete of the proposal scenarios.
-
-    Args:
-        tmp_path: Temporary folder.
-        monkeypatch: Pytest helper to change the environment.
-
-    Returns:
-        A client of the application, in process.
-    """
-    for name, value in prepare(tmp_path).items():
-        monkeypatch.setenv(name, value)
-    return TestClient(create_app())
 
 
 def test_today_gives_the_load_and_the_debrief(client: TestClient) -> None:

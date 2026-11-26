@@ -53,7 +53,7 @@ The app talks to the back end through the versioned JSON API of [ADR 0007](../de
 | Accept or decline a new version of the week | none yet (AC-113, AC-114) |
 | Onboarding: confirm the profile, goals and constraints | none yet (AC-001 to AC-003) |
 
-The back end returns typed records, the ones the commands already build, so the app formats and never computes. Built so far: the reads (what is due today, the load, a week and its checks, the memory, the recorded facts); an error answers with a `kind` the app can act on (`not_found`, `conflict`, `busy`, `unavailable`, `budget_spent`, `upstream`, `invalid`, `configuration`, `internal`) and a `detail` to show; every error, a request the contract refuses and a bug included, has that shape, and a configuration problem or a bug keeps its message in the server log.
+The back end returns typed records, the ones the commands already build, so the app formats and never computes. Built so far: the reads (what is due today, the load, a week and its checks, the memory, the recorded facts), accepting or rejecting a memory proposal by its identifier, and removing facts by their references; an error answers with a `kind` the app can act on (`not_found`, `conflict`, `busy`, `unavailable`, `budget_spent`, `upstream`, `invalid`, `configuration`, `internal`) and a `detail` to show; every error, a request the contract refuses and a bug included, has that shape, and a configuration problem or a bug keeps its message in the server log.
 
 ## Left to decide
 

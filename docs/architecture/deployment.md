@@ -4,7 +4,7 @@ What runs where, today and in the planned web app.
 
 > **TL;DR**
 > - Today: one Docker image, one Compose service per command, started by mise tasks on the athlete's computer. Each run reads and writes files, then stops.
-> - Built: the API server runs as a long-running Compose service, `api`, reachable from this computer only (`127.0.0.1:8000`); it answers the read routes (today, load, weeks, memory, facts), nothing writes through it yet.
+> - Built: the API server runs as a long-running Compose service, `api`, reachable from this computer only (`127.0.0.1:8000`); it answers the read routes (today, load, weeks, memory, facts) and the quick writes (decide a memory proposal, remove facts); the slow operations are still commands only.
 > - Planned: the API serves the operations and the web app to the athlete's phone over the home network, once access is decided.
 > - Where the data finally lives is still open ([ADR 0002](../decisions/0002-data-storage-location.md)).
 
