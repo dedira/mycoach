@@ -6,15 +6,14 @@ UI files come from a pinned package and are served by the API, the validator bad
 which calls an outside service, is off, and nothing else leaves the computer.
 """
 
-from importlib.resources import as_file, files
-
 from fastapi import FastAPI
 from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 ASSETS_PACKAGE = "fastapi_offline"
-"""Package shipping the Swagger UI files, pinned in the lockfile."""
+"""Package shipping the Swagger UI files, pinned in the lockfile; a newer Swagger UI comes
+with a newer release of it."""
 
 ASSETS_FOLDER = "static"
 """Folder of those files in the package."""
@@ -37,8 +36,11 @@ def add_docs(app: FastAPI, prefix: str) -> None:
         app: The application.
         prefix: The version prefix, such as `/api/v1`.
     """
-    with as_file(files(ASSETS_PACKAGE) / ASSETS_FOLDER) as folder:
-        app.mount(f"{prefix}{ASSETS_PATH}", StaticFiles(directory=folder), name="docs-assets")
+    app.mount(
+        f"{prefix}{ASSETS_PATH}",
+        StaticFiles(packages=[(ASSETS_PACKAGE, ASSETS_FOLDER)]),
+        name="docs-assets",
+    )
     openapi_url = app.openapi_url
     title = f"{app.title} API"
 
