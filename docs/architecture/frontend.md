@@ -57,7 +57,6 @@ The back end returns typed records, the ones the commands already build, so the 
 
 ## Left to decide
 
-- The Node toolchain, in an update of [ADR 0004](../decisions/0004-development-tooling.md), before the first screen.
 - The router and the data-fetching library.
 - How fetches are scheduled.
 - Access on the home network: authentication, HTTPS, and what happens away from home; it blocks the first use from the phone. Deferred until after the POC ([ADR 0009](../decisions/0009-phone-access.md)): during the POC the app runs in the computer's browser.
