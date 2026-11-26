@@ -62,10 +62,47 @@ def send_message(text: str) -> MessageResult:
         ConfigurationError: The journal cannot be written.
         WriteLockTimeoutError: Another writer held the write lock too long.
     """
-    now = datetime.now().astimezone()
+    return process_message(receive_message(str(uuid.uuid4()), text))
+
+
+def receive_message(message_id: str, text: str) -> AthleteMessage:
+    """Save a message as it arrives, before anything else, so it is never lost.
+
+    Args:
+        message_id: Its identifier.
+        text: The athlete's words.
+
+    Returns:
+        The message, as saved, received now.
+
+    Raises:
+        ConfigurationError: The journal cannot be written.
+        WriteLockTimeoutError: Another writer held the write lock too long.
+    """
+    message = AthleteMessage(
+        message_id=message_id, received_at=datetime.now().astimezone(), text=text
+    )
+    LocalJournal(data_directory(), write_lock()).record_message(message)
+    return message
+
+
+def process_message(message: AthleteMessage) -> MessageResult:
+    """Record the facts a saved message states and propose the changes to the memory.
+
+    The message is read as of the day it was received, even when it waited in a queue.
+
+    Args:
+        message: The message, already saved.
+
+    Returns:
+        What came of it. A failure of the model is recorded as the message's outcome.
+
+    Raises:
+        ConfigurationError: The journal cannot be written.
+        WriteLockTimeoutError: Another writer held the write lock too long.
+    """
+    now = message.received_at
     journal = LocalJournal(data_directory(), write_lock())
-    message = AthleteMessage(message_id=str(uuid.uuid4()), received_at=now, text=text)
-    journal.record_message(message)
     try:
         understanding = understand(message, now.date(), model_gateway())
     except MyCoachError as error:

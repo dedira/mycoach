@@ -2,6 +2,7 @@
 
 import datetime as dt
 import threading
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -18,6 +19,12 @@ WAIT_SECONDS = 10.0
 
 ORPHAN_ID = "00000000-0000-4000-8000-000000000001"
 """Identifier of a job left running by a server that stopped."""
+
+FIRST_ID = "00000000-0000-4000-8000-000000000002"
+"""Identifier of the first named job."""
+
+SECOND_ID = "00000000-0000-4000-8000-000000000003"
+"""Identifier of the second named job."""
 
 
 class Answer(BaseModel):
@@ -62,8 +69,8 @@ def test_a_job_runs_in_the_background_and_keeps_its_result(data_dir: Path) -> No
         release.wait(WAIT_SECONDS)
         return Answer(value=7)
 
-    job = runner.start(JobKind.WEEK_PROPOSAL, operation)
-    assert job.status is JobStatus.RUNNING
+    job = runner.start_once(JobKind.WEEK_PROPOSAL, operation)
+    assert job.status is JobStatus.QUEUED
     release.set()
     assert runner.join_all(WAIT_SECONDS)
 
@@ -89,13 +96,53 @@ def test_a_second_start_returns_the_running_job(data_dir: Path) -> None:
         release.wait(WAIT_SECONDS)
         return Answer(value=1)
 
-    first = runner.start(JobKind.WEEK_PROPOSAL, operation)
-    second = runner.start(JobKind.WEEK_PROPOSAL, operation)
+    first = runner.start_once(JobKind.WEEK_PROPOSAL, operation)
+    second = runner.start_once(JobKind.WEEK_PROPOSAL, operation)
     release.set()
     assert runner.join_all(WAIT_SECONDS)
 
     assert second.job_id == first.job_id
     assert calls == [1]
+
+
+def test_named_jobs_queue_in_order_and_are_asked_for_once(data_dir: Path) -> None:
+    """Jobs of one kind run one after the other; a known identifier returns its job."""
+    runner = JobRunner()
+    order: list[int] = []
+    prepared: list[str] = []
+
+    def prepare(value: int, job_id: str) -> Callable[[], Answer]:
+        """Note what is saved first, and give what runs later.
+
+        Args:
+            value: What the operation answers.
+            job_id: The job it belongs to.
+
+        Returns:
+            The operation.
+        """
+        prepared.append(job_id)
+
+        def operation() -> Answer:
+            """Note the run and answer.
+
+            Returns:
+                The answer.
+            """
+            order.append(value)
+            return Answer(value=value)
+
+        return operation
+
+    first = runner.enqueue(JobKind.MESSAGE, FIRST_ID, lambda: prepare(1, FIRST_ID))
+    runner.enqueue(JobKind.MESSAGE, SECOND_ID, lambda: prepare(2, SECOND_ID))
+    again = runner.enqueue(JobKind.MESSAGE, FIRST_ID, lambda: prepare(3, FIRST_ID))
+    assert runner.join_all(WAIT_SECONDS)
+
+    assert again.job_id == first.job_id
+    assert prepared == [FIRST_ID, SECOND_ID]
+    assert order == [1, 2]
+    assert runner.get(SECOND_ID).result == {"value": 2}
 
 
 def test_a_failed_operation_is_recorded_with_its_error(data_dir: Path) -> None:
@@ -110,7 +157,7 @@ def test_a_failed_operation_is_recorded_with_its_error(data_dir: Path) -> None:
         """
         raise LanguageModelUnavailableError("the model cannot be reached")
 
-    job = runner.start(JobKind.WEEK_PROPOSAL, operation)
+    job = runner.start_once(JobKind.WEEK_PROPOSAL, operation)
     assert runner.join_all(WAIT_SECONDS)
 
     ended = runner.get(job.job_id)
@@ -138,7 +185,7 @@ def test_a_job_left_running_by_a_stopped_server_fails_and_frees_its_kind(data_di
     runner = JobRunner()
 
     orphan = runner.get(ORPHAN_ID)
-    new = runner.start(JobKind.WEEK_PROPOSAL, lambda: Answer(value=2))
+    new = runner.start_once(JobKind.WEEK_PROPOSAL, lambda: Answer(value=2))
     assert runner.join_all(WAIT_SECONDS)
 
     assert (orphan.status, orphan.error_type) == (JobStatus.FAILED, JobInterruptedError.__name__)

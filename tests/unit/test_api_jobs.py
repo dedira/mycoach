@@ -14,9 +14,12 @@ from fastapi.testclient import TestClient
 
 from mycoach.api.app import API_PREFIX, create_app
 from mycoach.api.errors import HIDDEN_DETAIL, ErrorKind
+from mycoach.application.fetching import API_KEY_ENV as GARMIN_KEY_ENV
 from mycoach.application.jobs import JobKind, JobRunner, JobStatus
 from mycoach.application.model import API_KEY_ENV
+from mycoach.facts import ProcessingOutcome
 from mycoach.job_store import LocalJobStore, StoredJob
+from mycoach.journal import LocalJournal
 from mycoach.write_lock import WriteLock
 from tests.fixtures.planning_scenario import (
     ATHLETE_TIME_ZONE,
@@ -114,7 +117,7 @@ def test_a_week_proposal_runs_as_a_job_and_stores_the_week(athlete: TestClient) 
 
     assert response.status_code == HTTPStatus.ACCEPTED
     started = response.json()
-    assert started["status"] == JobStatus.RUNNING
+    assert started["status"] == JobStatus.QUEUED
 
     job = _ended(athlete, started["job_id"])
 
@@ -212,3 +215,54 @@ def test_an_unknown_job_is_not_found(athlete: TestClient) -> None:
 
     assert unknown.status_code == HTTPStatus.NOT_FOUND
     assert invalid.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+
+
+MESSAGE_ID = "00000000-0000-4000-8000-000000000010"
+"""Identifier the app gives the message it sends."""
+
+
+def test_a_message_is_saved_at_once_and_processed_later(
+    athlete: TestClient, tmp_path: Path, mistral: SimulatedMistral
+) -> None:
+    """Sending answers at once, the message already saved; sending it again answers its job."""
+    mistral.is_unavailable = True
+    body = {"message_id": MESSAGE_ID, "text": "Pas dispo samedi"}
+
+    first = athlete.post(f"{API_PREFIX}/messages", json=body)
+    again = athlete.post(f"{API_PREFIX}/messages", json=body)
+    data_dir = tmp_path / "data"
+    saved = [m.message_id for m in LocalJournal(data_dir, WriteLock(data_dir)).messages()]
+    assert _runner(athlete).join_all(WAIT_SECONDS)
+    message = athlete.get(f"{API_PREFIX}/messages/{MESSAGE_ID}").json()
+
+    assert first.status_code == HTTPStatus.ACCEPTED
+    assert again.json()["job_id"] == first.json()["job_id"] == MESSAGE_ID
+    assert saved == [MESSAGE_ID]
+    assert message["status"] == JobStatus.SUCCEEDED
+    assert message["result"]["outcome"] == ProcessingOutcome.RETRY_LATER
+
+
+def test_a_message_without_text_is_refused(athlete: TestClient) -> None:
+    """An empty message is invalid, and nothing is saved."""
+    response = athlete.post(f"{API_PREFIX}/messages", json={"message_id": MESSAGE_ID, "text": ""})
+
+    assert response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+
+
+def test_a_fetch_without_a_key_fails_as_a_configuration_problem(
+    athlete: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """With no key for the activity platform, the fetch fails and says nothing of the server."""
+    monkeypatch.delenv(GARMIN_KEY_ENV, raising=False)
+
+    started = athlete.post(f"{API_PREFIX}/fetches")
+    assert _runner(athlete).join_all(WAIT_SECONDS)
+    latest = athlete.get(f"{API_PREFIX}/fetches/latest").json()
+
+    assert started.status_code == HTTPStatus.ACCEPTED
+    assert latest["job_id"] == started.json()["job_id"]
+    assert latest["status"] == JobStatus.FAILED
+    assert latest["failure"] == {
+        "kind": ErrorKind.CONFIGURATION,
+        "detail": HIDDEN_DETAIL[ErrorKind.CONFIGURATION],
+    }

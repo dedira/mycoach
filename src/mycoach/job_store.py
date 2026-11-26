@@ -38,11 +38,14 @@ class JobKind(StrEnum):
     """Which operation a job runs."""
 
     WEEK_PROPOSAL = "week_proposal"
+    MESSAGE = "message"
+    FETCH = "fetch"
 
 
 class JobStatus(StrEnum):
     """Where a job is."""
 
+    QUEUED = "queued"
     RUNNING = "running"
     SUCCEEDED = "succeeded"
     FAILED = "failed"
@@ -55,7 +58,7 @@ class StoredJob(BaseModel):
         job_id: Its identifier, a UUID.
         kind: Which operation it runs.
         status: Where it is.
-        started_at: When it started, with the time zone.
+        started_at: When it was asked for, with the time zone.
         finished_at: When it ended, None while it runs.
         result: What the operation returned, as JSON, once it succeeded.
         error_type: The name of the domain error it failed with, once it failed.
@@ -81,15 +84,20 @@ class StoredJob(BaseModel):
             The job.
 
         Raises:
-            ValueError: A running job has an end, a result or an error; an ended one has
-                no end; a succeeded one has no result; a failed one has no error.
+            ValueError: A queued or running job has an end, a result or an error; an
+                ended one has no end; a succeeded one has no result; a failed one has no
+                error.
         """
         has_error = self.error_type is not None and self.error is not None
-        expected = {
-            JobStatus.RUNNING: self.finished_at is None
+        is_pending = (
+            self.finished_at is None
             and self.result is None
             and self.error_type is None
-            and self.error is None,
+            and self.error is None
+        )
+        expected = {
+            JobStatus.QUEUED: is_pending,
+            JobStatus.RUNNING: is_pending,
             JobStatus.SUCCEEDED: self.finished_at is not None
             and self.result is not None
             and self.error_type is None,
