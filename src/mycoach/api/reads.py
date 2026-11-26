@@ -1,0 +1,100 @@
+"""Routes that read what the coach knows, one per screen of the web app; none writes."""
+
+import datetime as dt
+from http import HTTPStatus
+from typing import Any
+
+from fastapi import APIRouter
+
+from mycoach.api.errors import Problem
+from mycoach.application.facts import RecordedFacts, recorded_facts
+from mycoach.application.memory import MemoryView, show_memory
+from mycoach.application.plans import PlannedWeek, Week, planned_week
+from mycoach.application.today import DueToday, due_today
+from mycoach.application.training import current_summary
+from mycoach.load import LoadSummary
+
+READ_ERRORS: dict[int | str, dict[str, Any]] = {
+    HTTPStatus.INTERNAL_SERVER_ERROR.value: {
+        "model": Problem,
+        "description": "The server cannot read its files or settings, or failed",
+    },
+}
+"""Error answers every read may give, for the OpenAPI document."""
+
+INVALID_REQUEST: dict[int | str, dict[str, Any]] = {
+    HTTPStatus.UNPROCESSABLE_ENTITY.value: {
+        "model": Problem,
+        "description": "The path does not name a known value",
+    },
+}
+"""Error answer of a read whose path takes a value, for the OpenAPI document."""
+
+
+def read_routes() -> APIRouter:
+    """Build the read routes.
+
+    Returns:
+        A router holding them, without the version prefix.
+    """
+    router = APIRouter(responses=READ_ERRORS)
+    router.add_api_route("/today", read_today, methods=["GET"], response_model=DueToday)
+    router.add_api_route("/load", read_load, methods=["GET"], response_model=LoadSummary)
+    router.add_api_route(
+        "/weeks/{week}",
+        read_week,
+        methods=["GET"],
+        response_model=PlannedWeek,
+        responses=INVALID_REQUEST,
+    )
+    router.add_api_route("/memory", read_memory, methods=["GET"], response_model=MemoryView)
+    router.add_api_route("/facts", read_facts, methods=["GET"], response_model=RecordedFacts)
+    return router
+
+
+def read_today() -> DueToday:
+    """Give what is due today: the load and the activities waiting for an effort.
+
+    Returns:
+        What is due.
+    """
+    return due_today()
+
+
+def read_load() -> LoadSummary:
+    """Give the training load up to today.
+
+    Returns:
+        The load.
+    """
+    return current_summary()
+
+
+def read_week(week: Week) -> PlannedWeek:
+    """Give the stored plan of a week and whether it passes the rules.
+
+    Args:
+        week: The current week or the next one.
+
+    Returns:
+        The week, without a plan when none is stored.
+    """
+    return planned_week(week)
+
+
+def read_memory() -> MemoryView:
+    """Give what the coach remembers and the proposals waiting for the athlete.
+
+    Returns:
+        The memory, as of today on the server's clock.
+    """
+    return show_memory(dt.datetime.now().astimezone().date())
+
+
+def read_facts() -> RecordedFacts:
+    """Give the facts recorded from the athlete's messages, with their references.
+
+    Returns:
+        The facts and the messages they come from.
+    """
+    return recorded_facts()

@@ -23,10 +23,765 @@
           }
         }
       }
+    },
+    "/api/v1/today": {
+      "get": {
+        "summary": "Read Today",
+        "description": "Give what is due today: the load and the activities waiting for an effort.\n\nReturns:\n    What is due.",
+        "operationId": "read_today",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DueToday"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server cannot read its files or settings, or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/load": {
+      "get": {
+        "summary": "Read Load",
+        "description": "Give the training load up to today.\n\nReturns:\n    The load.",
+        "operationId": "read_load",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoadSummary"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server cannot read its files or settings, or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/weeks/{week}": {
+      "get": {
+        "summary": "Read Week",
+        "description": "Give the stored plan of a week and whether it passes the rules.\n\nArgs:\n    week: The current week or the next one.\n\nReturns:\n    The week, without a plan when none is stored.",
+        "operationId": "read_week",
+        "parameters": [
+          {
+            "name": "week",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Week"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlannedWeek"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server cannot read its files or settings, or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The path does not name a known value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/memory": {
+      "get": {
+        "summary": "Read Memory",
+        "description": "Give what the coach remembers and the proposals waiting for the athlete.\n\nReturns:\n    The memory, as of today on the server's clock.",
+        "operationId": "read_memory",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryView"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server cannot read its files or settings, or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/facts": {
+      "get": {
+        "summary": "Read Facts",
+        "description": "Give the facts recorded from the athlete's messages, with their references.\n\nReturns:\n    The facts and the messages they come from.",
+        "operationId": "read_facts",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordedFacts"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server cannot read its files or settings, or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AthleteConstraints": {
+        "properties": {
+          "schema_version": {
+            "type": "integer",
+            "const": 1,
+            "title": "Schema Version"
+          },
+          "weekly_commitments": {
+            "items": {
+              "$ref": "#/components/schemas/WeeklyCommitment"
+            },
+            "type": "array",
+            "title": "Weekly Commitments"
+          },
+          "dated_commitments": {
+            "items": {
+              "$ref": "#/components/schemas/DatedCommitment"
+            },
+            "type": "array",
+            "title": "Dated Commitments"
+          },
+          "availability": {
+            "$ref": "#/components/schemas/Availability"
+          },
+          "facilities": {
+            "$ref": "#/components/schemas/Facilities"
+          },
+          "preferences": {
+            "$ref": "#/components/schemas/Preferences"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "schema_version",
+          "weekly_commitments",
+          "dated_commitments",
+          "availability",
+          "facilities",
+          "preferences"
+        ],
+        "title": "AthleteConstraints",
+        "description": "Everything the planner must respect in a week.\n\nAttributes:\n    schema_version: Version of the file format.\n    weekly_commitments: Sessions fixed every week.\n    dated_commitments: Sessions fixed on a date.\n    availability: Usual availability per weekday.\n    facilities: Equipment and places.\n    preferences: Preferred days."
+      },
+      "AthleteMessage": {
+        "properties": {
+          "message_id": {
+            "type": "string",
+            "title": "Message Id"
+          },
+          "received_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Received At"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message_id",
+          "received_at",
+          "text"
+        ],
+        "title": "AthleteMessage",
+        "description": "One message written by the athlete, kept whatever happens to it next.\n\nAttributes:\n    message_id: Unique identifier.\n    received_at: When the coach received it.\n    text: The message as written."
+      },
+      "Availability": {
+        "properties": {
+          "monday": {
+            "$ref": "#/components/schemas/DayAvailability"
+          },
+          "tuesday": {
+            "$ref": "#/components/schemas/DayAvailability"
+          },
+          "wednesday": {
+            "$ref": "#/components/schemas/DayAvailability"
+          },
+          "thursday": {
+            "$ref": "#/components/schemas/DayAvailability"
+          },
+          "friday": {
+            "$ref": "#/components/schemas/DayAvailability"
+          },
+          "saturday": {
+            "$ref": "#/components/schemas/DayAvailability"
+          },
+          "sunday": {
+            "$ref": "#/components/schemas/DayAvailability"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "monday",
+          "tuesday",
+          "wednesday",
+          "thursday",
+          "friday",
+          "saturday",
+          "sunday"
+        ],
+        "title": "Availability",
+        "description": "The usual availability of each weekday."
+      },
+      "AvailabilityUpdate": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "availability",
+            "title": "Kind",
+            "default": "availability"
+          },
+          "weekday": {
+            "$ref": "#/components/schemas/Weekday"
+          },
+          "minutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes"
+          },
+          "slots": {
+            "items": {
+              "$ref": "#/components/schemas/Slot"
+            },
+            "type": "array",
+            "title": "Slots"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "weekday",
+          "minutes",
+          "slots"
+        ],
+        "title": "AvailabilityUpdate",
+        "description": "The usual time the athlete has on one weekday.\n\nAttributes:\n    kind: Always \"availability\".\n    weekday: The day.\n    minutes: Minutes besides fixed commitments, None when not given.\n    slots: Parts of the day when it is possible."
+      },
+      "Check": {
+        "type": "string",
+        "enum": [
+          "constraints/commitments",
+          "constraints/availability",
+          "rules/hard-session-cap",
+          "rules/water-polo-match-recovery",
+          "rules/running-session-spike",
+          "rules/weekly-running-volume",
+          "rules/rest-days",
+          "rules/injury-prevention-strength",
+          "plan/shape"
+        ],
+        "title": "Check",
+        "description": "What a finding concerns: a rule file or the athlete's constraints."
+      },
+      "CheckInFact": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "check_in",
+            "title": "Kind",
+            "default": "check_in"
+          },
+          "message_id": {
+            "type": "string",
+            "title": "Message Id"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "sleep_quality": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SleepQuality"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "heavy_legs": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heavy Legs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message_id",
+          "day",
+          "sleep_quality",
+          "heavy_legs"
+        ],
+        "title": "CheckInFact",
+        "description": "How the athlete feels, on the day of the message.\n\nAttributes:\n    kind: Always `FactKind.CHECK_IN`.\n    message_id: Message the fact came from.\n    day: Date of the message.\n    sleep_quality: How the athlete slept.\n    heavy_legs: True when the athlete reports heavy legs."
+      },
+      "CheckedPlan": {
+        "properties": {
+          "stored": {
+            "$ref": "#/components/schemas/StoredPlan"
+          },
+          "report": {
+            "$ref": "#/components/schemas/GuardrailReport"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stored",
+          "report"
+        ],
+        "title": "CheckedPlan",
+        "description": "A stored plan and what the guardrails say of it.\n\nAttributes:\n    stored: The plan, with its version and author.\n    report: Its guardrail report."
+      },
+      "CommitmentKind": {
+        "type": "string",
+        "enum": [
+          "practice",
+          "match",
+          "other"
+        ],
+        "title": "CommitmentKind",
+        "description": "What a fixed commitment is, since some rules apply to matches only."
+      },
+      "DatedCommitment": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Name"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/CommitmentKind"
+          },
+          "sport": {
+            "$ref": "#/components/schemas/Sport"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "duration_minutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Minutes"
+          },
+          "intensity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Intensity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "kind",
+          "sport",
+          "date",
+          "start",
+          "duration_minutes",
+          "intensity"
+        ],
+        "title": "DatedCommitment",
+        "description": "A session on one date, such as a match.\n\nAttributes:\n    name: The athlete's name for it.\n    kind: Practice, match or other.\n    sport: Its sport.\n    date: Its date.\n    start: Start time, None when not given.\n    duration_minutes: Expected duration, None when not given.\n    intensity: Expected intensity, None when not given."
+      },
+      "DatedCommitmentUpdate": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "dated_commitment",
+            "title": "Kind",
+            "default": "dated_commitment"
+          },
+          "sport": {
+            "$ref": "#/components/schemas/Sport"
+          },
+          "commitment_kind": {
+            "$ref": "#/components/schemas/CommitmentKind"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "duration_minutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Minutes"
+          },
+          "intensity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Intensity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sport",
+          "commitment_kind",
+          "date",
+          "start",
+          "duration_minutes",
+          "intensity"
+        ],
+        "title": "DatedCommitmentUpdate",
+        "description": "A session on one date, such as a match.\n\nAttributes:\n    kind: Always \"dated_commitment\".\n    sport: Its sport.\n    commitment_kind: Practice, match or other.\n    date: Its date, computed by code.\n    start: Start time, None when not given.\n    duration_minutes: Duration, None when not given.\n    intensity: Expected intensity, None when not given."
+      },
+      "DayAvailability": {
+        "properties": {
+          "minutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes"
+          },
+          "slots": {
+            "items": {
+              "$ref": "#/components/schemas/Slot"
+            },
+            "type": "array",
+            "title": "Slots"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "minutes",
+          "slots"
+        ],
+        "title": "DayAvailability",
+        "description": "What the athlete usually has on one weekday, fixed commitments not counted.\n\nAttributes:\n    minutes: Training time available besides fixed commitments, None when not\n        given, 0 for none.\n    slots: Parts of the day when it is possible, empty when not given or for none."
+      },
+      "Debrief": {
+        "properties": {
+          "to_ask": {
+            "items": {
+              "$ref": "#/components/schemas/SessionLoad"
+            },
+            "type": "array",
+            "title": "To Ask"
+          },
+          "cannot_reach": {
+            "items": {
+              "$ref": "#/components/schemas/SessionLoad"
+            },
+            "type": "array",
+            "title": "Cannot Reach"
+          }
+        },
+        "type": "object",
+        "required": [
+          "to_ask",
+          "cannot_reach"
+        ],
+        "title": "Debrief",
+        "description": "Activities of the short window that wait for the athlete's effort.\n\nAttributes:\n    to_ask: Activities an answer can reach, newest day first.\n    cannot_reach: Activities no answer can reach yet, newest day first."
+      },
+      "DueToday": {
+        "properties": {
+          "summary": {
+            "$ref": "#/components/schemas/LoadSummary"
+          },
+          "debrief": {
+            "$ref": "#/components/schemas/Debrief"
+          }
+        },
+        "type": "object",
+        "required": [
+          "summary",
+          "debrief"
+        ],
+        "title": "DueToday",
+        "description": "What is due today.\n\nAttributes:\n    summary: The load up to today.\n    debrief: The activities waiting for an effort."
+      },
+      "EffortSource": {
+        "type": "string",
+        "enum": [
+          "rated",
+          "level",
+          "unknown"
+        ],
+        "title": "EffortSource",
+        "description": "Where the effort of a session comes from."
+      },
+      "ErrorKind": {
+        "type": "string",
+        "enum": [
+          "not_found",
+          "conflict",
+          "busy",
+          "unavailable",
+          "budget_spent",
+          "upstream",
+          "invalid",
+          "configuration",
+          "internal"
+        ],
+        "title": "ErrorKind",
+        "description": "What went wrong, so a client knows what the athlete can do about it."
+      },
+      "Facilities": {
+        "properties": {
+          "indoor_trainer": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Indoor Trainer"
+          },
+          "treadmill": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Treadmill"
+          },
+          "pool": {
+            "$ref": "#/components/schemas/Pool"
+          },
+          "hills": {
+            "$ref": "#/components/schemas/Hills"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "indoor_trainer",
+          "treadmill",
+          "pool",
+          "hills"
+        ],
+        "title": "Facilities",
+        "description": "Equipment and places the athlete can use, None when not given.\n\nAttributes:\n    indoor_trainer: An indoor bike trainer at hand.\n    treadmill: A treadmill at hand.\n    pool: Swimming outside fixed commitments.\n    hills: Access to climbing and descents."
+      },
+      "Fact": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/SessionFact"
+          },
+          {
+            "$ref": "#/components/schemas/CheckInFact"
+          },
+          {
+            "$ref": "#/components/schemas/UnavailabilityFact"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "kind",
+          "mapping": {
+            "check_in": "#/components/schemas/CheckInFact",
+            "session": "#/components/schemas/SessionFact",
+            "unavailability": "#/components/schemas/UnavailabilityFact"
+          }
+        }
+      },
+      "Finding": {
+        "properties": {
+          "check": {
+            "$ref": "#/components/schemas/Check"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "check",
+          "day",
+          "reason"
+        ],
+        "title": "Finding",
+        "description": "One way a plan breaks, or comes close to, a rule or a constraint.\n\nAttributes:\n    check: What it concerns.\n    day: Day concerned, None for the whole week.\n    reason: Why, with the numbers involved."
+      },
+      "GuardrailReport": {
+        "properties": {
+          "violations": {
+            "items": {
+              "$ref": "#/components/schemas/Finding"
+            },
+            "type": "array",
+            "title": "Violations"
+          },
+          "notices": {
+            "items": {
+              "$ref": "#/components/schemas/Finding"
+            },
+            "type": "array",
+            "title": "Notices"
+          }
+        },
+        "type": "object",
+        "required": [
+          "violations",
+          "notices"
+        ],
+        "title": "GuardrailReport",
+        "description": "The result of checking a plan.\n\nAttributes:\n    violations: What rejects the plan.\n    notices: What is shown without rejecting it."
+      },
       "Health": {
         "properties": {
           "status": {
@@ -40,6 +795,979 @@
         "title": "Health",
         "description": "Answer of the health route.\n\nAttributes:\n    status: The server's state."
       },
+      "HillAccess": {
+        "type": "string",
+        "enum": [
+          "daily",
+          "weekend",
+          "none"
+        ],
+        "title": "HillAccess",
+        "description": "How often the athlete can reach hills to train climbing and descents."
+      },
+      "Hills": {
+        "properties": {
+          "climb_m_per_session": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Climb M Per Session"
+          },
+          "access": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HillAccess"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "climb_m_per_session",
+          "access"
+        ],
+        "title": "Hills",
+        "description": "Access to climbing and descents.\n\nAttributes:\n    climb_m_per_session: Climbing reachable in one session near home, None when\n        not given.\n    access: How often hills are reachable, None when not given."
+      },
+      "Intensity": {
+        "type": "string",
+        "enum": [
+          "easy",
+          "moderate",
+          "high",
+          "maximal"
+        ],
+        "title": "Intensity",
+        "description": "Intensity of a session, in the athlete's terms."
+      },
+      "LoadOrigin": {
+        "type": "string",
+        "enum": [
+          "recorded",
+          "reported"
+        ],
+        "title": "LoadOrigin",
+        "description": "Where the duration and measurements of a session come from."
+      },
+      "LoadSummary": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/SessionLoad"
+            },
+            "type": "array",
+            "title": "Sessions"
+          },
+          "short": {
+            "$ref": "#/components/schemas/WindowTotals"
+          },
+          "long": {
+            "$ref": "#/components/schemas/WindowTotals"
+          },
+          "spikes": {
+            "items": {
+              "$ref": "#/components/schemas/Spike"
+            },
+            "type": "array",
+            "title": "Spikes"
+          },
+          "runs_without_reference": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Runs Without Reference"
+          },
+          "unassigned_reports": {
+            "items": {
+              "$ref": "#/components/schemas/UnassignedReport"
+            },
+            "type": "array",
+            "title": "Unassigned Reports"
+          },
+          "undated_reports": {
+            "type": "integer",
+            "title": "Undated Reports"
+          },
+          "heart_rate_profile_known": {
+            "type": "boolean",
+            "title": "Heart Rate Profile Known"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "sessions",
+          "short",
+          "long",
+          "spikes",
+          "runs_without_reference",
+          "unassigned_reports",
+          "undated_reports",
+          "heart_rate_profile_known"
+        ],
+        "title": "LoadSummary",
+        "description": "Load up to one day.\n\nAttributes:\n    day: Last day of the summary.\n    sessions: Sessions of the long window, oldest first.\n    short: Totals of the short window.\n    long: Totals of the long window.\n    spikes: Runs of the short window flagged as spikes.\n    runs_without_reference: Runs of the short window with no earlier run in their\n        look-back window, so they could not be checked.\n    unassigned_reports: Reports of the long window that fit no single session.\n    undated_reports: Reported sessions without a day since the journal began, which\n        cannot count.\n    heart_rate_profile_known: False when the cross-check is off for lack of a profile."
+      },
+      "MemoryProposal": {
+        "properties": {
+          "proposal_id": {
+            "type": "string",
+            "title": "Proposal Id"
+          },
+          "message_id": {
+            "type": "string",
+            "title": "Message Id"
+          },
+          "proposed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Proposed At"
+          },
+          "update": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PreferenceUpdate"
+              },
+              {
+                "$ref": "#/components/schemas/WeeklyCommitmentUpdate"
+              },
+              {
+                "$ref": "#/components/schemas/DatedCommitmentUpdate"
+              },
+              {
+                "$ref": "#/components/schemas/AvailabilityUpdate"
+              }
+            ],
+            "title": "Update",
+            "discriminator": {
+              "propertyName": "kind",
+              "mapping": {
+                "availability": "#/components/schemas/AvailabilityUpdate",
+                "dated_commitment": "#/components/schemas/DatedCommitmentUpdate",
+                "preference": "#/components/schemas/PreferenceUpdate",
+                "weekly_commitment": "#/components/schemas/WeeklyCommitmentUpdate"
+              }
+            }
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "proposal_id",
+          "message_id",
+          "proposed_at",
+          "update",
+          "description"
+        ],
+        "title": "MemoryProposal",
+        "description": "A change the coach proposes to remember.\n\nAttributes:\n    proposal_id: Its identifier.\n    message_id: The message it comes from.\n    proposed_at: When, with the time zone.\n    update: The change.\n    description: What it would remember, as shown to the athlete."
+      },
+      "MemoryView": {
+        "properties": {
+          "constraints": {
+            "$ref": "#/components/schemas/AthleteConstraints"
+          },
+          "upcoming_dated_commitments": {
+            "items": {
+              "$ref": "#/components/schemas/DatedCommitment"
+            },
+            "type": "array",
+            "title": "Upcoming Dated Commitments"
+          },
+          "pending": {
+            "items": {
+              "$ref": "#/components/schemas/MemoryProposal"
+            },
+            "type": "array",
+            "title": "Pending"
+          },
+          "next_week_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Next Week Start"
+          },
+          "next_week_commitments": {
+            "items": {
+              "$ref": "#/components/schemas/PlannedCommitment"
+            },
+            "type": "array",
+            "title": "Next Week Commitments"
+          }
+        },
+        "type": "object",
+        "required": [
+          "constraints",
+          "upcoming_dated_commitments",
+          "pending",
+          "next_week_start",
+          "next_week_commitments"
+        ],
+        "title": "MemoryView",
+        "description": "What the coach remembers, what waits, and next week's fixed commitments.\n\nAttributes:\n    constraints: The memory.\n    upcoming_dated_commitments: Its dated commitments from today on.\n    pending: Proposals waiting for a decision.\n    next_week_start: Monday of next week.\n    next_week_commitments: The fixed commitments of next week."
+      },
+      "PlanAuthor": {
+        "type": "string",
+        "enum": [
+          "coach",
+          "athlete"
+        ],
+        "title": "PlanAuthor",
+        "description": "Who made a version of the plan."
+      },
+      "PlannedCommitment": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/CommitmentKind"
+          },
+          "sport": {
+            "$ref": "#/components/schemas/Sport"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "duration_minutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Minutes"
+          },
+          "intensity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Intensity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "kind",
+          "sport",
+          "day",
+          "start",
+          "duration_minutes",
+          "intensity"
+        ],
+        "title": "PlannedCommitment",
+        "description": "A fixed commitment on its day, as the athlete declared it.\n\nAttributes:\n    name: The athlete's name for it.\n    kind: Practice, match or other.\n    sport: Its sport.\n    day: Its day.\n    start: Start time, None when not given.\n    duration_minutes: Duration, None when not given.\n    intensity: Declared intensity, None when not given."
+      },
+      "PlannedSession": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "slot": {
+            "$ref": "#/components/schemas/Slot"
+          },
+          "sport": {
+            "$ref": "#/components/schemas/Sport"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Title"
+          },
+          "purpose": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Purpose"
+          },
+          "zone": {
+            "type": "integer",
+            "enum": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "title": "Zone"
+          },
+          "duration_minutes": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Duration Minutes"
+          },
+          "distance_km": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance Km"
+          },
+          "is_key": {
+            "type": "boolean",
+            "title": "Is Key"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Description"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "day",
+          "slot",
+          "sport",
+          "title",
+          "purpose",
+          "zone",
+          "duration_minutes",
+          "distance_km",
+          "is_key",
+          "description"
+        ],
+        "title": "PlannedSession",
+        "description": "One coached session.\n\nAttributes:\n    day: Its day.\n    slot: Part of the day, one the athlete is available in.\n    sport: Its sport.\n    title: Short name, such as \"Long run\".\n    purpose: Why it is in the week.\n    zone: Main zone of the 7-zone table.\n    duration_minutes: Planned duration.\n    distance_km: Planned distance, required for running and trail running.\n    is_key: True for a session the week is built around.\n    description: Structure, targets in the athlete's references and a feel cue."
+      },
+      "PlannedWeek": {
+        "properties": {
+          "week_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Week Start"
+          },
+          "checked": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CheckedPlan"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "week_start",
+          "checked"
+        ],
+        "title": "PlannedWeek",
+        "description": "The latest plan of a week and its checks.\n\nAttributes:\n    week_start: Monday of the week.\n    checked: The latest plan and its report, None when the week has none."
+      },
+      "Pool": {
+        "properties": {
+          "weekdays": {
+            "items": {
+              "$ref": "#/components/schemas/Weekday"
+            },
+            "type": "array",
+            "title": "Weekdays"
+          },
+          "length_m": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PoolLength"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "weekdays",
+          "length_m"
+        ],
+        "title": "Pool",
+        "description": "Swimming outside fixed commitments.\n\nAttributes:\n    weekdays: Days the athlete can swim, each once.\n    length_m: Pool length, None when not given."
+      },
+      "PoolLength": {
+        "type": "string",
+        "enum": [
+          "25",
+          "50"
+        ],
+        "title": "PoolLength",
+        "description": "Length of the pool the athlete swims in, in metres."
+      },
+      "PreferenceUpdate": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "preference",
+            "title": "Kind",
+            "default": "preference"
+          },
+          "long_run_weekdays": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Weekday"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Long Run Weekdays"
+          },
+          "rest_weekdays": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Weekday"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rest Weekdays"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "long_run_weekdays",
+          "rest_weekdays"
+        ],
+        "title": "PreferenceUpdate",
+        "description": "Preferred days for the long run or for rest.\n\nAttributes:\n    kind: Always \"preference\".\n    long_run_weekdays: New long-run days, None to keep them.\n    rest_weekdays: New rest days, None to keep them."
+      },
+      "Preferences": {
+        "properties": {
+          "long_run_weekdays": {
+            "items": {
+              "$ref": "#/components/schemas/Weekday"
+            },
+            "type": "array",
+            "title": "Long Run Weekdays"
+          },
+          "rest_weekdays": {
+            "items": {
+              "$ref": "#/components/schemas/Weekday"
+            },
+            "type": "array",
+            "title": "Rest Weekdays"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "long_run_weekdays",
+          "rest_weekdays"
+        ],
+        "title": "Preferences",
+        "description": "Where the athlete prefers some sessions.\n\nAttributes:\n    long_run_weekdays: Preferred days for the long run, each once.\n    rest_weekdays: Preferred rest days, each once, none of them a long-run day."
+      },
+      "Problem": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ErrorKind"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "detail"
+        ],
+        "title": "Problem",
+        "description": "Body of every error answer.\n\nAttributes:\n    kind: What went wrong.\n    detail: The error, in words, for the athlete."
+      },
+      "RecordedFacts": {
+        "properties": {
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/ReferencedFact"
+            },
+            "type": "array",
+            "title": "Facts"
+          },
+          "messages": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/AthleteMessage"
+            },
+            "type": "object",
+            "title": "Messages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "facts",
+          "messages"
+        ],
+        "title": "RecordedFacts",
+        "description": "Every recorded fact with its reference, and the messages they come from.\n\nAttributes:\n    facts: The facts, with their references.\n    messages: The athlete's messages, by identifier."
+      },
+      "ReferencedFact": {
+        "properties": {
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "index": {
+            "type": "integer",
+            "title": "Index"
+          },
+          "fact": {
+            "$ref": "#/components/schemas/Fact"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reference",
+          "position",
+          "index",
+          "fact"
+        ],
+        "title": "ReferencedFact",
+        "description": "A recorded fact and how the athlete can point at it.\n\nAttributes:\n    reference: Its reference, such as `812bd20b/2`.\n    position: Its position in the message, 1 for the first.\n    index: Its place in the journal, 0 for the first fact recorded.\n    fact: The fact."
+      },
+      "SessionFact": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "session",
+            "title": "Kind",
+            "default": "session"
+          },
+          "message_id": {
+            "type": "string",
+            "title": "Message Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/SessionStatus"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day"
+          },
+          "sport": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Sport"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "duration_minutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Minutes"
+          },
+          "intensity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Intensity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "effort": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effort"
+          },
+          "in_group": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Group"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message_id",
+          "status",
+          "day",
+          "sport",
+          "label",
+          "duration_minutes",
+          "intensity",
+          "effort",
+          "in_group"
+        ],
+        "title": "SessionFact",
+        "description": "A session the athlete announced or reported.\n\nAttributes:\n    kind: Always `FactKind.SESSION`.\n    message_id: Message the fact came from.\n    status: Announced or already done.\n    day: Date of the session, None when the athlete did not say.\n    sport: Sport, None when the athlete did not say.\n    label: The athlete's own short name for the session, such as \"intervals\".\n    duration_minutes: Duration given by the athlete.\n    intensity: Intensity given by the athlete.\n    effort: Rating of perceived exertion, from 1 to 10.\n    in_group: True with friends, a club or a group; False when alone."
+      },
+      "SessionLoad": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "sport": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sport"
+          },
+          "sport_family": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SportFamily"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "on_foot": {
+            "type": "boolean",
+            "title": "On Foot"
+          },
+          "is_run": {
+            "type": "boolean",
+            "title": "Is Run"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/LoadOrigin"
+          },
+          "activity_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activity Id"
+          },
+          "duration_minutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Minutes"
+          },
+          "effort": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effort"
+          },
+          "effort_source": {
+            "$ref": "#/components/schemas/EffortSource"
+          },
+          "lowest_effort": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lowest Effort"
+          },
+          "highest_effort": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Highest Effort"
+          },
+          "systemic_load": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Systemic Load"
+          },
+          "trimp": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trimp"
+          },
+          "heart_rate_outside_profile": {
+            "type": "boolean",
+            "title": "Heart Rate Outside Profile"
+          },
+          "distance_km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance Km"
+          },
+          "elevation_gain_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elevation Gain M"
+          },
+          "elevation_loss_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elevation Loss M"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "sport",
+          "sport_family",
+          "on_foot",
+          "is_run",
+          "origin",
+          "activity_id",
+          "duration_minutes",
+          "effort",
+          "effort_source",
+          "lowest_effort",
+          "highest_effort",
+          "systemic_load",
+          "trimp",
+          "heart_rate_outside_profile",
+          "distance_km",
+          "elevation_gain_m",
+          "elevation_loss_m"
+        ],
+        "title": "SessionLoad",
+        "description": "The load of one session.\n\nAttributes:\n    day: Day of the session.\n    sport: Sport key of the activity, or the sport the athlete named; None when the\n        athlete named none.\n    sport_family: Broad sport group of that sport, None when the athlete named none.\n    on_foot: True for running, trail or hiking.\n    is_run: True for running or trail, the only activities the spike flag compares.\n    origin: Recorded by a device, or only reported by the athlete.\n    activity_id: Identifier of the recorded activity, if any.\n    duration_minutes: Duration, None when the athlete did not give it.\n    effort: Effort on the 0 to 10 scale, None when unknown.\n    effort_source: Rated by the athlete, taken from a verbal level, or unknown.\n    lowest_effort: Lowest effort a verbal level may mean, None otherwise.\n    highest_effort: Highest effort a verbal level may mean, None otherwise.\n    systemic_load: Duration x effort (sRPE), None when either is unknown.\n    trimp: Banister heart rate impulse of this session alone, never summed across\n        sports. None without heart rate or profile.\n    heart_rate_outside_profile: True when the average heart rate lies outside the\n        profile's reserve, which points to a wrong profile.\n    distance_km: Distance on foot.\n    elevation_gain_m: Elevation gain on foot.\n    elevation_loss_m: Elevation loss on foot."
+      },
+      "SessionStatus": {
+        "type": "string",
+        "enum": [
+          "announced",
+          "reported"
+        ],
+        "title": "SessionStatus",
+        "description": "Whether the athlete announces a session or reports one already done."
+      },
+      "SleepQuality": {
+        "type": "string",
+        "enum": [
+          "poor",
+          "average",
+          "good"
+        ],
+        "title": "SleepQuality",
+        "description": "How the athlete says they slept."
+      },
+      "Slot": {
+        "type": "string",
+        "enum": [
+          "morning",
+          "midday",
+          "afternoon",
+          "evening"
+        ],
+        "title": "Slot",
+        "description": "Part of the day when the athlete can train."
+      },
+      "Spike": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "activity_id": {
+            "type": "string",
+            "title": "Activity Id"
+          },
+          "distance_km": {
+            "type": "number",
+            "title": "Distance Km"
+          },
+          "previous_longest_km": {
+            "type": "number",
+            "title": "Previous Longest Km"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "activity_id",
+          "distance_km",
+          "previous_longest_km"
+        ],
+        "title": "Spike",
+        "description": "A run much longer than the recent ones.\n\nAttributes:\n    day: Day of the activity.\n    activity_id: The activity.\n    distance_km: Its distance.\n    previous_longest_km: Longest run in the look-back window before it."
+      },
+      "Sport": {
+        "type": "string",
+        "enum": [
+          "running",
+          "trail_running",
+          "hiking",
+          "road_cycling",
+          "mountain_biking",
+          "indoor_cycling",
+          "swimming",
+          "water_polo",
+          "strength",
+          "other"
+        ],
+        "title": "Sport",
+        "description": "Sport of a session the athlete talks about."
+      },
+      "SportFamily": {
+        "type": "string",
+        "enum": [
+          "running",
+          "hiking",
+          "cycling",
+          "strength",
+          "swimming",
+          "other"
+        ],
+        "title": "SportFamily",
+        "description": "Broad sport groups used across sources. Each source adapter maps its own keys."
+      },
       "Status": {
         "type": "string",
         "enum": [
@@ -47,6 +1775,412 @@
         ],
         "title": "Status",
         "description": "State of the server."
+      },
+      "StoredPlan": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Version"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "author": {
+            "$ref": "#/components/schemas/PlanAuthor"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/WeekPlan"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "created_at",
+          "author",
+          "plan"
+        ],
+        "title": "StoredPlan",
+        "description": "One version of a week's plan.\n\nAttributes:\n    version: 1 for the first version of the week, then one more each time.\n    created_at: When it was stored, with the time zone.\n    author: Who made it.\n    plan: The plan."
+      },
+      "UnassignedReason": {
+        "type": "string",
+        "enum": [
+          "several_sessions",
+          "mixed_sport"
+        ],
+        "title": "UnassignedReason",
+        "description": "Why a report adds nothing."
+      },
+      "UnassignedReport": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "sport": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sport"
+          },
+          "candidates": {
+            "type": "integer",
+            "title": "Candidates"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/UnassignedReason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "sport",
+          "candidates",
+          "reason"
+        ],
+        "title": "UnassignedReport",
+        "description": "A report the coach could not tie to one session, so it adds nothing.\n\nAttributes:\n    day: Day the athlete named.\n    sport: Sport the athlete named, None when none.\n    candidates: Activities, or reported sessions, of that day it could belong to.\n    reason: Several possible sessions, or a sport of the mixed family that is never\n        tied to a recorded activity."
+      },
+      "UnavailabilityFact": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "unavailability",
+            "title": "Kind",
+            "default": "unavailability"
+          },
+          "message_id": {
+            "type": "string",
+            "title": "Message Id"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message_id",
+          "day"
+        ],
+        "title": "UnavailabilityFact",
+        "description": "A day the athlete cannot train.\n\nAttributes:\n    kind: Always `FactKind.UNAVAILABILITY`.\n    message_id: Message the fact came from.\n    day: The day."
+      },
+      "Week": {
+        "type": "string",
+        "enum": [
+          "current",
+          "next"
+        ],
+        "title": "Week",
+        "description": "Which week to act on."
+      },
+      "WeekPlan": {
+        "properties": {
+          "week_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Week Start"
+          },
+          "commitments": {
+            "items": {
+              "$ref": "#/components/schemas/PlannedCommitment"
+            },
+            "type": "array",
+            "title": "Commitments"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/PlannedSession"
+            },
+            "type": "array",
+            "title": "Sessions"
+          },
+          "rationale": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Rationale"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "week_start",
+          "commitments",
+          "sessions",
+          "rationale"
+        ],
+        "title": "WeekPlan",
+        "description": "One week, Monday to Sunday.\n\nAttributes:\n    week_start: Monday of the week.\n    commitments: Fixed commitments of the week, placed by code.\n    sessions: Coached sessions, in any order.\n    rationale: The intent of the week, in a few sentences."
+      },
+      "Weekday": {
+        "type": "string",
+        "enum": [
+          "monday",
+          "tuesday",
+          "wednesday",
+          "thursday",
+          "friday",
+          "saturday",
+          "sunday"
+        ],
+        "title": "Weekday",
+        "description": "A day of the week."
+      },
+      "WeeklyCommitment": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Name"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/CommitmentKind"
+          },
+          "sport": {
+            "$ref": "#/components/schemas/Sport"
+          },
+          "weekdays": {
+            "items": {
+              "$ref": "#/components/schemas/Weekday"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Weekdays"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "duration_minutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Minutes"
+          },
+          "intensity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Intensity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "skipped_dates": {
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "array",
+            "title": "Skipped Dates"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "kind",
+          "sport",
+          "weekdays",
+          "start",
+          "duration_minutes",
+          "intensity",
+          "skipped_dates"
+        ],
+        "title": "WeeklyCommitment",
+        "description": "A session that happens every week at a fixed time, such as a team practice.\n\nAttributes:\n    name: The athlete's name for it.\n    kind: Practice, match or other.\n    sport: Its sport.\n    weekdays: Days it happens, at least one, each once.\n    start: Start time, None when not given.\n    duration_minutes: Usual duration, None when not given.\n    intensity: Usual intensity, None when not given.\n    skipped_dates: Dates it does not happen, such as holidays."
+      },
+      "WeeklyCommitmentUpdate": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "weekly_commitment",
+            "title": "Kind",
+            "default": "weekly_commitment"
+          },
+          "sport": {
+            "$ref": "#/components/schemas/Sport"
+          },
+          "commitment_kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CommitmentKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "weekdays": {
+            "items": {
+              "$ref": "#/components/schemas/Weekday"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Weekdays"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "duration_minutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Minutes"
+          },
+          "intensity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Intensity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sport",
+          "commitment_kind",
+          "weekdays",
+          "start",
+          "duration_minutes",
+          "intensity"
+        ],
+        "title": "WeeklyCommitmentUpdate",
+        "description": "A session fixed every week, new or changed.\n\nAttributes:\n    kind: Always \"weekly_commitment\".\n    sport: Its sport.\n    commitment_kind: Practice, match or other, None when not said: it then changes\n        the only commitment of that sport, or is proposed as a practice when there is\n        none, which the athlete sees and may reject.\n    weekdays: Its days.\n    start: Start time, None to keep it or when not given.\n    duration_minutes: Duration, None to keep it or when not given.\n    intensity: Usual intensity, None to keep it or when not given."
+      },
+      "WindowTotals": {
+        "properties": {
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "first_day": {
+            "type": "string",
+            "format": "date",
+            "title": "First Day"
+          },
+          "sessions": {
+            "type": "integer",
+            "title": "Sessions"
+          },
+          "rated_load": {
+            "type": "number",
+            "title": "Rated Load"
+          },
+          "level_load": {
+            "type": "number",
+            "title": "Level Load"
+          },
+          "level_load_highest": {
+            "type": "number",
+            "title": "Level Load Highest"
+          },
+          "sessions_without_load": {
+            "type": "integer",
+            "title": "Sessions Without Load"
+          },
+          "sessions_without_sport": {
+            "type": "integer",
+            "title": "Sessions Without Sport"
+          },
+          "foot_sessions": {
+            "type": "integer",
+            "title": "Foot Sessions"
+          },
+          "foot_minutes": {
+            "type": "number",
+            "title": "Foot Minutes"
+          },
+          "foot_sessions_without_duration": {
+            "type": "integer",
+            "title": "Foot Sessions Without Duration"
+          },
+          "foot_distance_km": {
+            "type": "number",
+            "title": "Foot Distance Km"
+          },
+          "foot_sessions_without_distance": {
+            "type": "integer",
+            "title": "Foot Sessions Without Distance"
+          },
+          "foot_elevation_gain_m": {
+            "type": "number",
+            "title": "Foot Elevation Gain M"
+          },
+          "foot_elevation_loss_m": {
+            "type": "number",
+            "title": "Foot Elevation Loss M"
+          },
+          "foot_sessions_without_elevation": {
+            "type": "integer",
+            "title": "Foot Sessions Without Elevation"
+          }
+        },
+        "type": "object",
+        "required": [
+          "days",
+          "first_day",
+          "sessions",
+          "rated_load",
+          "level_load",
+          "level_load_highest",
+          "sessions_without_load",
+          "sessions_without_sport",
+          "foot_sessions",
+          "foot_minutes",
+          "foot_sessions_without_duration",
+          "foot_distance_km",
+          "foot_sessions_without_distance",
+          "foot_elevation_gain_m",
+          "foot_elevation_loss_m",
+          "foot_sessions_without_elevation"
+        ],
+        "title": "WindowTotals",
+        "description": "Load of one window, channel by channel, with what is unknown.\n\nSums cover the sessions whose value is known; the counts say how many are not.\n\nAttributes:\n    days: Length of the window, ending on the day of the summary.\n    first_day: First day of the window.\n    sessions: Sessions in the window.\n    rated_load: Systemic load of sessions with a rated effort.\n    level_load: Systemic load of sessions whose effort comes from a verbal level.\n    level_load_highest: Same, at the highest effort each level may mean.\n    sessions_without_load: Sessions whose systemic load is unknown.\n    sessions_without_sport: Reported sessions whose sport is unknown, so they cannot\n        count on foot even if they were.\n    foot_sessions: Sessions on foot.\n    foot_minutes: Duration on foot.\n    foot_sessions_without_duration: Sessions on foot without duration.\n    foot_distance_km: Distance on foot.\n    foot_sessions_without_distance: Sessions on foot without distance.\n    foot_elevation_gain_m: Elevation gain on foot.\n    foot_elevation_loss_m: Elevation loss on foot.\n    foot_sessions_without_elevation: Sessions on foot without elevation gain or loss."
       }
     }
   }
