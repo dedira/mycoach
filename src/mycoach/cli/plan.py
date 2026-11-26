@@ -45,8 +45,8 @@ def main(argv: list[str] | None = None) -> int:
         argv: Command line arguments, `sys.argv[1:]` when `None`.
 
     Returns:
-        Process exit code: an error when the week shown breaks a rule, or when no
-        proposal passed.
+        Process exit code: an error when the week shown breaks a rule, when no
+        proposal passed, or when a change made while it was proposed makes it break one.
     """
     parser = argparse.ArgumentParser(
         prog="mycoach-plan", description="Propose a week, or show the planned week."

@@ -28,8 +28,9 @@ LOCK_FILE = ".write.lock"
 """Name of the lock file in the data directory."""
 
 DEFAULT_TIMEOUT_SECONDS = 30.0
-"""How long a write waits for the lock. Writes hold it for milliseconds, so waiting this
-long means another process stopped while holding it, or hangs."""
+"""How long a write waits for the lock. Writes hold it for milliseconds, and the final
+check of a week proposal, which reads the inputs again, for about a second at most, so
+waiting this long means another process stopped while holding it, or hangs."""
 
 TRY_ONCE = 0.0
 """Timeout that makes filelock try to take its lock once, without waiting."""

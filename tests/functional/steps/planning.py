@@ -24,14 +24,20 @@ from mycoach.application.settings import (
 from mycoach.cli.memory import main as memory_main
 from mycoach.cli.plan import main
 from mycoach.cli.settings import EXIT_ERROR, EXIT_OK
-from mycoach.constraints import AthleteConstraints
+from mycoach.constraints import AthleteConstraints, Slot
 from mycoach.days import WEEKDAY_ORDER, Weekday
 from mycoach.facts import Sport, UnavailabilityFact
 from mycoach.journal import LocalJournal
-from mycoach.memory import PreferenceUpdate
+from mycoach.memory import AvailabilityUpdate
 from mycoach.plan_store import LocalPlanStore, PlanAuthor
 from mycoach.write_lock import WriteLock
-from tests.fixtures.planning import MONDAY, constraints_document, session, week
+from tests.fixtures.planning import (
+    AVAILABLE_MINUTES,
+    MONDAY,
+    constraints_document,
+    session,
+    week,
+)
 from tests.fixtures.planning_scenario import (
     MATCH_OFFSET,
     PLACEHOLDER_KEY,
@@ -213,14 +219,21 @@ def _prepare(
     freeze_day(SCENARIO_NOON.date())
 
 
-@given("while the coach works, the athlete accepts a memory change: rest on Sunday")
-def accepts_rest_on_sunday(mistral: SimulatedMistral) -> None:
-    """Propose resting on Sunday now, and accept it while the model answers.
+@given(
+    "while the coach works, the athlete accepts a memory change: "
+    "on Monday, only the morning is free"
+)
+def accepts_monday_morning_only(mistral: SimulatedMistral) -> None:
+    """Propose that only Monday morning is free now, and accept it while the model answers.
+
+    The availability is what the guardrails read, so the week is really checked against it.
 
     Args:
         mistral: The simulated Mistral.
     """
-    update = PreferenceUpdate(long_run_weekdays=None, rest_weekdays=[Weekday.SUNDAY])
+    update = AvailabilityUpdate(
+        weekday=Weekday.MONDAY, minutes=AVAILABLE_MINUTES, slots=[Slot.MORNING]
+    )
     (outcome,) = propose_changes([update], MESSAGE_ID, SCENARIO_NOON)
     assert outcome.proposal is not None
     reference = outcome.proposal.reference
@@ -243,30 +256,35 @@ def unavailable_on_saturday(tmp_path: Path, mistral: SimulatedMistral) -> None:
     data_dir = tmp_path / "data"
 
     def record() -> None:
-        """Record the fact, as `mycoach-say` does once it understood the message."""
+        """Record the fact as `mycoach-say` stores it once understood.
+
+        The scenario is about the proposal, not about understanding the message, so the
+        fact is written to the journal directly rather than extracted by the model.
+        """
         fact = UnavailabilityFact(message_id=MESSAGE_ID, day=_next_week_day(Weekday.SATURDAY))
         LocalJournal(data_dir, WriteLock(data_dir)).record_facts([fact])
 
     mistral.while_answering = record
 
 
-@given("the proposed week has no session on Sunday")
-def no_session_on_sunday() -> None:
-    """The recorded answer of the model leaves Sunday free."""
-    assert Weekday.SUNDAY not in [weekday for weekday, _ in _recorded_sessions()]
+@given("the proposed week has its Monday run in the morning")
+def monday_run_in_the_morning() -> None:
+    """The recorded answer of the model places Monday's run in the morning."""
+    assert (Weekday.MONDAY, Sport.RUNNING, Slot.MORNING) in _recorded_sessions()
 
 
 @given("the proposed week has a run on that Saturday")
 def run_on_saturday() -> None:
     """The recorded answer of the model holds a run on Saturday."""
-    assert (Weekday.SATURDAY, Sport.RUNNING) in _recorded_sessions()
+    runs = [day for day, sport, _ in _recorded_sessions() if sport is Sport.RUNNING]
+    assert Weekday.SATURDAY in runs
 
 
-def _recorded_sessions() -> list[tuple[Weekday, Sport]]:
-    """Read the day and sport of each session the recorded model answer proposes.
+def _recorded_sessions() -> list[tuple[Weekday, Sport, Slot]]:
+    """Read the day, sport and slot of each session the recorded model answer proposes.
 
     Returns:
-        One pair per session.
+        One triple per session.
     """
     (recording,) = load_planning_recordings()
     content = recording["response"]["choices"][0]["message"]["content"]
@@ -276,7 +294,9 @@ def _recorded_sessions() -> list[tuple[Weekday, Sport]]:
         else "".join(part["text"] for part in content if part["type"] == "text")
     )
     sessions = json.loads(text)["sessions"]
-    return [(Weekday(item["weekday"]), Sport(item["sport"])) for item in sessions]
+    return [
+        (Weekday(item["weekday"]), Sport(item["sport"]), Slot(item["slot"])) for item in sessions
+    ]
 
 
 def _next_week_day(weekday: Weekday) -> dt.date:
@@ -414,6 +434,7 @@ def stored_and_passing(
     assert plan_run.exit_code == EXIT_OK
     week_start = SCENARIO_NOON.date() + dt.timedelta(days=1)
     assert [v.version for v in _stored(tmp_path).versions(week_start)] == [1]
+    assert CHECKED_AGAIN not in plan_run.output
     assert main(["show", "--week", "next"]) == EXIT_OK
     assert PASSES in capsys.readouterr().out
 

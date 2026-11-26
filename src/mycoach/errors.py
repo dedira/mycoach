@@ -65,6 +65,10 @@ class MemoryReferenceError(MyCoachError):
     """A reference the athlete gave names no single pending memory proposal."""
 
 
+class WeekStartedError(MyCoachError):
+    """The week being proposed started before the proposal ended."""
+
+
 class ProposalDecidedError(MyCoachError):
     """A memory proposal was already decided the other way."""
 

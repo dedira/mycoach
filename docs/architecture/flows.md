@@ -81,7 +81,7 @@ flowchart LR
     guard -- "never passes" --> refuse["Rules broken shown,<br/>nothing stored"]
 ```
 
-The model works for minutes on the inputs read when it starts. When it ends, the memory, the recorded facts and the activities are read again under the write lock: if the athlete changed one meanwhile, the week is checked again against them and stored only if it still passes, and the athlete is told which inputs changed; the model is not asked again (AC-1001, AC-1002).
+The model works for minutes on the inputs read when it starts. When it ends, the memory, the recorded facts and the activities are read again under the write lock: if the athlete changed one meanwhile, the week is checked again against them and stored only if it still passes, and the athlete is told which inputs changed; the model is not asked again (AC-1001, AC-1002). Races, training references and the heart rate profile are not compared: no guardrail reads them. A proposal that ends after the week it proposes has started is not stored.
 
 The guardrails are listed in the README section "Planned week" with their rule files; `mycoach-plan show` checks the stored week again against today's data.
 

@@ -33,6 +33,7 @@ from mycoach.errors import (
     MyCoachError,
     PersonalDataLeakError,
     ProposalDecidedError,
+    WeekStartedError,
     WriteLockTimeoutError,
 )
 
@@ -99,6 +100,7 @@ ANSWERS: dict[type[MyCoachError], _Answer] = {
     ConstraintsChangedError: _Answer(status=HTTPStatus.CONFLICT, kind=ErrorKind.CONFLICT),
     MemoryConflictError: _Answer(status=HTTPStatus.CONFLICT, kind=ErrorKind.CONFLICT),
     ProposalDecidedError: _Answer(status=HTTPStatus.CONFLICT, kind=ErrorKind.CONFLICT),
+    WeekStartedError: _Answer(status=HTTPStatus.CONFLICT, kind=ErrorKind.CONFLICT),
     WriteLockTimeoutError: _Answer(status=HTTPStatus.SERVICE_UNAVAILABLE, kind=ErrorKind.BUSY),
     LanguageModelBudgetError: _Answer(
         status=HTTPStatus.SERVICE_UNAVAILABLE, kind=ErrorKind.BUDGET_SPENT

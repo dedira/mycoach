@@ -6,8 +6,9 @@ commitments, checks every one with the guardrails, and stores only a week that p
 
 import datetime as dt
 from enum import StrEnum
+from typing import Self
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, model_validator
 
 from mycoach.application.model import model_gateway
 from mycoach.application.settings import (
@@ -25,6 +26,7 @@ from mycoach.application.training import (
 )
 from mycoach.constraints import AthleteConstraints
 from mycoach.days import DAYS_IN_WEEK
+from mycoach.errors import WeekStartedError
 from mycoach.facts import UnavailabilityFact
 from mycoach.guardrails import GuardrailReport, History, check_week
 from mycoach.journal import LocalJournal
@@ -99,8 +101,23 @@ class WeekProposal(BaseModel):
 
     proposal: Proposal
     checked: CheckedPlan | None
-    changed_inputs: list[ChangedInput]
+    changed_inputs: tuple[ChangedInput, ...]
     refused: GuardrailReport | None
+
+    @model_validator(mode="after")
+    def _refused_only_after_a_change(self) -> Self:
+        """Check that a week is refused only after a change, and never also stored.
+
+        Returns:
+            The outcome.
+
+        Raises:
+            ValueError: It is refused without a change, or refused and stored.
+        """
+        is_refused = self.refused is not None
+        if is_refused and (self.checked is not None or not self.changed_inputs):
+            raise ValueError("a week is refused only after a change, and then not stored")
+        return self
 
 
 class _Inputs:
@@ -113,6 +130,8 @@ class _Inputs:
         rules: The planning rules.
         spike: The run spike rule.
         summary: The load up to today.
+        facts: Every fact recorded from the athlete's messages.
+        activities: Every recorded activity.
         history: What comes before the week, and the days said unavailable.
     """
 
@@ -153,8 +172,12 @@ class _Inputs:
             unavailable,
         )
 
-    def changes_since(self, earlier: _Inputs) -> list[ChangedInput]:
+    def changes_since(self, earlier: _Inputs) -> tuple[ChangedInput, ...]:
         """Say which inputs the athlete changed since earlier ones were read.
+
+        Only what the guardrails read is compared: races, training references and the
+        heart rate profile only feed the model, or the load, and the coach's plans of
+        the week are only written by this proposal.
 
         Args:
             earlier: The inputs read before.
@@ -167,7 +190,7 @@ class _Inputs:
             ChangedInput.FACTS: self.facts != earlier.facts,
             ChangedInput.ACTIVITIES: self.activities != earlier.activities,
         }
-        return [kind for kind in ChangedInput if is_changed[kind]]
+        return tuple(kind for kind in ChangedInput if is_changed[kind])
 
     def check(self, plan: WeekPlan) -> GuardrailReport:
         """Check a plan of the week with the guardrails.
@@ -230,6 +253,7 @@ def propose_next_week() -> WeekProposal:
         The proposals, the plan stored, and the inputs that changed meanwhile.
 
     Raises:
+        WeekStartedError: The week proposed started before the proposal ended.
         MyCoachError: A file, a rule, a card or the model cannot be read or called.
     """
     inputs = _Inputs(Week.NEXT)
@@ -250,10 +274,15 @@ def propose_next_week() -> WeekProposal:
     )
     proposal = propose_week(context, commitments, model_gateway(), inputs.check)
     if proposal.plan is None:
-        return WeekProposal(proposal=proposal, checked=None, changed_inputs=[], refused=None)
+        return WeekProposal(proposal=proposal, checked=None, changed_inputs=(), refused=None)
     lock = write_lock()
     with lock.held():
         current = _Inputs(Week.NEXT)
+        if current.week_start != inputs.week_start:
+            raise WeekStartedError(
+                f"the week of {inputs.week_start:%A %Y-%m-%d} started while it was proposed: "
+                "ask again for next week"
+            )
         changed = current.changes_since(inputs)
         report = current.check(proposal.plan) if changed else proposal.report
         if not report.passes:
