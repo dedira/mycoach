@@ -19,8 +19,10 @@ import pytest
 import respx
 from pytest_bdd import given, parsers, then, when
 
-from mycoach.cli.fetch import API_KEY_ENV, main
-from mycoach.cli.settings import DATA_DIR_ENV, EXIT_ERROR, EXIT_OK
+from mycoach.application.fetching import API_KEY_ENV
+from mycoach.application.settings import DATA_DIR_ENV
+from mycoach.cli.fetch import main
+from mycoach.cli.settings import EXIT_ERROR, EXIT_OK
 from mycoach.quality import QualityIssue
 from mycoach.sources.garmin_personal_api import (
     ACTIVITY_SEARCH_PATH,

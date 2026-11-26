@@ -16,10 +16,10 @@ from pathlib import Path
 import pytest
 from pytest_bdd import given, parsers, then, when
 
+from mycoach.application.settings import CONSTRAINTS_ENV
 from mycoach.cli import memory
 from mycoach.cli.facts import Action, main
 from mycoach.cli.settings import EXIT_OK
-from mycoach.cli.training import CONSTRAINTS_ENV
 from mycoach.facts import SessionFact, Sport
 from mycoach.journal import LocalJournal
 from tests.fixtures.planning import constraints_document

@@ -81,7 +81,7 @@ flowchart LR
 ```
 
 - **Runtime:** the athlete's own computer, reached from the phone over the home network ([ADR 0003](../decisions/0003-poc-technical-choices.md), D-5). Remote access is out of the POC.
-- **Core reuse:** the back end and the commands will call one application layer over the same domain modules, as decided in [ADR 0007](../decisions/0007-back-end-api.md) (see [Back-end modules](backend-modules.md)); the back end will also serve the built web app.
+- **Core reuse:** the back end will call the application layer the commands already call (Built), over the same domain modules, as decided in [ADR 0007](../decisions/0007-back-end-api.md) (see [Back-end modules](backend-modules.md)); the back end will also serve the built web app.
 - **Open:**
   - access on the home network: authentication and HTTPS, which block the first use from the phone and the installation on Android;
   - the final data location (ADR 0002);

@@ -8,8 +8,8 @@ import argparse
 import sys
 from pathlib import Path
 
+from mycoach.application.training import load_overview
 from mycoach.cli.settings import EXIT_ERROR, EXIT_OK
-from mycoach.cli.training import current_summary, heart_rate_path
 from mycoach.errors import MyCoachError
 from mycoach.load import (
     EffortSource,
@@ -38,14 +38,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--json", action="store_true", help="print the summary as JSON")
     arguments = parser.parse_args(argv)
     try:
-        summary = current_summary()
+        overview = load_overview()
     except MyCoachError as error:
         print(f"error: {error}", file=sys.stderr)
         return EXIT_ERROR
     if arguments.json:
-        print(summary.model_dump_json(indent=2))
+        print(overview.summary.model_dump_json(indent=2))
     else:
-        print(_text(summary, heart_rate_path()))
+        print(_text(overview.summary, overview.heart_rate_profile))
     return EXIT_OK
 
 

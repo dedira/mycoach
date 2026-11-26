@@ -19,10 +19,10 @@ import pytest
 import time_machine
 from pytest_bdd import given, parsers, then, when
 
-from mycoach.cli.model import API_KEY_ENV, IDENTIFIERS_ENV
+from mycoach.application.model import API_KEY_ENV
+from mycoach.application.settings import CONSTRAINTS_ENV, DATA_DIR_ENV, IDENTIFIERS_ENV
 from mycoach.cli.say import main
-from mycoach.cli.settings import DATA_DIR_ENV, EXIT_ERROR, EXIT_OK
-from mycoach.cli.training import CONSTRAINTS_ENV
+from mycoach.cli.settings import EXIT_ERROR, EXIT_OK
 from mycoach.facts import (
     CheckInFact,
     Fact,

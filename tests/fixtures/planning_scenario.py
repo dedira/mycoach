@@ -12,14 +12,15 @@ import json
 from pathlib import Path
 from typing import Any
 
-from mycoach.cli.model import IDENTIFIERS_ENV
-from mycoach.cli.settings import DATA_DIR_ENV, RULES_DIR_ENV
-from mycoach.cli.training import (
+from mycoach.application.settings import (
     CONSTRAINTS_ENV,
+    DATA_DIR_ENV,
     HEART_RATE_ENV,
+    IDENTIFIERS_ENV,
     KNOWLEDGE_DIR_ENV,
     RACES_ENV,
     REFERENCES_ENV,
+    RULES_DIR_ENV,
 )
 from mycoach.privacy import PersonalIdentifiers
 from mycoach.sources.garmin_personal_api import SOURCE_NAME, parse_activity

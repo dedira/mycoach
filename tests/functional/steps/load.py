@@ -16,9 +16,9 @@ from pathlib import Path
 import pytest
 from pytest_bdd import given, parsers, then, when
 
+from mycoach.application.settings import DATA_DIR_ENV, HEART_RATE_ENV, RULES_DIR_ENV
 from mycoach.cli.load import main
-from mycoach.cli.settings import DATA_DIR_ENV, EXIT_OK, RULES_DIR_ENV
-from mycoach.cli.training import HEART_RATE_ENV
+from mycoach.cli.settings import EXIT_OK
 from mycoach.facts import Intensity, SessionFact, SessionStatus, Sport
 from mycoach.heart_rate import HeartRateProfile
 from mycoach.journal import LocalJournal

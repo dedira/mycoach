@@ -6,8 +6,9 @@ from pathlib import Path
 import pytest
 import time_machine
 
+from mycoach.application.settings import DATA_DIR_ENV
 from mycoach.cli.plan import main
-from mycoach.cli.settings import DATA_DIR_ENV, EXIT_OK
+from mycoach.cli.settings import EXIT_OK
 
 
 @time_machine.travel(dt.datetime(2030, 1, 9, 12, tzinfo=dt.UTC), tick=False)

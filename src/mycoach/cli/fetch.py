@@ -1,31 +1,17 @@
 """Command `mycoach-fetch`: fetch activities from Garmin Connect into the local store."""
 
 import argparse
-import os
 import sys
 from collections import Counter
 from datetime import date, timedelta
-from pathlib import Path
 
 from mycoach.activities import Activity
-from mycoach.cli.settings import EXIT_ERROR, EXIT_OK, data_directory
-from mycoach.errors import ConfigurationError, MyCoachError
-from mycoach.quality import QualityIssue, quality_issues
-from mycoach.sources.garmin_personal_api import (
-    SOURCE_NAME,
-    GarminPersonalApiSource,
-    parse_activity,
-)
-from mycoach.store import LocalActivityStore
+from mycoach.application.fetching import FetchedActivities, fetch_activities
+from mycoach.cli.settings import EXIT_ERROR, EXIT_OK
+from mycoach.errors import MyCoachError
 
 DEFAULT_WINDOW_DAYS = 28
 """Days fetched when no start date is given: four weeks, enough to see a training block."""
-
-API_KEY_ENV = "GARMIN_PERSONAL_API_KEY"  # pragma: allowlist secret
-"""Environment variable holding the Garmin Connect Personal API key."""
-
-ORIGINAL_FILE_EXTENSION = "zip"
-"""Extension of downloaded original files: Garmin zips the FIT file."""
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -38,23 +24,14 @@ def main(argv: list[str] | None = None) -> int:
         Process exit code.
     """
     arguments = _parse_arguments(argv)
-    data_dir = data_directory()
-    store = LocalActivityStore(data_dir, SOURCE_NAME)
     try:
-        with GarminPersonalApiSource(_read_api_key()) as source:
-            source.connect()
-            payloads = source.fetch_raw_activities(arguments.since, arguments.until)
-            activities = [parse_activity(payload) for payload in payloads]
-            issues = {activity.source_id: quality_issues(activity) for activity in activities}
-            for payload, activity in zip(payloads, activities, strict=True):
-                store.save_payload(activity.source_id, payload, issues[activity.source_id])
-                if arguments.download_files:
-                    content = source.download_original(activity.source_id)
-                    store.save_file(activity.source_id, ORIGINAL_FILE_EXTENSION, content)
+        fetched = fetch_activities(
+            arguments.since, arguments.until, download_files=arguments.download_files
+        )
     except MyCoachError as error:
         print(f"error: {error}", file=sys.stderr)
         return EXIT_ERROR
-    _print_summary(activities, issues, arguments.since, arguments.until, data_dir)
+    _print_summary(fetched)
     return EXIT_OK
 
 
@@ -95,41 +72,17 @@ def _parse_arguments(argv: list[str] | None) -> argparse.Namespace:
     return arguments
 
 
-def _read_api_key() -> str:
-    """Read the personal API key from the environment.
-
-    Returns:
-        The key, stripped of surrounding whitespace.
-
-    Raises:
-        ConfigurationError: The variable is missing or empty.
-    """
-    api_key = os.environ.get(API_KEY_ENV, "").strip()
-    if not api_key:
-        raise ConfigurationError(
-            f"{API_KEY_ENV} is not set: create a key in Garmin Connect settings "
-            "and put it in the .env file"
-        )
-    return api_key
-
-
-def _print_summary(
-    activities: list[Activity],
-    issues: dict[str, list[QualityIssue]],
-    since: date,
-    until: date,
-    data_dir: Path,
-) -> None:
+def _print_summary(fetched: FetchedActivities) -> None:
     """Print one line per activity, the activities set aside, then the measurement gaps.
 
     Args:
-        activities: Activities fetched, oldest first.
-        issues: Quality issues per activity identifier.
-        since: First day of the window.
-        until: Last day of the window.
-        data_dir: Where the payloads were written.
+        fetched: What was fetched.
     """
-    print(f"{len(activities)} activities from {since} to {until}, saved under {data_dir}")
+    activities, issues = fetched.activities, fetched.issues
+    print(
+        f"{len(activities)} activities from {fetched.since} to {fetched.until}, "
+        f"saved under {fetched.data_dir}"
+    )
     for activity in activities:
         print(_summary_line(activity))
     set_aside = [activity for activity in activities if issues[activity.source_id]]

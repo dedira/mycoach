@@ -1,0 +1,158 @@
+"""Where the product reads and writes, from the environment, with a default for each."""
+
+import os
+from pathlib import Path
+
+from mycoach.errors import ConfigurationError
+
+DATA_DIR_ENV = "MYCOACH_DATA_DIR"
+"""Environment variable overriding the data directory."""
+
+DEFAULT_DATA_DIR = Path("data")
+"""Data directory used when the environment variable is not set. Ignored by git."""
+
+RULES_DIR_ENV = "MYCOACH_RULES_DIR"
+"""Environment variable overriding the coaching rules folder."""
+
+DEFAULT_RULES_DIR = Path("knowledge/rules")
+"""Coaching rules folder used when the environment variable is not set."""
+
+KNOWLEDGE_DIR_ENV = "MYCOACH_KNOWLEDGE_DIR"
+"""Environment variable overriding the knowledge folder."""
+
+DEFAULT_KNOWLEDGE_DIR = Path("knowledge")
+"""Knowledge folder used when the environment variable is not set."""
+
+HEART_RATE_ENV = "MYCOACH_HEART_RATE"
+"""Environment variable overriding the heart rate profile file."""
+
+DEFAULT_HEART_RATE = Path("private/heart_rate.json")
+"""Heart rate profile used when the environment variable is not set."""
+
+RACES_ENV = "MYCOACH_RACES"
+"""Environment variable overriding the athlete's races file."""
+
+DEFAULT_RACES = Path("private/races.json")
+"""Races file used when the environment variable is not set."""
+
+REFERENCES_ENV = "MYCOACH_TRAINING_REFERENCES"
+"""Environment variable overriding the athlete's training references file."""
+
+DEFAULT_REFERENCES = Path("private/training-references.json")
+"""Training references file used when the environment variable is not set."""
+
+CONSTRAINTS_ENV = "MYCOACH_CONSTRAINTS"
+"""Environment variable overriding the athlete's constraints file."""
+
+DEFAULT_CONSTRAINTS = Path("private/constraints.json")
+"""Constraints file used when the environment variable is not set."""
+
+IDENTIFIERS_ENV = "MYCOACH_IDENTIFIERS"
+"""Environment variable overriding the personal identifiers file."""
+
+DEFAULT_IDENTIFIERS = Path("private/identifiers.json")
+"""Personal identifiers file used when the environment variable is not set."""
+
+
+def _path(variable: str, default: Path) -> Path:
+    """Read a path from the environment.
+
+    Args:
+        variable: The environment variable.
+        default: The path used when the variable is not set.
+
+    Returns:
+        The path.
+    """
+    return Path(os.environ.get(variable, default))
+
+
+def data_directory() -> Path:
+    """Locate the data directory.
+
+    Returns:
+        The directory named by `DATA_DIR_ENV`, or `DEFAULT_DATA_DIR`.
+    """
+    return _path(DATA_DIR_ENV, DEFAULT_DATA_DIR)
+
+
+def rules_directory() -> Path:
+    """Locate the coaching rules folder.
+
+    Returns:
+        The folder named by `RULES_DIR_ENV`, or `DEFAULT_RULES_DIR`.
+    """
+    return _path(RULES_DIR_ENV, DEFAULT_RULES_DIR)
+
+
+def knowledge_directory() -> Path:
+    """Locate the knowledge folder.
+
+    Returns:
+        The folder named by `KNOWLEDGE_DIR_ENV`, or `DEFAULT_KNOWLEDGE_DIR`.
+    """
+    return _path(KNOWLEDGE_DIR_ENV, DEFAULT_KNOWLEDGE_DIR)
+
+
+def heart_rate_path() -> Path:
+    """Locate the heart rate profile.
+
+    Returns:
+        The file named by `HEART_RATE_ENV`, or `DEFAULT_HEART_RATE`.
+    """
+    return _path(HEART_RATE_ENV, DEFAULT_HEART_RATE)
+
+
+def races_path() -> Path:
+    """Locate the athlete's races file.
+
+    Returns:
+        The file named by `RACES_ENV`, or `DEFAULT_RACES`.
+    """
+    return _path(RACES_ENV, DEFAULT_RACES)
+
+
+def references_path() -> Path:
+    """Locate the athlete's training references file.
+
+    Returns:
+        The file named by `REFERENCES_ENV`, or `DEFAULT_REFERENCES`.
+    """
+    return _path(REFERENCES_ENV, DEFAULT_REFERENCES)
+
+
+def constraints_path() -> Path:
+    """Locate the athlete's constraints file.
+
+    Returns:
+        The file named by `CONSTRAINTS_ENV`, or `DEFAULT_CONSTRAINTS`.
+    """
+    return _path(CONSTRAINTS_ENV, DEFAULT_CONSTRAINTS)
+
+
+def identifiers_path() -> Path:
+    """Locate the personal identifiers file.
+
+    Returns:
+        The file named by `IDENTIFIERS_ENV`, or `DEFAULT_IDENTIFIERS`.
+    """
+    return _path(IDENTIFIERS_ENV, DEFAULT_IDENTIFIERS)
+
+
+def required_secret(variable: str, hint: str) -> str:
+    """Read a secret the operation cannot run without.
+
+    Args:
+        variable: The environment variable holding it.
+        hint: Where the athlete gets it, said when it is missing.
+
+    Returns:
+        The secret, stripped of surrounding whitespace.
+
+    Raises:
+        ConfigurationError: The variable is missing or empty.
+    """
+    secret = os.environ.get(variable, "").strip()
+    if not secret:
+        raise ConfigurationError(f"{variable} is not set: {hint}")
+    return secret

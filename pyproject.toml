@@ -93,6 +93,27 @@ protected_modules = ["mycoach.cli"]
 allowed_importers = []
 
 [[tool.importlinter.contracts]]
+name = "The entry points reach stores, sources and providers only through the application layer"
+type = "forbidden"
+source_modules = ["mycoach.cli"]
+forbidden_modules = [
+    "mycoach.journal",
+    "mycoach.memory_store",
+    "mycoach.plan_store",
+    "mycoach.providers",
+    "mycoach.sources",
+    "mycoach.store",
+    "mycoach.usage_log",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Only an entry point runs an operation"
+type = "protected"
+protected_modules = ["mycoach.application"]
+allowed_importers = ["mycoach.cli"]
+
+[[tool.importlinter.contracts]]
 name = "The domain does not depend on input or output"
 type = "forbidden"
 source_modules = [
@@ -121,6 +142,8 @@ source_modules = [
     "mycoach.week_plan",
 ]
 forbidden_modules = [
+    "mycoach.application",
+    "mycoach.cli",
     "mycoach.journal",
     "mycoach.memory_store",
     "mycoach.plan_store",
@@ -140,10 +163,10 @@ source_modules = ["mycoach.model_gateway"]
 forbidden_modules = ["mycoach.providers", "httpx", "httpx2", "mistralai"]
 
 [[tool.importlinter.contracts]]
-name = "Only the entry point reaches a model provider, so every call goes through the gateway"
+name = "Only the application layer reaches a model provider, so every call goes through the gateway"
 type = "protected"
 protected_modules = ["mycoach.providers"]
-allowed_importers = ["mycoach.cli"]
+allowed_importers = ["mycoach.application"]
 
 [[tool.importlinter.contracts]]
 name = "Adapters and stores are independent"
