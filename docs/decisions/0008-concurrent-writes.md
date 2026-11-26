@@ -1,14 +1,13 @@
 # 0008: Concurrent writes to the stores
 
-- **Status:** Proposed
-- **Date:** 2026-11-26
+- **Status:** Accepted
+- **Date:** 2026-11-26, accepted the same day
 - **Related needs:** N-08, N-14
 - **Related:** ADR 0007 (the server and the commands write the same files), ADR 0002 (final data location, open), ADR 0003 (D-5, D-6), ADR 0004 (Docker, tooling), [Data](../architecture/data.md), [Deployment](../architecture/deployment.md), NFR-A1, NFR-C1
 
 > **TL;DR**
-> - Proposed, not decided: the athlete chooses.
 > - The athlete may run MyCoach on Linux, macOS or Windows, and its data may later live on a NAS or in the cloud (ADR 0002). So no Linux-only mechanism, and no mechanism that silently fails on a shared folder or a network file system.
-> - Recommendation, in four parts: every process may write (1.1); a cross-platform lock library, filelock, on one lock file (2.3, 3.1); a lock inside the server for its threads (4); and a check, before every read-modify-write is stored, that the file has not changed, so that a failed lock raises an error instead of losing an update (5.1).
+> - Decided, in four parts: every process may write (1.1); a cross-platform lock library, filelock, on one lock file (2.3, 3.1); a lock inside the server for its threads (4); and a check, before every read-modify-write is stored, that the file has not changed, so that a failed lock raises an error instead of losing an update (5.1).
 > - To check on each platform, not to assume: CI runs the lock tests on Linux, macOS and Windows.
 
 ## Context
@@ -85,13 +84,10 @@ A `threading.Lock` (or one per lock file) held together with the file lock, so t
 
 ## Decision
 
-None yet: this record is proposed for the athlete's decision.
-
-The recommendation is **1.1, every process may write; 2.3, filelock's `FileLock`; 3.1, one lock file for all writes; 4, a lock inside the server; 5.1, a check before every rewrite.** filelock gives the native lock of each system behind one interface, so the same code runs in the Linux container, on a Mac and on Windows, and switching to its `SoftFileLock` for a network file system is a one-line change behind the same boundary. The check of 5.1 makes a failed lock visible instead of silent, which matters because the hosts the athlete may use include Docker Desktop on macOS, where a lock between containers was reported not exclusive in recent releases. 2.2 would avoid a dependency but put three systems' locking in our hands with no Windows machine to test it; 2.6 and 2.7 cost more than the problem.
+Accepted by the athlete on 2026-11-26: **1.1, every process may write; 2.3, filelock's `FileLock`; 3.1, one lock file for all writes; 4, a lock inside the server; 5.1, a check before every rewrite.** filelock gives the native lock of each system behind one interface, so the same code runs in the Linux container, on a Mac and on Windows, and switching to its `SoftFileLock` for a network file system is a one-line change behind the same boundary. The check of 5.1 makes a failed lock visible instead of silent, which matters because the hosts the athlete may use include Docker Desktop on macOS, where a lock between containers was reported not exclusive in recent releases. 2.2 would avoid a dependency but put three systems' locking in our hands with no Windows machine to test it; 2.6 and 2.7 cost more than the problem.
 
 ## Consequences
 
-If the recommendation is accepted:
 - filelock is added with the lockfile; its licence is checked in its package metadata first.
 - One module owns the write lock: the lock file `data/.write.lock` (ignored, never read as data), a timeout with a domain error naming the file, and the lock inside the process. Every store write and every read-modify-write in the application layer goes through it; model calls never run while it is held.
 - The two rewrites check what they read before storing: removing facts keeps its check; accepting a memory proposal refuses if the constraints file changed since it was read.
