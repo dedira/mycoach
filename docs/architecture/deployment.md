@@ -61,8 +61,10 @@ flowchart TB
 Details that matter:
 - The container runs as user id 1000 (`MYCOACH_UID` and `MYCOACH_GID` override it) and uses the host's time zone through `/etc/localtime`, so "today" is the athlete's day.
 - Bind mounts never create a missing folder: a missing `data/` or `private/` stops the command instead of creating it owned by root. The mise tasks create them first, as the athlete's user.
+- The commands and the server may run at the same time: every write takes the lock `data/.write.lock` ([Data](data.md#concurrent-writes-built)). On Docker Desktop for macOS or Windows, where a lock between containers on a bind mount was reported not exclusive, the check before each rewrite is what prevents a lost update.
+- Running the product natively on Windows, outside Docker, is not supported yet: the stores make a replaced file durable by opening its folder, which Windows does not allow.
 - The image holds the code, the knowledge cards and the rules; it never holds `.env`, `data/` or `private/` (`.dockerignore`).
-- CI runs every hook and test (`mise run check`), builds the image, checks the Compose file, starts every command with `--help` and reads the planning knowledge inside the image.
+- CI runs every hook and test (`mise run check`), runs the lock tests natively on Linux, macOS and Windows, builds the image, checks the Compose file, starts every command with `--help` and reads the planning knowledge inside the image.
 
 ## Planned: the web app
 

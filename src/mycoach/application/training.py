@@ -11,6 +11,7 @@ from mycoach.application.settings import (
     heart_rate_path,
     references_path,
     rules_directory,
+    write_lock,
 )
 from mycoach.errors import ConfigurationError
 from mycoach.heart_rate import HeartRateProfile
@@ -77,7 +78,7 @@ def recorded_activities() -> list[Activity]:
     Raises:
         MyCoachError: A stored payload cannot be read.
     """
-    payloads = LocalActivityStore(data_directory(), SOURCE_NAME).plausible_payloads()
+    payloads = LocalActivityStore(data_directory(), SOURCE_NAME, write_lock()).plausible_payloads()
     return [parse_activity(payload) for payload in payloads]
 
 
@@ -92,7 +93,7 @@ def current_summary() -> LoadSummary:
     """
     return load_summary(
         recorded_activities(),
-        LocalJournal(data_directory()).facts(),
+        LocalJournal(data_directory(), write_lock()).facts(),
         HeartRateProfile.load(heart_rate_path()),
         LoadRules.load(rules_directory()),
         datetime.now().astimezone().date(),

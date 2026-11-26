@@ -22,6 +22,7 @@ from mycoach.cli.facts import Action, main
 from mycoach.cli.settings import EXIT_OK
 from mycoach.facts import SessionFact, Sport
 from mycoach.journal import LocalJournal
+from mycoach.write_lock import WriteLock
 from tests.fixtures.planning import constraints_document
 from tests.fixtures.say_run import SayRun
 
@@ -112,7 +113,7 @@ def removed_kept(coach_dir: Path) -> None:
     Args:
         coach_dir: Data directory of the product.
     """
-    removed = [item.fact for item in LocalJournal(coach_dir).removed_facts()]
+    removed = [item.fact for item in LocalJournal(coach_dir, WriteLock(coach_dir)).removed_facts()]
     assert len(removed) == 1
     assert isinstance(removed[0], SessionFact)
     assert removed[0].sport is Sport.WATER_POLO

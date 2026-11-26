@@ -37,6 +37,7 @@ from mycoach.facts import (
 from mycoach.journal import LocalJournal
 from mycoach.privacy import PersonalIdentifiers
 from mycoach.providers.mistral import SERVER
+from mycoach.write_lock import WriteLock
 from tests.fixtures import load_mistral_response
 from tests.fixtures.extraction import (
     SYNTHETIC_IDENTIFIERS,
@@ -237,7 +238,7 @@ def _facts(coach_dir: Path) -> list[Fact]:
     Returns:
         The facts.
     """
-    return LocalJournal(coach_dir).facts()
+    return LocalJournal(coach_dir, WriteLock(coach_dir)).facts()
 
 
 def _only_session(coach_dir: Path) -> SessionFact:
@@ -332,7 +333,9 @@ def announced_session(coach_dir: Path, say_run: SayRun, day: str) -> None:
     session = _only_session(coach_dir)
     assert session.status is SessionStatus.ANNOUNCED
     assert session.day == _parse_day(day)
-    outcomes = [outcome.outcome for outcome in LocalJournal(coach_dir).outcomes()]
+    outcomes = [
+        outcome.outcome for outcome in LocalJournal(coach_dir, WriteLock(coach_dir)).outcomes()
+    ]
     assert outcomes == [ProcessingOutcome.UNDERSTOOD]
 
 
@@ -457,7 +460,9 @@ def message_kept(coach_dir: Path, say_run: SayRun) -> None:
         coach_dir: Data directory of the product.
         say_run: Run of the scenario.
     """
-    assert [message.text for message in LocalJournal(coach_dir).messages()] == [say_run.text]
+    assert [
+        message.text for message in LocalJournal(coach_dir, WriteLock(coach_dir)).messages()
+    ] == [say_run.text]
 
 
 @then("the athlete is told the message could not be processed and can be sent again later")
@@ -471,7 +476,9 @@ def told_to_send_again(coach_dir: Path, say_run: SayRun) -> None:
     assert say_run.exit_code == EXIT_ERROR
     assert PROCESSING_FAILED in say_run.errors
     assert SEND_AGAIN_LATER in say_run.errors
-    outcomes = [outcome.outcome for outcome in LocalJournal(coach_dir).outcomes()]
+    outcomes = [
+        outcome.outcome for outcome in LocalJournal(coach_dir, WriteLock(coach_dir)).outcomes()
+    ]
     assert outcomes == [ProcessingOutcome.RETRY_LATER]
 
 

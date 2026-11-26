@@ -24,6 +24,7 @@ from mycoach.privacy import PersonalIdentifiers
 from mycoach.providers.mistral import MistralLanguageModel
 from mycoach.understanding import understand
 from mycoach.usage_log import LocalUsageLog
+from mycoach.write_lock import WriteLock
 from tests.fixtures.extraction import (
     RECORDINGS_FILE,
     SYNTHETIC_IDENTIFIERS,
@@ -51,7 +52,7 @@ def main() -> None:
         gateway = ModelGateway(
             MistralLanguageModel(os.environ["MISTRAL_API_KEY"], http_client=http_client),
             identifiers,
-            LocalUsageLog(Path(usage_dir) / "usage.jsonl"),
+            LocalUsageLog(Path(usage_dir) / "usage.jsonl", WriteLock(Path(usage_dir))),
         )
         for number, text in enumerate(scenario_messages()):
             message = AthleteMessage(

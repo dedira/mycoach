@@ -8,6 +8,7 @@ import pytest
 from mycoach.errors import ConfigurationError
 from mycoach.language_model import ModelRole, TokenUsage
 from mycoach.usage_log import LocalUsageLog
+from mycoach.write_lock import WriteLock
 
 
 def _usage(called_at: datetime, input_tokens: int, output_tokens: int) -> TokenUsage:
@@ -32,7 +33,7 @@ def _usage(called_at: datetime, input_tokens: int, output_tokens: int) -> TokenU
 
 def test_tokens_in_month_sums_only_that_month(tmp_path: Path) -> None:
     """Entries of other months are ignored."""
-    log = LocalUsageLog(tmp_path / "usage" / "model_usage.jsonl")
+    log = LocalUsageLog(tmp_path / "usage" / "model_usage.jsonl", WriteLock(tmp_path))
     log.record(
         [
             _usage(datetime(2030, 1, 31, 23, tzinfo=UTC), 100, 10),
@@ -47,7 +48,7 @@ def test_tokens_in_month_sums_only_that_month(tmp_path: Path) -> None:
 def test_months_are_compared_in_utc(tmp_path: Path) -> None:
     """A call just after midnight in Paris on the 1st still belongs to the previous UTC month."""
     paris = timezone(timedelta(hours=1))
-    log = LocalUsageLog(tmp_path / "model_usage.jsonl")
+    log = LocalUsageLog(tmp_path / "model_usage.jsonl", WriteLock(tmp_path))
     log.record([_usage(datetime(2030, 2, 1, 0, 30, tzinfo=paris), 100, 10)])
 
     assert log.tokens_in_month(datetime(2030, 1, 15, tzinfo=UTC)) == 110
@@ -56,7 +57,7 @@ def test_months_are_compared_in_utc(tmp_path: Path) -> None:
 
 def test_tokens_in_month_is_zero_without_log(tmp_path: Path) -> None:
     """Nothing spent yet."""
-    log = LocalUsageLog(tmp_path / "model_usage.jsonl")
+    log = LocalUsageLog(tmp_path / "model_usage.jsonl", WriteLock(tmp_path))
 
     assert log.tokens_in_month(datetime(2030, 2, 10, tzinfo=UTC)) == 0
 
@@ -67,4 +68,6 @@ def test_tokens_in_month_rejects_a_corrupt_line(tmp_path: Path) -> None:
     path.write_text("not json\n", encoding="utf-8")
 
     with pytest.raises(ConfigurationError):
-        LocalUsageLog(path).tokens_in_month(datetime(2030, 2, 10, tzinfo=UTC))
+        LocalUsageLog(path, WriteLock(path.parent)).tokens_in_month(
+            datetime(2030, 2, 10, tzinfo=UTC)
+        )

@@ -9,7 +9,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict
 
-from mycoach.application.settings import data_directory
+from mycoach.application.settings import data_directory, write_lock
 from mycoach.fact_references import ReferencedFact, reference_facts, select_facts
 from mycoach.facts import AthleteMessage, Fact
 from mycoach.journal import JOURNAL_DIR, REMOVED_FACTS_FILE, LocalJournal
@@ -52,7 +52,7 @@ def recorded_facts() -> RecordedFacts:
     Raises:
         ConfigurationError: The journal cannot be read.
     """
-    journal = LocalJournal(data_directory())
+    journal = LocalJournal(data_directory(), write_lock())
     facts = reference_facts(journal.facts())
     if not facts:
         return RecordedFacts(facts=[], messages={})
@@ -76,7 +76,7 @@ def remove_facts(references: list[str]) -> RemovedFacts:
         JournalChangedError: The journal changed since the facts were chosen.
     """
     data_dir = data_directory()
-    journal = LocalJournal(data_dir)
+    journal = LocalJournal(data_dir, write_lock())
     selected = select_facts(journal.facts(), references)
     removed = journal.remove_facts(
         {item.index: item.fact for item in selected}, datetime.now().astimezone()

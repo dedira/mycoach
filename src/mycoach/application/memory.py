@@ -11,7 +11,7 @@ from typing import Self
 
 from pydantic import BaseModel, ConfigDict, model_validator
 
-from mycoach.application.settings import constraints_path, data_directory
+from mycoach.application.settings import constraints_path, data_directory, write_lock
 from mycoach.constraints import AthleteConstraints, DatedCommitment
 from mycoach.days import DAYS_IN_WEEK
 from mycoach.errors import MemoryConflictError
@@ -92,7 +92,7 @@ def show_memory(today: dt.date) -> MemoryView:
     return MemoryView(
         constraints=constraints,
         upcoming_dated_commitments=[c for c in constraints.dated_commitments if c.date >= today],
-        pending=LocalMemoryStore(data_directory()).pending(),
+        pending=LocalMemoryStore(data_directory(), write_lock()).pending(),
         next_week_start=next_monday,
         next_week_commitments=commitments_on(constraints, week_days(next_monday)),
     )
@@ -111,15 +111,19 @@ def accept_proposal(reference: str, now: dt.datetime) -> MemoryProposal:
     Raises:
         MemoryReferenceError: The reference names no single pending proposal.
         MemoryConflictError: The proposal no longer fits the current constraints.
+        ConstraintsChangedError: Another writer changed the constraints meanwhile.
         ConfigurationError: A file cannot be read or written.
+        WriteLockTimeoutError: Another writer held the write lock too long.
     """
-    store = LocalMemoryStore(data_directory())
-    proposal = store.find(reference)
-    path = constraints_path()
-    before = AthleteConstraints.load(path)
-    after = apply_update(before, proposal.update)
-    store.write_constraints(path, proposal, before, after, now)
-    store.decide(proposal, Decision.ACCEPTED, now)
+    lock = write_lock()
+    store = LocalMemoryStore(data_directory(), lock)
+    with lock.held():
+        proposal = store.find(reference)
+        path = constraints_path()
+        before = AthleteConstraints.load(path)
+        after = apply_update(before, proposal.update)
+        store.write_constraints(path, proposal, before, after, now)
+        store.decide(proposal, Decision.ACCEPTED, now)
     return proposal
 
 
@@ -136,10 +140,13 @@ def reject_proposal(reference: str, now: dt.datetime) -> MemoryProposal:
     Raises:
         MemoryReferenceError: The reference names no single pending proposal.
         ConfigurationError: A file cannot be read or written.
+        WriteLockTimeoutError: Another writer held the write lock too long.
     """
-    store = LocalMemoryStore(data_directory())
-    proposal = store.find(reference)
-    store.decide(proposal, Decision.REJECTED, now)
+    lock = write_lock()
+    store = LocalMemoryStore(data_directory(), lock)
+    with lock.held():
+        proposal = store.find(reference)
+        store.decide(proposal, Decision.REJECTED, now)
     return proposal
 
 
@@ -162,7 +169,7 @@ def propose_changes(
     if not updates:
         return []
     constraints = AthleteConstraints.load(constraints_path())
-    store = LocalMemoryStore(data_directory())
+    store = LocalMemoryStore(data_directory(), write_lock())
     outcomes: list[ProposalOutcome] = []
     for update in updates:
         description = describe_update(update, constraints)

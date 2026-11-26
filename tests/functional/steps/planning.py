@@ -25,6 +25,7 @@ from mycoach.cli.settings import EXIT_ERROR, EXIT_OK
 from mycoach.constraints import AthleteConstraints
 from mycoach.days import WEEKDAY_ORDER
 from mycoach.plan_store import LocalPlanStore, PlanAuthor
+from mycoach.write_lock import WriteLock
 from tests.fixtures.planning import MONDAY, constraints_document, session, week
 from tests.fixtures.planning_scenario import MATCH_OFFSET, PLACEHOLDER_KEY, SCENARIO_NOON, prepare
 
@@ -98,7 +99,7 @@ def plan_over_the_cap(plan_dir: Path) -> None:
     """
     constraints = AthleteConstraints.model_validate(constraints_document())
     plan = week(constraints, [session(0, zone=4), session(6, zone=3)])
-    LocalPlanStore(plan_dir).add(plan, PlanAuthor.COACH, STORED_AT)
+    LocalPlanStore(plan_dir, WriteLock(plan_dir)).add(plan, PlanAuthor.COACH, STORED_AT)
 
 
 @when("the athlete shows the week's plan")
@@ -176,7 +177,7 @@ def _stored(tmp_path: Path) -> LocalPlanStore:
     Returns:
         The store.
     """
-    return LocalPlanStore(tmp_path / "data")
+    return LocalPlanStore(tmp_path / "data", WriteLock(tmp_path / "data"))
 
 
 @then("a week is stored that passes every rule")

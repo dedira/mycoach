@@ -12,7 +12,7 @@ from mycoach.cli import memory as memory_command
 from mycoach.cli.settings import EXIT_ERROR, EXIT_OK
 from mycoach.constraints import AthleteConstraints, CommitmentKind, Slot
 from mycoach.days import Weekday
-from mycoach.errors import MemoryConflictError, MemoryReferenceError
+from mycoach.errors import ConstraintsChangedError, MemoryConflictError, MemoryReferenceError
 from mycoach.facts import Sport
 from mycoach.memory import (
     AvailabilityUpdate,
@@ -24,6 +24,7 @@ from mycoach.memory import (
     describe_update,
 )
 from mycoach.memory_store import LocalMemoryStore, MemoryProposal
+from mycoach.write_lock import WriteLock
 from tests.fixtures.planning import constraints_document
 
 CONSTRAINTS = AthleteConstraints.model_validate(constraints_document())
@@ -205,7 +206,7 @@ def test_a_proposal_is_written_only_once_accepted(
     assert path.read_text(encoding="utf-8") == before
     assert memory_command.main(["accept", reference]) == EXIT_OK
     assert AthleteConstraints.load(path).weekly_commitments[0].weekdays == [Weekday.FRIDAY]
-    assert LocalMemoryStore(tmp_path / "data").pending() == []
+    assert LocalMemoryStore(tmp_path / "data", WriteLock(tmp_path / "data")).pending() == []
     changes = (tmp_path / "data" / "coach" / "memory_changes.jsonl").read_text(encoding="utf-8")
     assert '"tuesday"' in changes and '"friday"' in changes
 
@@ -234,13 +235,13 @@ def test_a_change_that_does_not_fit_is_not_proposed(
     (outcome,) = propose_changes([update], "message-1", NOW)
 
     assert outcome.proposal is None
-    assert LocalMemoryStore(tmp_path / "data").pending() == []
+    assert LocalMemoryStore(tmp_path / "data", WriteLock(tmp_path / "data")).pending() == []
 
 
 def test_an_unknown_reference_is_refused(tmp_path: Path) -> None:
     """No pending proposal starts with the reference."""
     with pytest.raises(MemoryReferenceError):
-        LocalMemoryStore(tmp_path).find("nothing")
+        LocalMemoryStore(tmp_path, WriteLock(tmp_path)).find("nothing")
 
 
 def test_a_past_date_is_not_proposed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -294,6 +295,28 @@ def test_a_file_changed_after_the_proposal_is_checked_again(
 
     assert memory_command.main(["accept", _reference(outcome)]) == EXIT_ERROR
     assert path.read_text(encoding="utf-8") == before
+
+
+def test_a_file_changed_while_accepting_is_not_overwritten(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A writer the lock did not exclude changed the file after it was read: nothing is written."""
+    path = _environment(tmp_path, monkeypatch)
+    (outcome,) = propose_changes([_practice([Weekday.FRIDAY])], "message-1", NOW)
+    assert outcome.proposal is not None
+    before = AthleteConstraints.load(path)
+    after = apply_update(before, outcome.proposal.update)
+    document = constraints_document()
+    document["weekly_commitments"][0]["weekdays"] = ["monday"]
+    path.write_text(json.dumps(document), encoding="utf-8")
+    changed = path.read_text(encoding="utf-8")
+    store = LocalMemoryStore(tmp_path / "data", WriteLock(tmp_path / "data"))
+
+    with pytest.raises(ConstraintsChangedError):
+        store.write_constraints(path, outcome.proposal, before, after, NOW)
+
+    assert path.read_text(encoding="utf-8") == changed
+    assert not (tmp_path / "data" / "coach" / "memory_changes.jsonl").exists()
 
 
 def test_a_proposed_change_is_shown_with_how_to_accept_it() -> None:

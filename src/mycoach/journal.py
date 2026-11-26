@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, TypeAdapter, ValidationError
 
 from mycoach.errors import ConfigurationError, JournalChangedError
 from mycoach.facts import AthleteMessage, Fact, MessageOutcome
+from mycoach.write_lock import WriteLock
 
 JOURNAL_DIR = "coach"
 """Folder of the journal under the data directory."""
@@ -55,13 +56,15 @@ class RemovedFact(BaseModel):
 class LocalJournal:
     """Appends messages, facts and processing outcomes to JSON Lines files, and reads them back."""
 
-    def __init__(self, data_dir: Path) -> None:
-        """Set the journal folder.
+    def __init__(self, data_dir: Path, lock: WriteLock) -> None:
+        """Set the journal folder and the lock its writes take.
 
         Args:
             data_dir: Data directory, such as `data/`.
+            lock: The write lock of the data directory.
         """
         self._dir = data_dir / JOURNAL_DIR
+        self._lock = lock
 
     def record_message(self, message: AthleteMessage) -> None:
         """Append one message.
@@ -136,10 +139,11 @@ class LocalJournal:
 
         They are copied to the removed facts and written to disk first, then the journal
         is rewritten without them, so a failure between the two keeps them twice, never
-        zero times. A message recorded by another command during the removal is not
-        protected: remove facts while no other command runs. Nothing is removed if the
-        journal no longer holds the expected facts
-        at their places, because it changed since they were chosen.
+        zero times. The write lock is held throughout, so no other writer records a fact
+        meanwhile. Nothing is removed if the journal no longer holds the expected facts
+        at their places, because it changed since they were chosen; nothing is rewritten
+        if it changed while the lock was held, which only a lock that did not exclude the
+        other writer allows.
 
         Args:
             expected: The facts to remove, by place in the journal, 0 for the first.
@@ -151,23 +155,31 @@ class LocalJournal:
         Raises:
             ConfigurationError: A line of the journal is not a valid fact.
             JournalChangedError: The journal changed since the facts were chosen.
+            WriteLockTimeoutError: Another writer held the write lock too long.
         """
-        facts = self.facts()
-        indexes = set(expected)
-        still_there = all(
-            0 <= index < len(facts) and facts[index] == fact for index, fact in expected.items()
-        )
-        if not still_there:
-            raise JournalChangedError("the recorded facts changed: list them again")
-        removed = [fact for index, fact in enumerate(facts) if index in indexes]
-        kept = [fact for index, fact in enumerate(facts) if index not in indexes]
-        self._append(
-            REMOVED_FACTS_FILE,
-            [RemovedFact(removed_at=removed_at, fact=fact).model_dump_json() for fact in removed],
-        )
-        if removed:
+        with self._lock.held():
+            facts = self.facts()
+            indexes = set(expected)
+            still_there = all(
+                0 <= index < len(facts) and facts[index] == fact for index, fact in expected.items()
+            )
+            if not still_there:
+                raise JournalChangedError("the recorded facts changed: list them again")
+            removed = [fact for index, fact in enumerate(facts) if index in indexes]
+            kept = [fact for index, fact in enumerate(facts) if index not in indexes]
+            self._append(
+                REMOVED_FACTS_FILE,
+                [
+                    RemovedFact(removed_at=removed_at, fact=fact).model_dump_json()
+                    for fact in removed
+                ],
+            )
+            if not removed:
+                return removed
+            if self.facts() != facts:
+                raise JournalChangedError("the recorded facts changed while removing: try again")
             self._rewrite(FACTS_FILE, [FACT_ADAPTER.dump_json(fact).decode() for fact in kept])
-        return removed
+            return removed
 
     def _rewrite(self, name: str, lines: list[str]) -> None:
         """Replace one journal file with new lines, all at once.
@@ -193,10 +205,11 @@ class LocalJournal:
         """
         if not lines:
             return
-        self._dir.mkdir(parents=True, exist_ok=True)
-        with (self._dir / name).open("a", encoding="utf-8") as journal:
-            journal.writelines(line + "\n" for line in lines)
-            _to_disk(journal)
+        with self._lock.held():
+            self._dir.mkdir(parents=True, exist_ok=True)
+            with (self._dir / name).open("a", encoding="utf-8") as journal:
+                journal.writelines(line + "\n" for line in lines)
+                _to_disk(journal)
 
     def _read[T](self, name: str, parse: Callable[[str], T]) -> list[T]:
         """Read and validate every line of one journal file.

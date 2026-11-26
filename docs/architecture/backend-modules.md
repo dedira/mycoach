@@ -32,6 +32,7 @@ flowchart TB
         planstore["plan_store"]
         memstore["memory_store"]
         usage["usage_log"]
+        lock["write_lock"]
     end
 
     cli --> application
@@ -51,9 +52,9 @@ flowchart TB
 | --- | --- |
 | Only the entry point wires the application | Nothing imports `mycoach.cli` or `mycoach.api`; they parse input and format output |
 | The two entry points never import each other | `mycoach.cli` and `mycoach.api` share only the application layer |
-| The entry points reach stores, sources and providers only through the application layer | `mycoach.cli` and `mycoach.api` import no store, source or provider module themselves |
+| The entry points reach stores, sources and providers only through the application layer | `mycoach.cli` and `mycoach.api` import no store, source, provider or the write lock themselves |
 | Only an entry point runs an operation | `mycoach.application` is imported by `mycoach.cli` and `mycoach.api` only |
-| The domain does not depend on input or output | Domain modules import no store, adapter, application or entry point, `httpx`, `mistralai` or the web framework; some read files themselves (`constraints`, `races`, `heart_rate`, `rules`, `knowledge`, `privacy`) |
+| The domain does not depend on input or output | Domain modules import no store, write lock, adapter, application or entry point, `httpx`, `mistralai` or the web framework; some read files themselves (`constraints`, `races`, `heart_rate`, `rules`, `knowledge`, `privacy`) |
 | The gateway depends on the model boundary, never on a provider | `model_gateway` knows the `LanguageModel` protocol, not Mistral |
 | The application layer does not depend on the web framework | `mycoach.application` imports no `fastapi`, `starlette` or `uvicorn`, so changing the framework replaces only `mycoach.api` |
 | Only the application layer reaches a model provider | `providers` is imported by `mycoach.application` only, so every call goes through the gateway |
@@ -77,6 +78,7 @@ flowchart TB
 | Model boundary | `language_model`, `model_gateway`, `privacy` | The protocol, the single gateway (identifiers, budget, schema repair), identifier redaction; the gateway has its own contract and is not in the domain contract |
 | Adapters | `providers.mistral`, `sources.garmin_personal_api` | Mistral SDK client; Garmin Personal API client and payload parsing |
 | Stores | `store`, `journal`, `plan_store`, `memory_store`, `usage_log` | Files under `data/`, and `private/constraints.json` for `memory_store`; see [Data](data.md) for which are rewritten |
+| Write lock | `write_lock` | The one lock every store write takes, between processes and threads; the application layer holds it across a read and a write ([Data](data.md#concurrent-writes-built)) |
 | Errors | `errors` | One hierarchy, `MyCoachError` and its subclasses |
 
 ## Planned

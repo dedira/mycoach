@@ -12,6 +12,7 @@ dependencies = [
     "httpx2>=2.16,<3",
     "fastapi>=0.165,<1",
     "uvicorn>=0.54,<1",
+    "filelock>=4.3,<5",
 ]
 
 [project.scripts]
@@ -112,6 +113,7 @@ forbidden_modules = [
     "mycoach.sources",
     "mycoach.store",
     "mycoach.usage_log",
+    "mycoach.write_lock",
 ]
 allow_indirect_imports = true
 
@@ -160,6 +162,7 @@ forbidden_modules = [
     "mycoach.sources",
     "mycoach.store",
     "mycoach.usage_log",
+    "mycoach.write_lock",
     "httpx",
     "httpx2",
     "mistralai",

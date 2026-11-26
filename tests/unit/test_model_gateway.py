@@ -17,6 +17,7 @@ from mycoach.language_model import ChatMessage, MessageRole, ModelAnswer, ModelR
 from mycoach.model_gateway import ModelGateway
 from mycoach.privacy import REDACTION_MARK, PersonalIdentifiers
 from mycoach.usage_log import LocalUsageLog
+from mycoach.write_lock import WriteLock
 from tests.fixtures import SyntheticAnnouncement, load_mistral_response
 
 NOW = datetime(2030, 2, 10, 8, tzinfo=UTC)
@@ -109,7 +110,7 @@ def _log(tmp_path: Path) -> LocalUsageLog:
     Returns:
         The log.
     """
-    return LocalUsageLog(tmp_path / "model_usage.jsonl")
+    return LocalUsageLog(tmp_path / "model_usage.jsonl", WriteLock(tmp_path))
 
 
 def _gateway(tmp_path: Path, model: FakeModel, budget: int = 1_000) -> ModelGateway:
