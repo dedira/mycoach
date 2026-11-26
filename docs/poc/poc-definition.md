@@ -23,8 +23,8 @@ The first race is in early April 2027, about 19 weeks away. A POC usable within 
 ## POC scope
 
 ### In
-- **A web app** usable from a phone browser (responsive), single user.
-- **Chat** in text. Voice uses the phone keyboard's dictation, so no voice feature needs building.
+- **A web app**, responsive, single user, used in the browser of the athlete's computer during the POC. Using it from the phone is decided after the POC ([ADR 0009](../decisions/0009-phone-access.md), deferred on 2026-11-26).
+- **Chat** in text. Voice will use the phone keyboard's dictation once the app runs on the phone, so no voice feature needs building.
 - **Onboarding** (J-01): athlete profile, goals, constraints and health notes, confirmed by the athlete.
 - **Season outline plus the current week**, displayed in the chat and in a minimal week view.
 - **Activity input:** import of recent and new activities (mechanism: see decision D-2), with manual description in natural language as a fallback (J-09).
@@ -64,5 +64,5 @@ Status and choices are tracked in [ADR 0003](../decisions/0003-poc-technical-cho
 | D-2 | How activities get in: file export import, platform API, or manual only | Feasibility and terms to check for the API path |
 | D-3 | Tech stack (language, web framework) | Developer preference and simplicity |
 | D-4 | AI model provider and access mode | Behind a replaceable boundary (NFR-A1). Cost drives H-6. Decided in [ADR 0005](../decisions/0005-model-provider-and-client.md) |
-| D-5 | Where the POC runs | Simplest option: local machine. Must be reachable from the phone on the home network |
+| D-5 | Where the POC runs | Local machine, used from its own browser during the POC; reaching it from the phone is deferred after the POC ([ADR 0009](../decisions/0009-phone-access.md)) |
 | D-6 | POC data storage | Local files or embedded database in open formats, outside the repository |

@@ -1,7 +1,7 @@
 # 0009: Access from the phone
 
-- **Status:** Proposed
-- **Date:** 2026-11-26
+- **Status:** Deferred until after the POC
+- **Date:** 2026-11-26, deferred the same day
 - **Related needs:** N-08, N-09, N-20
 - **Related:** ADR 0003 (D-5), ADR 0006 (installable web app), ADR 0007 (the API, bound to `127.0.0.1` until this record), ADR 0002 (final data location), [Deployment](../architecture/deployment.md), NFR-P1, NFR-P5, NFR-C1, NFR-A1, NFR-U1
 
@@ -104,7 +104,7 @@ Fallback if a third party for the network is refused: **1.1 + 2.2 + 3.2 + 4.2**,
 
 ## Decision
 
-To be decided by the athlete.
+Deferred by the athlete on 2026-11-26: during the POC the web app is used in the browser of the athlete's computer, on `127.0.0.1`, so no access from the network is needed. This record is decided after the POC, when the app moves to the phone; the recommendation above is the starting point.
 
 ## Consequences (of the recommendation)
 
