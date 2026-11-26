@@ -17,7 +17,7 @@ from mycoach.api.errors import HIDDEN_DETAIL, ErrorKind
 from mycoach.application.fetching import API_KEY_ENV as GARMIN_KEY_ENV
 from mycoach.application.jobs import JobKind, JobRunner, JobStatus
 from mycoach.application.model import API_KEY_ENV
-from mycoach.facts import AthleteMessage, ProcessingOutcome
+from mycoach.facts import AthleteMessage, MessageOutcome, ProcessingOutcome
 from mycoach.job_store import LocalJobStore, StoredJob
 from mycoach.journal import LocalJournal
 from mycoach.write_lock import WriteLock
@@ -321,3 +321,25 @@ def test_a_fetch_without_a_key_fails_as_a_configuration_problem(
         "kind": ErrorKind.CONFIGURATION,
         "detail": HIDDEN_DETAIL[ErrorKind.CONFIGURATION],
     }
+
+
+def test_a_message_already_processed_is_not_processed_again(
+    athlete: TestClient, tmp_path: Path, mistral: SimulatedMistral
+) -> None:
+    """A processed message whose job is gone is refused, and nothing is recorded twice."""
+    data_dir = tmp_path / "data"
+    journal = LocalJournal(data_dir, WriteLock(data_dir))
+    journal.record_message(
+        AthleteMessage(message_id=MESSAGE_ID, received_at=SCENARIO_NOON, text="Pas dispo samedi")
+    )
+    journal.record_outcome(
+        MessageOutcome(message_id=MESSAGE_ID, outcome=ProcessingOutcome.UNDERSTOOD)
+    )
+
+    athlete.post(f"{API_PREFIX}/messages", json={"message_id": MESSAGE_ID, "text": "Pas dispo"})
+    message = _ended_message(athlete)
+
+    assert message["status"] == JobStatus.FAILED
+    assert message["failure"]["kind"] == ErrorKind.CONFLICT
+    assert len(journal.messages()) == len(journal.outcomes()) == 1
+    assert mistral.requests == 0
