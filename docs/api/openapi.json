@@ -188,6 +188,237 @@
           }
         }
       }
+    },
+    "/api/v1/memory/proposals/{proposal_id}/accept": {
+      "post": {
+        "summary": "Accept Memory Proposal",
+        "description": "Remember a proposed change: it is applied to the memory as it is now.\n\nArgs:\n    proposal_id: The proposal's identifier, as listed by the memory.\n\nReturns:\n    The proposal accepted, now or by an earlier request.",
+        "operationId": "accept_memory_proposal",
+        "parameters": [
+          {
+            "name": "proposal_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Proposal Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryProposal"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No proposal has this identifier",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The proposal was already rejected, no longer fits the memory, or the memory changed while it was written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The path does not hold a whole identifier",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Another write held the lock too long: try again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server cannot read or write its files, or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/memory/proposals/{proposal_id}/reject": {
+      "post": {
+        "summary": "Reject Memory Proposal",
+        "description": "Decline a proposed change: the memory stays as it is.\n\nArgs:\n    proposal_id: The proposal's identifier, as listed by the memory.\n\nReturns:\n    The proposal rejected, now or by an earlier request.",
+        "operationId": "reject_memory_proposal",
+        "parameters": [
+          {
+            "name": "proposal_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Proposal Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryProposal"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No proposal has this identifier",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The proposal was already accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The path does not hold a whole identifier",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Another write held the lock too long: try again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server cannot read or write its files, or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/facts/removals": {
+      "post": {
+        "summary": "Remove Recorded Facts",
+        "description": "Remove facts recorded by mistake, all or none, each as it was listed.\n\nArgs:\n    removal: The facts, with their place in the journal.\n\nReturns:\n    The facts removed.",
+        "operationId": "remove_recorded_facts",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FactRemoval"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemovedFactsAnswer"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A fact is no longer where it was listed, already removed for instance: list them again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The body names no fact, or not as listed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Another write held the lock too long: try again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server cannot read or write its files, or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -726,6 +957,25 @@
           }
         }
       },
+      "FactRemoval": {
+        "properties": {
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/ListedFact"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Facts"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "facts"
+        ],
+        "title": "FactRemoval",
+        "description": "The facts the athlete removes, all or none, each as it was listed.\n\nAttributes:\n    facts: The facts, with their place in the journal."
+      },
       "Finding": {
         "properties": {
           "check": {
@@ -849,6 +1099,26 @@
         ],
         "title": "Intensity",
         "description": "Intensity of a session, in the athlete's terms."
+      },
+      "ListedFact": {
+        "properties": {
+          "index": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Index"
+          },
+          "fact": {
+            "$ref": "#/components/schemas/Fact"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "index",
+          "fact"
+        ],
+        "title": "ListedFact",
+        "description": "A fact as the list of recorded facts gave it.\n\nAttributes:\n    index: Its place in the journal, as listed.\n    fact: The fact, as listed."
       },
       "LoadOrigin": {
         "type": "string",
@@ -1386,6 +1656,23 @@
         ],
         "title": "ReferencedFact",
         "description": "A recorded fact and how the athlete can point at it.\n\nAttributes:\n    reference: Its reference, such as `812bd20b/2`.\n    position: Its position in the message, 1 for the first.\n    index: Its place in the journal, 0 for the first fact recorded.\n    fact: The fact."
+      },
+      "RemovedFactsAnswer": {
+        "properties": {
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/Fact"
+            },
+            "type": "array",
+            "title": "Facts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "facts"
+        ],
+        "title": "RemovedFactsAnswer",
+        "description": "The facts removed. They are kept apart on the server, never lost.\n\nAttributes:\n    facts: The facts removed, in the order they were recorded."
       },
       "SessionFact": {
         "properties": {

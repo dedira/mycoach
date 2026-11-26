@@ -4,6 +4,7 @@ The athlete's messages stay as they were written: only the facts drawn from them
 removed, and they are moved to a file of their own, so a removal can be undone by hand.
 """
 
+from collections.abc import Mapping
 from datetime import datetime
 from pathlib import Path
 
@@ -60,6 +61,29 @@ def recorded_facts() -> RecordedFacts:
         facts=facts,
         messages={message.message_id: message for message in journal.messages()},
     )
+
+
+def remove_listed_facts(listed: Mapping[int, Fact]) -> RemovedFacts:
+    """Remove facts as they were listed, all or none.
+
+    Each fact must still be at the place it was listed at. A second request removing the
+    same facts, such as a double tap, finds others at those places and removes nothing.
+
+    Args:
+        listed: The facts to remove, by their place in the journal as listed.
+
+    Returns:
+        The facts removed and where they are kept.
+
+    Raises:
+        JournalChangedError: A fact is no longer at the place it was listed at.
+        ConfigurationError: The journal cannot be read or written.
+        WriteLockTimeoutError: Another writer held the write lock too long.
+    """
+    data_dir = data_directory()
+    journal = LocalJournal(data_dir, write_lock())
+    removed = journal.remove_facts(listed, datetime.now().astimezone())
+    return RemovedFacts(facts=removed, kept_in=data_dir / JOURNAL_DIR / REMOVED_FACTS_FILE)
 
 
 def remove_facts(references: list[str]) -> RemovedFacts:
