@@ -1,6 +1,6 @@
 # Front end
 
-What the web app must offer, and what is left to decide. Nothing on this page is built.
+What the web app must offer, and what is left to decide. The web app is not built; the reads of its contract with the back end are.
 
 > **TL;DR**
 > - **Planned:** a web app used from the athlete's phone browser, served from the athlete's own computer over the home network.
@@ -37,7 +37,7 @@ flowchart LR
 
 Each screen maps to a command that exists today: Today to `mycoach-open`, Chat to `mycoach-say`, Week to `mycoach-plan`, Memory to `mycoach-memory`, Recorded facts to `mycoach-facts`.
 
-## Contract with the back end (Planned)
+## Contract with the back end (reads Built, the rest Planned)
 
 The app talks to the back end through the versioned JSON API of [ADR 0007](../decisions/0007-back-end-api.md), which a phone app could use too, with a client generated from its OpenAPI document. It needs, at least, the operations the commands offer today:
 
@@ -53,7 +53,7 @@ The app talks to the back end through the versioned JSON API of [ADR 0007](../de
 | Accept or decline a new version of the week | none yet (AC-113, AC-114) |
 | Onboarding: confirm the profile, goals and constraints | none yet (AC-001 to AC-003) |
 
-The back end returns typed records, the ones the commands already build, so the app formats and never computes.
+The back end returns typed records, the ones the commands already build, so the app formats and never computes. Built so far: the reads (what is due today, the load, a week and its checks, the memory, the recorded facts); an error answers with a `kind` the app can act on (`not_found`, `conflict`, `busy`, `unavailable`, `budget_spent`, `upstream`, `configuration`, `internal`) and a `detail` to show.
 
 ## Left to decide
 
