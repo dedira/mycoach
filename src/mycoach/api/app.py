@@ -6,7 +6,7 @@ from fastapi import APIRouter, FastAPI
 from fastapi.routing import APIRoute
 from pydantic import BaseModel, ConfigDict
 
-from mycoach.api.errors import handle_domain_errors
+from mycoach.api.errors import handle_errors
 from mycoach.api.reads import read_routes
 
 API_VERSION = 1
@@ -55,7 +55,7 @@ def create_app() -> FastAPI:
     router.add_api_route("/health", health, methods=["GET"], response_model=Health)
     router.include_router(read_routes())
     app.include_router(router)
-    handle_domain_errors(app)
+    handle_errors(app)
     return app
 
 

@@ -1,9 +1,16 @@
-"""The one place where a domain error becomes an HTTP status and an error body."""
+"""The one place where an error becomes an HTTP status and a `Problem` body.
 
+Every error answer has the same shape, whatever went wrong, so a client parses one
+record. An error whose message names the server's own files or settings is logged on the
+server and answered with a fixed sentence, so nothing of the server's files leaves it.
+"""
+
+import logging
 from enum import StrEnum
 from http import HTTPStatus
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 
@@ -38,8 +45,22 @@ class ErrorKind(StrEnum):
     UNAVAILABLE = "unavailable"
     BUDGET_SPENT = "budget_spent"
     UPSTREAM = "upstream"
+    INVALID = "invalid"
     CONFIGURATION = "configuration"
     INTERNAL = "internal"
+
+
+HIDDEN_KINDS = frozenset({ErrorKind.CONFIGURATION, ErrorKind.INTERNAL})
+"""Kinds whose message stays in the server's log: it may name files or settings."""
+
+HIDDEN_DETAIL = {
+    ErrorKind.CONFIGURATION: "The server cannot read its files or settings: see its log.",
+    ErrorKind.INTERNAL: "The server failed: see its log.",
+}
+"""What the client is told for a kind whose message stays on the server."""
+
+LOGGER = logging.getLogger(__name__)
+"""Logs the errors whose message the client does not get."""
 
 
 class Problem(BaseModel):
@@ -122,42 +143,89 @@ def answer_for(error: MyCoachError) -> _Answer:
     return next(ANSWERS[kind] for kind in type(error).__mro__ if kind in ANSWERS)
 
 
-def problem_response(error: MyCoachError) -> JSONResponse:
-    """Turn a domain error into its HTTP answer.
+def problem_response(status: HTTPStatus, kind: ErrorKind, error: Exception) -> JSONResponse:
+    """Build an error answer, keeping a message that may name the server's files in its log.
 
     Args:
-        error: The domain error.
+        status: The HTTP status.
+        kind: What went wrong.
+        error: The error.
 
     Returns:
-        The answer, with its status and a `Problem` body.
+        The answer, with a `Problem` body.
     """
-    answer = answer_for(error)
-    body = Problem(kind=answer.kind, detail=str(error))
-    return JSONResponse(status_code=answer.status, content=body.model_dump(mode="json"))
+    if kind in HIDDEN_KINDS:
+        LOGGER.error("Answered %s with %s", kind, status, exc_info=error)
+        return _problem(status, kind, HIDDEN_DETAIL[kind])
+    return _problem(status, kind, str(error))
 
 
-async def _handle(_request: Request, error: Exception) -> JSONResponse:
-    """Answer a domain error raised by a route.
+def _problem(status: HTTPStatus, kind: ErrorKind, detail: str) -> JSONResponse:
+    """Build an error answer.
+
+    Args:
+        status: The HTTP status.
+        kind: What went wrong.
+        detail: The error, in words, for the athlete.
+
+    Returns:
+        The answer, with a `Problem` body.
+    """
+    body = Problem(kind=kind, detail=detail)
+    return JSONResponse(status_code=status, content=body.model_dump(mode="json"))
+
+
+async def _domain_error(_request: Request, error: Exception) -> JSONResponse:
+    """Answer a domain error raised by a route, with the status of its class.
 
     Args:
         _request: The request, unused.
-        error: The error; only domain errors are routed here.
+        error: The error, a `MyCoachError`.
 
     Returns:
         The answer.
-
-    Raises:
-        Exception: The error itself, if it is not a domain error.
     """
-    if not isinstance(error, MyCoachError):
-        raise error
-    return problem_response(error)
+    answer = answer_for(error) if isinstance(error, MyCoachError) else ANSWERS[MyCoachError]
+    return problem_response(answer.status, answer.kind, error)
 
 
-def handle_domain_errors(app: FastAPI) -> None:
-    """Make every route answer a domain error with its status and a `Problem` body.
+async def _invalid_request(_request: Request, error: Exception) -> JSONResponse:
+    """Answer a request whose path, query or body does not match the contract.
+
+    Args:
+        _request: The request, unused.
+        error: The validation error, a `RequestValidationError`.
+
+    Returns:
+        The answer, naming each invalid part and why, without the server's code.
+    """
+    problems = error.errors() if isinstance(error, RequestValidationError) else []
+    detail = "; ".join(
+        f"{'.'.join(str(part) for part in problem['loc'])}: {problem['msg']}"
+        for problem in problems
+    )
+    return _problem(HTTPStatus.UNPROCESSABLE_ENTITY, ErrorKind.INVALID, detail)
+
+
+async def _unexpected_error(_request: Request, error: Exception) -> JSONResponse:
+    """Answer an error that is not a domain error, a bug, without its message.
+
+    Args:
+        _request: The request, unused.
+        error: The error.
+
+    Returns:
+        The answer.
+    """
+    return problem_response(HTTPStatus.INTERNAL_SERVER_ERROR, ErrorKind.INTERNAL, error)
+
+
+def handle_errors(app: FastAPI) -> None:
+    """Make every error, expected or not, answer with its status and a `Problem` body.
 
     Args:
         app: The application.
     """
-    app.add_exception_handler(MyCoachError, _handle)
+    app.add_exception_handler(MyCoachError, _domain_error)
+    app.add_exception_handler(RequestValidationError, _invalid_request)
+    app.add_exception_handler(Exception, _unexpected_error)

@@ -41,7 +41,7 @@
             }
           },
           "500": {
-            "description": "A file of the athlete or of the data cannot be read",
+            "description": "The server cannot read its files or settings, or failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -70,7 +70,7 @@
             }
           },
           "500": {
-            "description": "A file of the athlete or of the data cannot be read",
+            "description": "The server cannot read its files or settings, or failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -109,7 +109,7 @@
             }
           },
           "500": {
-            "description": "A file of the athlete or of the data cannot be read",
+            "description": "The server cannot read its files or settings, or failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -119,11 +119,11 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "The path does not name a known value",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -148,7 +148,7 @@
             }
           },
           "500": {
-            "description": "A file of the athlete or of the data cannot be read",
+            "description": "The server cannot read its files or settings, or failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -177,7 +177,7 @@
             }
           },
           "500": {
-            "description": "A file of the athlete or of the data cannot be read",
+            "description": "The server cannot read its files or settings, or failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -656,6 +656,7 @@
           "unavailable",
           "budget_spent",
           "upstream",
+          "invalid",
           "configuration",
           "internal"
         ],
@@ -780,19 +781,6 @@
         ],
         "title": "GuardrailReport",
         "description": "The result of checking a plan.\n\nAttributes:\n    violations: What rejects the plan.\n    notices: What is shown without rejecting it."
-      },
-      "HTTPValidationError": {
-        "properties": {
-          "detail": {
-            "items": {
-              "$ref": "#/components/schemas/ValidationError"
-            },
-            "type": "array",
-            "title": "Detail"
-          }
-        },
-        "type": "object",
-        "title": "HTTPValidationError"
       },
       "Health": {
         "properties": {
@@ -1888,46 +1876,6 @@
         ],
         "title": "UnavailabilityFact",
         "description": "A day the athlete cannot train.\n\nAttributes:\n    kind: Always `FactKind.UNAVAILABILITY`.\n    message_id: Message the fact came from.\n    day: The day."
-      },
-      "ValidationError": {
-        "properties": {
-          "loc": {
-            "items": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "integer"
-                }
-              ]
-            },
-            "type": "array",
-            "title": "Location"
-          },
-          "msg": {
-            "type": "string",
-            "title": "Message"
-          },
-          "type": {
-            "type": "string",
-            "title": "Error Type"
-          },
-          "input": {
-            "title": "Input"
-          },
-          "ctx": {
-            "type": "object",
-            "title": "Context"
-          }
-        },
-        "type": "object",
-        "required": [
-          "loc",
-          "msg",
-          "type"
-        ],
-        "title": "ValidationError"
       },
       "Week": {
         "type": "string",

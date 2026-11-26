@@ -6,20 +6,30 @@ from http import HTTPStatus
 from pathlib import Path
 
 import pytest
+import time_machine
 from fastapi.testclient import TestClient
 
 from mycoach import errors
 from mycoach.api.app import API_PREFIX, create_app
-from mycoach.api.errors import ANSWERS, ErrorKind, answer_for
+from mycoach.api.errors import ANSWERS, HIDDEN_DETAIL, ErrorKind, answer_for
 from mycoach.application.memory import propose_changes
 from mycoach.application.settings import CONSTRAINTS_ENV
+from mycoach.constraints import AthleteConstraints
 from mycoach.days import Weekday
 from mycoach.errors import MyCoachError
 from mycoach.facts import AthleteMessage, UnavailabilityFact
 from mycoach.journal import LocalJournal
 from mycoach.memory import PreferenceUpdate
+from mycoach.plan_store import LocalPlanStore, PlanAuthor
 from mycoach.write_lock import WriteLock
+from tests.fixtures.planning import MONDAY, session, week
 from tests.fixtures.planning_scenario import prepare
+
+NOON = dt.time(12)
+"""Time of day the clock is frozen at, far from midnight in any time zone of the athlete."""
+
+STORED_AT = dt.datetime(2030, 1, 6, 18, tzinfo=dt.UTC)
+"""When the invented plan was stored: the Sunday before its week."""
 
 
 @pytest.fixture
@@ -48,10 +58,29 @@ def test_today_gives_the_load_and_the_debrief(client: TestClient) -> None:
 
 def test_load_gives_the_summary_up_to_today(client: TestClient) -> None:
     """The load ends today, on the server's clock."""
-    response = client.get(f"{API_PREFIX}/load")
+    with time_machine.travel(dt.datetime.combine(MONDAY, NOON, tzinfo=dt.UTC), tick=False):
+        response = client.get(f"{API_PREFIX}/load")
 
     assert response.status_code == HTTPStatus.OK
-    assert response.json()["day"] == dt.datetime.now().astimezone().date().isoformat()
+    assert response.json()["day"] == MONDAY.isoformat()
+
+
+def test_a_stored_week_comes_with_its_checks(client: TestClient, tmp_path: Path) -> None:
+    """The plan stored for the current week comes back with the report of the rules."""
+    data_dir = tmp_path / "data"
+    constraints = AthleteConstraints.load(tmp_path / "constraints.json")
+    LocalPlanStore(data_dir, WriteLock(data_dir)).add(
+        week(constraints, [session(1)]), PlanAuthor.COACH, STORED_AT
+    )
+
+    with time_machine.travel(dt.datetime.combine(MONDAY, NOON, tzinfo=dt.UTC), tick=False):
+        response = client.get(f"{API_PREFIX}/weeks/current")
+
+    assert response.status_code == HTTPStatus.OK
+    body = response.json()
+    assert body["week_start"] == MONDAY.isoformat()
+    assert body["checked"]["stored"]["version"] == 1
+    assert "violations" in body["checked"]["report"]
 
 
 def test_a_week_without_a_plan_says_so(client: TestClient) -> None:
@@ -63,8 +92,12 @@ def test_a_week_without_a_plan_says_so(client: TestClient) -> None:
 
 
 def test_an_unknown_week_is_refused(client: TestClient) -> None:
-    """Only the current and the next week can be read."""
-    assert client.get(f"{API_PREFIX}/weeks/last").status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+    """Only the current and the next week can be read; the answer has the shape of any error."""
+    response = client.get(f"{API_PREFIX}/weeks/last")
+
+    assert response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+    assert response.json()["kind"] == ErrorKind.INVALID
+    assert response.json()["detail"] == "path.week: Input should be 'current' or 'next'"
 
 
 def test_memory_gives_the_constraints_and_the_pending_proposals(
@@ -104,17 +137,49 @@ def test_facts_give_each_fact_with_its_reference(client: TestClient, tmp_path: P
     assert list(body["messages"]) == [message.message_id]
 
 
-def test_a_file_that_cannot_be_read_is_a_configuration_problem(
-    client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+def test_a_file_that_cannot_be_read_is_logged_not_sent(
+    client: TestClient,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """A missing constraints file is answered with the error, not a bare server error."""
+    """A missing constraints file is a configuration problem; its path stays in the log."""
     monkeypatch.setenv(CONSTRAINTS_ENV, str(tmp_path / "missing.json"))
 
     response = client.get(f"{API_PREFIX}/memory")
 
     assert response.status_code == HTTPStatus.INTERNAL_SERVER_ERROR
-    assert response.json()["kind"] == ErrorKind.CONFIGURATION
-    assert "missing.json" in response.json()["detail"]
+    assert response.json() == {
+        "kind": ErrorKind.CONFIGURATION,
+        "detail": HIDDEN_DETAIL[ErrorKind.CONFIGURATION],
+    }
+    assert "missing.json" in caplog.text
+
+
+def test_a_bug_answers_with_the_shape_of_any_error(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """An error that is not a domain error is answered as internal, its message logged."""
+
+    def fail() -> None:
+        """Fail as a bug would.
+
+        Raises:
+            RuntimeError: Always.
+        """
+        raise RuntimeError("secret detail")
+
+    monkeypatch.setattr("mycoach.api.reads.due_today", fail)
+    client = TestClient(create_app(), raise_server_exceptions=False)
+
+    response = client.get(f"{API_PREFIX}/today")
+
+    assert response.status_code == HTTPStatus.INTERNAL_SERVER_ERROR
+    assert response.json() == {
+        "kind": ErrorKind.INTERNAL,
+        "detail": HIDDEN_DETAIL[ErrorKind.INTERNAL],
+    }
+    assert "secret detail" in caplog.text
 
 
 def test_every_domain_error_is_answered_on_purpose() -> None:

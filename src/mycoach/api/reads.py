@@ -17,10 +17,18 @@ from mycoach.load import LoadSummary
 READ_ERRORS: dict[int | str, dict[str, Any]] = {
     HTTPStatus.INTERNAL_SERVER_ERROR.value: {
         "model": Problem,
-        "description": "A file of the athlete or of the data cannot be read",
+        "description": "The server cannot read its files or settings, or failed",
     },
 }
-"""Error answers a read may give, for the OpenAPI document."""
+"""Error answers every read may give, for the OpenAPI document."""
+
+INVALID_REQUEST: dict[int | str, dict[str, Any]] = {
+    HTTPStatus.UNPROCESSABLE_ENTITY.value: {
+        "model": Problem,
+        "description": "The path does not name a known value",
+    },
+}
+"""Error answer of a read whose path takes a value, for the OpenAPI document."""
 
 
 def read_routes() -> APIRouter:
@@ -32,7 +40,13 @@ def read_routes() -> APIRouter:
     router = APIRouter(responses=READ_ERRORS)
     router.add_api_route("/today", read_today, methods=["GET"], response_model=DueToday)
     router.add_api_route("/load", read_load, methods=["GET"], response_model=LoadSummary)
-    router.add_api_route("/weeks/{week}", read_week, methods=["GET"], response_model=PlannedWeek)
+    router.add_api_route(
+        "/weeks/{week}",
+        read_week,
+        methods=["GET"],
+        response_model=PlannedWeek,
+        responses=INVALID_REQUEST,
+    )
     router.add_api_route("/memory", read_memory, methods=["GET"], response_model=MemoryView)
     router.add_api_route("/facts", read_facts, methods=["GET"], response_model=RecordedFacts)
     return router
