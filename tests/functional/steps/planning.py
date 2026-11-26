@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 from pytest_bdd import given, parsers, then, when
 
+from mycoach.application.memory import propose_changes
 from mycoach.application.model import API_KEY_ENV
 from mycoach.application.settings import (
     CONSTRAINTS_ENV,
@@ -20,16 +21,33 @@ from mycoach.application.settings import (
     HEART_RATE_ENV,
     RULES_DIR_ENV,
 )
+from mycoach.cli.memory import main as memory_main
 from mycoach.cli.plan import main
 from mycoach.cli.settings import EXIT_ERROR, EXIT_OK
-from mycoach.constraints import AthleteConstraints
-from mycoach.days import WEEKDAY_ORDER
+from mycoach.constraints import AthleteConstraints, Slot
+from mycoach.days import WEEKDAY_ORDER, Weekday
+from mycoach.facts import Sport, UnavailabilityFact
+from mycoach.journal import LocalJournal
+from mycoach.memory import AvailabilityUpdate
 from mycoach.plan_store import LocalPlanStore, PlanAuthor
 from mycoach.write_lock import WriteLock
-from tests.fixtures.planning import MONDAY, constraints_document, session, week
-from tests.fixtures.planning_scenario import MATCH_OFFSET, PLACEHOLDER_KEY, SCENARIO_NOON, prepare
+from tests.fixtures.planning import (
+    AVAILABLE_MINUTES,
+    MONDAY,
+    constraints_document,
+    session,
+    week,
+)
+from tests.fixtures.planning_scenario import (
+    MATCH_OFFSET,
+    PLACEHOLDER_KEY,
+    SCENARIO_NOON,
+    load_planning_recordings,
+    prepare,
+)
+from tests.fixtures.simulated_mistral import SimulatedMistral
 
-BUILT_SCENARIOS = frozenset({"AC-406", "AC-1000"})
+BUILT_SCENARIOS = frozenset({"AC-406", "AC-1000", "AC-1001", "AC-1002", "AC-1003"})
 """Scenarios fully built and verified here."""
 
 RULES_DIR = Path(__file__).parents[3] / "knowledge" / "rules"
@@ -41,6 +59,27 @@ STORED_AT = dt.datetime(2030, 1, 6, 18, tzinfo=dt.UTC)
 NOT_PASSING = "Does not pass the rules"
 """Words saying the shown plan breaks a rule."""
 
+CHECKED_AGAIN = "checked again, it still passes"
+"""Words saying a week was checked again against inputs changed meanwhile."""
+
+ASK_AGAIN = "Ask again"
+"""Words inviting the athlete to ask for a week again."""
+
+UNAVAILABLE_DAY = "planned on a day you said you cannot train"
+"""Words of the rule against a session on a day the athlete cannot train."""
+
+WEEK_STARTED = "started while it was proposed"
+"""Words saying the week proposed started before the proposal ended."""
+
+ASK_FOR_NEXT_WEEK = "ask again for next week"
+"""Words inviting the athlete to ask for next week again."""
+
+MESSAGE_ID = "message-1"
+"""Message the invented change and fact come from."""
+
+PROPOSED_WEEK_START = SCENARIO_NOON.date() + dt.timedelta(days=1)
+"""Monday of the week proposed: the day after the scenario's Sunday."""
+
 
 @dataclass
 class PlanRun:
@@ -49,10 +88,12 @@ class PlanRun:
     Attributes:
         exit_code: Exit code.
         output: Standard output.
+        error: Standard error.
     """
 
     exit_code: int | None = None
     output: str = ""
+    error: str = ""
 
 
 @pytest.fixture
@@ -149,10 +190,242 @@ def invented_athlete(
         freeze_day: Freezes the clock.
         mistral: The simulated Mistral, replaying the recorded answers.
     """
+    _prepare(tmp_path, monkeypatch, freeze_day)
+
+
+@given("the athlete asked the coach for next week's plan")
+def asked_for_next_week(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    freeze_day: Callable[[dt.date], None],
+    mistral: SimulatedMistral,
+) -> None:
+    """Write the invented athlete of the proposal scenario, who asks for next week.
+
+    Args:
+        tmp_path: Temporary directory of the test.
+        monkeypatch: Pytest helper to change the environment.
+        freeze_day: Freezes the clock.
+        mistral: The simulated Mistral, replaying the recorded answers.
+    """
+    _prepare(tmp_path, monkeypatch, freeze_day)
+
+
+def _prepare(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, freeze_day: Callable[[dt.date], None]
+) -> None:
+    """Point the product at the invented athlete of the proposal scenario, on its day.
+
+    Args:
+        tmp_path: Temporary directory of the test.
+        monkeypatch: Pytest helper to change the environment.
+        freeze_day: Freezes the clock.
+    """
     for name, value in prepare(tmp_path).items():
         monkeypatch.setenv(name, value)
     monkeypatch.setenv(API_KEY_ENV, PLACEHOLDER_KEY)
     freeze_day(SCENARIO_NOON.date())
+
+
+@given(
+    "while the coach works, the athlete accepts a memory change: "
+    "on Monday, only the morning is free"
+)
+def accepts_monday_morning_only(mistral: SimulatedMistral) -> None:
+    """Propose that only Monday morning is free now, and accept it while the model answers.
+
+    The availability is what the guardrails read, so the week is really checked against it.
+
+    Args:
+        mistral: The simulated Mistral.
+    """
+    update = AvailabilityUpdate(
+        weekday=Weekday.MONDAY, minutes=AVAILABLE_MINUTES, slots=[Slot.MORNING]
+    )
+    (outcome,) = propose_changes([update], MESSAGE_ID, SCENARIO_NOON)
+    assert outcome.proposal is not None
+    reference = outcome.proposal.reference
+
+    def accept() -> None:
+        """Accept the proposal, as `mycoach-memory accept` does."""
+        assert memory_main(["accept", reference]) == EXIT_OK
+
+    mistral.while_answering = accept
+
+
+@given("while the coach works, the athlete says they cannot train on Saturday of next week")
+def unavailable_on_saturday(tmp_path: Path, mistral: SimulatedMistral) -> None:
+    """Record, while the model answers, that the athlete cannot train on Saturday.
+
+    Args:
+        tmp_path: Temporary directory of the test.
+        mistral: The simulated Mistral.
+    """
+    data_dir = tmp_path / "data"
+
+    def record() -> None:
+        """Record the fact as `mycoach-say` stores it once understood.
+
+        The scenario is about the proposal, not about understanding the message, so the
+        fact is written to the journal directly rather than extracted by the model.
+        """
+        fact = UnavailabilityFact(message_id=MESSAGE_ID, day=_next_week_day(Weekday.SATURDAY))
+        LocalJournal(data_dir, WriteLock(data_dir)).record_facts([fact])
+
+    mistral.while_answering = record
+
+
+@given("the coach is still working when that week starts")
+def week_starts_meanwhile(mistral: SimulatedMistral, freeze_day: Callable[[dt.date], None]) -> None:
+    """Move the clock to the Monday of the proposed week while the model answers.
+
+    Args:
+        mistral: The simulated Mistral.
+        freeze_day: Freezes the clock.
+    """
+    mistral.while_answering = lambda: freeze_day(PROPOSED_WEEK_START)
+
+
+@then("the athlete is told that the week started while it was proposed, so they can ask again")
+def told_the_week_started(plan_run: PlanRun) -> None:
+    """The error says the week started meanwhile and invites to ask again.
+
+    Args:
+        plan_run: Run of the scenario.
+    """
+    assert WEEK_STARTED in plan_run.error
+    assert ASK_FOR_NEXT_WEEK in plan_run.error
+
+
+@given("the proposed week has its Monday run in the morning")
+def monday_run_in_the_morning() -> None:
+    """The recorded answer of the model places Monday's run in the morning."""
+    assert (Weekday.MONDAY, Sport.RUNNING, Slot.MORNING) in _recorded_sessions()
+
+
+@given("the proposed week has a run on that Saturday")
+def run_on_saturday() -> None:
+    """The recorded answer of the model holds a run on Saturday."""
+    runs = [day for day, sport, _ in _recorded_sessions() if sport is Sport.RUNNING]
+    assert Weekday.SATURDAY in runs
+
+
+def _recorded_sessions() -> list[tuple[Weekday, Sport, Slot]]:
+    """Read the day, sport and slot of each session the recorded model answer proposes.
+
+    Returns:
+        One triple per session.
+    """
+    (recording,) = load_planning_recordings()
+    content = recording["response"]["choices"][0]["message"]["content"]
+    text = (
+        content
+        if isinstance(content, str)
+        else "".join(part["text"] for part in content if part["type"] == "text")
+    )
+    sessions = json.loads(text)["sessions"]
+    return [
+        (Weekday(item["weekday"]), Sport(item["sport"]), Slot(item["slot"])) for item in sessions
+    ]
+
+
+def _next_week_day(weekday: Weekday) -> dt.date:
+    """Find a day of the week proposed.
+
+    Args:
+        weekday: The day of the week.
+
+    Returns:
+        Its date.
+    """
+    return PROPOSED_WEEK_START + dt.timedelta(days=WEEKDAY_ORDER.index(weekday))
+
+
+@when("the proposal ends")
+def proposal_ends(plan_run: PlanRun, capsys: pytest.CaptureFixture[str]) -> None:
+    """Run the plan command that proposes next week, until it ends.
+
+    Args:
+        plan_run: Run of the scenario.
+        capsys: Pytest helper capturing the output.
+    """
+    ask_for_next_week(plan_run, capsys)
+
+
+@then("the week is stored, checked against the memory as it is now")
+def stored_after_check(tmp_path: Path, plan_run: PlanRun) -> None:
+    """One version is stored, and the athlete is told it was checked again and passes.
+
+    The week passes both before and after the change, so this proves the change was seen
+    and said; AC-1002 proves the check runs against the inputs as they are at the end.
+
+    Args:
+        tmp_path: Temporary directory of the test.
+        plan_run: Run of the scenario.
+    """
+    assert plan_run.exit_code == EXIT_OK
+    assert [v.version for v in _stored(tmp_path).versions(PROPOSED_WEEK_START)] == [1]
+    assert CHECKED_AGAIN in plan_run.output
+
+
+@then(parsers.parse("the athlete is told that their {inputs} changed while the week was proposed"))
+def told_what_changed(plan_run: PlanRun, inputs: str) -> None:
+    """The output names the inputs that changed.
+
+    Args:
+        plan_run: Run of the scenario.
+        inputs: The inputs, as the athlete reads them.
+    """
+    assert f"Your {inputs} changed while the week was proposed" in plan_run.output
+
+
+@then(
+    parsers.parse(
+        "the athlete is told that their {inputs} changed while the week was proposed, "
+        "so they can ask again"
+    )
+)
+def told_to_ask_again(plan_run: PlanRun, inputs: str) -> None:
+    """The output names the inputs that changed and invites to ask again.
+
+    Args:
+        plan_run: Run of the scenario.
+        inputs: The inputs, as the athlete reads them.
+    """
+    assert f"your {inputs} changed while the week was proposed" in plan_run.output
+    assert ASK_AGAIN in plan_run.output
+
+
+@then("no week is stored")
+def nothing_stored(tmp_path: Path, plan_run: PlanRun) -> None:
+    """The command fails and no version of the week exists.
+
+    Args:
+        tmp_path: Temporary directory of the test.
+        plan_run: Run of the scenario.
+    """
+    assert plan_run.exit_code == EXIT_ERROR
+    assert _stored(tmp_path).versions(PROPOSED_WEEK_START) == []
+
+
+@then("the athlete sees that the run is planned on a day they said they cannot train")
+def sees_the_broken_rule(plan_run: PlanRun) -> None:
+    """The output names the rule the week now breaks.
+
+    Args:
+        plan_run: Run of the scenario.
+    """
+    assert UNAVAILABLE_DAY in plan_run.output
+
+
+@then("the model was asked once")
+def model_asked_once(mistral: SimulatedMistral) -> None:
+    """The change made meanwhile did not make the coach ask the model again.
+
+    Args:
+        mistral: The simulated Mistral.
+    """
+    assert mistral.requests == 1
 
 
 @when("the athlete asks the coach for next week's plan")
@@ -165,7 +438,8 @@ def ask_for_next_week(plan_run: PlanRun, capsys: pytest.CaptureFixture[str]) -> 
     """
     capsys.readouterr()
     plan_run.exit_code = main(["propose", "--week", "next"])
-    plan_run.output = capsys.readouterr().out
+    captured = capsys.readouterr()
+    plan_run.output, plan_run.error = captured.out, captured.err
 
 
 def _stored(tmp_path: Path) -> LocalPlanStore:
@@ -194,6 +468,7 @@ def stored_and_passing(
     assert plan_run.exit_code == EXIT_OK
     week_start = SCENARIO_NOON.date() + dt.timedelta(days=1)
     assert [v.version for v in _stored(tmp_path).versions(week_start)] == [1]
+    assert CHECKED_AGAIN not in plan_run.output
     assert main(["show", "--week", "next"]) == EXIT_OK
     assert PASSES in capsys.readouterr().out
 

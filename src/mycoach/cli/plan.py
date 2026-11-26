@@ -10,12 +10,25 @@ import argparse
 import sys
 from enum import StrEnum
 
-from mycoach.application.plans import CheckedPlan, Week, planned_week, propose_next_week
+from mycoach.application.plans import (
+    ChangedInput,
+    CheckedPlan,
+    Week,
+    planned_week,
+    propose_next_week,
+)
 from mycoach.cli.settings import EXIT_ERROR, EXIT_OK
 from mycoach.errors import MyCoachError
 from mycoach.guardrails import when
 from mycoach.planning import Proposal
 from mycoach.week_plan import PlannedCommitment, PlannedSession
+
+CHANGED_WORDS = {
+    ChangedInput.MEMORY: "memory",
+    ChangedInput.FACTS: "recorded facts",
+    ChangedInput.ACTIVITIES: "activities",
+}
+"""How each input that changed meanwhile is named to the athlete."""
 
 
 class Action(StrEnum):
@@ -32,8 +45,8 @@ def main(argv: list[str] | None = None) -> int:
         argv: Command line arguments, `sys.argv[1:]` when `None`.
 
     Returns:
-        Process exit code: an error when the week shown breaks a rule, or when no
-        proposal passed.
+        Process exit code: an error when the week shown breaks a rule, when no
+        proposal passed, or when a change made while it was proposed makes it break one.
     """
     parser = argparse.ArgumentParser(
         prog="mycoach-plan", description="Propose a week, or show the planned week."
@@ -95,8 +108,18 @@ def _propose() -> int:
     """
     outcome = propose_next_week()
     print(_attempts(outcome.proposal))
+    changed = ", ".join(CHANGED_WORDS[kind] for kind in outcome.changed_inputs)
+    if outcome.refused is not None:
+        print(f"Not stored: your {changed} changed while the week was proposed, and it now breaks:")
+        print("\n".join(f"  {when(f)}: {f.reason} ({f.check})" for f in outcome.refused.violations))
+        print("Ask again for a week that takes the change into account.")
+        return EXIT_ERROR
     if outcome.checked is None:
         return EXIT_ERROR
+    if outcome.changed_inputs:
+        print(
+            f"Your {changed} changed while the week was proposed: checked again, it still passes."
+        )
     print(_text(outcome.checked))
     return EXIT_OK
 

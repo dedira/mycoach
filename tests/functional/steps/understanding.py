@@ -8,7 +8,6 @@ a request without a recording fails the scenario. The day is frozen with time-ma
 import json
 import time
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from datetime import time as time_of_day
 from http import HTTPStatus
@@ -48,6 +47,7 @@ from tests.fixtures.extraction import (
 from tests.fixtures.planning import constraints_document
 from tests.fixtures.planning_scenario import load_planning_recordings
 from tests.fixtures.say_run import SayRun
+from tests.fixtures.simulated_mistral import SimulatedMistral
 
 BUILT_SCENARIOS = frozenset({"AC-900", "AC-902", "AC-903", "AC-905", "AC-910", "AC-911", "AC-912"})
 """Scenarios of the feature whose behaviour is fully built and verified here."""
@@ -79,17 +79,6 @@ SEND_AGAIN_LATER = "Send it again later"
 
 UNKNOWN = "unknown"
 """How a scenario table writes a detail that must stay unknown."""
-
-
-@dataclass
-class SimulatedMistral:
-    """What the simulated Mistral answers.
-
-    Attributes:
-        is_unavailable: True to answer every request with the recorded rate limit error.
-    """
-
-    is_unavailable: bool = False
 
 
 def _parse_day(text: str) -> date:
@@ -156,6 +145,10 @@ def mistral(monkeypatch: pytest.MonkeyPatch) -> SimulatedMistral:
             The recorded response.
         """
         assert request.url.host == MISTRAL_HOST
+        simulated.requests += 1
+        if simulated.while_answering is not None:
+            simulated.while_answering()
+            simulated.while_answering = None
         if simulated.is_unavailable:
             return httpx2.Response(
                 HTTPStatus.TOO_MANY_REQUESTS,

@@ -14,8 +14,8 @@ Feature: Weekly planning
   @AC-1001 @N-01 @N-03 @N-08 @poc @deterministic
   Scenario: A week proposed while the athlete changes an input is checked again before it is stored
     Given the athlete asked the coach for next week's plan
-    And while the coach works, the athlete accepts a memory change: rest on Sunday
-    And the proposed week has no session on Sunday
+    And while the coach works, the athlete accepts a memory change: on Monday, only the morning is free
+    And the proposed week has its Monday run in the morning
     When the proposal ends
     Then the week is stored, checked against the memory as it is now
     And the athlete is told that their memory changed while the week was proposed
@@ -24,10 +24,19 @@ Feature: Weekly planning
   @AC-1002 @N-01 @N-03 @N-08 @poc @deterministic
   Scenario: A week that breaks a rule after a change made meanwhile is not stored
     Given the athlete asked the coach for next week's plan
-    And while the coach works, the athlete says they cannot train on Thursday of next week
-    And the proposed week has a run on that Thursday
+    And while the coach works, the athlete says they cannot train on Saturday of next week
+    And the proposed week has a run on that Saturday
     When the proposal ends
     Then no week is stored
     And the athlete sees that the run is planned on a day they said they cannot train
     And the athlete is told that their recorded facts changed while the week was proposed, so they can ask again
+    And the model was asked once
+
+  @AC-1003 @N-01 @poc @deterministic
+  Scenario: A week that starts before its proposal ends is not stored
+    Given the athlete asked the coach for next week's plan
+    And the coach is still working when that week starts
+    When the proposal ends
+    Then no week is stored
+    And the athlete is told that the week started while it was proposed, so they can ask again
     And the model was asked once
