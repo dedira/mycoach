@@ -192,7 +192,7 @@
     "/api/v1/memory/proposals/{proposal_id}/accept": {
       "post": {
         "summary": "Accept Memory Proposal",
-        "description": "Remember a proposed change: it is applied to the memory as it is now.\n\nArgs:\n    proposal_id: The proposal's identifier, as listed by the memory.\n\nReturns:\n    The proposal accepted.",
+        "description": "Remember a proposed change: it is applied to the memory as it is now.\n\nArgs:\n    proposal_id: The proposal's identifier, as listed by the memory.\n\nReturns:\n    The proposal accepted, now or by an earlier request.",
         "operationId": "accept_memory_proposal",
         "parameters": [
           {
@@ -201,6 +201,7 @@
             "required": true,
             "schema": {
               "type": "string",
+              "format": "uuid",
               "title": "Proposal Id"
             }
           }
@@ -217,7 +218,7 @@
             }
           },
           "404": {
-            "description": "No pending proposal has this identifier",
+            "description": "No proposal has this identifier",
             "content": {
               "application/json": {
                 "schema": {
@@ -227,7 +228,17 @@
             }
           },
           "409": {
-            "description": "The proposal no longer fits the memory, or the memory changed",
+            "description": "The proposal was already rejected, no longer fits the memory, or the memory changed while it was written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The path does not hold a whole identifier",
             "content": {
               "application/json": {
                 "schema": {
@@ -252,16 +263,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -272,7 +273,7 @@
     "/api/v1/memory/proposals/{proposal_id}/reject": {
       "post": {
         "summary": "Reject Memory Proposal",
-        "description": "Decline a proposed change: the memory stays as it is.\n\nArgs:\n    proposal_id: The proposal's identifier, as listed by the memory.\n\nReturns:\n    The proposal rejected.",
+        "description": "Decline a proposed change: the memory stays as it is.\n\nArgs:\n    proposal_id: The proposal's identifier, as listed by the memory.\n\nReturns:\n    The proposal rejected, now or by an earlier request.",
         "operationId": "reject_memory_proposal",
         "parameters": [
           {
@@ -281,6 +282,7 @@
             "required": true,
             "schema": {
               "type": "string",
+              "format": "uuid",
               "title": "Proposal Id"
             }
           }
@@ -297,7 +299,7 @@
             }
           },
           "404": {
-            "description": "No pending proposal has this identifier",
+            "description": "No proposal has this identifier",
             "content": {
               "application/json": {
                 "schema": {
@@ -307,7 +309,17 @@
             }
           },
           "409": {
-            "description": "The proposal no longer fits the memory, or the memory changed",
+            "description": "The proposal was already accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The path does not hold a whole identifier",
             "content": {
               "application/json": {
                 "schema": {
@@ -335,16 +347,6 @@
                 }
               }
             }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
           }
         }
       }
@@ -352,7 +354,7 @@
     "/api/v1/facts/removals": {
       "post": {
         "summary": "Remove Recorded Facts",
-        "description": "Remove facts recorded by mistake, all or none.\n\nArgs:\n    removal: The references of the facts.\n\nReturns:\n    The facts removed.",
+        "description": "Remove facts recorded by mistake, all or none, each as it was listed.\n\nArgs:\n    removal: The facts, with their place in the journal.\n\nReturns:\n    The facts removed.",
         "operationId": "remove_recorded_facts",
         "requestBody": {
           "content": {
@@ -375,18 +377,8 @@
               }
             }
           },
-          "404": {
-            "description": "A reference names no single recorded fact or message",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
           "409": {
-            "description": "The recorded facts changed since they were listed: list them again",
+            "description": "A fact is no longer where it was listed, already removed for instance: list them again",
             "content": {
               "application/json": {
                 "schema": {
@@ -396,7 +388,7 @@
             }
           },
           "422": {
-            "description": "The body names no reference",
+            "description": "The body names no fact, or not as listed",
             "content": {
               "application/json": {
                 "schema": {
@@ -967,22 +959,22 @@
       },
       "FactRemoval": {
         "properties": {
-          "references": {
+          "facts": {
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/ListedFact"
             },
             "type": "array",
             "minItems": 1,
-            "title": "References"
+            "title": "Facts"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "references"
+          "facts"
         ],
         "title": "FactRemoval",
-        "description": "The facts the athlete removes, all or none.\n\nAttributes:\n    references: References as listed, such as `812bd20b/2` for one fact or\n        `812bd20b` for every fact of a message."
+        "description": "The facts the athlete removes, all or none, each as it was listed.\n\nAttributes:\n    facts: The facts, with their place in the journal."
       },
       "Finding": {
         "properties": {
@@ -1039,19 +1031,6 @@
         ],
         "title": "GuardrailReport",
         "description": "The result of checking a plan.\n\nAttributes:\n    violations: What rejects the plan.\n    notices: What is shown without rejecting it."
-      },
-      "HTTPValidationError": {
-        "properties": {
-          "detail": {
-            "items": {
-              "$ref": "#/components/schemas/ValidationError"
-            },
-            "type": "array",
-            "title": "Detail"
-          }
-        },
-        "type": "object",
-        "title": "HTTPValidationError"
       },
       "Health": {
         "properties": {
@@ -1120,6 +1099,26 @@
         ],
         "title": "Intensity",
         "description": "Intensity of a session, in the athlete's terms."
+      },
+      "ListedFact": {
+        "properties": {
+          "index": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Index"
+          },
+          "fact": {
+            "$ref": "#/components/schemas/Fact"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "index",
+          "fact"
+        ],
+        "title": "ListedFact",
+        "description": "A fact as the list of recorded facts gave it.\n\nAttributes:\n    index: Its place in the journal, as listed.\n    fact: The fact, as listed."
       },
       "LoadOrigin": {
         "type": "string",
@@ -2164,46 +2163,6 @@
         ],
         "title": "UnavailabilityFact",
         "description": "A day the athlete cannot train.\n\nAttributes:\n    kind: Always `FactKind.UNAVAILABILITY`.\n    message_id: Message the fact came from.\n    day: The day."
-      },
-      "ValidationError": {
-        "properties": {
-          "loc": {
-            "items": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "integer"
-                }
-              ]
-            },
-            "type": "array",
-            "title": "Location"
-          },
-          "msg": {
-            "type": "string",
-            "title": "Message"
-          },
-          "type": {
-            "type": "string",
-            "title": "Error Type"
-          },
-          "input": {
-            "title": "Input"
-          },
-          "ctx": {
-            "type": "object",
-            "title": "Context"
-          }
-        },
-        "type": "object",
-        "required": [
-          "loc",
-          "msg",
-          "type"
-        ],
-        "title": "ValidationError"
       },
       "Week": {
         "type": "string",

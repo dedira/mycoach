@@ -148,6 +148,42 @@ class LocalMemoryStore:
         proposals = self._read(PROPOSALS_FILE, MemoryProposal.model_validate_json)
         return [p for p in proposals if p.proposal_id not in decided]
 
+    def proposal(self, proposal_id: str) -> MemoryProposal:
+        """Find a proposal by its whole identifier, decided or not.
+
+        Args:
+            proposal_id: Its identifier.
+
+        Returns:
+            The proposal.
+
+        Raises:
+            MemoryReferenceError: No proposal has this identifier.
+            ConfigurationError: A stored line is not valid.
+        """
+        for proposal in self._read(PROPOSALS_FILE, MemoryProposal.model_validate_json):
+            if proposal.proposal_id == proposal_id:
+                return proposal
+        raise MemoryReferenceError(f"no proposal has the identifier {proposal_id!r}")
+
+    def decision_of(self, proposal: MemoryProposal) -> Decision | None:
+        """Say what the athlete decided about a proposal.
+
+        Args:
+            proposal: The proposal.
+
+        Returns:
+            The decision, None while it is pending.
+
+        Raises:
+            ConfigurationError: A stored line is not valid.
+        """
+        decisions = self._read(DECISIONS_FILE, MemoryDecision.model_validate_json)
+        for decision in decisions:
+            if decision.proposal_id == proposal.proposal_id:
+                return decision.decision
+        return None
+
     def find(self, reference: str) -> MemoryProposal:
         """Find the pending proposal a reference names.
 
@@ -220,7 +256,7 @@ class LocalMemoryStore:
         with self._lock.held():
             if AthleteConstraints.load(path) != before:
                 raise ConstraintsChangedError(
-                    f"The constraints file {path} changed since it was read: try again"
+                    "The constraints changed while they were being written: try again"
                 )
             self._replace_constraints(path, after)
             self._append(

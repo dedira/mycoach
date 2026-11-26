@@ -1,19 +1,27 @@
 """Routes that change what the coach remembers or recorded, at the athlete's request.
 
-Each is quick: no model call, one write under the write lock. The slow operations,
-which call a model or the activity platform, are jobs and live elsewhere.
+Each is quick: no model call, one write under the write lock. Each is safe to send
+twice, as a double tap or a retry after a lost answer does: deciding a proposal again
+the same way changes nothing, and removing facts checks they are still where they were
+listed. The slow operations, which call a model or the activity platform, are jobs and
+live elsewhere.
 """
 
 import datetime as dt
+import uuid
 from http import HTTPStatus
 from typing import Any
 
 from fastapi import APIRouter
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, NonNegativeInt
 
 from mycoach.api.errors import Problem
-from mycoach.application.facts import remove_facts
-from mycoach.application.memory import MemoryProposal, accept_proposal, reject_proposal
+from mycoach.application.facts import remove_listed_facts
+from mycoach.application.memory import (
+    MemoryProposal,
+    accept_proposal_by_id,
+    reject_proposal_by_id,
+)
 from mycoach.facts import Fact
 
 
@@ -29,41 +37,76 @@ def _problems(*answers: tuple[HTTPStatus, str]) -> dict[int | str, dict[str, Any
     return {status.value: {"model": Problem, "description": text} for status, text in answers}
 
 
+NOT_A_PROPOSAL = (HTTPStatus.NOT_FOUND, "No proposal has this identifier")
+"""Answer of a decision on an identifier no proposal has."""
+
+NOT_AN_IDENTIFIER = (HTTPStatus.UNPROCESSABLE_ENTITY, "The path does not hold a whole identifier")
+"""Answer of a decision whose path holds anything but a whole proposal identifier."""
+
 BUSY = (HTTPStatus.SERVICE_UNAVAILABLE, "Another write held the lock too long: try again")
 """Answer of any write when the write lock stays taken."""
 
 FAILED = (HTTPStatus.INTERNAL_SERVER_ERROR, "The server cannot read or write its files, or failed")
 """Answer of any write when the server cannot do it."""
 
-DECISION_ERRORS = _problems(
-    (HTTPStatus.NOT_FOUND, "No pending proposal has this identifier"),
-    (HTTPStatus.CONFLICT, "The proposal no longer fits the memory, or the memory changed"),
+ACCEPT_ERRORS = _problems(
+    NOT_A_PROPOSAL,
+    (
+        HTTPStatus.CONFLICT,
+        "The proposal was already rejected, no longer fits the memory, or the memory "
+        "changed while it was written",
+    ),
+    NOT_AN_IDENTIFIER,
     BUSY,
     FAILED,
 )
-"""Error answers of accepting or rejecting a proposal."""
+"""Error answers of accepting a proposal."""
+
+REJECT_ERRORS = _problems(
+    NOT_A_PROPOSAL,
+    (HTTPStatus.CONFLICT, "The proposal was already accepted"),
+    NOT_AN_IDENTIFIER,
+    BUSY,
+    FAILED,
+)
+"""Error answers of rejecting a proposal."""
 
 REMOVAL_ERRORS = _problems(
-    (HTTPStatus.NOT_FOUND, "A reference names no single recorded fact or message"),
-    (HTTPStatus.CONFLICT, "The recorded facts changed since they were listed: list them again"),
-    (HTTPStatus.UNPROCESSABLE_ENTITY, "The body names no reference"),
+    (
+        HTTPStatus.CONFLICT,
+        "A fact is no longer where it was listed, already removed for instance: list them again",
+    ),
+    (HTTPStatus.UNPROCESSABLE_ENTITY, "The body names no fact, or not as listed"),
     BUSY,
     FAILED,
 )
 """Error answers of removing facts."""
 
 
-class FactRemoval(BaseModel):
-    """The facts the athlete removes, all or none.
+class ListedFact(BaseModel):
+    """A fact as the list of recorded facts gave it.
 
     Attributes:
-        references: References as listed, such as `812bd20b/2` for one fact or
-            `812bd20b` for every fact of a message.
+        index: Its place in the journal, as listed.
+        fact: The fact, as listed.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    references: list[str] = Field(min_length=1)
+    index: NonNegativeInt
+    fact: Fact
+
+
+class FactRemoval(BaseModel):
+    """The facts the athlete removes, all or none, each as it was listed.
+
+    Attributes:
+        facts: The facts, with their place in the journal.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    facts: list[ListedFact] = Field(min_length=1)
 
 
 class RemovedFactsAnswer(BaseModel):
@@ -90,14 +133,14 @@ def write_routes() -> APIRouter:
         accept_memory_proposal,
         methods=["POST"],
         response_model=MemoryProposal,
-        responses=DECISION_ERRORS,
+        responses=ACCEPT_ERRORS,
     )
     router.add_api_route(
         "/memory/proposals/{proposal_id}/reject",
         reject_memory_proposal,
         methods=["POST"],
         response_model=MemoryProposal,
-        responses=DECISION_ERRORS,
+        responses=REJECT_ERRORS,
     )
     router.add_api_route(
         "/facts/removals",
@@ -109,37 +152,38 @@ def write_routes() -> APIRouter:
     return router
 
 
-def accept_memory_proposal(proposal_id: str) -> MemoryProposal:
+def accept_memory_proposal(proposal_id: uuid.UUID) -> MemoryProposal:
     """Remember a proposed change: it is applied to the memory as it is now.
 
     Args:
         proposal_id: The proposal's identifier, as listed by the memory.
 
     Returns:
-        The proposal accepted.
+        The proposal accepted, now or by an earlier request.
     """
-    return accept_proposal(proposal_id, dt.datetime.now().astimezone())
+    return accept_proposal_by_id(str(proposal_id), dt.datetime.now().astimezone())
 
 
-def reject_memory_proposal(proposal_id: str) -> MemoryProposal:
+def reject_memory_proposal(proposal_id: uuid.UUID) -> MemoryProposal:
     """Decline a proposed change: the memory stays as it is.
 
     Args:
         proposal_id: The proposal's identifier, as listed by the memory.
 
     Returns:
-        The proposal rejected.
+        The proposal rejected, now or by an earlier request.
     """
-    return reject_proposal(proposal_id, dt.datetime.now().astimezone())
+    return reject_proposal_by_id(str(proposal_id), dt.datetime.now().astimezone())
 
 
 def remove_recorded_facts(removal: FactRemoval) -> RemovedFactsAnswer:
-    """Remove facts recorded by mistake, all or none.
+    """Remove facts recorded by mistake, all or none, each as it was listed.
 
     Args:
-        removal: The references of the facts.
+        removal: The facts, with their place in the journal.
 
     Returns:
         The facts removed.
     """
-    return RemovedFactsAnswer(facts=remove_facts(removal.references).facts)
+    listed = {item.index: item.fact for item in removal.facts}
+    return RemovedFactsAnswer(facts=remove_listed_facts(listed).facts)

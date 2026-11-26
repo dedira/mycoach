@@ -14,7 +14,7 @@ from pydantic import BaseModel, ConfigDict, model_validator
 from mycoach.application.settings import constraints_path, data_directory, write_lock
 from mycoach.constraints import AthleteConstraints, DatedCommitment
 from mycoach.days import DAYS_IN_WEEK
-from mycoach.errors import MemoryConflictError
+from mycoach.errors import MemoryConflictError, ProposalDecidedError
 from mycoach.memory import DatedCommitmentUpdate, MemoryUpdate, apply_update, describe_update
 from mycoach.memory_store import Decision, LocalMemoryStore
 from mycoach.memory_store import MemoryProposal as MemoryProposal
@@ -120,11 +120,7 @@ def accept_proposal(reference: str, now: dt.datetime) -> MemoryProposal:
     store = LocalMemoryStore(data_directory(), lock)
     with lock.held():
         proposal = store.find(reference)
-        path = constraints_path()
-        before = AthleteConstraints.load(path)
-        after = apply_update(before, proposal.update)
-        store.write_constraints(path, proposal, before, after, now)
-        store.decide(proposal, Decision.ACCEPTED, now)
+        _accept(store, proposal, now)
     return proposal
 
 
@@ -149,6 +145,106 @@ def reject_proposal(reference: str, now: dt.datetime) -> MemoryProposal:
         proposal = store.find(reference)
         store.decide(proposal, Decision.REJECTED, now)
     return proposal
+
+
+def accept_proposal_by_id(proposal_id: str, now: dt.datetime) -> MemoryProposal:
+    """Accept the proposal with this whole identifier; accepting it again changes nothing.
+
+    Args:
+        proposal_id: The proposal's identifier.
+        now: The current time, with the time zone.
+
+    Returns:
+        The proposal accepted.
+
+    Raises:
+        MemoryReferenceError: No proposal has this identifier.
+        ProposalDecidedError: The proposal was already rejected.
+        MemoryConflictError: The proposal no longer fits the current constraints.
+        ConstraintsChangedError: Another writer changed the constraints meanwhile.
+        ConfigurationError: A file cannot be read or written.
+        WriteLockTimeoutError: Another writer held the write lock too long.
+    """
+    return _decide_by_id(proposal_id, Decision.ACCEPTED, now)
+
+
+def reject_proposal_by_id(proposal_id: str, now: dt.datetime) -> MemoryProposal:
+    """Reject the proposal with this whole identifier; rejecting it again changes nothing.
+
+    Args:
+        proposal_id: The proposal's identifier.
+        now: The current time, with the time zone.
+
+    Returns:
+        The proposal rejected.
+
+    Raises:
+        MemoryReferenceError: No proposal has this identifier.
+        ProposalDecidedError: The proposal was already accepted.
+        ConfigurationError: A file cannot be read or written.
+        WriteLockTimeoutError: Another writer held the write lock too long.
+    """
+    return _decide_by_id(proposal_id, Decision.REJECTED, now)
+
+
+def _decide_by_id(proposal_id: str, decision: Decision, now: dt.datetime) -> MemoryProposal:
+    """Decide a proposal named by its whole identifier, once.
+
+    A second request deciding the same way, such as a double tap or a retry after a lost
+    answer, finds it already decided and returns it without writing anything.
+
+    Args:
+        proposal_id: The proposal's identifier.
+        decision: Accept or reject.
+        now: The current time, with the time zone.
+
+    Returns:
+        The proposal.
+
+    Raises:
+        MemoryReferenceError: No proposal has this identifier.
+        ProposalDecidedError: The proposal was already decided the other way.
+        MemoryConflictError: An accepted proposal no longer fits the current constraints.
+        ConstraintsChangedError: Another writer changed the constraints meanwhile.
+        ConfigurationError: A file cannot be read or written.
+        WriteLockTimeoutError: Another writer held the write lock too long.
+    """
+    lock = write_lock()
+    store = LocalMemoryStore(data_directory(), lock)
+    with lock.held():
+        proposal = store.proposal(proposal_id)
+        decided = store.decision_of(proposal)
+        if decided is decision:
+            return proposal
+        if decided is not None:
+            raise ProposalDecidedError(f"this proposal was already {decided}")
+        if decision is Decision.ACCEPTED:
+            _accept(store, proposal, now)
+        else:
+            store.decide(proposal, Decision.REJECTED, now)
+    return proposal
+
+
+def _accept(store: LocalMemoryStore, proposal: MemoryProposal, now: dt.datetime) -> None:
+    """Apply a pending proposal to the current constraints, write them, record the decision.
+
+    The caller holds the write lock.
+
+    Args:
+        store: The memory store.
+        proposal: The pending proposal.
+        now: The current time, with the time zone.
+
+    Raises:
+        MemoryConflictError: The proposal no longer fits the current constraints.
+        ConstraintsChangedError: Another writer changed the constraints meanwhile.
+        ConfigurationError: A file cannot be read or written.
+    """
+    path = constraints_path()
+    before = AthleteConstraints.load(path)
+    after = apply_update(before, proposal.update)
+    store.write_constraints(path, proposal, before, after, now)
+    store.decide(proposal, Decision.ACCEPTED, now)
 
 
 def propose_changes(

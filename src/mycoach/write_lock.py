@@ -141,6 +141,6 @@ class WriteLock:
         """
         return WriteLockTimeoutError(
             f"Another MyCoach command or the server is still writing after "
-            f"{self._timeout_seconds:g} s (lock {self._path}): try again, and stop it if "
-            f"it hangs"
+            f"{self._timeout_seconds:g} s (lock {LOCK_FILE} in the data folder): try again, "
+            f"and stop it if it hangs"
         )

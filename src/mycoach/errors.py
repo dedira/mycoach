@@ -65,6 +65,10 @@ class MemoryReferenceError(MyCoachError):
     """A reference the athlete gave names no single pending memory proposal."""
 
 
+class ProposalDecidedError(MyCoachError):
+    """A memory proposal was already decided the other way."""
+
+
 class ConstraintsChangedError(MyCoachError):
     """The constraints file changed between reading it and writing the accepted change."""
 

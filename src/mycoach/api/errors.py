@@ -32,6 +32,7 @@ from mycoach.errors import (
     MemoryReferenceError,
     MyCoachError,
     PersonalDataLeakError,
+    ProposalDecidedError,
     WriteLockTimeoutError,
 )
 
@@ -97,6 +98,7 @@ ANSWERS: dict[type[MyCoachError], _Answer] = {
     JournalChangedError: _Answer(status=HTTPStatus.CONFLICT, kind=ErrorKind.CONFLICT),
     ConstraintsChangedError: _Answer(status=HTTPStatus.CONFLICT, kind=ErrorKind.CONFLICT),
     MemoryConflictError: _Answer(status=HTTPStatus.CONFLICT, kind=ErrorKind.CONFLICT),
+    ProposalDecidedError: _Answer(status=HTTPStatus.CONFLICT, kind=ErrorKind.CONFLICT),
     WriteLockTimeoutError: _Answer(status=HTTPStatus.SERVICE_UNAVAILABLE, kind=ErrorKind.BUSY),
     LanguageModelBudgetError: _Answer(
         status=HTTPStatus.SERVICE_UNAVAILABLE, kind=ErrorKind.BUDGET_SPENT
