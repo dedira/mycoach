@@ -3,15 +3,16 @@
 How the Python package `mycoach` is split, and the rules on what may import what. Module level only; the docstrings carry the details.
 
 > **TL;DR**
-> - Four layers: entry points (`mycoach.cli`), a domain that imports no store, adapter or network client (it may read the athlete's private files and `knowledge/`), adapters to external services, and stores for the files under `data/`.
+> - Five layers: entry points (`mycoach.cli`), an application layer (`mycoach.application`) with the wiring and one function per operation, a domain that imports no store, adapter or network client (it may read the athlete's private files and `knowledge/`), adapters to external services, and stores for the files under `data/`.
 > - The rules are checked by import-linter on commits that change Python code and in CI (`pyproject.toml`): a violation means the code is in the wrong place.
-> - Every model call goes through one gateway; only the entry points may reach a provider.
+> - Every model call goes through one gateway; only the application layer may reach a provider.
 
 ## Layers (Built)
 
 ```mermaid
 flowchart TB
     cli["Entry points<br/>mycoach.cli"]
+    application["Application layer<br/>mycoach.application"]
     subgraph domain["Domain: no store, adapter or network client"]
         understanding["understanding"]
         planning["planning, planning_history,<br/>guardrails, week_plan"]
@@ -33,9 +34,11 @@ flowchart TB
         usage["usage_log"]
     end
 
+    cli --> application
     cli --> domain
-    cli --> adapters
-    cli --> stores
+    application --> domain
+    application --> adapters
+    application --> stores
     understanding --> gateway
     planning --> gateway
     gateway -. "LanguageModel protocol" .-> mistral
@@ -46,18 +49,22 @@ flowchart TB
 
 | Contract | What it means |
 | --- | --- |
-| Only the entry point wires the application | Nothing imports `mycoach.cli`; the commands assemble the rest |
-| The domain does not depend on input or output | Domain modules import no store, adapter, `httpx` or `mistralai`; some read files themselves (`constraints`, `races`, `heart_rate`, `rules`, `knowledge`, `privacy`) |
+| Only the entry point wires the application | Nothing imports `mycoach.cli`; the commands parse their arguments and print |
+| The entry points reach stores, sources and providers only through the application layer | `mycoach.cli` imports no store, source or provider module itself |
+| Only an entry point runs an operation | `mycoach.application` is imported by `mycoach.cli` only; the API entry point joins it when it is built |
+| The domain does not depend on input or output | Domain modules import no store, adapter, application or entry point, `httpx` or `mistralai`; some read files themselves (`constraints`, `races`, `heart_rate`, `rules`, `knowledge`, `privacy`) |
 | The gateway depends on the model boundary, never on a provider | `model_gateway` knows the `LanguageModel` protocol, not Mistral |
-| Only the entry point reaches a model provider | `providers` is imported by `mycoach.cli` only, so every call goes through the gateway |
+| Only the application layer reaches a model provider | `providers` is imported by `mycoach.application` only, so every call goes through the gateway |
 | Adapters and stores are independent | None of them imports another |
 
 ## Modules (Built)
 
 | Group | Modules | Role |
 | --- | --- | --- |
-| Entry points | `cli.fetch`, `cli.say`, `cli.load`, `cli.open`, `cli.plan`, `cli.memory`, `cli.facts` | One command each; parse arguments, wire the parts, print |
-| Entry point helpers | `cli.settings`, `cli.training`, `cli.model`, `cli.describe` | Paths from the environment, shared inputs, the gateway wiring, fact descriptions |
+| Entry points | `cli.fetch`, `cli.say`, `cli.load`, `cli.open`, `cli.plan`, `cli.memory`, `cli.facts` | One command each; parse arguments, call the application layer, print |
+| Entry point helpers | `cli.settings`, `cli.describe` | Exit codes, fact descriptions |
+| Operations | `application.fetching`, `application.messages`, `application.today`, `application.plans`, `application.memory`, `application.facts` | One function per operation, typed inputs, typed records returned; the load is `application.training.current_summary` |
+| Wiring | `application.settings`, `application.training`, `application.model` | Paths from the environment, shared inputs, the gateway wired to the provider |
 | Activities | `activities`, `quality` | The source-independent activity record; plausibility checks that send impossible payloads to quarantine |
 | Understanding | `understanding`, `facts`, `days`, `fact_references` | Model extraction of a message into typed facts, days resolved by code, references to correct facts |
 | Load | `load`, `run_spikes`, `heart_rate`, `rules` | Per-session load (sRPE, TRIMP), mechanical exposure, windows, run spikes; rules read from `knowledge/rules/` |
@@ -71,7 +78,7 @@ flowchart TB
 
 ## Planned
 
-- **An application layer** holding the wiring (today's entry point helpers: settings, stores, model provider) and one function per operation, called by the commands and by an API entry point beside `mycoach.cli` ([ADR 0007](../decisions/0007-back-end-api.md), accepted, not built). The contracts "Only the entry point wires the application" and "Only the entry point reaches a model provider" change as that record lists, in the change that builds the layer.
+- **An API entry point** beside `mycoach.cli`, calling the same application layer ([ADR 0007](../decisions/0007-back-end-api.md), accepted, not built). It joins the allowed importers of `mycoach.application`, is protected like `mycoach.cli`, and the two entry points never import each other.
 - **Writing and conversation** tasks: their model roles exist in `language_model` (`WRITING`, `CONVERSATION`), no module uses them yet.
 
 ## See also

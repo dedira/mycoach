@@ -13,10 +13,15 @@ from pathlib import Path
 import pytest
 from pytest_bdd import given, parsers, then, when
 
-from mycoach.cli.model import API_KEY_ENV
+from mycoach.application.model import API_KEY_ENV
+from mycoach.application.settings import (
+    CONSTRAINTS_ENV,
+    DATA_DIR_ENV,
+    HEART_RATE_ENV,
+    RULES_DIR_ENV,
+)
 from mycoach.cli.plan import main
-from mycoach.cli.settings import DATA_DIR_ENV, EXIT_ERROR, EXIT_OK, RULES_DIR_ENV
-from mycoach.cli.training import CONSTRAINTS_ENV, HEART_RATE_ENV
+from mycoach.cli.settings import EXIT_ERROR, EXIT_OK
 from mycoach.constraints import AthleteConstraints
 from mycoach.days import WEEKDAY_ORDER
 from mycoach.plan_store import LocalPlanStore, PlanAuthor

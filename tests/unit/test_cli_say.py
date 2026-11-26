@@ -2,7 +2,7 @@
 
 import pytest
 
-from mycoach.cli.say import _failed_outcome
+from mycoach.application.messages import failed_outcome
 from mycoach.errors import (
     ConfigurationError,
     LanguageModelAnswerError,
@@ -32,4 +32,4 @@ def test_failure_is_classified_by_what_the_athlete_can_do(
     error: MyCoachError, outcome: ProcessingOutcome
 ) -> None:
     """Temporary failures ask to retry later, wrong answers to rephrase, the rest to fix."""
-    assert _failed_outcome(error) is outcome
+    assert failed_outcome(error) is outcome

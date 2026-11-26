@@ -6,9 +6,10 @@ from pathlib import Path
 
 import pytest
 
+from mycoach.application.memory import PAST_DATE, ProposalOutcome, propose_changes
+from mycoach.application.settings import CONSTRAINTS_ENV, DATA_DIR_ENV
 from mycoach.cli import memory as memory_command
-from mycoach.cli.settings import DATA_DIR_ENV, EXIT_ERROR, EXIT_OK
-from mycoach.cli.training import CONSTRAINTS_ENV
+from mycoach.cli.settings import EXIT_ERROR, EXIT_OK
 from mycoach.constraints import AthleteConstraints, CommitmentKind, Slot
 from mycoach.days import Weekday
 from mycoach.errors import MemoryConflictError, MemoryReferenceError
@@ -22,7 +23,7 @@ from mycoach.memory import (
     apply_update,
     describe_update,
 )
-from mycoach.memory_store import LocalMemoryStore
+from mycoach.memory_store import LocalMemoryStore, MemoryProposal
 from tests.fixtures.planning import constraints_document
 
 CONSTRAINTS = AthleteConstraints.model_validate(constraints_document())
@@ -198,8 +199,8 @@ def test_a_proposal_is_written_only_once_accepted(
     path = _environment(tmp_path, monkeypatch)
     before = path.read_text(encoding="utf-8")
 
-    (line,) = memory_command.propose_changes([_practice([Weekday.FRIDAY])], "message-1", NOW)
-    reference = line.rsplit(" ", 1)[1].rstrip(")")
+    (outcome,) = propose_changes([_practice([Weekday.FRIDAY])], "message-1", NOW)
+    reference = _reference(outcome)
 
     assert path.read_text(encoding="utf-8") == before
     assert memory_command.main(["accept", reference]) == EXIT_OK
@@ -215,8 +216,8 @@ def test_a_rejected_proposal_changes_nothing(
     """Rejecting leaves the file and closes the proposal; a wrong reference is an error."""
     path = _environment(tmp_path, monkeypatch)
     before = path.read_text(encoding="utf-8")
-    (line,) = memory_command.propose_changes([_practice([Weekday.FRIDAY])], "message-1", NOW)
-    reference = line.rsplit(" ", 1)[1].rstrip(")")
+    (outcome,) = propose_changes([_practice([Weekday.FRIDAY])], "message-1", NOW)
+    reference = _reference(outcome)
 
     assert memory_command.main(["reject", reference]) == EXIT_OK
     assert path.read_text(encoding="utf-8") == before
@@ -230,9 +231,9 @@ def test_a_change_that_does_not_fit_is_not_proposed(
     _environment(tmp_path, monkeypatch)
     update = AvailabilityUpdate(weekday=Weekday.SUNDAY, minutes=60, slots=[])
 
-    (line,) = memory_command.propose_changes([update], "message-1", NOW)
+    (outcome,) = propose_changes([update], "message-1", NOW)
 
-    assert line.startswith("Not proposed for memory")
+    assert outcome.proposal is None
     assert LocalMemoryStore(tmp_path / "data").pending() == []
 
 
@@ -254,9 +255,9 @@ def test_a_past_date_is_not_proposed(tmp_path: Path, monkeypatch: pytest.MonkeyP
         intensity=None,
     )
 
-    (line,) = memory_command.propose_changes([update], "message-1", NOW)
+    (outcome,) = propose_changes([update], "message-1", NOW)
 
-    assert line.endswith("this date has passed")
+    assert outcome.not_proposed_because == PAST_DATE
 
 
 def test_accept_keeps_permissions_and_follows_a_link(
@@ -268,9 +269,9 @@ def test_accept_keeps_permissions_and_follows_a_link(
     link = tmp_path / "link.json"
     link.symlink_to(real)
     monkeypatch.setenv(CONSTRAINTS_ENV, str(link))
-    (line,) = memory_command.propose_changes([_practice([Weekday.FRIDAY])], "message-1", NOW)
+    (outcome,) = propose_changes([_practice([Weekday.FRIDAY])], "message-1", NOW)
 
-    assert memory_command.main(["accept", line.rsplit(" ", 1)[1].rstrip(")")]) == EXIT_OK
+    assert memory_command.main(["accept", _reference(outcome)]) == EXIT_OK
 
     assert link.is_symlink()
     assert real.stat().st_mode & 0o777 == 0o600
@@ -283,7 +284,7 @@ def test_a_file_changed_after_the_proposal_is_checked_again(
 ) -> None:
     """Accepting applies the change to the file as it is now, and refuses a conflict."""
     path = _environment(tmp_path, monkeypatch)
-    (line,) = memory_command.propose_changes([_practice([Weekday.FRIDAY])], "message-1", NOW)
+    (outcome,) = propose_changes([_practice([Weekday.FRIDAY])], "message-1", NOW)
     document = constraints_document()
     document["weekly_commitments"].append(
         {**document["weekly_commitments"][0], "name": "Second", "weekdays": ["monday"]}
@@ -291,5 +292,56 @@ def test_a_file_changed_after_the_proposal_is_checked_again(
     path.write_text(json.dumps(document), encoding="utf-8")
     before = path.read_text(encoding="utf-8")
 
-    assert memory_command.main(["accept", line.rsplit(" ", 1)[1].rstrip(")")]) == EXIT_ERROR
+    assert memory_command.main(["accept", _reference(outcome)]) == EXIT_ERROR
     assert path.read_text(encoding="utf-8") == before
+
+
+def test_a_proposed_change_is_shown_with_how_to_accept_it() -> None:
+    """The line gives the command and the reference that accept the proposal."""
+    proposal = MemoryProposal(
+        proposal_id="0123456789abcdef",
+        message_id="message-1",
+        proposed_at=NOW,
+        update=_practice([Weekday.FRIDAY]),
+        description="practice on Friday",
+    )
+    outcome = ProposalOutcome(
+        description="practice on Friday", proposal=proposal, not_proposed_because=None
+    )
+
+    line = memory_command.proposal_line(outcome)
+
+    assert line == (
+        "To remember, once you accept: practice on Friday "
+        f"({memory_command.ACCEPT_HINT} {proposal.reference})"
+    )
+
+
+def test_a_change_not_proposed_is_shown_with_why() -> None:
+    """The line says the change and the reason it was not proposed."""
+    outcome = ProposalOutcome(
+        description="match on 2020-01-01", proposal=None, not_proposed_because=PAST_DATE
+    )
+
+    assert memory_command.proposal_line(outcome) == (
+        f"Not proposed for memory, match on 2020-01-01: {PAST_DATE}"
+    )
+
+
+def test_an_outcome_is_either_proposed_or_explained() -> None:
+    """An outcome with neither a proposal nor a reason is refused."""
+    with pytest.raises(ValueError, match="either proposed or said why not"):
+        ProposalOutcome(description="practice", proposal=None, not_proposed_because=None)
+
+
+def _reference(outcome: ProposalOutcome) -> str:
+    """Read the reference of a change that was proposed.
+
+    Args:
+        outcome: The outcome of the change.
+
+    Returns:
+        The proposal's reference.
+    """
+    assert outcome.proposal is not None
+    return outcome.proposal.reference

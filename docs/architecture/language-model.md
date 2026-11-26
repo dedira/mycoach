@@ -65,7 +65,7 @@ The model says what a message states, in a fixed schema: sessions, check-in, una
 
 ```mermaid
 sequenceDiagram
-    participant Plan as cli.plan propose
+    participant Plan as application.plans propose_next_week
     participant Planning as planning
     participant Gateway as model_gateway
     participant Guard as guardrails

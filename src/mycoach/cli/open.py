@@ -10,10 +10,10 @@ import sys
 from types import MappingProxyType
 
 from mycoach.activities import SportFamily
+from mycoach.application.today import due_today
 from mycoach.cli.settings import EXIT_ERROR, EXIT_OK
-from mycoach.cli.training import current_summary
 from mycoach.days import WEEKDAY_ORDER, Weekday
-from mycoach.debrief import Debrief, pending_debriefs
+from mycoach.debrief import Debrief
 from mycoach.errors import MyCoachError
 from mycoach.facts import MAX_EFFORT, MIN_EFFORT
 from mycoach.load import LoadSummary, SessionLoad
@@ -81,11 +81,11 @@ def main(argv: list[str] | None = None) -> int:
         prog="mycoach-open", description="Open the coach and see what is due."
     ).parse_args(argv)
     try:
-        summary = current_summary()
+        due = due_today()
     except MyCoachError as error:
         print(f"error: {error}", file=sys.stderr)
         return EXIT_ERROR
-    print(_debrief(summary, pending_debriefs(summary)))
+    print(_debrief(due.summary, due.debrief))
     return EXIT_OK
 
 

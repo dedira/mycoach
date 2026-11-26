@@ -7,42 +7,15 @@ by day, with the result of every guardrail.
 """
 
 import argparse
-import datetime as dt
 import sys
 from enum import StrEnum
 
-from mycoach.cli.model import model_gateway
-from mycoach.cli.settings import EXIT_ERROR, EXIT_OK, data_directory, rules_directory
-from mycoach.cli.training import (
-    constraints_path,
-    current_summary,
-    knowledge_directory,
-    races_path,
-    recorded_activities,
-    training_references,
-)
-from mycoach.constraints import AthleteConstraints
-from mycoach.days import DAYS_IN_WEEK
+from mycoach.application.plans import CheckedPlan, Week, planned_week, propose_next_week
+from mycoach.cli.settings import EXIT_ERROR, EXIT_OK
 from mycoach.errors import MyCoachError
-from mycoach.facts import UnavailabilityFact
-from mycoach.guardrails import GuardrailReport, History, check_week, when
-from mycoach.journal import LocalJournal
-from mycoach.knowledge import planning_knowledge
-from mycoach.load import LoadSummary
-from mycoach.plan_store import LocalPlanStore, PlanAuthor, StoredPlan
-from mycoach.planning import Proposal, build_context, propose_week
-from mycoach.planning_history import history_before
-from mycoach.planning_rules import PlanningRules
-from mycoach.races import TargetRaces
-from mycoach.rules import RpeCategoryAnchors, RunningSessionSpike
-from mycoach.week_plan import (
-    PlannedCommitment,
-    PlannedSession,
-    WeekPlan,
-    commitments_on,
-    week_days,
-    week_start_of,
-)
+from mycoach.guardrails import when
+from mycoach.planning import Proposal
+from mycoach.week_plan import PlannedCommitment, PlannedSession
 
 
 class Action(StrEnum):
@@ -50,76 +23,6 @@ class Action(StrEnum):
 
     SHOW = "show"
     PROPOSE = "propose"
-
-
-class Week(StrEnum):
-    """Which week to act on."""
-
-    CURRENT = "current"
-    NEXT = "next"
-
-
-class Inputs:
-    """What the guardrails and the planner read, gathered once.
-
-    Attributes:
-        today: The athlete's current date.
-        week_start: Monday of the week acted on.
-        constraints: The athlete's constraints.
-        rules: The planning rules.
-        spike: The run spike rule.
-        summary: The load up to today.
-        history: What comes before the week, and the days said unavailable.
-    """
-
-    def __init__(self, week: Week) -> None:
-        """Read every input of the week.
-
-        Args:
-            week: Which week.
-
-        Raises:
-            MyCoachError: A file, a rule or an activity cannot be read.
-        """
-        self.today = dt.datetime.now().astimezone().date()
-        self.week_start = week_start_of(self.today)
-        if week is Week.NEXT:
-            self.week_start += dt.timedelta(days=DAYS_IN_WEEK)
-        rules_dir = rules_directory()
-        self.constraints = AthleteConstraints.load(constraints_path())
-        self.rules = PlanningRules.load(rules_dir)
-        self.spike = RunningSessionSpike.load(rules_dir)
-        self.summary: LoadSummary = current_summary()
-        store = LocalPlanStore(data_directory())
-        this_week = store.latest(week_start_of(self.today))
-        facts = LocalJournal(data_directory()).facts()
-        unavailable = [
-            f.day
-            for f in facts
-            if isinstance(f, UnavailabilityFact) and f.day in week_days(self.week_start)
-        ]
-        self.history: History = history_before(
-            self.week_start,
-            self.today,
-            self.summary.sessions,
-            recorded_activities(),
-            None if this_week is None else this_week.plan,
-            self.rules,
-            RpeCategoryAnchors.load(rules_dir),
-            self.spike,
-            unavailable,
-        )
-
-    def check(self, plan: WeekPlan) -> GuardrailReport:
-        """Check a plan of the week with the guardrails.
-
-        Args:
-            plan: The plan.
-
-        Returns:
-            The report.
-        """
-        return check_week(plan, self.constraints, self.rules, self.spike, self.history)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -154,7 +57,7 @@ def main(argv: list[str] | None = None) -> int:
         return EXIT_ERROR
     try:
         if is_proposal:
-            return _propose(Inputs(week))
+            return _propose()
         return _show(week)
     except MyCoachError as error:
         print(f"error: {error}", file=sys.stderr)
@@ -173,24 +76,16 @@ def _show(week: Week) -> int:
     Raises:
         MyCoachError: A file, a rule or an activity cannot be read.
     """
-    today = dt.datetime.now().astimezone().date()
-    week_start = week_start_of(today)
-    if week is Week.NEXT:
-        week_start += dt.timedelta(days=DAYS_IN_WEEK)
-    stored = LocalPlanStore(data_directory()).latest(week_start)
-    if stored is None:
-        print(f"No plan for the week of {week_start:%A %Y-%m-%d} yet.")
+    planned = planned_week(week)
+    if planned.checked is None:
+        print(f"No plan for the week of {planned.week_start:%A %Y-%m-%d} yet.")
         return EXIT_OK
-    report = Inputs(week).check(stored.plan)
-    print(_text(stored, report))
-    return EXIT_OK if report.passes else EXIT_ERROR
+    print(_text(planned.checked))
+    return EXIT_OK if planned.checked.report.passes else EXIT_ERROR
 
 
-def _propose(inputs: Inputs) -> int:
-    """Ask the coach for a week, store it if it passes, and print it.
-
-    Args:
-        inputs: What the planner reads.
+def _propose() -> int:
+    """Ask the coach for next week and print what came of it.
 
     Returns:
         Process exit code.
@@ -198,28 +93,11 @@ def _propose(inputs: Inputs) -> int:
     Raises:
         MyCoachError: A file, a rule, a card or the model cannot be read or called.
     """
-    commitments = commitments_on(inputs.constraints, week_days(inputs.week_start))
-    races = TargetRaces.load(races_path()).upcoming(inputs.today)
-    context = build_context(
-        inputs.week_start,
-        inputs.constraints,
-        commitments,
-        inputs.history.unavailable_days,
-        races,
-        inputs.summary.sessions,
-        training_references(),
-        inputs.rules,
-        inputs.spike,
-        inputs.history,
-        planning_knowledge(knowledge_directory()),
-    )
-    proposal = propose_week(context, commitments, model_gateway(), inputs.check)
-    print(_attempts(proposal))
-    if proposal.plan is None:
+    outcome = propose_next_week()
+    print(_attempts(outcome.proposal))
+    if outcome.checked is None:
         return EXIT_ERROR
-    store = LocalPlanStore(data_directory())
-    stored = store.add(proposal.plan, PlanAuthor.COACH, dt.datetime.now().astimezone())
-    print(_text(stored, proposal.report))
+    print(_text(outcome.checked))
     return EXIT_OK
 
 
@@ -243,16 +121,16 @@ def _attempts(proposal: Proposal) -> str:
     return "\n".join(lines)
 
 
-def _text(stored: StoredPlan, report: GuardrailReport) -> str:
+def _text(checked: CheckedPlan) -> str:
     """Write the plan and its checks for a person.
 
     Args:
-        stored: The plan.
-        report: Its guardrail report.
+        checked: The plan and its guardrail report.
 
     Returns:
         The week day by day, its rationale, then the checks.
     """
+    stored, report = checked.stored, checked.report
     plan = stored.plan
     lines = [
         f"Week of {plan.week_start:%A %Y-%m-%d}, version {stored.version} by {stored.author}",

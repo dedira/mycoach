@@ -5,8 +5,9 @@ from pathlib import Path
 
 import pytest
 
+from mycoach.application.settings import DATA_DIR_ENV
 from mycoach.cli.facts import Action, main
-from mycoach.cli.settings import DATA_DIR_ENV, EXIT_ERROR
+from mycoach.cli.settings import EXIT_ERROR
 from mycoach.facts import UnavailabilityFact
 from mycoach.journal import FACTS_FILE, JOURNAL_DIR, REMOVED_FACTS_FILE, LocalJournal
 
