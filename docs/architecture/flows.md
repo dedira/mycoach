@@ -72,10 +72,16 @@ flowchart LR
     inputs --> model["Mistral Large<br/>proposes sessions"]
     model --> guard{"Guardrails"}
     guard -- "violations, at most 3 proposals" --> model
-    guard -- "passes" --> store[("data/plans/")]
+    guard -- "passes" --> again{"Inputs changed<br/>meanwhile?"}
+    again -- "no" --> store[("data/plans/")]
+    again -- "yes: check again<br/>against them" --> recheck{"Guardrails"}
+    recheck -- "passes" --> store
+    recheck -- "breaks a rule" --> stale["Rule and changed inputs shown,<br/>nothing stored, ask again"]
     store --> show["mise run plan<br/>-- --week next"]
     guard -- "never passes" --> refuse["Rules broken shown,<br/>nothing stored"]
 ```
+
+The model works for minutes on the inputs read when it starts. When it ends, the memory, the recorded facts and the activities are read again under the write lock: if the athlete changed one meanwhile, the week is checked again against them and stored only if it still passes, and the athlete is told which inputs changed; the model is not asked again (AC-1001, AC-1002).
 
 The guardrails are listed in the README section "Planned week" with their rule files; `mycoach-plan show` checks the stored week again against today's data.
 

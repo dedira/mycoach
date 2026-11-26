@@ -46,6 +46,14 @@ class Week(StrEnum):
     NEXT = "next"
 
 
+class ChangedInput(StrEnum):
+    """An input of the week that changed while the week was proposed."""
+
+    MEMORY = "memory"
+    FACTS = "facts"
+    ACTIVITIES = "activities"
+
+
 class CheckedPlan(BaseModel):
     """A stored plan and what the guardrails say of it.
 
@@ -78,14 +86,21 @@ class WeekProposal(BaseModel):
     """The outcome of proposing next week.
 
     Attributes:
-        proposal: Every proposal and what the guardrails said of it.
-        checked: The plan stored and its report, None when no proposal passed.
+        proposal: Every proposal and what the guardrails said of it, against the inputs
+            read when it started.
+        checked: The plan stored and its report, None when nothing was stored.
+        changed_inputs: The inputs that changed while the week was proposed; the week
+            was then checked again against them before it was stored.
+        refused: What the week breaks against the inputs as they are now, when they
+            changed and the week no longer passes; nothing is stored then.
     """
 
     model_config = ConfigDict(frozen=True)
 
     proposal: Proposal
     checked: CheckedPlan | None
+    changed_inputs: list[ChangedInput]
+    refused: GuardrailReport | None
 
 
 class _Inputs:
@@ -119,23 +134,40 @@ class _Inputs:
         self.summary: LoadSummary = current_summary()
         store = LocalPlanStore(data_directory(), write_lock())
         this_week = store.latest(week_start_of(self.today))
-        facts = LocalJournal(data_directory(), write_lock()).facts()
+        self.facts = LocalJournal(data_directory(), write_lock()).facts()
+        self.activities = recorded_activities()
         unavailable = [
             f.day
-            for f in facts
+            for f in self.facts
             if isinstance(f, UnavailabilityFact) and f.day in week_days(self.week_start)
         ]
         self.history: History = history_before(
             self.week_start,
             self.today,
             self.summary.sessions,
-            recorded_activities(),
+            self.activities,
             None if this_week is None else this_week.plan,
             self.rules,
             RpeCategoryAnchors.load(rules_dir),
             self.spike,
             unavailable,
         )
+
+    def changes_since(self, earlier: _Inputs) -> list[ChangedInput]:
+        """Say which inputs the athlete changed since earlier ones were read.
+
+        Args:
+            earlier: The inputs read before.
+
+        Returns:
+            The inputs that differ, in the order of `ChangedInput`.
+        """
+        is_changed = {
+            ChangedInput.MEMORY: self.constraints != earlier.constraints,
+            ChangedInput.FACTS: self.facts != earlier.facts,
+            ChangedInput.ACTIVITIES: self.activities != earlier.activities,
+        }
+        return [kind for kind in ChangedInput if is_changed[kind]]
 
     def check(self, plan: WeekPlan) -> GuardrailReport:
         """Check a plan of the week with the guardrails.
@@ -188,10 +220,14 @@ def planned_week(week: Week) -> PlannedWeek:
 def propose_next_week() -> WeekProposal:
     """Ask the coach for next week, and store it if it passes the guardrails.
 
-    Only next week can be proposed: what is already done this week would not count.
+    Only next week can be proposed: what is already done this week would not count. The
+    model works for minutes on the inputs read when it starts. If the athlete changes
+    one meanwhile, the week is checked again against the inputs as they are when it ends,
+    under the write lock, and stored only if it still passes; the model is not asked
+    again.
 
     Returns:
-        The proposals and the plan stored.
+        The proposals, the plan stored, and the inputs that changed meanwhile.
 
     Raises:
         MyCoachError: A file, a rule, a card or the model cannot be read or called.
@@ -214,10 +250,22 @@ def propose_next_week() -> WeekProposal:
     )
     proposal = propose_week(context, commitments, model_gateway(), inputs.check)
     if proposal.plan is None:
-        return WeekProposal(proposal=proposal, checked=None)
-    stored = LocalPlanStore(data_directory(), write_lock()).add(
-        proposal.plan, PlanAuthor.COACH, dt.datetime.now().astimezone()
-    )
+        return WeekProposal(proposal=proposal, checked=None, changed_inputs=[], refused=None)
+    lock = write_lock()
+    with lock.held():
+        current = _Inputs(Week.NEXT)
+        changed = current.changes_since(inputs)
+        report = current.check(proposal.plan) if changed else proposal.report
+        if not report.passes:
+            return WeekProposal(
+                proposal=proposal, checked=None, changed_inputs=changed, refused=report
+            )
+        stored = LocalPlanStore(data_directory(), lock).add(
+            proposal.plan, PlanAuthor.COACH, dt.datetime.now().astimezone()
+        )
     return WeekProposal(
-        proposal=proposal, checked=CheckedPlan(stored=stored, report=proposal.report)
+        proposal=proposal,
+        checked=CheckedPlan(stored=stored, report=report),
+        changed_inputs=changed,
+        refused=None,
     )

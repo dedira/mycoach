@@ -24,8 +24,8 @@ Feature: Weekly planning
   @AC-1002 @N-01 @N-03 @N-08 @poc @deterministic
   Scenario: A week that breaks a rule after a change made meanwhile is not stored
     Given the athlete asked the coach for next week's plan
-    And while the coach works, the athlete says they cannot train on Thursday of next week
-    And the proposed week has a run on that Thursday
+    And while the coach works, the athlete says they cannot train on Saturday of next week
+    And the proposed week has a run on that Saturday
     When the proposal ends
     Then no week is stored
     And the athlete sees that the run is planned on a day they said they cannot train

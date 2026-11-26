@@ -83,7 +83,7 @@ flowchart TB
 
 ## Planned
 
-- **Jobs for the slow operations** (propose a week, fetch activities, send a message), with their API routes ([ADR 0007](../decisions/0007-back-end-api.md)). A week proposal is checked again against the inputs as they are when it ends, stored only if it still passes every rule, and says which inputs changed meanwhile (AC-1001, AC-1002).
+- **Jobs for the slow operations** (propose a week, fetch activities, send a message), with their API routes ([ADR 0007](../decisions/0007-back-end-api.md)). The week proposal job reuses `propose_next_week`, which already checks the week again against inputs changed meanwhile (AC-1001, AC-1002, Built).
 - **Writing and conversation** tasks: their model roles exist in `language_model` (`WRITING`, `CONVERSATION`), no module uses them yet.
 
 ## See also
