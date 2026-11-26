@@ -13,9 +13,11 @@ from pathlib import Path
 from typing import Self
 
 from pydantic import (
+    AliasChoices,
     AwareDatetime,
     BaseModel,
     ConfigDict,
+    Field,
     JsonValue,
     ValidationError,
     model_validator,
@@ -38,11 +40,14 @@ class JobKind(StrEnum):
     """Which operation a job runs."""
 
     WEEK_PROPOSAL = "week_proposal"
+    MESSAGE = "message"
+    FETCH = "fetch"
 
 
 class JobStatus(StrEnum):
     """Where a job is."""
 
+    QUEUED = "queued"
     RUNNING = "running"
     SUCCEEDED = "succeeded"
     FAILED = "failed"
@@ -55,19 +60,20 @@ class StoredJob(BaseModel):
         job_id: Its identifier, a UUID.
         kind: Which operation it runs.
         status: Where it is.
-        started_at: When it started, with the time zone.
+        asked_at: When it was asked for, with the time zone; read from `started_at` in
+            the files of the first version.
         finished_at: When it ended, None while it runs.
         result: What the operation returned, as JSON, once it succeeded.
         error_type: The name of the domain error it failed with, once it failed.
         error: That error, in words.
     """
 
-    model_config = ConfigDict(frozen=True, extra="forbid")
+    model_config = ConfigDict(frozen=True, extra="forbid", validate_by_name=True)
 
     job_id: str
     kind: JobKind
     status: JobStatus
-    started_at: AwareDatetime
+    asked_at: AwareDatetime = Field(validation_alias=AliasChoices("asked_at", "started_at"))
     finished_at: AwareDatetime | None
     result: JsonValue | None
     error_type: str | None
@@ -81,15 +87,20 @@ class StoredJob(BaseModel):
             The job.
 
         Raises:
-            ValueError: A running job has an end, a result or an error; an ended one has
-                no end; a succeeded one has no result; a failed one has no error.
+            ValueError: A queued or running job has an end, a result or an error; an
+                ended one has no end; a succeeded one has no result; a failed one has no
+                error.
         """
         has_error = self.error_type is not None and self.error is not None
-        expected = {
-            JobStatus.RUNNING: self.finished_at is None
+        is_pending = (
+            self.finished_at is None
             and self.result is None
             and self.error_type is None
-            and self.error is None,
+            and self.error is None
+        )
+        expected = {
+            JobStatus.QUEUED: is_pending,
+            JobStatus.RUNNING: is_pending,
             JobStatus.SUCCEEDED: self.finished_at is not None
             and self.result is not None
             and self.error_type is None,
@@ -176,7 +187,7 @@ class LocalJobStore:
         if not self._dir.is_dir():
             return []
         jobs = [self._read(path) for path in self._dir.glob(f"*{JOB_SUFFIX}")]
-        return sorted(jobs, key=lambda job: job.started_at)
+        return sorted(jobs, key=lambda job: job.asked_at)
 
     def _path(self, job_id: str) -> Path:
         """Find the file of a job, refusing anything but a UUID as its name.

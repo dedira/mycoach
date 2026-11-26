@@ -6,12 +6,13 @@ from collections import Counter
 from datetime import date, timedelta
 
 from mycoach.activities import Activity
-from mycoach.application.fetching import FetchedActivities, fetch_activities
+from mycoach.application.fetching import (
+    DEFAULT_WINDOW_DAYS,
+    FetchedActivities,
+    fetch_activities,
+)
 from mycoach.cli.settings import EXIT_ERROR, EXIT_OK
 from mycoach.errors import MyCoachError
-
-DEFAULT_WINDOW_DAYS = 28
-"""Days fetched when no start date is given: four weeks, enough to see a training block."""
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -1,6 +1,6 @@
 """Fetch operation: read the activities of a date window from Garmin Connect into the store."""
 
-from datetime import date
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict
@@ -23,6 +23,10 @@ KEY_HINT = "create a key in Garmin Connect settings and put it in the .env file"
 
 ORIGINAL_FILE_EXTENSION = "zip"
 """Extension of downloaded original files: Garmin zips the FIT file."""
+
+DEFAULT_WINDOW_DAYS = 28
+"""Days fetched when no window is given: the long load window, so a correction made on
+the activity platform within it is read again."""
 
 
 class FetchedActivities(BaseModel):
@@ -74,4 +78,20 @@ def fetch_activities(since: date, until: date, *, download_files: bool) -> Fetch
                 store.save_file(activity.source_id, ORIGINAL_FILE_EXTENSION, content)
     return FetchedActivities(
         activities=activities, issues=issues, since=since, until=until, data_dir=data_dir
+    )
+
+
+def fetch_recent_activities() -> FetchedActivities:
+    """Fetch the activities of the default window up to today, without their files.
+
+    Returns:
+        What was fetched.
+
+    Raises:
+        ConfigurationError: The API key is missing.
+        ActivitySourceError: The source cannot be reached or refuses the request.
+    """
+    today = datetime.now().astimezone().date()
+    return fetch_activities(
+        today - timedelta(days=DEFAULT_WINDOW_DAYS), today, download_files=False
     )

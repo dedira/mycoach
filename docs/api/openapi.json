@@ -423,7 +423,7 @@
     "/api/v1/week-proposals": {
       "post": {
         "summary": "Start Next Week Proposal",
-        "description": "Start proposing next week; the model may work for minutes.\n\nArgs:\n    request: The request, for the application's jobs.\n\nReturns:\n    The job, running, or the one already running.",
+        "description": "Ask for next week; the model may work for minutes.\n\nArgs:\n    request: The request, for the application's jobs.\n\nReturns:\n    The job, or the one already queued or running.",
         "operationId": "start_next_week_proposal",
         "responses": {
           "202": {
@@ -462,7 +462,7 @@
     "/api/v1/week-proposals/latest": {
       "get": {
         "summary": "Read Latest Week Proposal",
-        "description": "Read the week proposal that started last, to resume a screen closed meanwhile.\n\nArgs:\n    request: The request, for the application's jobs.\n\nReturns:\n    The job, running or ended.",
+        "description": "Read the week proposal asked for last, to resume a screen closed meanwhile.\n\nArgs:\n    request: The request, for the application's jobs.\n\nReturns:\n    The job.",
         "operationId": "read_latest_week_proposal",
         "responses": {
           "200": {
@@ -476,7 +476,7 @@
             }
           },
           "404": {
-            "description": "No week was proposed through the API yet",
+            "description": "No job of this kind was asked for yet",
             "content": {
               "application/json": {
                 "schema": {
@@ -511,7 +511,7 @@
     "/api/v1/week-proposals/{job_id}": {
       "get": {
         "summary": "Read Week Proposal",
-        "description": "Poll a job proposing next week.\n\nArgs:\n    job_id: The job's identifier, as starting it gave it.\n    request: The request, for the application's jobs.\n\nReturns:\n    The job.",
+        "description": "Poll a job proposing next week.\n\nArgs:\n    job_id: The job's identifier.\n    request: The request, for the application's jobs.\n\nReturns:\n    The job.",
         "operationId": "read_week_proposal",
         "parameters": [
           {
@@ -537,7 +537,7 @@
             }
           },
           "404": {
-            "description": "No week proposal has this identifier",
+            "description": "No job of this kind has this identifier",
             "content": {
               "application/json": {
                 "schema": {
@@ -547,7 +547,355 @@
             }
           },
           "422": {
-            "description": "The path does not hold a whole identifier",
+            "description": "The identifier is not a whole UUID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Another write held the lock too long: try again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server cannot read or write its files, or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/fetches": {
+      "post": {
+        "summary": "Start Activity Fetch",
+        "description": "Ask for the activities of the last 28 days from the activity platform.\n\nArgs:\n    request: The request, for the application's jobs.\n\nReturns:\n    The job, or the one already queued or running.",
+        "operationId": "start_activity_fetch",
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FetchJobAnswer"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Another write held the lock too long: try again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server cannot read or write its files, or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/fetches/latest": {
+      "get": {
+        "summary": "Read Latest Fetch",
+        "description": "Read the fetch asked for last.\n\nArgs:\n    request: The request, for the application's jobs.\n\nReturns:\n    The job.",
+        "operationId": "read_latest_fetch",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FetchJobAnswer"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No job of this kind was asked for yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Another write held the lock too long: try again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server cannot read or write its files, or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/fetches/{job_id}": {
+      "get": {
+        "summary": "Read Fetch",
+        "description": "Poll a fetch.\n\nArgs:\n    job_id: The job's identifier.\n    request: The request, for the application's jobs.\n\nReturns:\n    The job.",
+        "operationId": "read_fetch",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FetchJobAnswer"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No job of this kind has this identifier",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The identifier is not a whole UUID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Another write held the lock too long: try again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server cannot read or write its files, or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/messages": {
+      "post": {
+        "summary": "Send Message",
+        "description": "Send a message: it is saved at once, then processed after the ones before it.\n\nArgs:\n    sent: The message.\n    request: The request, for the application's jobs.\n\nReturns:\n    The job of the message, named by its identifier.",
+        "operationId": "send_message",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageSent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageJobAnswer"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A job of another kind has this identifier: draw another one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The identifier is not a random UUID, or the text is empty or too long",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Another write held the lock too long: try again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server cannot read or write its files, or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/messages/latest": {
+      "get": {
+        "summary": "Read Latest Message",
+        "description": "Read the message sent last.\n\nArgs:\n    request: The request, for the application's jobs.\n\nReturns:\n    The job.",
+        "operationId": "read_latest_message",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageJobAnswer"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No job of this kind was asked for yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Another write held the lock too long: try again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server cannot read or write its files, or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/messages/{job_id}": {
+      "get": {
+        "summary": "Read Message",
+        "description": "Poll a message by its identifier.\n\nArgs:\n    job_id: The message's identifier, as the app gave it.\n    request: The request, for the application's jobs.\n\nReturns:\n    The job.",
+        "operationId": "read_message",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageJobAnswer"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No job of this kind has this identifier",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The identifier is not a whole UUID",
             "content": {
               "application/json": {
                 "schema": {
@@ -582,6 +930,153 @@
   },
   "components": {
     "schemas": {
+      "Activity": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "source_id": {
+            "type": "string",
+            "title": "Source Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "sport": {
+            "type": "string",
+            "title": "Sport"
+          },
+          "sport_family": {
+            "$ref": "#/components/schemas/SportFamily"
+          },
+          "start_local": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start Local"
+          },
+          "duration_s": {
+            "type": "number",
+            "title": "Duration S"
+          },
+          "moving_duration_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moving Duration S"
+          },
+          "distance_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance M"
+          },
+          "elevation_gain_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elevation Gain M"
+          },
+          "elevation_loss_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elevation Loss M"
+          },
+          "min_elevation_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Elevation M"
+          },
+          "max_elevation_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Elevation M"
+          },
+          "average_hr_bpm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Hr Bpm"
+          },
+          "max_hr_bpm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Hr Bpm"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "source_id",
+          "name",
+          "sport",
+          "sport_family",
+          "start_local",
+          "duration_s",
+          "moving_duration_s",
+          "distance_m",
+          "elevation_gain_m",
+          "elevation_loss_m",
+          "min_elevation_m",
+          "max_elevation_m",
+          "average_hr_bpm",
+          "max_hr_bpm"
+        ],
+        "title": "Activity",
+        "description": "One recorded training activity, independent of the platform it came from.\n\nOptional fields are `None` when the source did not provide them. They are never\nfilled with a guessed value: callers use `missing_fields` to report the gap.\n\nAttributes:\n    source: Name of the platform the activity was read from.\n    source_id: Identifier of the activity on that platform.\n    name: Title given to the activity, if any.\n    sport: Sport key as given by the source.\n    sport_family: Broad sport group derived from `sport`.\n    start_local: Start time in the athlete's local time.\n    duration_s: Elapsed duration in seconds.\n    moving_duration_s: Duration in motion in seconds.\n    distance_m: Distance in metres.\n    elevation_gain_m: Positive elevation gain in metres.\n    elevation_loss_m: Elevation loss in metres, as a positive number.\n    min_elevation_m: Lowest recorded elevation in metres.\n    max_elevation_m: Highest recorded elevation in metres.\n    average_hr_bpm: Average heart rate in beats per minute.\n    max_hr_bpm: Maximum heart rate in beats per minute."
+      },
       "AthleteConstraints": {
         "properties": {
           "schema_version": {
@@ -1162,6 +1657,105 @@
         "title": "FactRemoval",
         "description": "The facts the athlete removes, all or none, each as it was listed.\n\nAttributes:\n    facts: The facts, with their place in the journal."
       },
+      "FetchJobAnswer": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus"
+          },
+          "asked_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Asked At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "failure": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Problem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FetchReply"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id",
+          "status",
+          "asked_at",
+          "finished_at",
+          "failure",
+          "result"
+        ],
+        "title": "FetchJobAnswer",
+        "description": "A job fetching the activities of the default window.\n\nAttributes:\n    result: What was fetched, once it succeeded."
+      },
+      "FetchReply": {
+        "properties": {
+          "since": {
+            "type": "string",
+            "format": "date",
+            "title": "Since"
+          },
+          "until": {
+            "type": "string",
+            "format": "date",
+            "title": "Until"
+          },
+          "activities": {
+            "items": {
+              "$ref": "#/components/schemas/Activity"
+            },
+            "type": "array",
+            "title": "Activities"
+          },
+          "issues": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/QualityIssue"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Issues"
+          }
+        },
+        "type": "object",
+        "required": [
+          "since",
+          "until",
+          "activities",
+          "issues"
+        ],
+        "title": "FetchReply",
+        "description": "What a fetch brought, as the app shows it.\n\nAttributes:\n    since: First day fetched.\n    until: Last day fetched.\n    activities: The activities fetched.\n    issues: The quality issues of each activity set aside, by its identifier."
+      },
       "Finding": {
         "properties": {
           "check": {
@@ -1289,6 +1883,7 @@
       "JobStatus": {
         "type": "string",
         "enum": [
+          "queued",
           "running",
           "succeeded",
           "failed"
@@ -1490,6 +2085,156 @@
         ],
         "title": "MemoryView",
         "description": "What the coach remembers, what waits, and next week's fixed commitments.\n\nAttributes:\n    constraints: The memory.\n    upcoming_dated_commitments: Its dated commitments from today on.\n    pending: Proposals waiting for a decision.\n    next_week_start: Monday of next week.\n    next_week_commitments: The fixed commitments of next week."
+      },
+      "MessageJobAnswer": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus"
+          },
+          "asked_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Asked At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "failure": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Problem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MessageReply"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id",
+          "status",
+          "asked_at",
+          "finished_at",
+          "failure",
+          "result"
+        ],
+        "title": "MessageJobAnswer",
+        "description": "A job processing one message.\n\nAttributes:\n    result: What came of the message, once it was processed."
+      },
+      "MessageReply": {
+        "properties": {
+          "message": {
+            "$ref": "#/components/schemas/AthleteMessage"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/ProcessingOutcome"
+          },
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/Fact"
+            },
+            "type": "array",
+            "title": "Facts"
+          },
+          "memory_updates": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/PreferenceUpdate"
+                },
+                {
+                  "$ref": "#/components/schemas/WeeklyCommitmentUpdate"
+                },
+                {
+                  "$ref": "#/components/schemas/DatedCommitmentUpdate"
+                },
+                {
+                  "$ref": "#/components/schemas/AvailabilityUpdate"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "kind",
+                "mapping": {
+                  "availability": "#/components/schemas/AvailabilityUpdate",
+                  "dated_commitment": "#/components/schemas/DatedCommitmentUpdate",
+                  "preference": "#/components/schemas/PreferenceUpdate",
+                  "weekly_commitment": "#/components/schemas/WeeklyCommitmentUpdate"
+                }
+              }
+            },
+            "type": "array",
+            "title": "Memory Updates"
+          },
+          "proposals": {
+            "items": {
+              "$ref": "#/components/schemas/ProposalOutcome"
+            },
+            "type": "array",
+            "title": "Proposals"
+          },
+          "proposals_failed": {
+            "type": "boolean",
+            "title": "Proposals Failed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message",
+          "outcome",
+          "facts",
+          "memory_updates",
+          "proposals",
+          "proposals_failed"
+        ],
+        "title": "MessageReply",
+        "description": "What came of a message, as the app shows it.\n\nAttributes:\n    message: The message, as saved.\n    outcome: How its processing ended: understood, or what the athlete can do.\n    facts: The facts recorded from it.\n    memory_updates: The changes to the memory it states.\n    proposals: What happened to each change.\n    proposals_failed: True when no change could be proposed; the server log says why."
+      },
+      "MessageSent": {
+        "properties": {
+          "message_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Message Id"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "message_id",
+          "text"
+        ],
+        "title": "MessageSent",
+        "description": "A message the athlete sends.\n\nAttributes:\n    message_id: An identifier the app draws at random for it, a version 4 UUID, so\n        sending it again, after a lost answer for instance, answers the same job.\n        Random, because references to its facts use its first characters.\n    text: The athlete's words."
       },
       "ModelRole": {
         "type": "string",
@@ -1811,6 +2556,17 @@
         "title": "Problem",
         "description": "Body of every error answer.\n\nAttributes:\n    kind: What went wrong.\n    detail: The error, in words, for the athlete."
       },
+      "ProcessingOutcome": {
+        "type": "string",
+        "enum": [
+          "understood",
+          "retry_later",
+          "not_understood",
+          "not_processed"
+        ],
+        "title": "ProcessingOutcome",
+        "description": "What became of a message once the coach tried to process it."
+      },
       "Proposal": {
         "properties": {
           "plan": {
@@ -1850,6 +2606,53 @@
         ],
         "title": "Proposal",
         "description": "The outcome of proposing a week.\n\nAttributes:\n    plan: The accepted plan, None when no proposal passed.\n    report: Guardrail report of the last proposal.\n    attempts: Every proposal, in order.\n    usages: Tokens of every model call."
+      },
+      "ProposalOutcome": {
+        "properties": {
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "proposal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MemoryProposal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "not_proposed_because": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Not Proposed Because"
+          }
+        },
+        "type": "object",
+        "required": [
+          "description",
+          "proposal",
+          "not_proposed_because"
+        ],
+        "title": "ProposalOutcome",
+        "description": "What happened to one change a message states.\n\nAttributes:\n    description: The change, in words.\n    proposal: The proposal waiting for the athlete, None when not proposed.\n    not_proposed_because: Why it was not proposed, None when it was."
+      },
+      "QualityIssue": {
+        "type": "string",
+        "enum": [
+          "elevation_below_ground",
+          "elevation_gain_too_steep",
+          "effort_speed_impossible"
+        ],
+        "title": "QualityIssue",
+        "description": "Reasons for setting an activity aside."
       },
       "RecordedFacts": {
         "properties": {
@@ -2546,10 +3349,10 @@
           "status": {
             "$ref": "#/components/schemas/JobStatus"
           },
-          "started_at": {
+          "asked_at": {
             "type": "string",
             "format": "date-time",
-            "title": "Started At"
+            "title": "Asked At"
           },
           "finished_at": {
             "anyOf": [
@@ -2563,20 +3366,20 @@
             ],
             "title": "Finished At"
           },
-          "result": {
+          "failure": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/WeekProposal"
+                "$ref": "#/components/schemas/Problem"
               },
               {
                 "type": "null"
               }
             ]
           },
-          "failure": {
+          "result": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Problem"
+                "$ref": "#/components/schemas/WeekProposal"
               },
               {
                 "type": "null"
@@ -2588,13 +3391,13 @@
         "required": [
           "job_id",
           "status",
-          "started_at",
+          "asked_at",
           "finished_at",
-          "result",
-          "failure"
+          "failure",
+          "result"
         ],
         "title": "WeekProposalJobAnswer",
-        "description": "A job proposing next week, as the client polls it.\n\nAttributes:\n    job_id: Its identifier, to poll it.\n    status: Where it is: running, succeeded or failed.\n    started_at: When it started, with the time zone.\n    finished_at: When it ended, None while it runs.\n    result: The proposal and the week stored, once it succeeded; a week may still\n        be refused when an input changed meanwhile, as `result.refused` says.\n    failure: Why it failed, once it failed, as any error answer says it."
+        "description": "A job proposing next week.\n\nAttributes:\n    result: The proposal and the week stored, once it succeeded; a week may still\n        be refused when an input changed meanwhile, as `result.refused` says."
       },
       "Weekday": {
         "type": "string",

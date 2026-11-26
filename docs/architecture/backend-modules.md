@@ -67,9 +67,9 @@ flowchart TB
 | --- | --- | --- |
 | Entry points | `cli.fetch`, `cli.say`, `cli.load`, `cli.open`, `cli.plan`, `cli.memory`, `cli.facts` | One command each; parse arguments, call the application layer, print |
 | Entry point helpers | `cli.settings`, `cli.describe` | Exit codes, fact descriptions |
-| HTTP API | `api.app`, `api.reads`, `api.writes`, `api.jobs`, `api.errors`, `api.server` | The FastAPI application under `/api/v1` and its OpenAPI document (committed in `docs/api/openapi.json`); the read routes (`/today`, `/load`, `/weeks/{week}`, `/memory`, `/facts`) and the quick writes (`POST /memory/proposals/{proposal_id}/accept` and `/reject`, `POST /facts/removals`), each calling one application function and safe to send twice; the jobs (`POST /week-proposals` answers 202 with a job, `GET /week-proposals/{job_id}` polls it, `GET /week-proposals/latest` finds it again, its failure said as a `Problem`); the one place that answers each error, domain error, invalid request or bug, with an HTTP status and a `Problem` body (`kind`, `detail`), keeping messages that name server files in the log; the `mycoach-api` command that serves it with Uvicorn |
+| HTTP API | `api.app`, `api.reads`, `api.writes`, `api.jobs`, `api.errors`, `api.server` | The FastAPI application under `/api/v1` and its OpenAPI document (committed in `docs/api/openapi.json`); the read routes (`/today`, `/load`, `/weeks/{week}`, `/memory`, `/facts`) and the quick writes (`POST /memory/proposals/{proposal_id}/accept` and `/reject`, `POST /facts/removals`), each calling one application function and safe to send twice; the jobs, `/week-proposals`, `/fetches` and `/messages` (`POST` answers 202 with a job, `GET .../{job_id}` polls it, `GET .../latest` finds it again, its failure said as a `Problem`); the one place that answers each error, domain error, invalid request or bug, with an HTTP status and a `Problem` body (`kind`, `detail`), keeping messages that name server files in the log; the `mycoach-api` command that serves it with Uvicorn |
 | Operations | `application.fetching`, `application.messages`, `application.today`, `application.plans`, `application.memory`, `application.facts` | One function per operation, typed inputs, typed records returned; the load is `application.training.load_overview` |
-| Jobs | `application.jobs` | Runs a slow operation in a thread of the server, one of each kind at a time, a second start returning the running job; records it after each change; fails a job left running by a server that stopped |
+| Jobs | `application.jobs` | Runs the slow operations in a worker thread per kind, one at a time and in order, kinds side by side; a week proposal or a fetch asked again while pending returns the pending one, messages queue under the identifier the app gives them; records each job when asked for, started and ended; on first use, takes back what a stopped server left: an unprocessed message is queued again in order, any other pending job is failed |
 | Wiring | `application.settings`, `application.training`, `application.model` | Paths from the environment, shared inputs, the gateway wired to the provider |
 | Activities | `activities`, `quality` | The source-independent activity record; plausibility checks that send impossible payloads to quarantine |
 | Understanding | `understanding`, `facts`, `days`, `fact_references` | Model extraction of a message into typed facts, days resolved by code, references to correct facts |
@@ -85,7 +85,6 @@ flowchart TB
 
 ## Planned
 
-- **Jobs for fetching activities and sending a message**, with their API routes, on the runner the week proposal already uses ([ADR 0007](../decisions/0007-back-end-api.md)).
 - **Writing and conversation** tasks: their model roles exist in `language_model` (`WRITING`, `CONVERSATION`), no module uses them yet.
 
 ## See also
