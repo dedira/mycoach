@@ -419,6 +419,116 @@
           }
         }
       }
+    },
+    "/api/v1/week-proposals": {
+      "post": {
+        "summary": "Start Next Week Proposal",
+        "description": "Start proposing next week; the model may work for minutes.\n\nReturns:\n    The job, running, or the one already running.",
+        "operationId": "start_next_week_proposal",
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeekProposalJobAnswer"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Another write held the lock too long: try again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server cannot read or write its files, or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/week-proposals/{job_id}": {
+      "get": {
+        "summary": "Read Week Proposal",
+        "description": "Poll a job proposing next week.\n\nArgs:\n    job_id: The job's identifier, as starting it gave it.\n\nReturns:\n    The job.",
+        "operationId": "read_week_proposal",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeekProposalJobAnswer"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No week proposal has this identifier",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The path does not hold a whole identifier",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Another write held the lock too long: try again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server cannot read or write its files, or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -491,6 +601,23 @@
         ],
         "title": "AthleteMessage",
         "description": "One message written by the athlete, kept whatever happens to it next.\n\nAttributes:\n    message_id: Unique identifier.\n    received_at: When the coach received it.\n    text: The message as written."
+      },
+      "Attempt": {
+        "properties": {
+          "violations": {
+            "items": {
+              "$ref": "#/components/schemas/Finding"
+            },
+            "type": "array",
+            "title": "Violations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "violations"
+        ],
+        "title": "Attempt",
+        "description": "One proposal and what the guardrails said of it.\n\nAttributes:\n    violations: The rules it broke, none for the accepted one."
       },
       "Availability": {
         "properties": {
@@ -570,6 +697,16 @@
         ],
         "title": "AvailabilityUpdate",
         "description": "The usual time the athlete has on one weekday.\n\nAttributes:\n    kind: Always \"availability\".\n    weekday: The day.\n    minutes: Minutes besides fixed commitments, None when not given.\n    slots: Parts of the day when it is possible."
+      },
+      "ChangedInput": {
+        "type": "string",
+        "enum": [
+          "memory",
+          "facts",
+          "activities"
+        ],
+        "title": "ChangedInput",
+        "description": "An input of the week that changed while the week was proposed."
       },
       "Check": {
         "type": "string",
@@ -1100,6 +1237,16 @@
         "title": "Intensity",
         "description": "Intensity of a session, in the athlete's terms."
       },
+      "JobStatus": {
+        "type": "string",
+        "enum": [
+          "running",
+          "succeeded",
+          "failed"
+        ],
+        "title": "JobStatus",
+        "description": "Where a job is."
+      },
       "ListedFact": {
         "properties": {
           "index": {
@@ -1294,6 +1441,17 @@
         ],
         "title": "MemoryView",
         "description": "What the coach remembers, what waits, and next week's fixed commitments.\n\nAttributes:\n    constraints: The memory.\n    upcoming_dated_commitments: Its dated commitments from today on.\n    pending: Proposals waiting for a decision.\n    next_week_start: Monday of next week.\n    next_week_commitments: The fixed commitments of next week."
+      },
+      "ModelRole": {
+        "type": "string",
+        "enum": [
+          "extraction",
+          "writing",
+          "reasoning",
+          "conversation"
+        ],
+        "title": "ModelRole",
+        "description": "Logical model name of a task. Configuration maps each one to a pinned model version."
       },
       "PlanAuthor": {
         "type": "string",
@@ -1603,6 +1761,46 @@
         ],
         "title": "Problem",
         "description": "Body of every error answer.\n\nAttributes:\n    kind: What went wrong.\n    detail: The error, in words, for the athlete."
+      },
+      "Proposal": {
+        "properties": {
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WeekPlan"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "report": {
+            "$ref": "#/components/schemas/GuardrailReport"
+          },
+          "attempts": {
+            "items": {
+              "$ref": "#/components/schemas/Attempt"
+            },
+            "type": "array",
+            "title": "Attempts"
+          },
+          "usages": {
+            "items": {
+              "$ref": "#/components/schemas/TokenUsage"
+            },
+            "type": "array",
+            "title": "Usages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan",
+          "report",
+          "attempts",
+          "usages"
+        ],
+        "title": "Proposal",
+        "description": "The outcome of proposing a week.\n\nAttributes:\n    plan: The accepted plan, None when no proposal passed.\n    report: Guardrail report of the last proposal.\n    attempts: Every proposal, in order.\n    usages: Tokens of every model call."
       },
       "RecordedFacts": {
         "properties": {
@@ -2093,6 +2291,42 @@
         "title": "StoredPlan",
         "description": "One version of a week's plan.\n\nAttributes:\n    version: 1 for the first version of the week, then one more each time.\n    created_at: When it was stored, with the time zone.\n    author: Who made it.\n    plan: The plan."
       },
+      "TokenUsage": {
+        "properties": {
+          "model_role": {
+            "$ref": "#/components/schemas/ModelRole"
+          },
+          "model_id": {
+            "type": "string",
+            "title": "Model Id"
+          },
+          "input_tokens": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Input Tokens"
+          },
+          "output_tokens": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Output Tokens"
+          },
+          "called_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Called At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "model_role",
+          "model_id",
+          "input_tokens",
+          "output_tokens",
+          "called_at"
+        ],
+        "title": "TokenUsage",
+        "description": "Tokens billed for one model call."
+      },
       "UnassignedReason": {
         "type": "string",
         "enum": [
@@ -2210,6 +2444,108 @@
         ],
         "title": "WeekPlan",
         "description": "One week, Monday to Sunday.\n\nAttributes:\n    week_start: Monday of the week.\n    commitments: Fixed commitments of the week, placed by code.\n    sessions: Coached sessions, in any order.\n    rationale: The intent of the week, in a few sentences."
+      },
+      "WeekProposal": {
+        "properties": {
+          "proposal": {
+            "$ref": "#/components/schemas/Proposal"
+          },
+          "checked": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CheckedPlan"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "changed_inputs": {
+            "items": {
+              "$ref": "#/components/schemas/ChangedInput"
+            },
+            "type": "array",
+            "title": "Changed Inputs"
+          },
+          "refused": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GuardrailReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "proposal",
+          "checked",
+          "changed_inputs",
+          "refused"
+        ],
+        "title": "WeekProposal",
+        "description": "The outcome of proposing next week.\n\nAttributes:\n    proposal: Every proposal and what the guardrails said of it, against the inputs\n        read when it started.\n    checked: The plan stored and its report, None when nothing was stored.\n    changed_inputs: The inputs that changed while the week was proposed; the week\n        was then checked again against them before it was stored.\n    refused: What the week breaks against the inputs as they are now, when they\n        changed and the week no longer passes; nothing is stored then."
+      },
+      "WeekProposalJobAnswer": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WeekProposal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "failure": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Problem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id",
+          "status",
+          "started_at",
+          "finished_at",
+          "result",
+          "failure"
+        ],
+        "title": "WeekProposalJobAnswer",
+        "description": "A job proposing next week, as the client polls it.\n\nAttributes:\n    job_id: Its identifier, to poll it.\n    status: Where it is: running, succeeded or failed.\n    started_at: When it started, with the time zone.\n    finished_at: When it ended, None while it runs.\n    result: The proposal and the week stored, once it succeeded; a week may still\n        be refused when an input changed meanwhile, as `result.refused` says.\n    failure: Why it failed, once it failed, as any error answer says it."
       },
       "Weekday": {
         "type": "string",

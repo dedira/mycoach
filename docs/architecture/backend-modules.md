@@ -32,6 +32,7 @@ flowchart TB
         planstore["plan_store"]
         memstore["memory_store"]
         usage["usage_log"]
+        jobs["job_store"]
         lock["write_lock"]
     end
 
@@ -66,8 +67,9 @@ flowchart TB
 | --- | --- | --- |
 | Entry points | `cli.fetch`, `cli.say`, `cli.load`, `cli.open`, `cli.plan`, `cli.memory`, `cli.facts` | One command each; parse arguments, call the application layer, print |
 | Entry point helpers | `cli.settings`, `cli.describe` | Exit codes, fact descriptions |
-| HTTP API | `api.app`, `api.reads`, `api.writes`, `api.errors`, `api.server` | The FastAPI application under `/api/v1` and its OpenAPI document (committed in `docs/api/openapi.json`); the read routes (`/today`, `/load`, `/weeks/{week}`, `/memory`, `/facts`) and the quick writes (`POST /memory/proposals/{proposal_id}/accept` and `/reject`, `POST /facts/removals`), each calling one application function and safe to send twice; the one place that answers each error, domain error, invalid request or bug, with an HTTP status and a `Problem` body (`kind`, `detail`), keeping messages that name server files in the log; the `mycoach-api` command that serves it with Uvicorn |
+| HTTP API | `api.app`, `api.reads`, `api.writes`, `api.jobs`, `api.errors`, `api.server` | The FastAPI application under `/api/v1` and its OpenAPI document (committed in `docs/api/openapi.json`); the read routes (`/today`, `/load`, `/weeks/{week}`, `/memory`, `/facts`) and the quick writes (`POST /memory/proposals/{proposal_id}/accept` and `/reject`, `POST /facts/removals`), each calling one application function and safe to send twice; the jobs (`POST /week-proposals` answers 202 with a job, `GET /week-proposals/{job_id}` polls it, its failure said as a `Problem`); the one place that answers each error, domain error, invalid request or bug, with an HTTP status and a `Problem` body (`kind`, `detail`), keeping messages that name server files in the log; the `mycoach-api` command that serves it with Uvicorn |
 | Operations | `application.fetching`, `application.messages`, `application.today`, `application.plans`, `application.memory`, `application.facts` | One function per operation, typed inputs, typed records returned; the load is `application.training.load_overview` |
+| Jobs | `application.jobs` | Runs a slow operation in a thread of the server, one of each kind at a time, a second start returning the running job; records it after each change; fails a job left running by a server that stopped |
 | Wiring | `application.settings`, `application.training`, `application.model` | Paths from the environment, shared inputs, the gateway wired to the provider |
 | Activities | `activities`, `quality` | The source-independent activity record; plausibility checks that send impossible payloads to quarantine |
 | Understanding | `understanding`, `facts`, `days`, `fact_references` | Model extraction of a message into typed facts, days resolved by code, references to correct facts |
@@ -77,13 +79,13 @@ flowchart TB
 | Memory | `memory` | Changes the coach may propose to the constraints, applied and validated by code |
 | Model boundary | `language_model`, `model_gateway`, `privacy` | The protocol, the single gateway (identifiers, budget, schema repair), identifier redaction; the gateway has its own contract and is not in the domain contract |
 | Adapters | `providers.mistral`, `sources.garmin_personal_api` | Mistral SDK client; Garmin Personal API client and payload parsing |
-| Stores | `store`, `journal`, `plan_store`, `memory_store`, `usage_log` | Files under `data/`, and `private/constraints.json` for `memory_store`; see [Data](data.md) for which are rewritten |
+| Stores | `store`, `journal`, `plan_store`, `memory_store`, `usage_log`, `job_store` | Files under `data/`, and `private/constraints.json` for `memory_store`; see [Data](data.md) for which are rewritten |
 | Write lock | `write_lock` | The one lock every store write takes, between processes and threads; the application layer holds it across a read and a write ([Data](data.md#concurrent-writes-built)) |
 | Errors | `errors` | One hierarchy, `MyCoachError` and its subclasses |
 
 ## Planned
 
-- **Jobs for the slow operations** (propose a week, fetch activities, send a message), with their API routes ([ADR 0007](../decisions/0007-back-end-api.md)). The week proposal job reuses `propose_next_week`, which already checks the week again against inputs changed meanwhile (AC-1001, AC-1002, Built).
+- **Jobs for fetching activities and sending a message**, with their API routes, on the runner the week proposal already uses ([ADR 0007](../decisions/0007-back-end-api.md)).
 - **Writing and conversation** tasks: their model roles exist in `language_model` (`WRITING`, `CONVERSATION`), no module uses them yet.
 
 ## See also

@@ -26,6 +26,7 @@ Which files hold what, who writes them, and what is private. There is no databas
 | `data/coach/memory_proposals.jsonl`, `memory_decisions.jsonl`, `memory_changes.jsonl` | `mycoach-say`, `mycoach-memory` | Proposed changes, decisions, and each written change before and after |
 | `data/plans/<monday>.jsonl` | `mycoach-plan propose` | Every version of a week's plan, with its author |
 | `data/usage/model_usage.jsonl` | Every model call | Tokens per call |
+| `data/jobs/<id>.json` | The API server | One slow operation run in the background: its kind, status, start and end, and its result or why it failed; rewritten when it ends |
 | `knowledge/` and `knowledge/rules/*.toml` | Contributors, reviewed | Coaching knowledge and the numbers code applies; public |
 
 ## Concurrent writes (Built)

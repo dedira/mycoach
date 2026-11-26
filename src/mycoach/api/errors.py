@@ -21,6 +21,8 @@ from mycoach.errors import (
     ConfigurationError,
     ConstraintsChangedError,
     FactReferenceError,
+    JobInterruptedError,
+    JobNotFoundError,
     JournalChangedError,
     LanguageModelAnswerError,
     LanguageModelAuthError,
@@ -95,6 +97,8 @@ class _Answer(BaseModel):
 
 ANSWERS: dict[type[MyCoachError], _Answer] = {
     FactReferenceError: _Answer(status=HTTPStatus.NOT_FOUND, kind=ErrorKind.NOT_FOUND),
+    JobNotFoundError: _Answer(status=HTTPStatus.NOT_FOUND, kind=ErrorKind.NOT_FOUND),
+    JobInterruptedError: _Answer(status=HTTPStatus.SERVICE_UNAVAILABLE, kind=ErrorKind.UNAVAILABLE),
     MemoryReferenceError: _Answer(status=HTTPStatus.NOT_FOUND, kind=ErrorKind.NOT_FOUND),
     JournalChangedError: _Answer(status=HTTPStatus.CONFLICT, kind=ErrorKind.CONFLICT),
     ConstraintsChangedError: _Answer(status=HTTPStatus.CONFLICT, kind=ErrorKind.CONFLICT),
@@ -133,6 +137,26 @@ ANSWERS: dict[type[MyCoachError], _Answer] = {
 }
 """How each domain error is answered. Every class of `mycoach.errors` has its own entry,
 so a new error is answered on purpose."""
+
+
+ANSWERS_BY_NAME = {kind.__name__: answer for kind, answer in ANSWERS.items()}
+"""How each domain error is answered, by its class name, as a job records it."""
+
+
+def job_problem(error_type: str, detail: str) -> Problem:
+    """Describe why a job failed, as any error answer would.
+
+    Args:
+        error_type: The name of the domain error the job recorded, or another name for
+            a bug.
+        detail: The error, in words; kept on the server when it may name its files.
+
+    Returns:
+        The problem, its detail hidden for a configuration problem or a bug.
+    """
+    answer = ANSWERS_BY_NAME.get(error_type, ANSWERS[MyCoachError])
+    shown = HIDDEN_DETAIL[answer.kind] if answer.kind in HIDDEN_KINDS else detail
+    return Problem(kind=answer.kind, detail=shown)
 
 
 def answer_for(error: MyCoachError) -> _Answer:

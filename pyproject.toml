@@ -106,6 +106,7 @@ name = "The entry points reach stores, sources and providers only through the ap
 type = "forbidden"
 source_modules = ["mycoach.cli", "mycoach.api"]
 forbidden_modules = [
+    "mycoach.job_store",
     "mycoach.journal",
     "mycoach.memory_store",
     "mycoach.plan_store",
@@ -155,6 +156,7 @@ forbidden_modules = [
     "mycoach.api",
     "mycoach.application",
     "mycoach.cli",
+    "mycoach.job_store",
     "mycoach.journal",
     "mycoach.memory_store",
     "mycoach.plan_store",
@@ -193,6 +195,7 @@ allowed_importers = ["mycoach.application"]
 name = "Adapters and stores are independent"
 type = "independence"
 modules = [
+    "mycoach.job_store",
     "mycoach.journal",
     "mycoach.memory_store",
     "mycoach.plan_store",
