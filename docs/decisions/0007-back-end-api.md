@@ -16,14 +16,14 @@ The POC promises a web app on the athlete's phone ([POC definition](../poc/poc-d
 
 Today the product is seven commands (`mycoach-fetch`, `mycoach-say`, `mycoach-open`, `mycoach-plan`, `mycoach-memory`, `mycoach-facts`, `mycoach-load`), each run in its own Docker Compose service. Each one wires the domain modules, the stores and the model provider itself, then prints text: the command layer holds the wiring, the orchestration of an operation (read the inputs, call the planner, store the version) and its display. The functional tests drive these commands. [Front end](../architecture/frontend.md) lists the operations a client needs.
 
-The data lives in two places: `data/` (activities, messages and recorded facts, plans, token usage) and `private/` (the athlete's profile, races and constraints). Accepting a memory proposal rewrites the constraints file in `private/`.
+The data lives in two places, listed file by file in [Data](../architecture/data.md): `data/` (activities, messages and recorded facts, memory proposals, decisions and changes, plans, token usage) and `private/` (identifiers, heart rate, training references, races and constraints). Accepting a memory proposal rewrites the constraints file in `private/`; removing a fact rewrites the facts file in `data/`.
 
 The forces:
 - **A timeboxed, throw-away-friendly POC:** 2 to 3 weeks of build from 2026-11-20 ([POC definition](../poc/poc-definition.md)), and choices that do not bind the final product (ADR 0003). Work done for the phone app is lost if the POC stops.
 - **Several clients over time:** the web app now, maybe a phone app later, the commands, scripts. Each must get the same operations and the same typed records.
 - **The core is Python** and stays the only place where coaching logic lives: a client formats, it never computes.
 - **Testability:** acceptance scenarios drive the product through its public entry points and assert observable outcomes (AGENTS.md); free text from a model is never asserted exactly.
-- **Slow operations:** proposing a week calls the large model with reasoning and may take minutes; fetching activities calls the activity platform. The chat calls only the small extraction model today; its escalation to the reasoning model is designed (ADR 0005, T4) but not built, and will come with replanning from a message.
+- **Slow operations:** proposing a week calls the large model with reasoning and may take minutes; fetching activities calls the activity platform. The chat calls only the small extraction model today; the conversation task, with its escalation to the reasoning model (ADR 0005, T4), is designed but not built, and will come with replanning from a message.
 - **One user, one maintainer working with AI agents:** little code and tooling to keep up; well-known tools help the agents.
 - **Privacy and cost:** the data stays on the athlete's computer (NFR-P1, NFR-P5); no hosting cost beyond the cap (NFR-C1); every boundary is replaceable (NFR-A1).
 
@@ -100,7 +100,7 @@ Rough estimates by the maintainer, with agents, to check against the first incre
 
 ## Decision
 
-Accepted by the athlete on 2026-11-26: **1.1, a versioned JSON API over HTTP with an OpenAPI document; 2.1, FastAPI served by Uvicorn; 3.3, an application layer shared by the commands and the API; 4.2, jobs the client polls for slow operations; 5.1, one long-running server process in Docker Compose**. A JSON API serves the web app now and a phone app later with the same contract; FastAPI turns the Pydantic records the code already has into that contract with the least new code; the application layer keeps one place per operation; polling a job is the simplest pattern that works on a phone; one process is enough for one athlete. The part of the cost due to these choices, about 2.5 days, fits the timebox. The web app that calls this API is decided in [ADR 0006](0006-web-app-technology.md).
+Accepted by the athlete on 2026-11-26: **1.1, a versioned JSON API over HTTP with an OpenAPI document; 2.1, FastAPI served by Uvicorn; 3.3, an application layer shared by the commands and the API; 4.2, jobs the client polls for slow operations; 5.1, one long-running server process in Docker Compose**. A JSON API serves the web app now and a phone app later with the same contract; FastAPI turns the Pydantic records the code already has into that contract with the least new code; the application layer keeps one place per operation; polling a job is the simplest pattern that works on a phone; one process is enough for one athlete. The part of the cost due to these choices, about 2.5 days, is accepted against the timebox, to be checked after the first increment. The web app that calls this API is decided in [ADR 0006](0006-web-app-technology.md).
 
 ## Consequences
 
@@ -113,7 +113,7 @@ Accepted by the athlete on 2026-11-26: **1.1, a versioned JSON API over HTTP wit
 - Every response and request body is a typed record, validated at the boundary; errors map from the domain exceptions to HTTP statuses in one place.
 - The OpenAPI document is committed and checked in CI, so a change to the contract shows in review; a breaking change needs a new version prefix.
 - The contract covers the operations of the commands and three more the screens need: fetching new activities from the app (today `mycoach-fetch`, run by hand), accepting or declining a new version of the week (AC-113, AC-114) and onboarding (AC-001 to AC-003). Each is added with the scenario it serves.
-- Proposing a week and fetching activities are jobs. Sending a chat message is a job too, from the first version, so the contract does not change when its escalation to the reasoning model is built. One job of each kind runs at a time, so a chat message never waits behind a week proposal, and model spending stays bounded. A week proposal reads its inputs when it starts; if the memory or the facts change before it is stored, the proposal says so and the athlete can ask for a new one.
+- Proposing a week and fetching activities are jobs. Sending a chat message is a job too, from the first version, so the contract does not change when its escalation to the reasoning model is built. One job of each kind runs at a time, so a chat message never waits behind a week proposal, and model spending stays bounded. A week proposal reads its inputs when it starts; what the athlete sees when the memory or the facts change before it is stored is specified by an acceptance scenario before the jobs are built.
 - Every write to `data/` and to the files of `private/` that the product rewrites takes an advisory file lock, held across the read and the write, so a command and the server never interleave writes or lose an update. It is new work with its own tests.
 - The server's container mounts `data/` and `private/` writable, like the `memory` service today.
 - Each acceptance scenario has one entry point. A scenario moves from the commands to the API, through the test client in process, in the change that builds its screen; the others stay on the commands.
@@ -124,5 +124,5 @@ Reversal cost (NFR-A1): the domain modules and the stores do not depend on the f
 
 Still to decide, each in its own record or change:
 - Access on the home network and beyond: authentication of the web app and of a phone app, HTTPS, what happens away from home. Needed before the first use from the phone.
-- How fetches from the activity platform are scheduled. Until then, the app starts a fetch when it opens.
+- How fetches from the activity platform are scheduled, and whether the app starts one when it opens.
 - The final data location ([ADR 0002](0002-data-storage-location.md)).
