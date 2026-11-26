@@ -141,9 +141,10 @@ class LocalJournal:
         is rewritten without them, so a failure between the two keeps them twice, never
         zero times. The write lock is held throughout, so no other writer records a fact
         meanwhile. Nothing is removed if the journal no longer holds the expected facts
-        at their places, because it changed since they were chosen; nothing is rewritten
-        if it changed while the lock was held, which only a lock that did not exclude the
-        other writer allows.
+        at their places, because it changed since they were chosen. The journal is not
+        rewritten if it changed while the lock was held, which only a lock that did not
+        exclude the other writer allows: the facts then stay in the journal and are also
+        listed as removed, so removing them again lists them twice there.
 
         Args:
             expected: The facts to remove, by place in the journal, 0 for the first.

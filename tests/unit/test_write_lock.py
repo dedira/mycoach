@@ -4,10 +4,10 @@ Another process is a real Python process started from the test, so the lock of t
 operating system is what excludes it.
 """
 
+import os
 import subprocess
 import sys
 import threading
-import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -26,6 +26,9 @@ LONG_SECONDS = 20.0
 HELD = "held"
 """What the other process prints once it holds the lock."""
 
+RELEASING = "releasing"
+"""What the other process prints just before it releases the lock."""
+
 HOLDER = """
 import sys
 from pathlib import Path
@@ -35,6 +38,7 @@ from mycoach.write_lock import WriteLock
 with WriteLock(Path(sys.argv[1])).held():
     print("held", flush=True)
     sys.stdin.readline()
+    print("releasing", flush=True)
 """
 """Program of the other process: holds the lock until it reads a line."""
 
@@ -87,12 +91,10 @@ def test_a_process_waits_while_another_process_writes(tmp_path: Path) -> None:
 
         releaser = threading.Timer(SHORT_SECONDS, _release, [holder])
         releaser.start()
-        started = time.monotonic()
         with WriteLock(tmp_path, LONG_SECONDS).held():
-            waited = time.monotonic() - started
+            assert holder.stdout is not None
+            assert holder.stdout.readline().strip() == RELEASING
         releaser.join()
-
-    assert waited >= SHORT_SECONDS
 
 
 def test_a_thread_waits_while_another_thread_writes(tmp_path: Path) -> None:
@@ -107,7 +109,7 @@ def test_a_thread_waits_while_another_thread_writes(tmp_path: Path) -> None:
 
     holder = threading.Thread(target=hold)
     holder.start()
-    taken.wait(LONG_SECONDS)
+    assert taken.wait(LONG_SECONDS)
     try:
         with (
             pytest.raises(WriteLockTimeoutError),
@@ -137,3 +139,30 @@ def test_the_lock_folder_is_created(tmp_path: Path) -> None:
 
     with WriteLock(data_dir).held():
         assert data_dir.is_dir()
+
+
+def test_two_spellings_of_the_folder_are_one_lock(tmp_path: Path) -> None:
+    """A folder named through `..` is the same lock, so its holder does not wait on itself."""
+    data_dir = tmp_path / "data"
+    other_spelling = data_dir / ".." / "data"
+
+    with WriteLock(data_dir, SHORT_SECONDS).held(), WriteLock(other_spelling, SHORT_SECONDS).held():
+        pass
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows does not fork")
+def test_a_forked_process_takes_the_lock_afresh(tmp_path: Path) -> None:
+    """A child forked after the lock was used takes it with its own locks."""
+    with WriteLock(tmp_path, SHORT_SECONDS).held():
+        pass
+
+    child = os.fork()
+    if child == 0:
+        try:
+            with WriteLock(tmp_path, SHORT_SECONDS).held():
+                os._exit(0)
+        except BaseException:
+            os._exit(1)
+    _, status = os.waitpid(child, 0)
+
+    assert os.waitstatus_to_exitcode(status) == 0

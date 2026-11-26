@@ -184,3 +184,4 @@ def test_a_fact_recorded_while_removing_stops_the_rewrite(
     with pytest.raises(JournalChangedError):
         journal.remove_facts({0: first}, REMOVED_AT)
     assert journal.facts() == [first, second, third]
+    assert [removed.fact for removed in journal.removed_facts()] == [first]

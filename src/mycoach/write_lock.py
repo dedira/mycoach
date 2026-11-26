@@ -2,8 +2,8 @@
 
 The server and the commands may write the same files, from several processes and, in the
 server, from several threads. Every write holds one lock: a lock file in the data
-directory, locked with the operating system's own lock through filelock (`fcntl` on
-Linux and macOS, `msvcrt` on Windows), and a lock between the threads of this process,
+directory, locked with the operating system's own lock through filelock (`flock` on
+Linux and macOS, `LockFileEx` on Windows), and a lock between the threads of this process,
 since the lock of the operating system does not exclude threads of one process
 everywhere. Both are reentrant for the thread that holds them, so an operation can hold
 the lock across a read and a write while the stores it calls take it again.
@@ -11,6 +11,8 @@ the lock across a read and a write while the stores it calls take it again.
 Readers do not take the lock. The lock file is never read as data.
 """
 
+import os
+import sys
 import threading
 import time
 from collections.abc import Iterator
@@ -52,6 +54,9 @@ _LOCKS: dict[Path, _ProcessLocks] = {}
 _LOCKS_GUARD = threading.Lock()
 """Guards `_LOCKS` while a lock file is first used."""
 
+if sys.platform != "win32":
+    os.register_at_fork(after_in_child=_LOCKS.clear)
+
 
 class WriteLock:
     """The write lock of one data directory."""
@@ -63,7 +68,7 @@ class WriteLock:
             data_dir: Data directory, such as `data/`; the lock file is created in it.
             timeout_seconds: How long to wait before giving up.
         """
-        self._path = data_dir.absolute() / LOCK_FILE
+        self._path = data_dir.resolve() / LOCK_FILE
         self._timeout_seconds = timeout_seconds
 
     @property
