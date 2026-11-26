@@ -22,6 +22,7 @@ The living specification of MyCoach's behaviour, written in Gherkin so that func
 | File | Capability |
 | --- | --- |
 | [onboarding.feature](onboarding.feature) | Profile, goals, first plan |
+| [planning.feature](planning.feature) | Proposing a week within the rules |
 | [replanning.feature](replanning.feature) | Availability changes, overrides |
 | [load-management.feature](load-management.feature) | Multi-sport load, water-polo, group sessions |
 | [daily-loop.feature](daily-loop.feature) | Brief, debrief, activity import, missing data |
@@ -34,4 +35,4 @@ The living specification of MyCoach's behaviour, written in Gherkin so that func
 
 ## ID ranges
 
-Each file owns a range so IDs stay stable: onboarding 001-099, replanning 100-199, load management 200-299, daily loop 300-399, safety 400-499, memory 500-599, weekly review 600-699, activity source 700-799, privacy 800-899, understanding 900-999.
+Each file owns a range so IDs stay stable: onboarding 001-099, replanning 100-199, load management 200-299, daily loop 300-399, safety 400-499, memory 500-599, weekly review 600-699, activity source 700-799, privacy 800-899, understanding 900-999, planning 1000-1099.
