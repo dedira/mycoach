@@ -4,6 +4,7 @@
 > - One atomic, green commit per step.
 > - Hooks pass locally before commit and on the whole tree before a pull request. CI runs the same tools at the same versions.
 > - An AI review before merge, iterated until no blocker or major finding remains, and a docs pass every time.
+> - An agent merges its own pull request once it is mergeable, then starts the next step; it asks the athlete only for a decision.
 
 ### One atomic commit per step
 **Condensed:** One atomic commit per step, each step green before the next.
@@ -20,6 +21,11 @@ Hooks: formatting and linting, type checking, security linting, **secret detecti
 **Condensed:** Non-trivial changes get an AI code review before merge. Iterate until there are zero blocker and zero major findings, ideally zero minor. Ask for every finding, then filter.
 
 Any capable agent can review. Give it this file and `AGENTS.md` in its prompt, since reviewers do not inherit the repository rules.
+
+### Merge when mergeable, then go on
+**Condensed:** An agent merges its pull request once the AI review is mergeable and CI is green, then starts the next step. It stops and asks the maintainer only for a decision that is theirs.
+
+The maintainer is the only user of this repository and works with agents: waiting for a human merge after a clean review adds a round trip and no check. A pull request is mergeable when the AI review has no blocker or major finding left and its CI run is green; it is merged by squash. The agent then reports what was merged and goes on with the next step it had announced. A decision that is the maintainer's (a product behaviour, a choice between options with real trade-offs, an accepted decision record) is asked before the work that depends on it, never assumed.
 
 ### Docs pass before the pull request
 **Condensed:** Before a pull request, update the affected docs, acceptance criteria and knowledge cards in business terms, or state explicitly that none is needed.
