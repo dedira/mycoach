@@ -198,6 +198,24 @@ The hooks check staged files at each commit. Before calling a branch ready, run 
 mise run check
 ```
 
+The API server runs in the background on this computer only, at `http://127.0.0.1:8000/api/v1`; it answers a health route so far:
+
+```bash
+mise run api
+```
+
+It keeps running, restarted by Docker, until it is stopped:
+
+```bash
+mise run api:stop
+```
+
+After a change to a route or to a record the API returns, write the OpenAPI document again (the git hook checks it is current):
+
+```bash
+mise run api:openapi
+```
+
 To see which acceptance scenarios pass and which are not built yet:
 
 ```bash

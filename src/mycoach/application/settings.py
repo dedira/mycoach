@@ -47,6 +47,21 @@ CONSTRAINTS_ENV = "MYCOACH_CONSTRAINTS"
 DEFAULT_CONSTRAINTS = Path("private/constraints.json")
 """Constraints file used when the environment variable is not set."""
 
+API_HOST_ENV = "MYCOACH_API_HOST"
+"""Environment variable overriding the interface the API server binds."""
+
+DEFAULT_API_HOST = "127.0.0.1"
+"""Interface bound when the variable is not set: this computer only."""
+
+API_PORT_ENV = "MYCOACH_API_PORT"
+"""Environment variable overriding the port the API server listens on."""
+
+DEFAULT_API_PORT = 8000
+"""Port used when the variable is not set."""
+
+HIGHEST_PORT = 65535
+"""Highest TCP port number."""
+
 IDENTIFIERS_ENV = "MYCOACH_IDENTIFIERS"
 """Environment variable overriding the personal identifiers file."""
 
@@ -156,3 +171,28 @@ def required_secret(variable: str, hint: str) -> str:
     if not secret:
         raise ConfigurationError(f"{variable} is not set: {hint}")
     return secret
+
+
+def api_host() -> str:
+    """Read the interface the API server binds.
+
+    Returns:
+        The interface named by `API_HOST_ENV`, or `DEFAULT_API_HOST`.
+    """
+    return os.environ.get(API_HOST_ENV, DEFAULT_API_HOST)
+
+
+def api_port() -> int:
+    """Read the port the API server listens on.
+
+    Returns:
+        The port named by `API_PORT_ENV`, or `DEFAULT_API_PORT`.
+
+    Raises:
+        ConfigurationError: The variable is not a port number.
+    """
+    value = os.environ.get(API_PORT_ENV, str(DEFAULT_API_PORT))
+    is_port = value.isascii() and value.isdecimal() and 0 < int(value) <= HIGHEST_PORT
+    if not is_port:
+        raise ConfigurationError(f"{API_PORT_ENV} must be a port number, got {value!r}")
+    return int(value)

@@ -3,7 +3,7 @@
 How the Python package `mycoach` is split, and the rules on what may import what. Module level only; the docstrings carry the details.
 
 > **TL;DR**
-> - Five layers: entry points (`mycoach.cli`), an application layer (`mycoach.application`) with the wiring and one function per operation, a domain that imports no store, adapter or network client (it may read the athlete's private files and `knowledge/`), adapters to external services, and stores for the files under `data/`.
+> - Five layers: entry points (`mycoach.cli` for the commands, `mycoach.api` for the HTTP API), an application layer (`mycoach.application`) with the wiring and one function per operation, a domain that imports no store, adapter or network client (it may read the athlete's private files and `knowledge/`), adapters to external services, and stores for the files under `data/`.
 > - The rules are checked by import-linter on commits that change Python code and in CI (`pyproject.toml`): a violation means the code is in the wrong place.
 > - Every model call goes through one gateway; only the application layer may reach a provider.
 
@@ -11,7 +11,7 @@ How the Python package `mycoach` is split, and the rules on what may import what
 
 ```mermaid
 flowchart TB
-    cli["Entry points<br/>mycoach.cli"]
+    cli["Entry points<br/>mycoach.cli, mycoach.api"]
     application["Application layer<br/>mycoach.application"]
     subgraph domain["Domain: no store, adapter or network client"]
         understanding["understanding"]
@@ -49,11 +49,13 @@ flowchart TB
 
 | Contract | What it means |
 | --- | --- |
-| Only the entry point wires the application | Nothing imports `mycoach.cli`; the commands parse their arguments and print |
-| The entry points reach stores, sources and providers only through the application layer | `mycoach.cli` imports no store, source or provider module itself |
-| Only an entry point runs an operation | `mycoach.application` is imported by `mycoach.cli` only; the API entry point joins it when it is built |
-| The domain does not depend on input or output | Domain modules import no store, adapter, application or entry point, `httpx` or `mistralai`; some read files themselves (`constraints`, `races`, `heart_rate`, `rules`, `knowledge`, `privacy`) |
+| Only the entry point wires the application | Nothing imports `mycoach.cli` or `mycoach.api`; they parse input and format output |
+| The two entry points never import each other | `mycoach.cli` and `mycoach.api` share only the application layer |
+| The entry points reach stores, sources and providers only through the application layer | `mycoach.cli` and `mycoach.api` import no store, source or provider module themselves |
+| Only an entry point runs an operation | `mycoach.application` is imported by `mycoach.cli` and `mycoach.api` only |
+| The domain does not depend on input or output | Domain modules import no store, adapter, application or entry point, `httpx`, `mistralai` or the web framework; some read files themselves (`constraints`, `races`, `heart_rate`, `rules`, `knowledge`, `privacy`) |
 | The gateway depends on the model boundary, never on a provider | `model_gateway` knows the `LanguageModel` protocol, not Mistral |
+| The application layer does not depend on the web framework | `mycoach.application` imports no `fastapi`, `starlette` or `uvicorn`, so changing the framework replaces only `mycoach.api` |
 | Only the application layer reaches a model provider | `providers` is imported by `mycoach.application` only, so every call goes through the gateway |
 | Adapters and stores are independent | None of them imports another |
 
@@ -63,7 +65,8 @@ flowchart TB
 | --- | --- | --- |
 | Entry points | `cli.fetch`, `cli.say`, `cli.load`, `cli.open`, `cli.plan`, `cli.memory`, `cli.facts` | One command each; parse arguments, call the application layer, print |
 | Entry point helpers | `cli.settings`, `cli.describe` | Exit codes, fact descriptions |
-| Operations | `application.fetching`, `application.messages`, `application.today`, `application.plans`, `application.memory`, `application.facts` | One function per operation, typed inputs, typed records returned; the load is `application.training.current_summary` |
+| HTTP API | `api.app`, `api.server` | The FastAPI application under `/api/v1`, its OpenAPI document (committed in `docs/api/openapi.json`), and the `mycoach-api` command that serves it with Uvicorn; only a health route so far |
+| Operations | `application.fetching`, `application.messages`, `application.today`, `application.plans`, `application.memory`, `application.facts` | One function per operation, typed inputs, typed records returned; the load is `application.training.load_overview` |
 | Wiring | `application.settings`, `application.training`, `application.model` | Paths from the environment, shared inputs, the gateway wired to the provider |
 | Activities | `activities`, `quality` | The source-independent activity record; plausibility checks that send impossible payloads to quarantine |
 | Understanding | `understanding`, `facts`, `days`, `fact_references` | Model extraction of a message into typed facts, days resolved by code, references to correct facts |
@@ -78,7 +81,7 @@ flowchart TB
 
 ## Planned
 
-- **An API entry point** beside `mycoach.cli`, calling the same application layer ([ADR 0007](../decisions/0007-back-end-api.md), accepted, not built). It joins the allowed importers of `mycoach.application`, is protected like `mycoach.cli`, and the two entry points never import each other.
+- **API routes for the operations** of the application layer, with the domain exceptions mapped to HTTP statuses in one place, and jobs for the slow operations ([ADR 0007](../decisions/0007-back-end-api.md)).
 - **Writing and conversation** tasks: their model roles exist in `language_model` (`WRITING`, `CONVERSATION`), no module uses them yet.
 
 ## See also
