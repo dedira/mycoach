@@ -10,6 +10,7 @@ import type { components } from "../api/schema";
 import { Exchange } from "../chat/Exchange";
 import { newMessageId } from "../chat/messageId";
 import { ProblemMessage } from "../components/ProblemMessage";
+import { ScreenBoundary } from "../components/ScreenBoundary";
 
 /** Kind of the problem answered when no message was ever sent. */
 const NOT_FOUND: ErrorKind = "not_found";
@@ -42,7 +43,9 @@ export function ChatScreen() {
       <h2 id="chat-title">Chat</h2>
       <LastMessage hiddenJobs={sent.map((message) => message.jobId)} />
       {sent.map((message) => (
-        <Exchange key={message.jobId} jobId={message.jobId} sentText={message.text} />
+        <ScreenBoundary key={message.jobId}>
+          <Exchange jobId={message.jobId} sentText={message.text} />
+        </ScreenBoundary>
       ))}
       <Composer
         onSent={(message) => {
@@ -75,7 +78,11 @@ function LastMessage({ hiddenJobs }: { readonly hiddenJobs: readonly string[] })
   return (
     <>
       {hasFailed && <ProblemMessage error={latest.error} />}
-      {isShown && <Exchange jobId={job.job_id} sentText={undefined} />}
+      {isShown && (
+        <ScreenBoundary>
+          <Exchange jobId={job.job_id} sentText={undefined} />
+        </ScreenBoundary>
+      )}
     </>
   );
 }

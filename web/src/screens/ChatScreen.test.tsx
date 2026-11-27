@@ -4,7 +4,7 @@
  */
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { App } from "../App";
 import { POLL_MS } from "../chat/Exchange";
@@ -92,6 +92,28 @@ describe("ChatScreen", () => {
     expect(
       await screen.findByText("check-in, Friday 27 November: poor sleep, heavy legs: yes"),
     ).toBeInTheDocument();
+  });
+
+  it("keeps the box to write in when the last reply cannot be shown", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const unreadable = messageJob({
+      status: "succeeded",
+      result: messageReply("Bonjour", {
+        facts: [
+          {
+            kind: "unavailability",
+            message_id: "8f14e45f-ceea-467f-a1f0-7a9e5c1b2d3e",
+            day: "2026-02-30",
+          },
+        ],
+      }),
+    });
+    openChat(unreadable);
+    apiServer.use(http.get(`${MESSAGES}/job-1`, () => HttpResponse.json(unreadable)));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("cannot read: 2026-02-30");
+    expect(screen.getByLabelText("Message to the coach")).toBeInTheDocument();
+    spy.mockRestore();
   });
 
   it("opens empty when no message was ever sent", async () => {

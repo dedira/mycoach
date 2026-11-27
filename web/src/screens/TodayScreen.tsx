@@ -19,12 +19,13 @@ const SPORT_UNKNOWN = "sport unknown";
 type AnswerWords = Debrief["answer_words"];
 
 /**
- * Show what is due today.
+ * Show what is due today, read again each time the screen opens: a message processed
+ * meanwhile, even after the chat was left, may have answered the debrief.
  *
  * @returns The screen.
  */
 export function TodayScreen() {
-  const today = api.useQuery("get", TODAY_PATH);
+  const today = api.useQuery("get", TODAY_PATH, undefined, { staleTime: 0 });
   const { data } = today;
   const hasFailedWithoutData = today.isError && data === undefined;
   return (

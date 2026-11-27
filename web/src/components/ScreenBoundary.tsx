@@ -11,9 +11,9 @@ interface ScreenBoundaryProps {
   /** The screen. */
   readonly children: ReactNode;
   /** Forgets what the screen read, so that opening it again reads the API afresh. */
-  readonly onFailure: () => void;
+  readonly onFailure?: () => void;
   /** Changes on each visit of an address; a failed screen starts afresh when it does. */
-  readonly visit: string;
+  readonly visit?: string;
 }
 
 /** Whether the screen failed, and with what. */
@@ -25,7 +25,7 @@ interface ScreenBoundaryState {
 }
 
 /**
- * Show a screen, or why it failed. Give it a `key` per address, so another screen
+ * Show a screen, or a part of one such as a chat exchange, or why it failed. Give it a `key` per address, so another screen
  * starts afresh, and its `visit` per visit, so a failed screen starts afresh when a link
  * is followed again.
  */
@@ -59,7 +59,7 @@ export class ScreenBoundary extends Component<ScreenBoundaryProps, ScreenBoundar
    * Forget what the screen read; React itself writes the failure to the console.
    */
   override componentDidCatch(): void {
-    this.props.onFailure();
+    this.props.onFailure?.();
   }
 
   /**
