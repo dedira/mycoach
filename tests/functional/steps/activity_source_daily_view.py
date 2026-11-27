@@ -5,6 +5,7 @@ Garmin is replaced at its real address by the recorded payloads, as for the comm
 the day is set so that the window of the last 28 days holds them all.
 """
 
+import time
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
@@ -17,10 +18,12 @@ from pytest_bdd import given, then, when
 
 from mycoach.application.settings import (
     CONSTRAINTS_ENV,
+    DEFAULT_WEB_DIR,
     HEART_RATE_ENV,
     IDENTIFIERS_ENV,
     RACES_ENV,
     REFERENCES_ENV,
+    WEB_DIR_ENV,
 )
 from mycoach.sources.garmin_personal_api import (
     ACTIVITY_SEARCH_PATH,
@@ -36,7 +39,13 @@ BUILT_SCENARIOS = frozenset({"AC-706", "AC-707"})
 
 TODAY = datetime(2030, 1, 29, 12, tzinfo=UTC)
 """Day the scenarios run on: its last 28 days hold every recorded activity, whose dates
-were shifted to January 2030. Noon, so the local day is the same in any time zone."""
+were shifted to January 2030. The server runs in UTC, so its local day is this one."""
+
+SERVER_TIME_ZONE = "UTC"
+"""Time zone of the server's process, so its local day never depends on the computer's."""
+
+SOURCE_LABEL = "Garmin"
+"""How the activity source is named in what the athlete reads."""
 
 FETCH_BUTTON = "Fetch latest activities"
 """Name of the button of the daily view that fetches the latest activities."""
@@ -73,12 +82,20 @@ def daily_view(
         monkeypatch: Pytest helper to change the environment.
 
     Yields:
-        The address of the daily view.
+        The address of the daily view, served from the app `mise run test:functional`
+        just built.
     """
     for name in PRIVATE_FILES_ENV:
         monkeypatch.setenv(name, str(data_dir / "absent" / name))
-    with time_machine.travel(TODAY, tick=True), served_daily_view() as address:
-        yield address
+    monkeypatch.setenv(WEB_DIR_ENV, str(DEFAULT_WEB_DIR.resolve()))
+    monkeypatch.setenv("TZ", SERVER_TIME_ZONE)
+    time.tzset()
+    try:
+        with time_machine.travel(TODAY, tick=True), served_daily_view() as address:
+            yield address
+    finally:
+        monkeypatch.undo()
+        time.tzset()
 
 
 @given("the activity source fails while listing the activities")
@@ -139,7 +156,7 @@ def says_failure(page: Page) -> None:
     Args:
         page: The athlete's browser tab.
     """
-    alert = page.get_by_role("alert").filter(has_text="Garmin")
+    alert = page.get_by_role("alert").filter(has_text=SOURCE_LABEL)
     expect(alert).to_contain_text(FAILED_STEP, timeout=OUTCOME_TIMEOUT_MS)
 
 

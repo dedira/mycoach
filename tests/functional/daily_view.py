@@ -39,7 +39,7 @@ def served_daily_view() -> Iterator[str]:
         The address of the daily view.
 
     Raises:
-        AssertionError: The server did not listen in time.
+        AssertionError: The server did not listen, or did not stop, in time.
     """
     config = uvicorn.Config(
         create_app(web_directory()), host=HOST, port=ANY_FREE_PORT, log_level="warning"
@@ -48,13 +48,14 @@ def served_daily_view() -> Iterator[str]:
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
     deadline = time.monotonic() + STARTUP_TIMEOUT_S
-    while not server.started:
-        if time.monotonic() > deadline or not thread.is_alive():
-            raise AssertionError("the API serving the daily view did not start")
-        time.sleep(STARTUP_POLL_S)
-    port = server.servers[0].sockets[0].getsockname()[1]
     try:
+        while not server.started:
+            if time.monotonic() > deadline or not thread.is_alive():
+                raise AssertionError("the API serving the daily view did not start")
+            time.sleep(STARTUP_POLL_S)
+        port = server.servers[0].sockets[0].getsockname()[1]
         yield f"http://{HOST}:{port}/"
     finally:
         server.should_exit = True
         thread.join(SHUTDOWN_TIMEOUT_S)
+        assert not thread.is_alive(), "the API serving the daily view did not stop"
