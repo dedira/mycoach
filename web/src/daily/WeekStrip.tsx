@@ -188,7 +188,8 @@ function PlanNextWeek() {
     { params: { path: { job_id: jobId ?? "" } } },
     { enabled: hasJob, refetchInterval: pollWhileRunning },
   );
-  const isRunning = ask.isPending || (hasJob && !job.isError && !isFinished(job.data));
+  const hasLastingFailure = job.isError && isLasting(job.error);
+  const isRunning = ask.isPending || (hasJob && !hasLastingFailure && !isFinished(job.data));
   const hasSucceeded = job.data?.status === SUCCEEDED;
   const result = job.data?.result ?? null;
   const isStored =
@@ -243,6 +244,15 @@ function pollWhileRunning(query: {
 }): number | false {
   const { data, error } = query.state;
   const isOver = isFinished(data);
-  const isLasting = isProblem(error) && !passesByItself(error);
-  return isOver || isLasting ? false : POLL_MS;
+  return isOver || isLasting(error) ? false : POLL_MS;
+}
+
+/**
+ * Say whether reading a job failed for good, so that it is no longer followed.
+ *
+ * @param error - What the last read failed with, `null` when it did not.
+ * @returns Whether the API answered a problem that will not pass by itself.
+ */
+function isLasting(error: unknown): boolean {
+  return isProblem(error) && !passesByItself(error);
 }

@@ -7,6 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useLocation } from "react-router";
 
+import { FACTS_PATH, MEMORY_PATH, TODAY_PATH, WEEK_PATH } from "@/api/client";
 import { MockTag } from "@/components/MockTag";
 import { ScreenBoundary } from "@/components/ScreenBoundary";
 import { MemoryPanel } from "@/daily/MemoryPanel";
@@ -21,6 +22,18 @@ const TODAY_LABEL = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
   month: "long",
 });
+
+/** What the week strip reads. */
+const WEEK_READS = [WEEK_PATH, "/api/v1/week-proposals/{job_id}"];
+
+/** What the today panel reads. */
+const TODAY_READS = [TODAY_PATH, WEEK_PATH];
+
+/** What the chat reads. */
+const CHAT_READS = ["/api/v1/messages/latest", "/api/v1/messages/{job_id}"];
+
+/** What the memory panel reads. */
+const MEMORY_READS = [MEMORY_PATH, FACTS_PATH];
 
 /**
  * Show everything of the day in one view.
@@ -37,22 +50,22 @@ export function DailyScreen() {
           <MockTag missing="no route gives the season outline yet" />
         </span>
       </div>
-      <PanelBoundary>
+      <PanelBoundary reads={WEEK_READS}>
         <WeekStrip />
       </PanelBoundary>
       <div className="flex flex-wrap items-start gap-5">
         <div className="max-w-[420px] min-w-0 flex-[1_1_340px]">
-          <PanelBoundary>
+          <PanelBoundary reads={TODAY_READS}>
             <TodayPanel />
           </PanelBoundary>
         </div>
         <div className="min-w-0 flex-[999_1_460px]">
-          <PanelBoundary>
+          <PanelBoundary reads={CHAT_READS}>
             <ChatScreen />
           </PanelBoundary>
         </div>
         <div className="max-w-[360px] min-w-0 flex-[1_1_300px]">
-          <PanelBoundary>
+          <PanelBoundary reads={MEMORY_READS}>
             <MemoryPanel />
           </PanelBoundary>
         </div>
@@ -62,21 +75,32 @@ export function DailyScreen() {
 }
 
 /**
- * Keep a failure of one part of the view to that part: after a failure, what was read is
- * forgotten, and following a link, even to this view, starts the part afresh.
+ * Keep a failure of one part of the view to that part: after a failure, what that part
+ * read is reset, and following a link, even to this view, starts the part afresh. The
+ * reads are reset rather than removed, so the other parts that share one keep following
+ * it and are still read again when a message or a decision changes it.
  *
  * @param props - The part.
+ * @param props.reads - The addresses the part reads.
  * @param props.children - The part of the view.
  * @returns The part, or why it failed.
  */
-function PanelBoundary({ children }: { readonly children: ReactNode }) {
+function PanelBoundary({
+  reads,
+  children,
+}: {
+  readonly reads: readonly string[];
+  readonly children: ReactNode;
+}) {
   const location = useLocation();
   const queryClient = useQueryClient();
   return (
     <ScreenBoundary
       visit={location.key}
       onFailure={() => {
-        queryClient.removeQueries();
+        for (const path of reads) {
+          void queryClient.resetQueries({ queryKey: ["get", path] });
+        }
       }}
     >
       {children}

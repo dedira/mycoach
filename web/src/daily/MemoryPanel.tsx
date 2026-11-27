@@ -54,10 +54,11 @@ export function MemoryPanel() {
  */
 function Pending({ memory }: { readonly memory: MemoryView }) {
   const queryClient = useQueryClient();
-  const refresh = { onSuccess: refreshMemory };
+  const refresh = { onSettled: refreshMemory };
 
   /**
-   * Read the memory again once a proposal is decided.
+   * Read the memory again once a decision is answered, refused too: a refusal means the
+   * proposal was decided elsewhere, and only a fresh memory shows what still waits.
    */
   function refreshMemory(): void {
     void queryClient.invalidateQueries({ queryKey: ["get", MEMORY_PATH] });
@@ -162,11 +163,13 @@ function RecentFacts() {
   /**
    * Read the facts again once a removal is answered, refused too: a refusal means the
    * list changed, and only a fresh list can be removed from. What is due today is read
-   * again as well, since a removed effort reopens its debrief.
+   * again as well, since a removed effort reopens its debrief, and so is the week, whose
+   * checks read the facts.
    */
   function refreshFacts(): void {
     void queryClient.invalidateQueries({ queryKey: ["get", FACTS_PATH] });
     void queryClient.invalidateQueries({ queryKey: ["get", TODAY_PATH] });
+    void queryClient.invalidateQueries({ queryKey: ["get", WEEK_PATH] });
   }
   const recent: ReferencedFact[] = (facts.data?.facts ?? []).slice(-RECENT_FACTS).reverse();
   const hasNone = facts.data !== undefined && recent.length === 0;

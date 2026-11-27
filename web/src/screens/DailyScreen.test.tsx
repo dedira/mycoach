@@ -9,6 +9,7 @@ import { describe, expect, it, vi } from "vitest";
 import { App } from "../App";
 import type { components } from "../api/schema";
 import { isoDay } from "../daily/days";
+import type { Problem } from "../api/errors";
 import { apiServer } from "../test/setup";
 import {
   dueToday,
@@ -27,6 +28,60 @@ type FactRemoval = components["schemas"]["FactRemoval"];
 function openDaily(): void {
   window.history.pushState({}, "", "/");
   render(<App retryDelayMs={0} />);
+}
+
+/**
+ * Answer a message sent to the coach as processed at once.
+ *
+ * @returns The handlers of the message and of its job.
+ */
+function processedMessage() {
+  return [
+    http.post("/api/v1/messages", () =>
+      HttpResponse.json(
+        {
+          job_id: "m-1",
+          status: "queued",
+          asked_at: "2026-11-26T08:00:00+01:00",
+          finished_at: null,
+          failure: null,
+          result: null,
+        },
+        { status: 202 },
+      ),
+    ),
+    http.get("/api/v1/messages/m-1", () =>
+      HttpResponse.json({
+        job_id: "m-1",
+        status: "succeeded",
+        asked_at: "2026-11-26T08:00:00+01:00",
+        finished_at: "2026-11-26T08:00:05+01:00",
+        failure: null,
+        result: {
+          message: {
+            message_id: "8f14e45f-ceea-467f-a1f0-7a9e5c1b2d3e",
+            received_at: "2026-11-26T08:00:00+01:00",
+            text: "Rest on Mondays",
+          },
+          outcome: "understood",
+          facts: [],
+          memory_updates: [],
+          proposals: [],
+          proposals_failed: false,
+        },
+      }),
+    ),
+  ];
+}
+
+/**
+ * Send a message to the coach from the chat.
+ *
+ * @param text - What the athlete writes.
+ */
+function sendMessage(text: string): void {
+  fireEvent.change(screen.getByLabelText("Message to the coach"), { target: { value: text } });
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
 }
 
 describe("DailyScreen", () => {
@@ -278,49 +333,13 @@ describe("DailyScreen", () => {
         memoryReads += 1;
         return HttpResponse.json(memoryView());
       }),
-      http.post("/api/v1/messages", () =>
-        HttpResponse.json(
-          {
-            job_id: "m-1",
-            status: "queued",
-            asked_at: "2026-11-26T08:00:00+01:00",
-            finished_at: null,
-            failure: null,
-            result: null,
-          },
-          { status: 202 },
-        ),
-      ),
-      http.get("/api/v1/messages/m-1", () =>
-        HttpResponse.json({
-          job_id: "m-1",
-          status: "succeeded",
-          asked_at: "2026-11-26T08:00:00+01:00",
-          finished_at: "2026-11-26T08:00:05+01:00",
-          failure: null,
-          result: {
-            message: {
-              message_id: "8f14e45f-ceea-467f-a1f0-7a9e5c1b2d3e",
-              received_at: "2026-11-26T08:00:00+01:00",
-              text: "Rest on Mondays",
-            },
-            outcome: "understood",
-            facts: [],
-            memory_updates: [],
-            proposals: [],
-            proposals_failed: false,
-          },
-        }),
-      ),
+      ...processedMessage(),
     );
 
     openDaily();
     await screen.findByRole("heading", { name: "Waiting for you" });
     const readsBefore = memoryReads;
-    fireEvent.change(screen.getByLabelText("Message to the coach"), {
-      target: { value: "Rest on Mondays" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    sendMessage("Rest on Mondays");
 
     await waitFor(() => {
       expect(memoryReads).toBeGreaterThan(readsBefore);
@@ -371,5 +390,128 @@ describe("DailyScreen", () => {
 
     expect(await screen.findByText("Next week is planned.")).toBeInTheDocument();
     expect(spy).toHaveBeenCalledOnce();
+  });
+
+  it("still reads the other parts again once a message is processed after one part failed", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    let memoryReads = 0;
+    apiServer.use(
+      http.get("/api/v1/today", async () => {
+        await screen.findByText("Nothing waits for you.");
+        return HttpResponse.json(
+          dueToday({
+            to_ask: [unratedSession({ day: "2026-02-30" })],
+            ask: { question: "q", example_answer: "e" },
+          }),
+        );
+      }),
+      http.get("/api/v1/memory", () => {
+        memoryReads += 1;
+        return HttpResponse.json(memoryView());
+      }),
+      ...processedMessage(),
+    );
+
+    openDaily();
+    await screen.findByText(/cannot read: 2026-02-30/);
+    const readsBefore = memoryReads;
+    sendMessage("Rest on Mondays");
+
+    await waitFor(() => {
+      expect(memoryReads).toBeGreaterThan(readsBefore);
+    });
+    spy.mockRestore();
+  });
+
+  it("reads the memory again when a decision is refused, so a proposal decided elsewhere goes", async () => {
+    let memoryReads = 0;
+    const proposal = {
+      proposal_id: "p-2",
+      message_id: "8f14e45f-ceea-467f-a1f0-7a9e5c1b2d3e",
+      proposed_at: "2026-11-26T08:00:00+01:00",
+      description: "Monday is a rest day",
+      update: {
+        kind: "preference" as const,
+        long_run_weekdays: null,
+        rest_weekdays: ["monday" as const],
+      },
+    };
+    apiServer.use(
+      http.get("/api/v1/memory", () => {
+        memoryReads += 1;
+        const isFirst = memoryReads === 1;
+        return HttpResponse.json(memoryView({ pending: isFirst ? [proposal] : [] }));
+      }),
+      http.post("/api/v1/memory/proposals/:id/reject", () =>
+        HttpResponse.json(
+          { kind: "conflict", detail: "This proposal was already decided." } satisfies Problem,
+          { status: 409 },
+        ),
+      ),
+    );
+
+    openDaily();
+    fireEvent.click(await screen.findByRole("button", { name: "Not now" }));
+
+    expect(await screen.findByText("Nothing waits for you.")).toBeInTheDocument();
+  });
+
+  it("reads the week again once a fact is removed, since its checks read the facts", async () => {
+    let weekReads = 0;
+    const fact = {
+      kind: "check_in" as const,
+      message_id: "8f14e45f-ceea-467f-a1f0-7a9e5c1b2d3e",
+      day: "2026-11-26",
+      sleep_quality: "poor" as const,
+      heavy_legs: null,
+    };
+    apiServer.use(
+      http.get("/api/v1/weeks/:week", () => {
+        weekReads += 1;
+        return HttpResponse.json(plannedWeek());
+      }),
+      http.get("/api/v1/facts", () =>
+        HttpResponse.json(
+          recordedFacts([{ reference: "8f14e45f/1", position: 1, index: 0, fact }]),
+        ),
+      ),
+      http.post("/api/v1/facts/removals", () => HttpResponse.json({ facts: [fact] })),
+    );
+
+    openDaily();
+    const button = await screen.findByRole("button", { name: /Remove: check-in/ });
+    const readsBefore = weekReads;
+    fireEvent.click(button);
+
+    await waitFor(() => {
+      expect(weekReads).toBeGreaterThan(readsBefore);
+    });
+  });
+
+  it("keeps Plan next week disabled while the proposal cannot be read for a passing reason", async () => {
+    apiServer.use(
+      http.post("/api/v1/week-proposals", () =>
+        HttpResponse.json(
+          {
+            job_id: "w-3",
+            status: "queued",
+            asked_at: "2026-11-26T08:00:00+01:00",
+            finished_at: null,
+            failure: null,
+            result: null,
+          },
+          { status: 202 },
+        ),
+      ),
+      http.get("/api/v1/week-proposals/w-3", () =>
+        HttpResponse.json({ kind: "busy", detail: "Busy." } satisfies Problem, { status: 503 }),
+      ),
+    );
+
+    openDaily();
+    fireEvent.click(await screen.findByRole("button", { name: "Plan next week" }));
+
+    expect(await screen.findByText(/Busy/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Plan next week" })).toBeDisabled();
   });
 });
