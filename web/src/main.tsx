@@ -5,6 +5,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { App } from "./App";
+import "./styles.css";
 
 /** Element of `index.html` the app renders into. */
 const root = document.getElementById("root");

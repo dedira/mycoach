@@ -1,0 +1,61 @@
+/**
+ * How the app writes the values the API returns: days, durations and distances. It only
+ * formats, it never computes.
+ */
+import { UnreadableRecord } from "./api/errors";
+
+/** Language of the app's own words and dates. */
+const DISPLAY_LOCALE = "en-GB";
+
+/** Shape of a day as the API gives it. */
+const ISO_DAY = /^(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})$/;
+
+/** How a day is written, such as "Thursday 26 November". */
+const DAY_FORMAT = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+});
+
+/**
+ * Write a day the API gives as `YYYY-MM-DD`, in the athlete's calendar.
+ *
+ * @param isoDay - The day.
+ * @returns The day in words.
+ * @throws {UnreadableRecord} When it is not a day of the calendar.
+ */
+export function formatDay(isoDay: string): string {
+  const groups = ISO_DAY.exec(isoDay)?.groups;
+  const year = Number(groups?.year);
+  const month = Number(groups?.month);
+  const day = Number(groups?.day);
+  const date = new Date(0);
+  date.setFullYear(year, month - 1, day);
+  date.setHours(0, 0, 0, 0);
+  const isCalendarDay =
+    date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
+  if (!isCalendarDay) {
+    throw new UnreadableRecord(`The coach sent a day the app cannot read: ${isoDay}`);
+  }
+  return DAY_FORMAT.format(date);
+}
+
+/**
+ * Write a duration in whole minutes.
+ *
+ * @param minutes - The duration.
+ * @returns The duration, such as "45 min".
+ */
+export function formatMinutes(minutes: number): string {
+  return `${String(Math.round(minutes))} min`;
+}
+
+/**
+ * Write a distance to the tenth of a kilometre.
+ *
+ * @param kilometres - The distance.
+ * @returns The distance, such as "10.2 km".
+ */
+export function formatKilometres(kilometres: number): string {
+  return `${kilometres.toFixed(1)} km`;
+}

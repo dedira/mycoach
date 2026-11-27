@@ -1532,16 +1532,27 @@
                 "type": "null"
               }
             ]
+          },
+          "answer_words": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/SportFamily"
+            },
+            "type": "object",
+            "title": "Answer Words"
           }
         },
         "type": "object",
         "required": [
           "to_ask",
           "cannot_reach",
-          "ask"
+          "ask",
+          "answer_words"
         ],
         "title": "Debrief",
-        "description": "Activities of the short window that wait for the athlete's effort.\n\nAttributes:\n    to_ask: Activities an answer can reach, newest day first.\n    cannot_reach: Activities no answer can reach yet, newest day first.\n    ask: The question asking their efforts, with an example; `None` when there is\n        no activity to ask about."
+        "description": "Activities of the short window that wait for the athlete's effort.\n\nAttributes:\n    to_ask: Activities an answer can reach, newest day first.\n    cannot_reach: Activities no answer can reach yet, newest day first.\n    ask: The question asking their efforts, with an example; `None` when there is\n        no activity to ask about.\n    answer_words: The athlete's word for the sport family of each activity to ask\n        about, the one an answer uses to reach it."
       },
       "DueToday": {
         "properties": {

@@ -1,12 +1,12 @@
 # Front end
 
-What the web app must offer, and what is left to decide. Its toolchain and its serving by the API are built, its screens are not; the contract with the back end is partly built.
+What the web app must offer, and what is left to decide. Its toolchain, its serving by the API and the Today screen are built, the other screens are not; the contract with the back end is partly built.
 
 > **TL;DR**
 > - **Planned:** a web app served from the athlete's own computer: used in its browser during the POC, from the phone after it ([ADR 0009](../decisions/0009-phone-access.md)).
 > - Its technology is decided in [ADR 0006](../decisions/0006-web-app-technology.md): a single-page app in TypeScript with React, installable on the phone; its router and data fetching in [ADR 0010](../decisions/0010-web-routing-and-data-fetching.md): React Router and TanStack Query. The API it calls, a versioned JSON API built with FastAPI, is decided in [ADR 0007](../decisions/0007-back-end-api.md).
 > - It adds no coaching logic: it calls the API, over the same application layer as the commands.
-> - **Built:** the app's folder `web/` with its toolchain and typed API client, built into the image and served by the API at the root.
+> - **Built:** the app's folder `web/` with its toolchain and typed API client, built into the image and served by the API at the root; the router, the query client and the Today screen. The other screens are Planned.
 
 ## Needs it serves
 
@@ -19,7 +19,7 @@ What the web app must offer, and what is left to decide. Its toolchain and its s
 | NFR-P1, NFR-P5 | Keep data on the athlete's computer; send nothing to a third party beyond what the back end already sends |
 | NFR-U2 | Short messages, depth on demand |
 
-## Screens (Planned)
+## Screens (Today Built, the others Planned)
 
 ```mermaid
 flowchart LR
@@ -36,6 +36,8 @@ flowchart LR
     week --> chat
 ```
 
+Today (Built, at `/`) shows the debrief: the activities of the short window without effort, newest first, each with the athlete's word for its sport, the single question with its example answer, and apart the activities an answer cannot reach yet; the athlete answers in the chat, still Planned. The brief and the weekly review join it when they are built. An unknown address shows a way back to Today.
+
 Each screen maps to a command that exists today: Today to `mycoach-open`, Chat to `mycoach-say`, Week to `mycoach-plan`, Memory to `mycoach-memory`, Recorded facts to `mycoach-facts`.
 
 ## Toolchain and serving (Built)
@@ -45,10 +47,11 @@ The app lives in `web/`: React and TypeScript in strict mode, built by Vite, lin
 | Element | Where | What it does |
 | --- | --- | --- |
 | API client | `web/src/api/client.ts` | A typed `fetch` client (openapi-fetch) over the types generated from `docs/api/openapi.json` into `web/src/api/schema.d.ts`; the git hook fails when they are stale |
-| Development server | `mise run web:dev`, `127.0.0.1:5173` | Live reload; forwards `/api` to the API server on `127.0.0.1:8000`, so the app calls the same origin as once served |
+| Development server | `mise run web:dev`, `127.0.0.1:5173` | Live reload; forwards `/api` to the API server on `127.0.0.1:8000`, so the app calls the same origin as once served. When the API is stopped, the forwarding answers an empty error, shown as a failure of the server rather than "cannot be reached" |
 | Build | `mise run web:build`, `web/dist/` | Static files; the Docker image builds them in a Node stage and keeps no Node |
 | Serving | `api.web`, `MYCOACH_WEB_DIR` | The API serves the built app at every path outside `/api`: a read of a path that names no file opens its entry page, checked again on each visit, except a missing file of the build, under `assets/` or at the root such as the icon, which is not found; unavailable while the app is rebuilt; a write is refused; under `/api` the API routes, redirects and refuses requests as without the app. The server does not start without a built app |
 | Checks | git hook, `mise run web:check`, CI | Lint, format, type check, API types current, tests |
+| Routing and data | `web/src/App.tsx`, `web/src/api/queryClient.ts` | React Router picks the screen from the address; TanStack Query reads the API through hooks typed by the contract (openapi-react-query), keeps data fresh for 30 seconds, sends requests even when the device says it is offline (the server is on the same computer), and tries a failed read again, twice at most, only when the server was busy, a service was away or the server could not be reached; an error answer without a problem is said as a failure of the server, never retried; a screen that fails while shown keeps the header and says why ([ADR 0010](../decisions/0010-web-routing-and-data-fetching.md)) |
 
 ## Contract with the back end (partly Built)
 

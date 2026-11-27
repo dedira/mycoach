@@ -37,7 +37,7 @@ def test_today_gives_the_load_and_the_debrief(client: TestClient) -> None:
 
     assert response.status_code == HTTPStatus.OK
     assert set(response.json()) == {"summary", "debrief"}
-    assert set(response.json()["debrief"]) == {"to_ask", "cannot_reach", "ask"}
+    assert set(response.json()["debrief"]) == {"to_ask", "cannot_reach", "ask", "answer_words"}
 
 
 def test_load_gives_the_summary_up_to_today(client: TestClient) -> None:

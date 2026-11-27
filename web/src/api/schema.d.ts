@@ -758,6 +758,8 @@ export interface components {
          *         cannot_reach: Activities no answer can reach yet, newest day first.
          *         ask: The question asking their efforts, with an example; `None` when there is
          *             no activity to ask about.
+         *         answer_words: The athlete's word for the sport family of each activity to ask
+         *             about, the one an answer uses to reach it.
          */
         Debrief: {
             /** To Ask */
@@ -765,6 +767,10 @@ export interface components {
             /** Cannot Reach */
             cannot_reach: components["schemas"]["SessionLoad"][];
             ask: components["schemas"]["EffortQuestion"] | null;
+            /** Answer Words */
+            answer_words: {
+                [key: string]: string;
+            };
         };
         /**
          * DueToday
