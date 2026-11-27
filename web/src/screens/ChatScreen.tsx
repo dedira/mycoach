@@ -95,6 +95,8 @@ interface Attempt {
   readonly words: string;
   /** Whether sending it again may reuse its identifier: not when another job holds it. */
   readonly isReusable: boolean;
+  /** Whether it may have reached the coach: no answer came, or one without a problem. */
+  readonly mayHaveArrived: boolean;
 }
 
 /**
@@ -115,6 +117,8 @@ function Composer({ onSent }: { readonly onSent: (message: SentMessage) => void 
   const canSend = words.length > 0 && !send.isPending;
   const isSameAsFailed = send.isError && failed !== null && failed.words === words;
   const canSendAgain = isSameAsFailed && failed.isReusable;
+  const isEditedAfterLostAnswer =
+    send.isError && failed !== null && failed.mayHaveArrived && failed.words !== words;
 
   /**
    * Send the message, under the identifier of the failed attempt when the words are the
@@ -176,7 +180,12 @@ function Composer({ onSent }: { readonly onSent: (message: SentMessage) => void 
    */
   function notSent(error: unknown, sent: { body: { message_id: string; text: string } }): void {
     const isTaken = isProblem(error) && error.kind === CONFLICT;
-    setFailed({ messageId: sent.body.message_id, words: sent.body.text, isReusable: !isTaken });
+    setFailed({
+      messageId: sent.body.message_id,
+      words: sent.body.text,
+      isReusable: !isTaken,
+      mayHaveArrived: !isProblem(error),
+    });
   }
 
   return (
@@ -193,6 +202,12 @@ function Composer({ onSent }: { readonly onSent: (message: SentMessage) => void 
         }}
       />
       {isSameAsFailed && <ProblemMessage error={send.error} />}
+      {isEditedAfterLostAnswer && (
+        <p role="status">
+          Your earlier message may already be with the coach: sending these words makes a new
+          message.
+        </p>
+      )}
       <button type="submit" disabled={!canSend}>
         {canSendAgain ? "Send again" : "Send"}
       </button>

@@ -445,6 +445,7 @@ describe("ChatScreen", () => {
     write("Bonjour");
 
     expect(await screen.findByText("No such job.", {}, AFTER_A_POLL)).toBeInTheDocument();
+    expect(screen.queryByText("The coach is reading your message.")).toBeNull();
     const readsWhenForgotten = reads;
     await new Promise((resolve) => setTimeout(resolve, LONGER_THAN_A_POLL_MS));
     expect(reads).toBe(readsWhenForgotten);
@@ -529,6 +530,19 @@ describe("ChatScreen", () => {
     const readsWhenFailed = reads;
     await new Promise((resolve) => setTimeout(resolve, LONGER_THAN_A_POLL_MS));
     expect(reads).toBe(readsWhenFailed);
+  });
+
+  it("warns that edited words make a new message when the earlier answer was lost", async () => {
+    openChat();
+    apiServer.use(http.post(MESSAGES, () => HttpResponse.error()));
+
+    write("Rode 45 min");
+    await screen.findByRole("alert");
+    fireEvent.change(screen.getByLabelText("Message to the coach"), {
+      target: { value: "Rode 45 min easy" },
+    });
+
+    expect(screen.getByRole("status")).toHaveTextContent("may already be with the coach");
   });
 
   it("shows why a job failed", async () => {

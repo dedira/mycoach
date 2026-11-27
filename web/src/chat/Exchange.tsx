@@ -98,7 +98,7 @@ export function Exchange({
       <p className="athlete">{hasText ? text : "Your last message"}</p>
       <div className="coach" aria-live="polite">
         {job.isError && <ProblemMessage error={job.error} />}
-        {data !== undefined && <JobView job={data} />}
+        {data !== undefined && <JobView job={data} isStopped={job.isError} />}
       </div>
     </article>
   );
@@ -108,11 +108,13 @@ export function Exchange({
  * Show where the processing of a message is, or what came of it.
  *
  * @param props - The job.
- * @param props.job - The job processing the message.
+ * @param props.job - The job processing the message, as last read.
+ * @param props.isStopped - Whether its last read failed: it is then no longer said to be
+ * read, the failure is shown instead.
  * @returns The coach's side of the exchange.
  */
-function JobView({ job }: { readonly job: MessageJob }) {
-  const isWaiting = !isFinished(job);
+function JobView({ job, isStopped }: { readonly job: MessageJob; readonly isStopped: boolean }) {
+  const isWaiting = !isFinished(job) && !isStopped;
   const { failure, result } = job;
   const hasFailed = job.status === "failed";
   const hasFailedWithReason = hasFailed && failure !== null;
