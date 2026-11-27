@@ -1,6 +1,7 @@
 """The API application: its version prefix, its routes and its OpenAPI document."""
 
 from enum import StrEnum
+from pathlib import Path
 
 from fastapi import APIRouter, FastAPI
 from fastapi.routing import APIRoute
@@ -10,6 +11,7 @@ from mycoach.api.docs import add_docs
 from mycoach.api.errors import handle_errors
 from mycoach.api.jobs import job_routes
 from mycoach.api.reads import read_routes
+from mycoach.api.web import add_web_app
 from mycoach.api.writes import write_routes
 from mycoach.application.jobs import JobRunner
 
@@ -41,8 +43,12 @@ class Health(BaseModel):
     status: Status
 
 
-def create_app() -> FastAPI:
+def create_app(web_app: Path | None = None) -> FastAPI:
     """Build the application with every route of the current version.
+
+    Args:
+        web_app: Folder of the built web app to serve at the root, or `None` for the API
+            alone.
 
     Returns:
         The application.
@@ -63,6 +69,8 @@ def create_app() -> FastAPI:
     router.include_router(job_routes())
     app.include_router(router)
     add_docs(app, API_PREFIX)
+    if web_app is not None:
+        add_web_app(app, web_app)
     handle_errors(app)
     return app
 

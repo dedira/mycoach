@@ -186,7 +186,7 @@ The weekly planner, being built, reads two private files, validated by code. A v
 
 ## Development
 
-Python 3.14 and PDM, both pinned with [mise](https://mise.jdx.dev). Install everything and the git hooks once:
+Python 3.14 and PDM for the back end, Node 26 and pnpm for the web app in `web/`, all pinned with [mise](https://mise.jdx.dev). Install everything and the git hooks once:
 
 ```bash
 mise install && mise run install
@@ -218,6 +218,18 @@ After a change to a route or to a record the API returns, write the OpenAPI docu
 
 ```bash
 mise run api:openapi
+```
+
+The API also serves the web app at `http://127.0.0.1:8000/`, built into the image. To work on the app with live reload, start the API, then the development server, which forwards `/api` to it, and open `http://127.0.0.1:5173`:
+
+```bash
+mise run web:dev
+```
+
+After a change to the OpenAPI document, write the web app's API types again (the git hook checks they are current):
+
+```bash
+mise run web:api-types
 ```
 
 To see which acceptance scenarios pass and which are not built yet:

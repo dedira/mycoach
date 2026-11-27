@@ -1,10 +1,32 @@
 [tools]
 python = "3.14.10"
 pdm = "2.29.7"
+node = "26.13.1"
+pnpm = "12.23.0"
 
 [tasks."install"]
-description = "Install the project and its development tools, from the lockfile"
-run = "pdm install --frozen-lockfile && pdm run pre-commit install"
+description = "Install the project, the web app and their development tools, from the lockfiles"
+run = "pdm install --frozen-lockfile && pnpm --dir web install --frozen-lockfile && pdm run pre-commit install"
+
+[tasks."web:install"]
+description = "Install the web app's dependencies, from its lockfile"
+run = "pnpm --dir web install --frozen-lockfile"
+
+[tasks."web:dev"]
+description = "Serve the web app with live reload on 127.0.0.1:5173, calling the API started by mise run api"
+run = "pnpm --dir web run dev"
+
+[tasks."web:check"]
+description = "Lint, check the format and the types of the web app, then run its tests"
+run = "pnpm --dir web run lint && pnpm --dir web run format:check && pnpm --dir web run typecheck && pnpm --dir web run test"
+
+[tasks."web:build"]
+description = "Build the web app into web/dist, the folder the API serves outside Docker"
+run = "pnpm --dir web run build"
+
+[tasks."web:api-types"]
+description = "Write the web app's API types after a change to the OpenAPI document"
+run = "pnpm --dir web run api-types"
 
 [tasks."build"]
 description = "Build the image the commands run in"
@@ -76,5 +98,5 @@ description = "Run the @poc and @active deterministic acceptance scenarios; unbu
 run = "pdm run pytest tests/functional -rx"
 
 [tasks."check"]
-description = "Everything CI runs: hooks on the whole tree, then unit and functional tests"
-run = [{ task = "hooks:run" }, { task = "test:unit" }, { task = "test:functional" }]
+description = "Everything CI runs: hooks on the whole tree, unit and functional tests, then the web app checks"
+run = [{ task = "hooks:run" }, { task = "test:unit" }, { task = "test:functional" }, { task = "web:check" }]

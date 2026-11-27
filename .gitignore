@@ -23,3 +23,7 @@ __pypackages__/
 
 # Personal athlete data (profile, health, races), never committed
 private/
+
+# Web app dependencies and build output
+web/node_modules/
+web/dist/

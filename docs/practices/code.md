@@ -21,7 +21,9 @@ A load-increase limit or a recovery delay is a coaching decision backed by evide
 **Condensed:** No inline business literal (sport, zone, session priority, status). Define an enumeration once and reference it everywhere.
 
 ### Docstrings only
-**Condensed:** Docstrings (Google convention), never inline comments, in every file type including YAML, TOML and shell. Only functional pragmas are allowed.
+**Condensed:** Docstrings (Google convention in Python, TSDoc in TypeScript) only, never inline comments, in every file type including YAML, TOML and shell. Only functional pragmas are allowed.
+
+In the web app, ESLint requires a TSDoc comment on every function, component, class and method (`eslint-plugin-jsdoc`) and refuses a comment on the same line as code (`no-inline-comments`). A module opens with a TSDoc block saying what it holds, like a Python module docstring.
 
 ### No planning references in code
 **Condensed:** No need, hypothesis or decision-record ID in code or docstrings. Traceability lives in commits and pull requests. Exception: functional tests name the `AC-xxx` they verify.
@@ -50,6 +52,16 @@ Initial contracts:
 - Activity sources do not import each other and expose only normalised domain models.
 - Model-powered capabilities never write to the store directly. They return proposals that go through the guardrails.
 - Runtime code never imports test resources.
+
+### The web app formats, the API decides
+**Condensed:** The web app formats what the API returns and never computes coaching. It shows text from the athlete or a model as text, never as HTML.
+
+Coaching logic lives once, in the Python core, so a phone app later gets the same behaviour from the same API. Text written by the athlete or by a model may contain anything: rendered as text by React, it can never become markup or script. ESLint refuses `dangerouslySetInnerHTML`, `innerHTML` and `outerHTML`.
+
+### A typed client, generated
+**Condensed:** The web app calls the API only through the client typed from the OpenAPI document, never with hand-written types.
+
+`mise run web:api-types` writes `web/src/api/schema.d.ts` from `docs/api/openapi.json`, and the git hook fails when it is stale. A change to the contract then breaks the type check of every screen it affects.
 
 ### Explicit error hierarchy
 **Condensed:** Errors are domain exceptions from one small hierarchy (source unavailable, validation failed, rule violated, …), raised with context and never swallowed.

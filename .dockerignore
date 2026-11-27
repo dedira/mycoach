@@ -9,3 +9,5 @@ data
 .ruff_cache
 .pytest_cache
 private
+web/node_modules
+web/dist

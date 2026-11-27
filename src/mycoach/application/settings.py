@@ -206,3 +206,30 @@ def api_port() -> int:
     if not is_port:
         raise ConfigurationError(f"{API_PORT_ENV} must be a port number, got {value!r}")
     return int(value)
+
+
+WEB_DIR_ENV = "MYCOACH_WEB_DIR"
+"""Environment variable overriding the folder of the built web app."""
+
+DEFAULT_WEB_DIR = Path("web/dist")
+"""Built web app used when the environment variable is not set, written by `mise run web:build`."""
+
+WEB_ENTRY_PAGE = "index.html"
+"""Page every path of the web app opens, the app choosing the screen from the path."""
+
+
+def web_directory() -> Path:
+    """Locate the built web app the API serves.
+
+    Returns:
+        The folder named by `WEB_DIR_ENV`, or `DEFAULT_WEB_DIR`.
+
+    Raises:
+        ConfigurationError: The folder holds no entry page: the app is not built.
+    """
+    directory = _path(WEB_DIR_ENV, DEFAULT_WEB_DIR)
+    if not (directory / WEB_ENTRY_PAGE).is_file():
+        raise ConfigurationError(
+            f"{directory} holds no {WEB_ENTRY_PAGE}: build the web app with mise run web:build"
+        )
+    return directory
