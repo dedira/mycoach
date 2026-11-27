@@ -1,3 +1,12 @@
+FROM node:26.13.1-slim AS web
+
+RUN npm install --global --ignore-scripts pnpm@12.23.0
+WORKDIR /web
+COPY web/package.json web/pnpm-lock.yaml web/pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile
+COPY web ./
+RUN pnpm run build
+
 FROM python:3.14.10-slim AS build
 
 ENV PDM_CHECK_UPDATE=false
@@ -19,9 +28,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     MYCOACH_CONSTRAINTS=/private/constraints.json \
     MYCOACH_RACES=/private/races.json \
     MYCOACH_TRAINING_REFERENCES=/private/training-references.json \
-    MYCOACH_KNOWLEDGE_DIR=/app/knowledge
+    MYCOACH_KNOWLEDGE_DIR=/app/knowledge \
+    MYCOACH_WEB_DIR=/app/web
 RUN useradd --create-home --uid 1000 coach && mkdir -p /data && chown coach /data
 COPY --from=build /app/.venv /app/.venv
 COPY knowledge /app/knowledge
+COPY --from=web /web/dist /app/web
 USER coach
 ENTRYPOINT ["mycoach-fetch"]

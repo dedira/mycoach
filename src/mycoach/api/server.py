@@ -11,8 +11,10 @@ from mycoach.application.settings import (
     API_PORT_ENV,
     DEFAULT_API_HOST,
     DEFAULT_API_PORT,
+    WEB_DIR_ENV,
     api_host,
     api_port,
+    web_directory,
 )
 from mycoach.errors import MyCoachError
 
@@ -36,15 +38,16 @@ def main(argv: list[str] | None = None) -> int:
         prog="mycoach-api",
         description=(
             f"Serve the MyCoach API. Interface and port from {API_HOST_ENV} "
-            f"(default {DEFAULT_API_HOST}) and {API_PORT_ENV} (default {DEFAULT_API_PORT})."
+            f"(default {DEFAULT_API_HOST}) and {API_PORT_ENV} (default {DEFAULT_API_PORT}); "
+            f"the built web app from {WEB_DIR_ENV}."
         ),
     ).parse_args(argv)
     try:
-        host, port = api_host(), api_port()
+        host, port, web_app = api_host(), api_port(), web_directory()
     except MyCoachError as error:
         print(f"error: {error}", file=sys.stderr)
         return EXIT_ERROR
-    uvicorn.run(create_app(), host=host, port=port)
+    uvicorn.run(create_app(web_app), host=host, port=port)
     return EXIT_OK
 
 

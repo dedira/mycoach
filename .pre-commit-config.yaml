@@ -35,7 +35,7 @@ repos:
         name: detect secrets
         language: system
         entry: pdm run detect-secrets-hook --baseline .secrets.baseline
-        exclude: ^pdm\.lock$
+        exclude: ^(pdm\.lock|web/pnpm-lock\.yaml)$
       - id: no-unicode-dashes
         name: no em dash, en dash or Unicode arrow
         language: pygrep
@@ -71,4 +71,28 @@ repos:
         language: system
         entry: pdm run python scripts/export_openapi.py --check
         files: ^(src/|scripts/export_openapi\.py$|docs/api/openapi\.json$|pdm\.lock$)
+        pass_filenames: false
+      - id: web-lint
+        name: web app lint
+        language: system
+        entry: pnpm --dir web run lint
+        files: ^web/
+        pass_filenames: false
+      - id: web-format
+        name: web app format
+        language: system
+        entry: pnpm --dir web run format:check
+        files: ^web/
+        pass_filenames: false
+      - id: web-types
+        name: web app type check
+        language: system
+        entry: pnpm --dir web run typecheck
+        files: ^web/
+        pass_filenames: false
+      - id: web-api-types
+        name: web app API types are current
+        language: system
+        entry: pnpm --dir web run api-types:check
+        files: ^(docs/api/openapi\.json|web/src/api/schema\.d\.ts|web/pnpm-lock\.yaml)$
         pass_filenames: false

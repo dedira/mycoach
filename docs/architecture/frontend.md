@@ -1,11 +1,12 @@
 # Front end
 
-What the web app must offer, and what is left to decide. The web app is not built; the reads of its contract with the back end are.
+What the web app must offer, and what is left to decide. Its toolchain and its serving by the API are built, its screens are not; the contract with the back end is partly built.
 
 > **TL;DR**
 > - **Planned:** a web app served from the athlete's own computer: used in its browser during the POC, from the phone after it ([ADR 0009](../decisions/0009-phone-access.md)).
 > - Its technology is decided in [ADR 0006](../decisions/0006-web-app-technology.md): a single-page app in TypeScript with React, installable on the phone. The API it calls, a versioned JSON API built with FastAPI, is decided in [ADR 0007](../decisions/0007-back-end-api.md).
 > - It adds no coaching logic: it calls the API, over the same application layer as the commands.
+> - **Built:** the app's folder `web/` with its toolchain and typed API client, built into the image and served by the API at the root.
 
 ## Needs it serves
 
@@ -37,6 +38,18 @@ flowchart LR
 
 Each screen maps to a command that exists today: Today to `mycoach-open`, Chat to `mycoach-say`, Week to `mycoach-plan`, Memory to `mycoach-memory`, Recorded facts to `mycoach-facts`.
 
+## Toolchain and serving (Built)
+
+The app lives in `web/`: React and TypeScript in strict mode, built by Vite, linted by ESLint with typescript-eslint, the React hooks rules and the TSDoc rules, formatted by Prettier, tested by Vitest with React Testing Library and Mock Service Worker ([ADR 0004](../decisions/0004-development-tooling.md), front-end toolchain). Node and pnpm are pinned by mise; pnpm installs from the committed lockfile, runs no dependency install script and refuses a version published less than a day ago.
+
+| Element | Where | What it does |
+| --- | --- | --- |
+| API client | `web/src/api/client.ts` | A typed `fetch` client (openapi-fetch) over the types generated from `docs/api/openapi.json` into `web/src/api/schema.d.ts`; the git hook fails when they are stale |
+| Development server | `mise run web:dev`, `127.0.0.1:5173` | Live reload; forwards `/api` to the API server on `127.0.0.1:8000`, so the app calls the same origin as once served |
+| Build | `mise run web:build`, `web/dist/` | Static files; the Docker image builds them in a Node stage and keeps no Node |
+| Serving | `api.web`, `MYCOACH_WEB_DIR` | The API serves the built app at every path outside `/api`: a read of a path that names no file opens its entry page, checked again on each visit, except a missing file of the build, under `assets/` or at the root such as the icon, which is not found; unavailable while the app is rebuilt; a write is refused; under `/api` the API routes, redirects and refuses requests as without the app. The server does not start without a built app |
+| Checks | git hook, `mise run web:check`, CI | Lint, format, type check, API types current, tests |
+
 ## Contract with the back end (partly Built)
 
 The app talks to the back end through the versioned JSON API of [ADR 0007](../decisions/0007-back-end-api.md), which a phone app could use too, with a client generated from its OpenAPI document. It needs, at least, the operations the commands offer today:
@@ -57,7 +70,7 @@ The back end returns typed records, the ones the commands already build, so the 
 
 ## Left to decide
 
-- The router and the data-fetching library.
+- The router and the data-fetching library, before the first screen.
 - How fetches are scheduled.
 - Access on the home network: authentication, HTTPS, and what happens away from home; it blocks the first use from the phone. Deferred until after the POC ([ADR 0009](../decisions/0009-phone-access.md)): during the POC the app runs in the computer's browser.
 - The final data location ([ADR 0002](../decisions/0002-data-storage-location.md)).

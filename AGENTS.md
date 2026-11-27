@@ -27,7 +27,7 @@ Discovery is done. The build phase is open **for the POC only** (ADR 0003). Do n
 - A feature never grows an already fat module: the new responsibility is extracted in the same change.
 - No magic value: coaching thresholds are rules in `knowledge/rules/` linked to a sourced card. Other surprising literals are named constants with a docstring.
 - No inline business literal: define an enumeration once and reference it everywhere.
-- Docstrings (Google convention) only, never inline comments, in every file type. Only functional pragmas are allowed.
+- Docstrings (Google convention in Python, TSDoc in TypeScript) only, never inline comments, in every file type. Only functional pragmas are allowed.
 - No need, hypothesis or decision ID in code. Traceability lives in commits and pull requests (exception: `AC-xxx` in functional tests).
 - No fallback chain masking missing data: read the canonical value and flag the gap.
 - Named boolean conditions, typed records, no positional tuple indexing.
@@ -35,10 +35,13 @@ Discovery is done. The build phase is open **for the POC only** (ADR 0003). Do n
 - Reuse before writing: search for an existing helper or established library first.
 - Architecture contracts (who may import what) are checked automatically. A violation means the code is in the wrong place.
 - Errors are domain exceptions from one small hierarchy, raised with context and never swallowed.
+- The web app formats what the API returns and never computes coaching. It shows text from the athlete or a model as text, never as HTML.
+- The web app calls the API only through the client typed from the OpenAPI document, never with hand-written types.
 
 ## Tests
 
 - Unit tests for pure logic (metrics, guardrails, scheduling, normalisation). Wiring and I/O are covered by functional tests.
+- Web app tests render components against a simulated API answering with the contract's records; they never reach a real server.
 - External test data is recorded from real calls, then anonymised. It is never hand-invented and never personal.
 - The test suite never calls the live activity platform or a paid model.
 - `@evaluated` scenarios run in the evaluation harness, on prompt, knowledge or model changes.

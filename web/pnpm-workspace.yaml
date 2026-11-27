@@ -1,0 +1,5 @@
+engineStrict: true
+strictPeerDependencies: true
+minimumReleaseAgeStrict: true
+savePrefix: ""
+minimumReleaseAge: 1440

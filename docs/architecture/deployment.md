@@ -5,6 +5,7 @@ What runs where, today and in the planned web app.
 > **TL;DR**
 > - Today: one Docker image, one Compose service per command, started by mise tasks on the athlete's computer. Each run reads and writes files, then stops.
 > - Built: the API server runs as a long-running Compose service, `api`, reachable from this computer only (`127.0.0.1:8000`); it answers the read routes (today, load, weeks, memory, facts), the quick writes (decide a memory proposal, remove facts), and the slow operations as jobs it polls: proposing next week, fetching the activities of the last 28 days, sending a message.
+> - Built: the image holds the built web app, and the API serves it at `http://127.0.0.1:8000/`; its screens are still to build.
 > - Planned: the API serves the operations and the web app to the athlete's phone over the home network, once access is decided.
 > - Where the data finally lives is still open ([ADR 0002](../decisions/0002-data-storage-location.md)).
 
@@ -64,8 +65,8 @@ Details that matter:
 - The commands and the server may run at the same time: every write takes the lock `data/.write.lock` ([Data](data.md#concurrent-writes-built)). On Docker Desktop for macOS or Windows, where a lock between containers on a bind mount was reported not exclusive, the check before each rewrite makes a lost update unlikely and visible, not impossible.
 - One server process owns the jobs of a data directory: a job it finds queued or running that none of its threads holds was left by a server that stopped. On first use, a message not yet processed is queued again, in the order it was sent; any other such job is failed, to be asked for again. Never run two servers on the same `data/`.
 - Running the product natively on Windows, outside Docker, is not supported yet: the stores make a replaced file durable by opening its folder, which Windows does not allow.
-- The image holds the code, the knowledge cards and the rules; it never holds `.env`, `data/` or `private/` (`.dockerignore`).
-- CI runs every hook and test (`mise run check`), runs the lock tests natively on Linux, macOS and Windows, builds the image, checks the Compose file, starts every command with `--help` and reads the planning knowledge inside the image.
+- The image holds the code, the knowledge cards, the rules and the built web app (`/app/web`, built in a Node stage, no Node kept); it never holds `.env`, `data/` or `private/` (`.dockerignore`).
+- CI runs every hook and test (`mise run check`), runs the lock tests natively on Linux, macOS and Windows, builds the image, checks the Compose file, starts every command with `--help`, finds the built web app and reads the planning knowledge inside the image.
 
 ## Planned: the web app
 
@@ -88,7 +89,7 @@ flowchart LR
 ```
 
 - **Runtime:** the athlete's own computer, reached from the phone over the home network ([ADR 0003](../decisions/0003-poc-technical-choices.md), D-5). Remote access is out of the POC.
-- **Core reuse:** the back end will call the application layer the commands already call (Built), over the same domain modules, as decided in [ADR 0007](../decisions/0007-back-end-api.md) (see [Back-end modules](backend-modules.md)); the back end will also serve the built web app.
+- **Core reuse:** the back end will call the application layer the commands already call (Built), over the same domain modules, as decided in [ADR 0007](../decisions/0007-back-end-api.md) (see [Back-end modules](backend-modules.md)); the back end serves the built web app (Built).
 - **Open:**
   - access on the home network: authentication and HTTPS, which block the first use from the phone and the installation on Android; deferred until after the POC ([ADR 0009](../decisions/0009-phone-access.md)), the app being used on the computer meanwhile;
   - the final data location (ADR 0002);
