@@ -128,6 +128,42 @@ def test_the_api_answers_wrong_methods_and_slashes_as_without_the_app(built_app:
         )
 
 
+@pytest.mark.parametrize("path", ["/", "/index.html", "/week"])
+def test_a_write_to_the_app_is_refused(built_app: Path, path: str) -> None:
+    """A client posting to the wrong address is told it cannot, never that it worked."""
+    client = TestClient(create_app(built_app))
+
+    response = client.post(path)
+
+    assert response.status_code == 405
+    assert response.headers["allow"] == "GET, HEAD"
+
+
+def test_a_screen_path_with_a_dot_opens_the_app(built_app: Path) -> None:
+    """A screen whose path holds a dot, such as a week number, can be reloaded."""
+    client = TestClient(create_app(built_app))
+
+    assert client.get("/weeks/2026.48").text == ENTRY_PAGE
+
+
+def test_an_unchanged_entry_page_is_not_sent_again(built_app: Path) -> None:
+    """The check on each visit costs no download when the app has not changed."""
+    client = TestClient(create_app(built_app))
+    etag = client.get("/").headers["etag"]
+
+    response = client.get("/week", headers={"If-None-Match": etag})
+
+    assert response.status_code == 304
+
+
+def test_the_app_is_unavailable_while_it_is_rebuilt(built_app: Path) -> None:
+    """A screen asked while the build replaces the files says so, without a crash."""
+    client = TestClient(create_app(built_app))
+    (built_app / "index.html").unlink()
+
+    assert client.get("/week").status_code == 503
+
+
 def test_a_path_outside_the_folder_is_never_served(built_app: Path) -> None:
     """A path climbing out of the app's folder gets the app, never a file of the server."""
     (built_app.parent / "secret.txt").write_text("secret", encoding="utf-8")

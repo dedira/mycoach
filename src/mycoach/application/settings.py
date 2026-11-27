@@ -228,7 +228,8 @@ def web_directory() -> Path:
         ConfigurationError: The folder holds no entry page: the app is not built.
     """
     directory = _path(WEB_DIR_ENV, DEFAULT_WEB_DIR)
-    if not (directory / WEB_ENTRY_PAGE).is_file():
+    is_built = (directory / WEB_ENTRY_PAGE).is_file()
+    if not is_built:
         raise ConfigurationError(
             f"{directory} holds no {WEB_ENTRY_PAGE}: build the web app with mise run web:build"
         )

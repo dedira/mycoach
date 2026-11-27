@@ -1,17 +1,19 @@
 """The built web app, served by the API from the same origin as its routes.
 
 A request under the API root never reaches the app: it is routed, answered and
-redirected by the API exactly as without the app. Any other path names a file of the
-app, or, without a file extension, a screen of the app, answered with its entry page so
-a screen can be opened or reloaded directly. A missing file stays not found.
+redirected by the API exactly as without the app. Any other read names a file of the
+app or a screen of the app, a screen answered with the entry page so it can be opened
+or reloaded directly. A missing file of the build stays not found, and the app is only
+read, never written to.
 """
 
+from collections.abc import Mapping
 from http import HTTPStatus
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 
 from fastapi import FastAPI
 from starlette.exceptions import HTTPException
-from starlette.responses import FileResponse, PlainTextResponse, Response
+from starlette.responses import PlainTextResponse, Response
 from starlette.staticfiles import StaticFiles
 from starlette.types import ASGIApp, Receive, Scope, Send
 
@@ -21,43 +23,73 @@ ENTRY_PAGE_HEADERS = {"Cache-Control": "no-cache"}
 """The entry page is checked again on each visit, so a rebuilt app never runs with a
 cached page naming files the build replaced."""
 
+BUILD_FILES = "assets/"
+"""Folder where the build writes its own files; a path there is never a screen."""
+
+READ_METHODS = frozenset({"GET", "HEAD"})
+"""Methods the app's files answer; any other is refused."""
+
+ENTRY_PATHS = frozenset({".", WEB_ENTRY_PAGE})
+"""Paths, relative to the folder, that name the entry page itself."""
+
 
 class _WebAppFiles(StaticFiles):
     """The app's files, and its entry page for a screen's path."""
 
     async def get_response(self, path: str, scope: Scope) -> Response:
-        """Answer with the file at the path, or with the entry page for a screen's path.
+        """Answer a read with the file at the path, or with the entry page for a screen.
 
         Args:
             path: The requested path, relative to the folder.
             scope: The request.
 
         Returns:
-            The file, the entry page, or the error when the path names a file the app
-            does not have or the method is not a read.
+            The file or the entry page; a refusal for a method that is not a read; not
+            found for a missing file of the build.
         """
-        is_entry = path in {".", WEB_ENTRY_PAGE}
-        if not is_entry:
-            try:
-                return await super().get_response(path, scope)
-            except HTTPException as error:
-                is_screen = (
-                    error.status_code == HTTPStatus.NOT_FOUND and not PurePosixPath(path).suffix
-                )
-                if not is_screen:
-                    return PlainTextResponse(
-                        str(error.detail), status_code=error.status_code, headers=error.headers
-                    )
-        return self._entry_page()
+        is_read = scope["method"] in READ_METHODS
+        if not is_read:
+            return _refusal(HTTPStatus.METHOD_NOT_ALLOWED, {"Allow": "GET, HEAD"})
+        if path in ENTRY_PATHS:
+            return self._entry_page(scope)
+        try:
+            return await super().get_response(path, scope)
+        except HTTPException as error:
+            is_screen = error.status_code == HTTPStatus.NOT_FOUND and not path.startswith(
+                BUILD_FILES
+            )
+            if not is_screen:
+                return _refusal(HTTPStatus(error.status_code), error.headers)
+        return self._entry_page(scope)
 
-    def _entry_page(self) -> Response:
-        """Give the app's entry page, never cached without a check.
+    def _entry_page(self, scope: Scope) -> Response:
+        """Give the app's entry page, checked again on each visit.
+
+        Args:
+            scope: The request, whose conditional headers may answer "not modified".
 
         Returns:
-            The entry page.
+            The entry page, or "not modified"; unavailable while the app is rebuilt.
         """
-        directory = Path(str(self.directory))
-        return FileResponse(directory / WEB_ENTRY_PAGE, headers=ENTRY_PAGE_HEADERS)
+        full_path, stat_result = self.lookup_path(WEB_ENTRY_PAGE)
+        if stat_result is None:
+            return _refusal(HTTPStatus.SERVICE_UNAVAILABLE, None)
+        response = self.file_response(full_path, stat_result, scope)
+        response.headers.update(ENTRY_PAGE_HEADERS)
+        return response
+
+
+def _refusal(status: HTTPStatus, headers: Mapping[str, str] | None) -> Response:
+    """Answer a request the app's files cannot serve.
+
+    Args:
+        status: The HTTP status.
+        headers: Headers to send, such as the allowed methods.
+
+    Returns:
+        The answer, its status phrase as body.
+    """
+    return PlainTextResponse(status.phrase, status_code=status, headers=headers)
 
 
 class _WebAppMiddleware:

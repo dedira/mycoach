@@ -56,7 +56,7 @@ Initial contracts:
 ### The web app formats, the API decides
 **Condensed:** The web app formats what the API returns and never computes coaching. It shows text from the athlete or a model as text, never as HTML.
 
-Coaching logic lives once, in the Python core, so a phone app later gets the same behaviour from the same API. Text written by the athlete or by a model may contain anything: rendered as text by React, it can never become markup or script. ESLint refuses `dangerouslySetInnerHTML`, `innerHTML` and `outerHTML`.
+Coaching logic lives once, in the Python core, so a phone app later gets the same behaviour from the same API. Text written by the athlete or by a model may contain anything: rendered as text by React, it can never become markup or script. ESLint refuses `dangerouslySetInnerHTML`, `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write` and `createContextualFragment`.
 
 ### A typed client, generated
 **Condensed:** The web app calls the API only through the client typed from the OpenAPI document, never with hand-written types.

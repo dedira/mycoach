@@ -40,6 +40,15 @@ export default tseslint.config(
           selector: "MemberExpression[property.name=/^(innerHTML|outerHTML)$/]",
           message: "Show text as text: never build markup from it.",
         },
+        {
+          selector: "MemberExpression[computed=true][property.value=/^(innerHTML|outerHTML)$/]",
+          message: "Show text as text: never build markup from it.",
+        },
+        {
+          selector:
+            "CallExpression[callee.property.name=/^(insertAdjacentHTML|write|writeln|createContextualFragment|setHTMLUnsafe)$/]",
+          message: "Show text as text: never build markup from it.",
+        },
       ],
       "jsdoc/tag-lines": ["error", "any", { startLines: 1 }],
       "jsdoc/require-jsdoc": [
