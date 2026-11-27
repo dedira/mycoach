@@ -21,7 +21,9 @@ from mycoach.days import WEEKDAY_ORDER, Weekday
 from mycoach.facts import MAX_EFFORT, MIN_EFFORT
 from mycoach.load import EffortSource, LoadOrigin, LoadSummary, SessionLoad
 
-EFFORT_QUESTION = f"How hard did each one feel, from {MIN_EFFORT} to {MAX_EFFORT}?"
+EFFORT_QUESTION = (
+    f"How hard did each one feel, from {MIN_EFFORT} to {MAX_EFFORT}? Answer in one message"
+)
 """The single question of the debrief, on the scale the coach records."""
 
 EXAMPLE_EFFORT = (MIN_EFFORT + MAX_EFFORT) // 2
@@ -66,23 +68,35 @@ FRENCH_WEEKDAYS = MappingProxyType(
 """The athlete's word for each weekday, in the example answer."""
 
 
+class EffortQuestion(BaseModel):
+    """The single question asking the efforts of the activities to debrief.
+
+    Attributes:
+        question: The question, on the scale the coach records.
+        example_answer: An answer the coach understands, for the newest activity.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    question: str
+    example_answer: str
+
+
 class Debrief(BaseModel):
     """Activities of the short window that wait for the athlete's effort.
 
     Attributes:
         to_ask: Activities an answer can reach, newest day first.
         cannot_reach: Activities no answer can reach yet, newest day first.
-        question: The single question asking their efforts; `None` when none is asked.
-        example_answer: An answer the coach understands, for the newest activity to
-            ask about; `None` when none is asked.
+        ask: The question asking their efforts, with an example; `None` when there is
+            no activity to ask about.
     """
 
     model_config = ConfigDict(frozen=True)
 
     to_ask: list[SessionLoad]
     cannot_reach: list[SessionLoad]
-    question: str | None
-    example_answer: str | None
+    ask: EffortQuestion | None
 
 
 def pending_debriefs(summary: LoadSummary) -> Debrief:
@@ -92,7 +106,8 @@ def pending_debriefs(summary: LoadSummary) -> Debrief:
         summary: The load up to today.
 
     Returns:
-        The activities to ask about, and those an answer cannot reach yet.
+        The activities to ask about, those an answer cannot reach yet, and the
+        question asking the efforts with an example answer for the newest one.
     """
     window = [s for s in summary.sessions if s.day >= summary.short.first_day]
     recorded = [s for s in window if s.origin is LoadOrigin.RECORDED]
@@ -103,12 +118,18 @@ def pending_debriefs(summary: LoadSummary) -> Debrief:
         reverse=True,
     )
     to_ask = [s for s in unrated if _reachable(s, same_kind)]
-    newest = to_ask[0] if to_ask else None
+    has_activity_to_ask = bool(to_ask)
+    ask = (
+        EffortQuestion(
+            question=EFFORT_QUESTION, example_answer=example_answer(to_ask[0], summary.day)
+        )
+        if has_activity_to_ask
+        else None
+    )
     return Debrief(
         to_ask=to_ask,
         cannot_reach=[s for s in unrated if not _reachable(s, same_kind)],
-        question=EFFORT_QUESTION if newest else None,
-        example_answer=example_answer(newest, summary.day) if newest else None,
+        ask=ask,
     )
 
 

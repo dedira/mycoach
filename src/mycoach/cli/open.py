@@ -13,7 +13,7 @@ from mycoach.debrief import Debrief, answer_word
 from mycoach.errors import MyCoachError
 from mycoach.load import LoadSummary, SessionLoad
 
-ANSWER_HINT = 'Answer in one message, for example: mise run say -- "{example}"'
+ANSWER_HINT = 'for example: mise run say -- "{example}"'
 """How to answer the debrief from the command line, with the coach's example."""
 
 CANNOT_REACH = (
@@ -61,10 +61,11 @@ def _debrief(summary: LoadSummary, debrief: Debrief) -> str:
     if debrief.cannot_reach:
         lines.append(CANNOT_REACH)
         lines.extend(f"  {_activity(session, None)}" for session in debrief.cannot_reach)
-    if debrief.question is None or debrief.example_answer is None:
+    if debrief.ask is None:
         lines.append(f"Nothing to debrief: no activity of the last {days} days to ask about.")
         return "\n".join(lines)
-    lines.append(f"{debrief.question} {ANSWER_HINT.format(example=debrief.example_answer)}")
+    hint = ANSWER_HINT.format(example=debrief.ask.example_answer)
+    lines.append(f"{debrief.ask.question}, {hint}")
     return "\n".join(lines)
 
 

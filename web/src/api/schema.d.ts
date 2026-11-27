@@ -756,19 +756,15 @@ export interface components {
          *     Attributes:
          *         to_ask: Activities an answer can reach, newest day first.
          *         cannot_reach: Activities no answer can reach yet, newest day first.
-         *         question: The single question asking their efforts; `None` when none is asked.
-         *         example_answer: An answer the coach understands, for the newest activity to
-         *             ask about; `None` when none is asked.
+         *         ask: The question asking their efforts, with an example; `None` when there is
+         *             no activity to ask about.
          */
         Debrief: {
             /** To Ask */
             to_ask: components["schemas"]["SessionLoad"][];
             /** Cannot Reach */
             cannot_reach: components["schemas"]["SessionLoad"][];
-            /** Question */
-            question: string | null;
-            /** Example Answer */
-            example_answer: string | null;
+            ask: components["schemas"]["EffortQuestion"] | null;
         };
         /**
          * DueToday
@@ -781,6 +777,20 @@ export interface components {
         DueToday: {
             summary: components["schemas"]["LoadSummary"];
             debrief: components["schemas"]["Debrief"];
+        };
+        /**
+         * EffortQuestion
+         * @description The single question asking the efforts of the activities to debrief.
+         *
+         *     Attributes:
+         *         question: The question, on the scale the coach records.
+         *         example_answer: An answer the coach understands, for the newest activity.
+         */
+        EffortQuestion: {
+            /** Question */
+            question: string;
+            /** Example Answer */
+            example_answer: string;
         };
         /**
          * EffortSource

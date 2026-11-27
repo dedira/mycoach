@@ -71,15 +71,14 @@ def test_the_debrief_asks_one_question_with_an_example_for_the_newest() -> None:
 
     debrief = pending_debriefs(load_summary(activities, [], None, RULES, TODAY))
 
-    assert debrief.question == EFFORT_QUESTION
-    assert debrief.example_answer == example_answer(debrief.to_ask[0], TODAY)
-    assert debrief.example_answer is not None
-    assert debrief.example_answer.endswith(YESTERDAY_WORDS)
+    assert debrief.ask is not None
+    assert debrief.ask.question == EFFORT_QUESTION
+    assert debrief.ask.example_answer == example_answer(debrief.to_ask[0], TODAY)
+    assert debrief.ask.example_answer.endswith(YESTERDAY_WORDS)
 
 
 def test_nothing_to_ask_gives_no_question_and_no_example() -> None:
     """With no activity to ask about, the debrief asks nothing."""
     debrief = pending_debriefs(load_summary([], [], None, RULES, TODAY))
 
-    assert debrief.question is None
-    assert debrief.example_answer is None
+    assert debrief.ask is None
