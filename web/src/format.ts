@@ -29,7 +29,9 @@ export function formatDay(isoDay: string): string {
   const year = Number(groups?.year);
   const month = Number(groups?.month);
   const day = Number(groups?.day);
-  const date = new Date(year, month - 1, day);
+  const date = new Date(0);
+  date.setFullYear(year, month - 1, day);
+  date.setHours(0, 0, 0, 0);
   const isCalendarDay =
     date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
   if (!isCalendarDay) {

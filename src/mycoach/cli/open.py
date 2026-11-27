@@ -17,7 +17,8 @@ ANSWER_HINT = 'for example: mise run say -- "{example}"'
 """How to answer the debrief from the command line, with the coach's example."""
 
 CANNOT_REACH = (
-    "Not asked, an answer cannot be tied to them yet (same sport twice that day, or a mixed sport):"
+    "Not asked, an answer cannot be tied to them yet (same sport twice that day, a mixed sport, "
+    "or a sport the source did not give):"
 )
 """Introduces the activities no answer can reach yet."""
 

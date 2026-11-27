@@ -9,6 +9,7 @@ import { formatDay, formatKilometres, formatMinutes } from "./format";
 describe("formatDay", () => {
   it("writes the weekday and the date, in the athlete's calendar", () => {
     expect(formatDay("2026-11-26")).toBe("Thursday 26 November");
+    expect(formatDay("0050-01-01")).toContain("1 January");
   });
 
   it("refuses what is not a day", () => {

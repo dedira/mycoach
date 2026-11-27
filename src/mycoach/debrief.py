@@ -133,7 +133,7 @@ def pending_debriefs(summary: LoadSummary) -> Debrief:
         to_ask=to_ask,
         cannot_reach=[s for s in unrated if not _reachable(s, same_kind)],
         ask=ask,
-        answer_words={s.sport_family: answer_word(s) for s in to_ask if s.sport_family},
+        answer_words={SportFamily(str(s.sport_family)): answer_word(s) for s in to_ask},
     )
 
 

@@ -65,7 +65,8 @@ function DebriefView({ debrief, days }: { readonly debrief: Debrief; readonly da
         <>
           <h3>Not asked yet</h3>
           <p>
-            An answer cannot be tied to these yet: the same sport twice that day, or a mixed sport.
+            An answer cannot be tied to these yet: the same sport twice that day, a mixed sport, or
+            a sport the source did not give.
           </p>
           <ActivityList sessions={debrief.cannot_reach} words={{}} />
         </>

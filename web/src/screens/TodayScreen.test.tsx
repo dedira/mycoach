@@ -136,6 +136,22 @@ describe("TodayScreen", () => {
     spy.mockRestore();
   });
 
+  it("writes a failure it did not expect to the console, where its message sends the reader", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    apiServer.use(
+      http.get(
+        TODAY,
+        () => new HttpResponse("{", { headers: { "Content-Type": "application/json" } }),
+      ),
+    );
+    window.history.pushState({}, "", "/");
+    render(<App retryDelayMs={0} />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("details are in the console");
+    expect(spy).toHaveBeenCalled();
+    spy.mockRestore();
+  });
+
   it("shows text from the model as text, never as markup", async () => {
     openToday(
       dueToday({

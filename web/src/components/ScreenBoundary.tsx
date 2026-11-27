@@ -2,7 +2,7 @@
  * Keeps a screen that fails while it is shown from taking the whole app down: the header
  * and the way to other screens stay.
  */
-import { Component, type ErrorInfo, type ReactNode } from "react";
+import { Component, type ReactNode } from "react";
 
 import { ProblemMessage } from "./ProblemMessage";
 
@@ -40,13 +40,9 @@ export class ScreenBoundary extends Component<ScreenBoundaryProps, ScreenBoundar
   }
 
   /**
-   * Keep the failure in the browser's console for the developer.
-   *
-   * @param failure - What the screen threw.
-   * @param info - Where in the screen.
+   * Forget what the screen read; React itself writes the failure to the console.
    */
-  override componentDidCatch(failure: unknown, info: ErrorInfo): void {
-    console.error(failure, info.componentStack);
+  override componentDidCatch(): void {
     this.props.onFailure();
   }
 
