@@ -52,7 +52,8 @@ function Screens() {
   const queryClient = useQueryClient();
   return (
     <ScreenBoundary
-      key={location.key}
+      key={location.pathname}
+      visit={location.key}
       onFailure={() => {
         queryClient.removeQueries();
       }}

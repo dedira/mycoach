@@ -12,6 +12,8 @@ interface ScreenBoundaryProps {
   readonly children: ReactNode;
   /** Forgets what the screen read, so that opening it again reads the API afresh. */
   readonly onFailure: () => void;
+  /** Changes on each visit of an address; a failed screen starts afresh when it does. */
+  readonly visit: string;
 }
 
 /** Whether the screen failed, and with what. */
@@ -23,8 +25,9 @@ interface ScreenBoundaryState {
 }
 
 /**
- * Show a screen, or why it failed. Give it a `key` per visit of an address, so that
- * following a link, even to the same screen, starts afresh.
+ * Show a screen, or why it failed. Give it a `key` per address, so another screen
+ * starts afresh, and its `visit` per visit, so a failed screen starts afresh when a link
+ * is followed again.
  */
 export class ScreenBoundary extends Component<ScreenBoundaryProps, ScreenBoundaryState> {
   override state: ScreenBoundaryState = { failure: undefined, hasFailed: false };
@@ -37,6 +40,19 @@ export class ScreenBoundary extends Component<ScreenBoundaryProps, ScreenBoundar
    */
   static getDerivedStateFromError(failure: unknown): ScreenBoundaryState {
     return { failure, hasFailed: true };
+  }
+
+  /**
+   * Start afresh when the screen failed and the athlete follows a link again, even to
+   * the same screen; a screen that works keeps its state.
+   *
+   * @param previous - The properties before this update.
+   */
+  override componentDidUpdate(previous: ScreenBoundaryProps): void {
+    const isNewVisit = previous.visit !== this.props.visit;
+    if (isNewVisit && this.state.hasFailed) {
+      this.setState({ failure: undefined, hasFailed: false });
+    }
   }
 
   /**

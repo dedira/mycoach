@@ -5,7 +5,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
-import { api } from "../api/client";
+import { api, TODAY_PATH } from "../api/client";
 import { passesByItself } from "../api/queryClient";
 import type { components } from "../api/schema";
 import { ProblemMessage } from "../components/ProblemMessage";
@@ -31,9 +31,6 @@ const ADVICE: Readonly<Record<Exclude<ProcessingOutcome, "understood">, string>>
   not_processed: "Your message is saved, but the coach could not process it.",
 };
 
-/** Address of what is due today, read again once a message may have changed it. */
-const TODAY = "/api/v1/today";
-
 /**
  * Tell whether a job is over.
  *
@@ -58,7 +55,7 @@ function pollUntilFinished(query: {
   state: { data: MessageJob | undefined; error: unknown };
 }): number | false {
   const { data, error } = query.state;
-  const cannotBeRead = data === undefined && error !== null && !passesByItself(error);
+  const cannotBeRead = error !== null && !passesByItself(error);
   return isFinished(data) || cannotBeRead ? false : POLL_MS;
 }
 
@@ -89,7 +86,7 @@ export function Exchange({
   const hasSucceeded = data?.status === "succeeded";
   useEffect(() => {
     if (hasSucceeded) {
-      void queryClient.invalidateQueries({ queryKey: ["get", TODAY] });
+      void queryClient.invalidateQueries({ queryKey: ["get", TODAY_PATH] });
     }
   }, [hasSucceeded, queryClient]);
   const text = data?.result?.message.text ?? sentText;

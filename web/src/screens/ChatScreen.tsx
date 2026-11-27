@@ -2,7 +2,7 @@
  * The Chat screen: the athlete writes to the coach and sees what it recorded and
  * proposes. It opens on the last message sent, and adds each message sent from it.
  */
-import { useState, type SubmitEvent } from "react";
+import { useRef, useState, type SubmitEvent } from "react";
 
 import { api } from "../api/client";
 import { isProblem } from "../api/errors";
@@ -92,6 +92,7 @@ function Composer({ onSent }: { readonly onSent: (message: SentMessage) => void 
   const [text, setText] = useState("");
   const [failed, setFailed] = useState<Attempt | null>(null);
   const send = api.useMutation("post", "/api/v1/messages");
+  const isSending = useRef(false);
   const words = text.trim();
   const canSend = words.length > 0 && !send.isPending;
 
@@ -103,9 +104,10 @@ function Composer({ onSent }: { readonly onSent: (message: SentMessage) => void 
    */
   function submit(event: SubmitEvent<HTMLFormElement>): void {
     event.preventDefault();
-    if (!canSend) {
+    if (!canSend || isSending.current) {
       return;
     }
+    isSending.current = true;
     const isSameMessage = failed !== null && failed.words === words;
     const attempt: Attempt = {
       messageId: isSameMessage ? failed.messageId : newMessageId(),
@@ -113,8 +115,19 @@ function Composer({ onSent }: { readonly onSent: (message: SentMessage) => void 
     };
     send.mutate(
       { body: { message_id: attempt.messageId, text: attempt.words } },
-      { onSuccess: received, onError: notSent },
+      {
+        onSuccess: received,
+        onError: notSent,
+        onSettled: settled,
+      },
     );
+  }
+
+  /**
+   * Allow the next send once this one is answered, whatever the answer.
+   */
+  function settled(): void {
+    isSending.current = false;
   }
 
   /**

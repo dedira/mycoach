@@ -357,6 +357,73 @@ describe("ChatScreen", () => {
     expect(new Set(sent.map((message) => message.message_id)).size).toBe(2);
   });
 
+  it("sends a message once when Send is pressed twice at once", async () => {
+    openChat();
+    const sent: MessageSent[] = [];
+    apiServer.use(
+      http.post(MESSAGES, async ({ request }) => {
+        sent.push((await request.json()) as MessageSent);
+        return HttpResponse.json(messageJob({ job_id: "job-10" }), { status: 202 });
+      }),
+      http.get(`${MESSAGES}/job-10`, () => HttpResponse.json(messageJob({ job_id: "job-10" }))),
+    );
+    fireEvent.change(screen.getByLabelText("Message to the coach"), {
+      target: { value: "Bonjour" },
+    });
+
+    const form = screen.getByRole("button", { name: "Send" }).closest("form");
+    if (form === null) {
+      throw new Error("The composer has no form");
+    }
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+
+    expect(await screen.findByText("Bonjour")).toBeInTheDocument();
+    expect(sent).toHaveLength(1);
+  });
+
+  it("keeps the conversation when the Chat link is followed again", async () => {
+    openChat();
+    apiServer.use(
+      http.post(MESSAGES, () =>
+        HttpResponse.json(messageJob({ job_id: "job-11" }), { status: 202 }),
+      ),
+      http.get(`${MESSAGES}/job-11`, () => HttpResponse.json(messageJob({ job_id: "job-11" }))),
+    );
+    write("Bonjour");
+    await screen.findByText("Bonjour");
+
+    fireEvent.click(screen.getByRole("link", { name: "Chat" }));
+
+    expect(screen.getByText("Bonjour")).toBeInTheDocument();
+  });
+
+  it("stops asking about a job the server forgot after reading it once", async () => {
+    openChat();
+    let reads = 0;
+    apiServer.use(
+      http.post(MESSAGES, () =>
+        HttpResponse.json(messageJob({ job_id: "job-12" }), { status: 202 }),
+      ),
+      http.get(`${MESSAGES}/job-12`, () => {
+        reads += 1;
+        const isKnown = reads === 1;
+        return isKnown
+          ? HttpResponse.json(messageJob({ job_id: "job-12", status: "running" }))
+          : HttpResponse.json({ kind: "not_found", detail: "No such job." } satisfies Problem, {
+              status: 404,
+            });
+      }),
+    );
+
+    write("Bonjour");
+
+    expect(await screen.findByText("No such job.", {}, AFTER_A_POLL)).toBeInTheDocument();
+    const readsWhenForgotten = reads;
+    await new Promise((resolve) => setTimeout(resolve, 1_500));
+    expect(reads).toBe(readsWhenForgotten);
+  });
+
   it("shows why a job failed", async () => {
     openChat();
     apiServer.use(

@@ -4,7 +4,7 @@
  */
 import { Link } from "react-router";
 
-import { api } from "../api/client";
+import { api, TODAY_PATH } from "../api/client";
 import type { components } from "../api/schema";
 import { ProblemMessage } from "../components/ProblemMessage";
 import { formatDay, formatKilometres, formatMinutes } from "../format";
@@ -24,7 +24,7 @@ type AnswerWords = Debrief["answer_words"];
  * @returns The screen.
  */
 export function TodayScreen() {
-  const today = api.useQuery("get", "/api/v1/today");
+  const today = api.useQuery("get", TODAY_PATH);
   const { data } = today;
   const hasFailedWithoutData = today.isError && data === undefined;
   return (
