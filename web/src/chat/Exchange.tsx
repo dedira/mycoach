@@ -173,7 +173,7 @@ function ReplyView({ reply }: { readonly reply: MessageReply }) {
     return <p role="alert">{ADVICE[outcome]}</p>;
   }
   const hasFacts = reply.facts.length > 0;
-  const statesOnlyMemory = !hasFacts && reply.memory_updates.length > 0;
+  const hasNothingShown = !hasFacts && reply.proposals.length === 0 && !reply.proposals_failed;
   return (
     <>
       {hasFacts && (
@@ -186,7 +186,7 @@ function ReplyView({ reply }: { readonly reply: MessageReply }) {
           </ul>
         </>
       )}
-      {!hasFacts && !statesOnlyMemory && <p>Nothing to record from your message.</p>}
+      {hasNothingShown && <p>Nothing to record from your message.</p>}
       {reply.proposals.map((outcome, position) => (
         <p key={position}>{proposalLine(outcome)}</p>
       ))}

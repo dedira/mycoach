@@ -600,6 +600,35 @@ describe("ChatScreen", () => {
     expect(sent[1]?.message_id).not.toBe(sent[0]?.message_id);
   });
 
+  it("draws a new identifier when the one of a lost answer turns out to be taken", async () => {
+    openChat();
+    const sent: MessageSent[] = [];
+    apiServer.use(
+      http.post(MESSAGES, async ({ request }) => {
+        sent.push((await request.json()) as MessageSent);
+        if (sent.length === 1) {
+          return HttpResponse.error();
+        }
+        const isSecond = sent.length === 2;
+        return isSecond
+          ? HttpResponse.json({ kind: "conflict", detail: "Taken." } satisfies Problem, {
+              status: 409,
+            })
+          : HttpResponse.json(messageJob({ job_id: "job-16" }), { status: 202 });
+      }),
+      http.get(`${MESSAGES}/job-16`, () => HttpResponse.json(messageJob({ job_id: "job-16" }))),
+    );
+
+    write("Rode 45 min");
+    await screen.findByRole("alert");
+    fireEvent.click(screen.getByRole("button", { name: "Send again" }));
+    await screen.findByText("Taken.");
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    expect(await screen.findByText("Rode 45 min")).toBeInTheDocument();
+    expect(sent[2]?.message_id).not.toBe(sent[0]?.message_id);
+  });
+
   it("shows why a job failed", async () => {
     openChat();
     apiServer.use(

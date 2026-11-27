@@ -18,11 +18,14 @@ const NOT_FOUND: ErrorKind = "not_found";
 /** Kind of the problem answered when another job already holds a message's identifier. */
 const CONFLICT: ErrorKind = "conflict";
 
+/** Kind of the problem answered for a message the contract refuses. */
+const INVALID: ErrorKind = "invalid";
+
 /**
  * Kinds of problem the API answers before it saves a message: any other failure, or no
  * answer at all, may come after the message was saved.
  */
-const REFUSED_BEFORE_SAVING: ReadonlySet<ErrorKind> = new Set([CONFLICT, "invalid"]);
+const REFUSED_BEFORE_SAVING: ReadonlySet<ErrorKind> = new Set([CONFLICT, INVALID]);
 
 /** Longest message the coach accepts, in characters. */
 const MAX_LENGTH = 4_000;
@@ -199,8 +202,11 @@ function Composer({ onSent }: { readonly onSent: (message: SentMessage) => void 
       isReusable: !isTaken,
     };
     setFailed(attempt);
+    const isTakenPossiblyArrived = isTaken && mayHaveArrived?.messageId === attempt.messageId;
     const isFirstPossiblyArrived = !isRefusedBeforeSaving && mayHaveArrived === null;
-    if (isFirstPossiblyArrived) {
+    if (isTakenPossiblyArrived) {
+      setMayHaveArrived(null);
+    } else if (isFirstPossiblyArrived) {
       setMayHaveArrived(attempt);
     }
   }
