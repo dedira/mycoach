@@ -7,7 +7,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useLocation } from "react-router";
 
-import { FACTS_PATH, FETCHES_LATEST_PATH, MEMORY_PATH, TODAY_PATH, WEEK_PATH } from "@/api/client";
+import {
+  FACTS_PATH,
+  FETCH_JOB_PATH,
+  FETCHES_LATEST_PATH,
+  MEMORY_PATH,
+  TODAY_PATH,
+  WEEK_PATH,
+} from "@/api/client";
 import { MockTag } from "@/components/MockTag";
 import { ScreenBoundary } from "@/components/ScreenBoundary";
 import { FetchActivities } from "@/daily/FetchActivities";
@@ -25,7 +32,7 @@ const TODAY_LABEL = new Intl.DateTimeFormat("en-GB", {
 });
 
 /** What the fetch of the latest activities reads. */
-const FETCH_READS = [FETCHES_LATEST_PATH, "/api/v1/fetches/{job_id}"];
+const FETCH_READS = [FETCHES_LATEST_PATH, FETCH_JOB_PATH];
 
 /** What the week strip reads. */
 const WEEK_READS = [WEEK_PATH, "/api/v1/week-proposals/{job_id}"];

@@ -6,8 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
 import { api, FACTS_PATH, MEMORY_PATH, TODAY_PATH, WEEK_PATH } from "../api/client";
-import { isProblem } from "../api/errors";
-import { passesByItself } from "../api/queryClient";
+import { pollUntilOver } from "../api/jobs";
 import type { components } from "../api/schema";
 import { ProblemMessage } from "../components/ProblemMessage";
 import { describeFact } from "./describeFact";
@@ -52,23 +51,12 @@ export function isFinished(job: { readonly status: MessageJob["status"] } | unde
 }
 
 /**
- * Say how long to wait before asking about a job again.
- *
- * @param query - The query reading the job.
- * @param query.state - What it read last.
- * @param query.state.data - The job as last read.
- * @param query.state.error - What its last read failed with, `null` when it did not.
- * @returns The wait, or `false` once the job is over or the API answers a problem that
- * will not pass by itself, such as a job it does not know; a busy server, a server away
- * or an answer without a problem, as from a restarting proxy, is asked about again.
+ * The wait between two reads of a message's job: none once the job is over or the API
+ * answers a problem that will not pass by itself, such as a job it does not know; a busy
+ * server, a server away or an answer without a problem, as from a restarting proxy, is
+ * asked about again.
  */
-function pollUntilFinished(query: {
-  state: { data: MessageJob | undefined; error: unknown };
-}): number | false {
-  const { data, error } = query.state;
-  const isLasting = isProblem(error) && !passesByItself(error);
-  return isFinished(data) || isLasting ? false : POLL_MS;
-}
+const pollUntilFinished = pollUntilOver<MessageJob>(POLL_MS, isFinished);
 
 /**
  * Say how long a job read stays fresh: for ever once the job is over, since it will not

@@ -16,7 +16,7 @@ const FETCHED = {
   since: "2026-10-31",
   until: "2026-11-27",
   activities: [fetchedActivity(), fetchedActivity({ source_id: "2" })],
-  issues: { "2": ["elevation_gain_too_steep" as const] },
+  issues: { "1": [], "2": ["elevation_gain_too_steep" as const] },
 };
 
 /**
@@ -114,6 +114,30 @@ describe("FetchActivities", () => {
 
     expect(await screen.findByText(failure.detail)).toBeInTheDocument();
     expect(await fetchButton()).toBeEnabled();
+  });
+
+  it("shows the last fetch that ended without saying it runs or reading today again", async () => {
+    let todayReads = 0;
+    let saidRunning = false;
+    apiServer.use(
+      http.get("/api/v1/today", () => {
+        todayReads += 1;
+        return HttpResponse.json(dueToday());
+      }),
+      http.get("/api/v1/fetches/latest", () =>
+        HttpResponse.json(fetchJob({ status: "succeeded", result: FETCHED })),
+      ),
+      http.get("/api/v1/fetches/f-1", () => {
+        saidRunning ||= screen.queryByText("Fetching the latest activities.") !== null;
+        return HttpResponse.json(fetchJob({ status: "succeeded", result: FETCHED }));
+      }),
+    );
+
+    openDaily();
+
+    expect(await screen.findByText(/Fetched 2 activities/)).toBeInTheDocument();
+    expect(saidRunning).toBe(false);
+    expect(todayReads).toBe(1);
   });
 
   it("says nothing when no fetch was ever asked for", async () => {
