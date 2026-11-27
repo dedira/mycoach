@@ -101,11 +101,6 @@ interface Attempt {
   readonly words: string;
   /** Whether sending it again may reuse its identifier: not when another job holds it. */
   readonly isReusable: boolean;
-  /**
-   * Whether it may have reached the coach: kept once true for the same identifier, false
-   * only when the API refused it before saving it.
-   */
-  readonly mayHaveArrived: boolean;
 }
 
 /**
@@ -120,6 +115,7 @@ interface Attempt {
 function Composer({ onSent }: { readonly onSent: (message: SentMessage) => void }) {
   const [text, setText] = useState("");
   const [failed, setFailed] = useState<Attempt | null>(null);
+  const [mayHaveArrived, setMayHaveArrived] = useState<Attempt | null>(null);
   const send = api.useMutation("post", "/api/v1/messages");
   const isSending = useRef(false);
   const words = text.trim();
@@ -127,11 +123,12 @@ function Composer({ onSent }: { readonly onSent: (message: SentMessage) => void 
   const isSameAsFailed = send.isError && failed !== null && failed.words === words;
   const canSendAgain = isSameAsFailed && failed.isReusable;
   const isEditedAfterLostAnswer =
-    send.isError && failed !== null && failed.mayHaveArrived && failed.words !== words;
+    mayHaveArrived !== null && words.length > 0 && mayHaveArrived.words !== words;
 
   /**
-   * Send the message, under the identifier of the failed attempt when the words are the
-   * same.
+   * Send the message: under the identifier of an attempt that may already be with the
+   * coach when its words come back, else of the failed attempt when the words are the
+   * same, else under a new one.
    *
    * @param event - The form's submission.
    */
@@ -142,11 +139,14 @@ function Composer({ onSent }: { readonly onSent: (message: SentMessage) => void 
       return;
     }
     isSending.current = true;
-    const isSameMessage = failed !== null && failed.words === words && failed.isReusable;
-    const attempt = {
-      messageId: isSameMessage ? failed.messageId : newMessageId(),
-      words,
-    };
+    const isPossiblyArrived = mayHaveArrived !== null && mayHaveArrived.words === words;
+    const isSameAsLastFailure = failed !== null && failed.words === words && failed.isReusable;
+    const messageId = isPossiblyArrived
+      ? mayHaveArrived.messageId
+      : isSameAsLastFailure
+        ? failed.messageId
+        : newMessageId();
+    const attempt = { messageId, words };
     send.mutate(
       { body: { message_id: attempt.messageId, text: attempt.words } },
       {
@@ -174,12 +174,15 @@ function Composer({ onSent }: { readonly onSent: (message: SentMessage) => void 
     onSent({ jobId: job.job_id, text: words });
     setText("");
     setFailed(null);
+    setMayHaveArrived(null);
     send.reset();
   }
 
   /**
    * Keep the attempt, to send it again under the same identifier; an identifier the
-   * server already gave to another job is dropped.
+   * server already gave to another job is dropped. The first attempt that may have
+   * reached the coach is kept until a send succeeds, so its words always go back under
+   * its identifier.
    *
    * @param error - What it failed with.
    * @param sent - What was sent.
@@ -190,14 +193,16 @@ function Composer({ onSent }: { readonly onSent: (message: SentMessage) => void 
   function notSent(error: unknown, sent: { body: { message_id: string; text: string } }): void {
     const isTaken = isProblem(error) && error.kind === CONFLICT;
     const isRefusedBeforeSaving = isProblem(error) && REFUSED_BEFORE_SAVING.has(error.kind);
-    const isSameAttempt = failed !== null && failed.messageId === sent.body.message_id;
-    const mayHaveArrivedBefore = isSameAttempt && failed.mayHaveArrived;
-    setFailed({
+    const attempt = {
       messageId: sent.body.message_id,
       words: sent.body.text,
       isReusable: !isTaken,
-      mayHaveArrived: mayHaveArrivedBefore || !isRefusedBeforeSaving,
-    });
+    };
+    setFailed(attempt);
+    const isFirstPossiblyArrived = !isRefusedBeforeSaving && mayHaveArrived === null;
+    if (isFirstPossiblyArrived) {
+      setMayHaveArrived(attempt);
+    }
   }
 
   return (

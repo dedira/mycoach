@@ -71,6 +71,19 @@ function pollUntilFinished(query: {
 }
 
 /**
+ * Say how long a job read stays fresh: for ever once the job is over, since it will not
+ * change, so a finished exchange is never read again.
+ *
+ * @param query - The query reading the job.
+ * @param query.state - What it read last.
+ * @param query.state.data - The job as last read.
+ * @returns How long the read stays fresh, in milliseconds.
+ */
+function freshUntilFinished(query: { state: { data: MessageJob | undefined } }): number {
+  return isFinished(query.state.data) ? Infinity : 0;
+}
+
+/**
  * Show one message and what came of it.
  *
  * @param props - The exchange.
@@ -91,9 +104,14 @@ export function Exchange({
     "get",
     "/api/v1/messages/{job_id}",
     { params: { path: { job_id: jobId } } },
-    { refetchInterval: pollUntilFinished },
+    {
+      refetchInterval: pollUntilFinished,
+      staleTime: freshUntilFinished,
+      refetchOnWindowFocus: false,
+    },
   );
   const { data } = job;
+  const hasReadFailure = job.isError && !isFinished(data);
   const hasSucceeded = data?.status === SUCCEEDED;
   useEffect(() => {
     if (hasSucceeded) {
@@ -106,7 +124,7 @@ export function Exchange({
     <article className="exchange">
       <p className="athlete">{hasText ? text : "Your last message"}</p>
       <div className="coach" aria-live="polite">
-        {job.isError && <ProblemMessage error={job.error} />}
+        {hasReadFailure && <ProblemMessage error={job.error} />}
         {data !== undefined && <JobView job={data} isStopped={job.isError} />}
       </div>
     </article>

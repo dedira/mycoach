@@ -572,6 +572,34 @@ describe("ChatScreen", () => {
     expect(screen.getByRole("status")).toHaveTextContent("may already be with the coach");
   });
 
+  it("sends words that may already be with the coach under their first identifier", async () => {
+    openChat();
+    const sent: MessageSent[] = [];
+    apiServer.use(
+      http.post(MESSAGES, async ({ request }) => {
+        sent.push((await request.json()) as MessageSent);
+        const isFirst = sent.length === 1;
+        return isFirst
+          ? HttpResponse.error()
+          : HttpResponse.json({ kind: "invalid", detail: "Too long." } satisfies Problem, {
+              status: 422,
+            });
+      }),
+    );
+
+    write("Rode 45 min");
+    await screen.findByRole("alert");
+    write("Rode 45 min easy");
+    await screen.findByText("Too long.");
+    write("Rode 45 min");
+    await waitFor(() => {
+      expect(sent).toHaveLength(3);
+    });
+
+    expect(sent[2]?.message_id).toBe(sent[0]?.message_id);
+    expect(sent[1]?.message_id).not.toBe(sent[0]?.message_id);
+  });
+
   it("shows why a job failed", async () => {
     openChat();
     apiServer.use(
