@@ -40,6 +40,7 @@ dev = [
     "pytest-bdd>=9",
     "respx>=0.22",
     "time-machine>=3.6",
+    "pytest-playwright>=0.7",
 ]
 
 [build-system]
