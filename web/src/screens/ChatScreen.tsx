@@ -18,6 +18,12 @@ const NOT_FOUND: ErrorKind = "not_found";
 /** Kind of the problem answered when another job already holds a message's identifier. */
 const CONFLICT: ErrorKind = "conflict";
 
+/**
+ * Kinds of problem the API answers before it saves a message: any other failure, or no
+ * answer at all, may come after the message was saved.
+ */
+const REFUSED_BEFORE_SAVING: ReadonlySet<ErrorKind> = new Set([CONFLICT, "invalid"]);
+
 /** Longest message the coach accepts, in characters. */
 const MAX_LENGTH = 4_000;
 
@@ -95,7 +101,10 @@ interface Attempt {
   readonly words: string;
   /** Whether sending it again may reuse its identifier: not when another job holds it. */
   readonly isReusable: boolean;
-  /** Whether it may have reached the coach: no answer came, or one without a problem. */
+  /**
+   * Whether it may have reached the coach: kept once true for the same identifier, false
+   * only when the API refused it before saving it.
+   */
   readonly mayHaveArrived: boolean;
 }
 
@@ -180,11 +189,14 @@ function Composer({ onSent }: { readonly onSent: (message: SentMessage) => void 
    */
   function notSent(error: unknown, sent: { body: { message_id: string; text: string } }): void {
     const isTaken = isProblem(error) && error.kind === CONFLICT;
+    const isRefusedBeforeSaving = isProblem(error) && REFUSED_BEFORE_SAVING.has(error.kind);
+    const isSameAttempt = failed !== null && failed.messageId === sent.body.message_id;
+    const mayHaveArrivedBefore = isSameAttempt && failed.mayHaveArrived;
     setFailed({
       messageId: sent.body.message_id,
       words: sent.body.text,
       isReusable: !isTaken,
-      mayHaveArrived: !isProblem(error),
+      mayHaveArrived: mayHaveArrivedBefore || !isRefusedBeforeSaving,
     });
   }
 

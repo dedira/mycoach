@@ -20,11 +20,20 @@ type ProposalOutcome = components["schemas"]["ProposalOutcome"];
 /** How often a message still being processed is asked about again. */
 export const POLL_MS = 1_000;
 
+/** Status of a job that ended with what came of the message. */
+const SUCCEEDED: MessageJob["status"] = "succeeded";
+
+/** Status of a job that ended without processing the message. */
+const FAILED: MessageJob["status"] = "failed";
+
+/** Outcome of a message the coach understood. */
+const UNDERSTOOD = "understood" satisfies ProcessingOutcome;
+
 /** Statuses of a job that is over: it will not change any more. */
-const FINISHED: ReadonlySet<MessageJob["status"]> = new Set(["succeeded", "failed"]);
+const FINISHED: ReadonlySet<MessageJob["status"]> = new Set([SUCCEEDED, FAILED]);
 
 /** What the athlete is told for each way a message was not understood. */
-const ADVICE: Readonly<Record<Exclude<ProcessingOutcome, "understood">, string>> = {
+const ADVICE: Readonly<Record<Exclude<ProcessingOutcome, typeof UNDERSTOOD>, string>> = {
   retry_later:
     "Your message is saved, but the coach could not process it now. Send it again later.",
   not_understood:
@@ -85,7 +94,7 @@ export function Exchange({
     { refetchInterval: pollUntilFinished },
   );
   const { data } = job;
-  const hasSucceeded = data?.status === "succeeded";
+  const hasSucceeded = data?.status === SUCCEEDED;
   useEffect(() => {
     if (hasSucceeded) {
       void queryClient.invalidateQueries({ queryKey: ["get", TODAY_PATH] });
@@ -116,10 +125,10 @@ export function Exchange({
 function JobView({ job, isStopped }: { readonly job: MessageJob; readonly isStopped: boolean }) {
   const isWaiting = !isFinished(job) && !isStopped;
   const { failure, result } = job;
-  const hasFailed = job.status === "failed";
+  const hasFailed = job.status === FAILED;
   const hasFailedWithReason = hasFailed && failure !== null;
   const hasFailedSilently = hasFailed && failure === null;
-  const hasSucceededWithoutReply = job.status === "succeeded" && result === null;
+  const hasSucceededWithoutReply = job.status === SUCCEEDED && result === null;
   return (
     <>
       {isWaiting && <p>The coach is reading your message.</p>}
@@ -141,7 +150,8 @@ function JobView({ job, isStopped }: { readonly job: MessageJob; readonly isStop
  */
 function ReplyView({ reply }: { readonly reply: MessageReply }) {
   const { outcome } = reply;
-  if (outcome !== "understood") {
+  const isUnderstood = outcome === UNDERSTOOD;
+  if (!isUnderstood) {
     return <p role="alert">{ADVICE[outcome]}</p>;
   }
   const hasFacts = reply.facts.length > 0;
@@ -176,7 +186,8 @@ function ReplyView({ reply }: { readonly reply: MessageReply }) {
  * @returns The change waiting for the athlete in the memory, or why it was not proposed.
  */
 function proposalLine(outcome: ProposalOutcome): string {
-  if (outcome.proposal === null) {
+  const isNotProposed = outcome.proposal === null;
+  if (isNotProposed) {
     const reason = outcome.not_proposed_because ?? "reason unknown";
     return `Not proposed for memory, ${outcome.description}: ${reason}`;
   }

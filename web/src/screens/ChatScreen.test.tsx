@@ -545,6 +545,33 @@ describe("ChatScreen", () => {
     expect(screen.getByRole("status")).toHaveTextContent("may already be with the coach");
   });
 
+  it("keeps warning after a lost answer even when sending again then fails", async () => {
+    openChat();
+    let posts = 0;
+    apiServer.use(
+      http.post(MESSAGES, () => {
+        posts += 1;
+        const isFirst = posts === 1;
+        return isFirst
+          ? HttpResponse.error()
+          : HttpResponse.json({ kind: "busy", detail: "Busy." } satisfies Problem, { status: 503 });
+      }),
+    );
+
+    write("Rode 45 min");
+    await screen.findByRole("alert");
+    fireEvent.click(screen.getByRole("button", { name: "Send again" }));
+    await waitFor(() => {
+      expect(posts).toBe(2);
+    });
+    await screen.findByText("Busy.");
+    fireEvent.change(screen.getByLabelText("Message to the coach"), {
+      target: { value: "Rode 45 min easy" },
+    });
+
+    expect(screen.getByRole("status")).toHaveTextContent("may already be with the coach");
+  });
+
   it("shows why a job failed", async () => {
     openChat();
     apiServer.use(
