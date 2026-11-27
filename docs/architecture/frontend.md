@@ -6,7 +6,7 @@ What the web app must offer, and what is left to decide. Its toolchain, its serv
 > - **Planned:** a web app served from the athlete's own computer: used in its browser during the POC, from the phone after it ([ADR 0009](../decisions/0009-phone-access.md)).
 > - Its technology is decided in [ADR 0006](../decisions/0006-web-app-technology.md): a single-page app in TypeScript with React, installable on the phone; its router and data fetching in [ADR 0010](../decisions/0010-web-routing-and-data-fetching.md): React Router and TanStack Query; its components and styling in [ADR 0011](../decisions/0011-web-ui-components.md): shadcn/ui with Tailwind CSS. The API it calls, a versioned JSON API built with FastAPI, is decided in [ADR 0007](../decisions/0007-back-end-api.md).
 > - It adds no coaching logic: it calls the API, over the same application layer as the commands.
-> - **Built:** the app's folder `web/` with its toolchain and typed API client, built into the image and served by the API at the root; the router, the query client, the components, and the daily view on the computer (week, today, chat, memory, recent facts). The phone screens and onboarding are Planned.
+> - **Built:** the app's folder `web/` with its toolchain and typed API client, built into the image and served by the API at the root; the router, the query client, the components, and the daily view on the computer (week, today, chat, memory, recent facts, fetching the latest activities). The phone screens and onboarding are Planned.
 
 ## Needs it serves
 
@@ -47,6 +47,7 @@ The daily view (Built, at `/`) holds the daily use in one view on the computer, 
 | Memory | The proposals waiting, to accept or reject; what is remembered of the week | Built: `/memory`, `/memory/proposals/.../accept` and `/reject` |
 | Recorded lately | The six most recent facts, each removable as listed | Built: `/facts`, `/facts/removals` |
 | Header | The weeks before the race and the build phase | **mock**: no route gives the season outline yet |
+| Fetch latest activities | A button in the header that fetches the last 28 days from the activity platform, says while it runs, then how many activities came, over which days, and how many were set aside for impossible measurements, or why it failed in the API's words; a fetch still running when the view opens is found again with `/fetches/latest` and followed, the button disabled until it ends; once it succeeds, what is due today and the week are read again | Built: `/fetches`, `/fetches/latest`, `/fetches/{job_id}` |
 
 Rating an effort in one tap is Planned (AC-308, draft). The brief and the weekly review of the coach join the view when they are built. An unknown address shows a way back.
 
@@ -80,7 +81,7 @@ The app talks to the back end through the versioned JSON API of [ADR 0007](../de
 | Get the memory; accept or reject a proposal | `mycoach-memory` |
 | List and remove recorded facts | `mycoach-facts` |
 | Get the load | `mycoach-load --json` |
-| Fetch new activities | `mycoach-fetch`, run by hand today |
+| Fetch new activities | `mycoach-fetch`, or the Fetch latest activities button of the daily view |
 | Accept or decline a new version of the week | none yet (AC-113, AC-114) |
 | Onboarding: confirm the profile, goals and constraints | none yet (AC-001 to AC-003) |
 

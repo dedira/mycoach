@@ -1,0 +1,149 @@
+/**
+ * The button that fetches the latest activities from the activity platform, and where
+ * the fetch is: running, what it brought, or why it failed. A fetch still running when
+ * the view opens is found again and followed; once a fetch seen running or asked for
+ * here succeeds, what is due today and the week are read again.
+ */
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+
+import {
+  api,
+  FETCH_JOB_PATH,
+  FETCHES_LATEST_PATH,
+  FETCHES_PATH,
+  TODAY_PATH,
+  WEEK_PATH,
+} from "@/api/client";
+import { isProblem, NOT_FOUND } from "@/api/errors";
+import {
+  freshUntilFinished,
+  isFinished,
+  isLasting,
+  pollUntilFinished,
+  SLOW_JOB_POLL_MS,
+  SUCCEEDED,
+} from "@/api/jobs";
+import type { components } from "@/api/schema";
+import { ProblemMessage } from "@/components/ProblemMessage";
+import { Button } from "@/components/ui/button";
+import { formatDay } from "@/format";
+
+type FetchReply = components["schemas"]["FetchReply"];
+
+/** The wait between two reads of a fetch. */
+const pollWhileRunning = pollUntilFinished(SLOW_JOB_POLL_MS);
+
+/**
+ * Show the button and where the latest fetch is.
+ *
+ * @returns The button and its status.
+ */
+export function FetchActivities() {
+  const queryClient = useQueryClient();
+  const [startedId, setStartedId] = useState<string | null>(null);
+  const awaitedId = useRef<string | null>(null);
+  const latest = api.useQuery("get", FETCHES_LATEST_PATH, undefined, {
+    staleTime: Infinity,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+  });
+  const start = api.useMutation("post", FETCHES_PATH, { onSuccess: follow });
+
+  /**
+   * Follow the fetch just asked for, and await its end to read again what it changed.
+   *
+   * @param job - The job, or the one already queued or running.
+   * @param job.job_id - Its identifier.
+   */
+  function follow(job: { job_id: string }): void {
+    awaitedId.current = job.job_id;
+    setStartedId(job.job_id);
+  }
+  const found = latest.data;
+  useEffect(() => {
+    const isFoundRunning = found !== undefined && !isFinished(found);
+    if (isFoundRunning) {
+      awaitedId.current ??= found.job_id;
+    }
+  }, [found]);
+  const followedId = startedId ?? found?.job_id ?? null;
+  const job = api.useQuery(
+    "get",
+    FETCH_JOB_PATH,
+    { params: { path: { job_id: followedId ?? "" } } },
+    {
+      enabled: followedId !== null,
+      refetchInterval: pollWhileRunning,
+      staleTime: freshUntilFinished,
+      refetchOnWindowFocus: false,
+    },
+  );
+  const { data } = job;
+  const isNeverFetched = isProblem(latest.error) && latest.error.kind === NOT_FOUND;
+  const hasLatestFailure = latest.isError && !isNeverFetched && startedId === null;
+  const hasLastingFailure = job.isError && isLasting(job.error);
+  const isReadRunning = data !== undefined && !isFinished(data) && !hasLastingFailure;
+  const isStartedUnread = startedId !== null && data === undefined && !hasLastingFailure;
+  const isRunning = start.isPending || isStartedUnread || isReadRunning;
+  const result = data?.status === SUCCEEDED ? data.result : null;
+  const isOver = !isRunning;
+  useEffect(() => {
+    if (data === undefined) {
+      return;
+    }
+    const isRunningJob = !isFinished(data);
+    if (isRunningJob) {
+      awaitedId.current = data.job_id;
+    }
+    const hasAwaitedSucceeded = data.job_id === awaitedId.current && data.status === SUCCEEDED;
+    if (hasAwaitedSucceeded) {
+      awaitedId.current = null;
+      void queryClient.invalidateQueries({ queryKey: ["get", TODAY_PATH] });
+      void queryClient.invalidateQueries({ queryKey: ["get", WEEK_PATH] });
+    }
+  }, [data, queryClient]);
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {isRunning && (
+        <span className="text-xs text-muted-foreground">Fetching the latest activities.</span>
+      )}
+      {isOver && result !== null && <Fetched reply={result} />}
+      {isOver && data?.failure != null && <ProblemMessage error={data.failure} />}
+      {hasLatestFailure && <ProblemMessage error={latest.error} />}
+      {start.isError && <ProblemMessage error={start.error} />}
+      {hasLastingFailure && <ProblemMessage error={job.error} />}
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={isRunning}
+        onClick={() => {
+          start.mutate({});
+        }}
+      >
+        Fetch latest activities
+      </Button>
+    </div>
+  );
+}
+
+/**
+ * Say what the last fetch brought.
+ *
+ * @param props - What it brought.
+ * @param props.reply - The window fetched, its activities and those set aside.
+ * @returns The sentence.
+ */
+function Fetched({ reply }: { readonly reply: FetchReply }) {
+  const count = reply.activities.length;
+  const setAside = Object.values(reply.issues).filter((found) => found.length > 0).length;
+  const activities = `${String(count)} activit${count === 1 ? "y" : "ies"}`;
+  const span = `from ${formatDay(reply.since)} to ${formatDay(reply.until)}`;
+  const aside = setAside === 0 ? "" : `, ${String(setAside)} set aside for impossible measurements`;
+  return (
+    <span className="text-xs text-muted-foreground">
+      Fetched {activities} {span}
+      {aside}.
+    </span>
+  );
+}

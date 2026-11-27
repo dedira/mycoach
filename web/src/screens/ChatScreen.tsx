@@ -5,7 +5,7 @@
 import { useRef, useState, type SubmitEvent } from "react";
 
 import { api } from "../api/client";
-import { isProblem } from "../api/errors";
+import { isProblem, NOT_FOUND } from "../api/errors";
 import type { components } from "../api/schema";
 import { FAILED_KEY, MAY_HAVE_ARRIVED_KEY, useKeptAttempt } from "../chat/attempts";
 import { Exchange } from "../chat/Exchange";
@@ -14,9 +14,6 @@ import { ProblemMessage } from "../components/ProblemMessage";
 import { ScreenBoundary } from "../components/ScreenBoundary";
 import { Button } from "../components/ui/button";
 import { Textarea } from "../components/ui/textarea";
-
-/** Kind of the problem answered when no message was ever sent. */
-const NOT_FOUND: ErrorKind = "not_found";
 
 /** Kind of the problem answered when another job already holds a message's identifier. */
 const CONFLICT: ErrorKind = "conflict";

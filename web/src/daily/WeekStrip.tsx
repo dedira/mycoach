@@ -7,9 +7,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
 import { api, WEEK_PATH } from "@/api/client";
-import { isProblem } from "@/api/errors";
-import { passesByItself } from "@/api/queryClient";
-import { isFinished, SUCCEEDED } from "@/chat/Exchange";
+import {
+  freshUntilFinished,
+  isFinished,
+  isLasting,
+  pollUntilFinished,
+  SLOW_JOB_POLL_MS,
+  SUCCEEDED,
+} from "@/api/jobs";
 import type { components } from "@/api/schema";
 import { ProblemMessage } from "@/components/ProblemMessage";
 import { EffortBadge, type Tone } from "@/components/EffortBadge";
@@ -21,10 +26,9 @@ import { cn } from "@/lib/utils";
 import { isoDay, weekDays } from "./days";
 
 type PlannedWeek = components["schemas"]["PlannedWeek"];
-type ProposalJob = components["schemas"]["WeekProposalJobAnswer"];
 
-/** How often a week being proposed is asked about again. */
-const POLL_MS = 2_000;
+/** The wait between two reads of a week proposal. */
+const pollWhileRunning = pollUntilFinished(SLOW_JOB_POLL_MS);
 
 /** One line of a day: a planned session or a fixed commitment. */
 interface DayItem {
@@ -186,7 +190,12 @@ function PlanNextWeek() {
     "get",
     "/api/v1/week-proposals/{job_id}",
     { params: { path: { job_id: jobId ?? "" } } },
-    { enabled: hasJob, refetchInterval: pollWhileRunning },
+    {
+      enabled: hasJob,
+      refetchInterval: pollWhileRunning,
+      staleTime: freshUntilFinished,
+      refetchOnWindowFocus: false,
+    },
   );
   const hasLastingFailure = job.isError && isLasting(job.error);
   const isRunning = ask.isPending || (hasJob && !hasLastingFailure && !isFinished(job.data));
@@ -227,32 +236,4 @@ function PlanNextWeek() {
       </Button>
     </div>
   );
-}
-
-/**
- * Say how long to wait before asking about a week proposal again.
- *
- * @param query - The query reading the job.
- * @param query.state - What it read last.
- * @param query.state.data - The job as last read.
- * @param query.state.error - What its last read failed with, `null` when it did not.
- * @returns The wait, or `false` once the job is over or the API answers a problem that
- * will not pass by itself, such as a job it does not know.
- */
-function pollWhileRunning(query: {
-  state: { data: ProposalJob | undefined; error: unknown };
-}): number | false {
-  const { data, error } = query.state;
-  const isOver = isFinished(data);
-  return isOver || isLasting(error) ? false : POLL_MS;
-}
-
-/**
- * Say whether reading a job failed for good, so that it is no longer followed.
- *
- * @param error - What the last read failed with, `null` when it did not.
- * @returns Whether the API answered a problem that will not pass by itself.
- */
-function isLasting(error: unknown): boolean {
-  return isProblem(error) && !passesByItself(error);
 }
