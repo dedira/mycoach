@@ -7,6 +7,7 @@ import { useEffect } from "react";
 
 import { api, TODAY_PATH } from "../api/client";
 import { isProblem } from "../api/errors";
+import { passesByItself } from "../api/queryClient";
 import type { components } from "../api/schema";
 import { ProblemMessage } from "../components/ProblemMessage";
 import { describeFact } from "./describeFact";
@@ -18,9 +19,6 @@ type ProposalOutcome = components["schemas"]["ProposalOutcome"];
 
 /** How often a message still being processed is asked about again. */
 export const POLL_MS = 1_000;
-
-/** Kind of the problem answered for a job the server does not know. */
-const NOT_FOUND: components["schemas"]["ErrorKind"] = "not_found";
 
 /** Statuses of a job that is over: it will not change any more. */
 const FINISHED: ReadonlySet<MessageJob["status"]> = new Set(["succeeded", "failed"]);
@@ -51,15 +49,16 @@ export function isFinished(job: MessageJob | undefined): boolean {
  * @param query.state - What it read last.
  * @param query.state.data - The job as last read.
  * @param query.state.error - What its last read failed with, `null` when it did not.
- * @returns The wait, or `false` once the job is over or the server does not know it; any
- * other failure, such as a busy or failing server, is asked about again.
+ * @returns The wait, or `false` once the job is over or the API answers a problem that
+ * will not pass by itself, such as a job it does not know; a busy server, a server away
+ * or an answer without a problem, as from a restarting proxy, is asked about again.
  */
 function pollUntilFinished(query: {
   state: { data: MessageJob | undefined; error: unknown };
 }): number | false {
   const { data, error } = query.state;
-  const isUnknownJob = isProblem(error) && error.kind === NOT_FOUND;
-  return isFinished(data) || isUnknownJob ? false : POLL_MS;
+  const isLasting = isProblem(error) && !passesByItself(error);
+  return isFinished(data) || isLasting ? false : POLL_MS;
 }
 
 /**

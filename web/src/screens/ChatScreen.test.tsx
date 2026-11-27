@@ -457,6 +457,58 @@ describe("ChatScreen", () => {
     ).toBeInTheDocument();
   });
 
+  it("says a send was refused and sends it next under a new identifier", async () => {
+    openChat();
+    const sent: MessageSent[] = [];
+    apiServer.use(
+      http.post(MESSAGES, async ({ request }) => {
+        sent.push((await request.json()) as MessageSent);
+        const isFirst = sent.length === 1;
+        return isFirst
+          ? HttpResponse.json(
+              {
+                kind: "conflict",
+                detail: "A job of another kind has this identifier.",
+              } satisfies Problem,
+              { status: 409 },
+            )
+          : HttpResponse.json(messageJob({ job_id: "job-14" }), { status: 202 });
+      }),
+      http.get(`${MESSAGES}/job-14`, () => HttpResponse.json(messageJob({ job_id: "job-14" }))),
+    );
+
+    write("Bonjour");
+    expect(await screen.findByRole("alert")).toHaveTextContent("A job of another kind");
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    expect(await screen.findByText("Bonjour")).toBeInTheDocument();
+    expect(sent[1]?.message_id).not.toBe(sent[0]?.message_id);
+  });
+
+  it("stops asking about a job the API fails on for good", async () => {
+    openChat();
+    let reads = 0;
+    apiServer.use(
+      http.post(MESSAGES, () =>
+        HttpResponse.json(messageJob({ job_id: "job-15" }), { status: 202 }),
+      ),
+      http.get(`${MESSAGES}/job-15`, () => {
+        reads += 1;
+        return HttpResponse.json(
+          { kind: "internal", detail: "The server failed: see its log." } satisfies Problem,
+          { status: 500 },
+        );
+      }),
+    );
+
+    write("Bonjour");
+
+    expect(await screen.findByText("The server failed: see its log.")).toBeInTheDocument();
+    const readsWhenFailed = reads;
+    await new Promise((resolve) => setTimeout(resolve, LONGER_THAN_A_POLL_MS));
+    expect(reads).toBe(readsWhenFailed);
+  });
+
   it("shows why a job failed", async () => {
     openChat();
     apiServer.use(

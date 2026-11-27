@@ -6,12 +6,21 @@ import { useRef, useState, type SubmitEvent } from "react";
 
 import { api } from "../api/client";
 import { isProblem } from "../api/errors";
+import type { components } from "../api/schema";
 import { Exchange } from "../chat/Exchange";
 import { newMessageId } from "../chat/messageId";
 import { ProblemMessage } from "../components/ProblemMessage";
 
+/** Kind of the problem answered when no message was ever sent. */
+const NOT_FOUND: ErrorKind = "not_found";
+
+/** Kind of the problem answered when another job already holds a message's identifier. */
+const CONFLICT: ErrorKind = "conflict";
+
 /** Longest message the coach accepts, in characters. */
 const MAX_LENGTH = 4_000;
+
+type ErrorKind = components["schemas"]["ErrorKind"];
 
 /** A message sent from this screen, and the job processing it. */
 interface SentMessage {
@@ -58,7 +67,7 @@ function LastMessage({ hiddenJobs }: { readonly hiddenJobs: readonly string[] })
     gcTime: 0,
     refetchOnWindowFocus: false,
   });
-  const isNeverSent = isProblem(latest.error) && latest.error.kind === "not_found";
+  const isNeverSent = isProblem(latest.error) && latest.error.kind === NOT_FOUND;
   const hasFailed = latest.isError && !isNeverSent;
   const job = latest.data;
   const isShownApart = job !== undefined && hiddenJobs.includes(job.job_id);
@@ -77,6 +86,8 @@ interface Attempt {
   readonly messageId: string;
   /** The words sent, trimmed. */
   readonly words: string;
+  /** Whether sending it again may reuse its identifier: not when another job holds it. */
+  readonly isReusable: boolean;
 }
 
 /**
@@ -96,6 +107,7 @@ function Composer({ onSent }: { readonly onSent: (message: SentMessage) => void 
   const words = text.trim();
   const canSend = words.length > 0 && !send.isPending;
   const isSameAsFailed = send.isError && failed !== null && failed.words === words;
+  const canSendAgain = isSameAsFailed && failed.isReusable;
 
   /**
    * Send the message, under the identifier of the failed attempt when the words are the
@@ -110,8 +122,8 @@ function Composer({ onSent }: { readonly onSent: (message: SentMessage) => void 
       return;
     }
     isSending.current = true;
-    const isSameMessage = failed !== null && failed.words === words;
-    const attempt: Attempt = {
+    const isSameMessage = failed !== null && failed.words === words && failed.isReusable;
+    const attempt = {
       messageId: isSameMessage ? failed.messageId : newMessageId(),
       words,
     };
@@ -156,8 +168,8 @@ function Composer({ onSent }: { readonly onSent: (message: SentMessage) => void 
    * @param sent.body.text - Its words.
    */
   function notSent(error: unknown, sent: { body: { message_id: string; text: string } }): void {
-    const isTaken = isProblem(error) && error.kind === "conflict";
-    setFailed(isTaken ? null : { messageId: sent.body.message_id, words: sent.body.text });
+    const isTaken = isProblem(error) && error.kind === CONFLICT;
+    setFailed({ messageId: sent.body.message_id, words: sent.body.text, isReusable: !isTaken });
   }
 
   return (
@@ -175,7 +187,7 @@ function Composer({ onSent }: { readonly onSent: (message: SentMessage) => void 
       />
       {isSameAsFailed && <ProblemMessage error={send.error} />}
       <button type="submit" disabled={!canSend}>
-        {isSameAsFailed ? "Send again" : "Send"}
+        {canSendAgain ? "Send again" : "Send"}
       </button>
     </form>
   );

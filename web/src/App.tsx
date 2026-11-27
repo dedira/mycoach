@@ -52,10 +52,13 @@ function Screens() {
   const location = useLocation();
   const queryClient = useQueryClient();
   useEffect(() => {
-    void queryClient.refetchQueries({
-      type: "active",
-      predicate: hasFailedToRead,
-    });
+    void queryClient.refetchQueries(
+      {
+        type: "active",
+        predicate: hasFailedToRead,
+      },
+      { cancelRefetch: false },
+    );
   }, [location.key, queryClient]);
   return (
     <ScreenBoundary
