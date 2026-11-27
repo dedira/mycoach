@@ -18,15 +18,23 @@
     "api-types:check": "openapi-typescript ../docs/api/openapi.json --output src/api/schema.d.ts --check"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "5.3.0",
     "@tanstack/react-query": "5.108.4",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "lucide-react": "1.80.0",
     "openapi-fetch": "0.17.0",
     "openapi-react-query": "0.5.4",
+    "radix-ui": "1.8.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-router": "8.5.3"
+    "react-router": "8.5.3",
+    "tailwind-merge": "3.7.1",
+    "tailwindcss": "4.3.5"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@tailwindcss/vite": "4.3.5",
     "@testing-library/jest-dom": "8.0.0",
     "@testing-library/react": "16.3.3",
     "@types/node": "26.6.9",

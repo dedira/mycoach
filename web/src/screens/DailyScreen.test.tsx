@@ -1,0 +1,203 @@
+/**
+ * Tests of the daily view against a simulated API answering with the contract's
+ * records: the week, today's brief and debrief, the memory and the recent facts.
+ */
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
+import { describe, expect, it, vi } from "vitest";
+
+import { App } from "../App";
+import type { components } from "../api/schema";
+import { isoDay } from "../daily/days";
+import { apiServer } from "../test/setup";
+import {
+  dueToday,
+  memoryView,
+  plannedSession,
+  plannedWeek,
+  recordedFacts,
+  unratedSession,
+} from "../test/records";
+
+type FactRemoval = components["schemas"]["FactRemoval"];
+
+/**
+ * Open the app on the daily view.
+ */
+function openDaily(): void {
+  window.history.pushState({}, "", "/");
+  render(<App retryDelayMs={0} />);
+}
+
+describe("DailyScreen", () => {
+  it("shows each planned session of the week with the band of its zone, as the API gives it", async () => {
+    apiServer.use(
+      http.get("/api/v1/weeks/:week", () =>
+        HttpResponse.json(
+          plannedWeek([
+            plannedSession({
+              day: "2026-11-24",
+              title: "Hill repeats",
+              zone: 4,
+              duration_minutes: 70,
+            }),
+            plannedSession({ day: "2026-11-29", title: "Long run", zone: 3, duration_minutes: 90 }),
+          ]),
+        ),
+      ),
+    );
+
+    openDaily();
+
+    const week = await screen.findByRole("heading", { name: "This week, from 2026-11-23" });
+    const strip = week.closest("section");
+    if (strip === null) {
+      throw new Error("The week has no section");
+    }
+    expect(await within(strip).findByText("Hill repeats")).toBeInTheDocument();
+    expect(within(strip).getByText("High · zone 4")).toBeInTheDocument();
+    expect(within(strip).getByText("Moderate · zone 3")).toBeInTheDocument();
+    expect(within(strip).getAllByText("Rest")).toHaveLength(5);
+    expect(within(strip).getByText("Passes every rule")).toBeInTheDocument();
+  });
+
+  it("briefs the session planned today", async () => {
+    const today = isoDay(new Date());
+    apiServer.use(
+      http.get("/api/v1/weeks/:week", () =>
+        HttpResponse.json(
+          plannedWeek([plannedSession({ day: today, title: "Easy run", zone: 2 })]),
+        ),
+      ),
+    );
+
+    openDaily();
+
+    expect(await screen.findByRole("heading", { name: "Easy run" })).toBeInTheDocument();
+    expect(screen.getAllByText("Easy · zone 2").length).toBeGreaterThan(0);
+  });
+
+  it("colours the ten efforts by the bands the API gives, and marks the tap as a mock", async () => {
+    apiServer.use(
+      http.get("/api/v1/today", () =>
+        HttpResponse.json(
+          dueToday({
+            to_ask: [unratedSession()],
+            ask: {
+              question: "How hard did each one feel, from 1 to 10? Answer in one message",
+              example_answer: "RPE 5 pour le vélo d'hier",
+            },
+            answer_words: { cycling: "vélo" },
+          }),
+        ),
+      ),
+    );
+
+    openDaily();
+
+    const five = await screen.findByRole("button", { name: "Effort 5 of 10, moderate" });
+    expect(screen.getByRole("button", { name: "Effort 9 of 10, maximal" })).toBeInTheDocument();
+    expect(screen.getAllByText("mock").length).toBeGreaterThan(0);
+    fireEvent.click(five);
+    expect(five).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText(/not saved/)).toBeInTheDocument();
+  });
+
+  it("accepts a proposal through the API and reads the memory again", async () => {
+    let memoryReads = 0;
+    let accepted: string | undefined;
+    const proposal = {
+      proposal_id: "p-1",
+      message_id: "8f14e45f-ceea-467f-a1f0-7a9e5c1b2d3e",
+      proposed_at: "2026-11-26T08:00:00+01:00",
+      description: "Monday is a rest day",
+      update: {
+        kind: "preference" as const,
+        long_run_weekdays: null,
+        rest_weekdays: ["monday" as const],
+      },
+    };
+    apiServer.use(
+      http.get("/api/v1/memory", () => {
+        memoryReads += 1;
+        const isFirst = memoryReads === 1;
+        return HttpResponse.json(memoryView({ pending: isFirst ? [proposal] : [] }));
+      }),
+      http.post("/api/v1/memory/proposals/:id/accept", ({ params }) => {
+        accepted = String(params.id);
+        return HttpResponse.json(proposal);
+      }),
+    );
+
+    openDaily();
+    fireEvent.click(await screen.findByRole("button", { name: "Remember it" }));
+
+    expect(await screen.findByText("Nothing waits for you.")).toBeInTheDocument();
+    expect(accepted).toBe("p-1");
+  });
+
+  it("removes a recorded fact as listed, through the API", async () => {
+    const sent: FactRemoval[] = [];
+    const fact = {
+      kind: "check_in" as const,
+      message_id: "8f14e45f-ceea-467f-a1f0-7a9e5c1b2d3e",
+      day: "2026-11-26",
+      sleep_quality: "poor" as const,
+      heavy_legs: null,
+    };
+    apiServer.use(
+      http.get("/api/v1/facts", () =>
+        HttpResponse.json(
+          recordedFacts([{ reference: "8f14e45f/1", position: 1, index: 0, fact }]),
+        ),
+      ),
+      http.post("/api/v1/facts/removals", async ({ request }) => {
+        sent.push((await request.json()) as FactRemoval);
+        return HttpResponse.json({ facts: [fact] });
+      }),
+    );
+
+    openDaily();
+    fireEvent.click(await screen.findByRole("button", { name: /Remove: check-in/ }));
+
+    await waitFor(() => {
+      expect(sent).toEqual([{ facts: [{ index: 0, fact }] }]);
+    });
+  });
+
+  it("asks the coach for next week and says once it is planned", async () => {
+    const spy = vi.fn();
+    apiServer.use(
+      http.post("/api/v1/week-proposals", () => {
+        spy();
+        return HttpResponse.json(
+          {
+            job_id: "w-1",
+            status: "queued",
+            asked_at: "2026-11-26T08:00:00+01:00",
+            finished_at: null,
+            failure: null,
+            result: null,
+          },
+          { status: 202 },
+        );
+      }),
+      http.get("/api/v1/week-proposals/w-1", () =>
+        HttpResponse.json({
+          job_id: "w-1",
+          status: "succeeded",
+          asked_at: "2026-11-26T08:00:00+01:00",
+          finished_at: "2026-11-26T08:01:00+01:00",
+          failure: null,
+          result: null,
+        }),
+      ),
+    );
+
+    openDaily();
+    fireEvent.click(await screen.findByRole("button", { name: "Plan next week" }));
+
+    expect(await screen.findByText("Next week is planned.")).toBeInTheDocument();
+    expect(spy).toHaveBeenCalledOnce();
+  });
+});

@@ -121,9 +121,14 @@ export function Exchange({
   const text = data?.result?.message.text ?? sentText;
   const hasText = text !== undefined;
   return (
-    <article className="exchange">
-      <p className="athlete">{hasText ? text : "Your last message"}</p>
-      <div className="coach" aria-live="polite">
+    <article className="flex flex-col gap-2">
+      <p className="m-0 max-w-[75%] self-end rounded-2xl rounded-br-sm bg-primary px-3.5 py-2.5 text-sm whitespace-pre-wrap text-primary-foreground">
+        {hasText ? text : "Your last message"}
+      </p>
+      <div
+        className="flex max-w-[85%] flex-col gap-1.5 self-start rounded-2xl rounded-bl-sm border border-border bg-background px-3.5 py-3 text-sm [&_p]:m-0 [&_ul]:m-0 [&_ul]:pl-4"
+        aria-live="polite"
+      >
         {hasReadFailure && <ProblemMessage error={job.error} />}
         {data !== undefined && <JobView job={data} isStopped={job.isError} />}
       </div>

@@ -1,57 +1,47 @@
 /**
- * The app's look: readable on a phone first, the system's own font and colours, light or
- * dark as the device is set.
+ * The app's look, in the shadcn/ui style: zinc neutrals, the Inter font served with the
+ * app, thin borders and one dark primary colour. Each effort band has one colour,
+ * shared by every badge and button: rest grey, easy blue, moderate green, high orange,
+ * maximal red.
  */
-:root {
-  color-scheme: light dark;
-  font-family: system-ui, sans-serif;
-  line-height: 1.5;
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+
+@theme {
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --color-background: #fafafa;
+  --color-foreground: #09090b;
+  --color-card: #ffffff;
+  --color-muted: #f4f4f5;
+  --color-muted-foreground: #52525b;
+  --color-border: #e4e4e7;
+  --color-primary: #18181b;
+  --color-primary-foreground: #fafafa;
+  --color-destructive: #991b1b;
+  --color-ring: #18181b;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+
+  --color-rest-tint: #f4f4f5;
+  --color-rest-ink: #3f3f46;
+  --color-rest-solid: #52525b;
+  --color-easy-tint: #dbeafe;
+  --color-easy-ink: #1e3a8a;
+  --color-easy-solid: #1d4ed8;
+  --color-moderate-tint: #dcfce7;
+  --color-moderate-ink: #14532d;
+  --color-moderate-solid: #15803d;
+  --color-high-tint: #ffedd5;
+  --color-high-ink: #7c2d12;
+  --color-high-solid: #c2410c;
+  --color-maximal-tint: #fee2e2;
+  --color-maximal-ink: #7f1d1d;
+  --color-maximal-solid: #b91c1c;
 }
 
 body {
-  margin: 0 auto;
-  max-width: 40rem;
-  padding: 1rem;
-}
-
-header {
-  align-items: baseline;
-  display: flex;
-  gap: 1rem;
-  justify-content: space-between;
-}
-
-nav a {
-  padding: 0.5rem;
-}
-
-nav a.active {
-  font-weight: bold;
-}
-
-blockquote {
-  border-left: 0.25rem solid currentColor;
   margin: 0;
-  padding-left: 1rem;
-}
-
-.exchange {
-  border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent);
-  padding: 0.5rem 0;
-}
-
-.exchange .athlete {
-  font-style: italic;
-  white-space: pre-wrap;
-}
-
-form {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  margin-top: 1rem;
-}
-
-textarea {
-  font: inherit;
+  background: var(--color-background);
+  color: var(--color-foreground);
+  font-family: var(--font-sans);
 }

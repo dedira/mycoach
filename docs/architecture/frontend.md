@@ -19,7 +19,7 @@ What the web app must offer, and what is left to decide. Its toolchain, its serv
 | NFR-P1, NFR-P5 | Keep data on the athlete's computer; send nothing to a third party beyond what the back end already sends |
 | NFR-U2 | Short messages, depth on demand |
 
-## Screens (Today and Chat Built, the others Planned)
+## Screens (the daily view Built, the others Planned)
 
 ```mermaid
 flowchart LR
@@ -36,9 +36,21 @@ flowchart LR
     week --> chat
 ```
 
-Today (Built, at `/`) shows the debrief: the activities of the short window without effort, newest first, each with the athlete's word for its sport, the single question with its example answer, apart the activities an answer cannot reach yet, and a link to answer in the chat. Rating an effort in one tap from it is Planned, decided for later (AC-308, draft). Today is read again each time it opens. The brief and the weekly review join it when they are built. An unknown address shows a way back to Today.
+The daily view (Built, at `/`) holds the daily use in one view on the computer, after the prototype the athlete validated on 2026-11-28: the current week on top, then three columns, stacked on a narrow window. Its parts, and what the API does not serve yet, marked **mock** on screen:
 
-Chat (Built, at `/chat`) opens on the last message sent, found again with `/messages/latest`, then adds each message sent from it. A message shows at once; the screen polls its job every second until it ends, then shows the facts recorded, the changes proposed to remember (accepted in Memory, still Planned) and those not proposed with why, or what to do when the coach could not process the message. A message that could not be sent is sent again under the same identifier while its words are the same, so it is never processed twice; other words make a new message, and so does an identifier the server already gave to another job. A job is asked about again while the server is busy, away or answers without a problem, as a restarting proxy does; it stops being asked about once the API answers a problem that will not pass by itself, such as a job it does not know. A send refused because another job holds its identifier says so, and is sent next under a new one. When no answer came to a send, the message may already be with the coach: it is remembered for the browser tab's session until a send succeeds, even after leaving the chat or reloading, its words always go back under its identifier, and other words warn that they make a new message. A finished exchange is never read again. Following a link, even to the screen shown, reads again what failed to be read. Once a message is processed, Today is read again. The API keeps no list of past messages: the chat shows only the last one before the screen opened. Decided by the athlete on 2026-11-27: enough for the POC, the history of past messages comes after it.
+| Part | What it shows | From the API |
+| --- | --- | --- |
+| Week | Each day's planned sessions and fixed commitments with the effort band of their zone, whether the week passes every rule, and Plan next week, followed until the proposal ends | Built: `/weeks/current`, `/week-proposals` |
+| Today's brief | The sessions planned today, with their band, length and description | Built: today's sessions of `/weeks/current` |
+| Debrief | The activities without effort, each with the ten efforts coloured by band, the single question and its example answer, and apart the activities an answer cannot reach | Built: `/today`; **mock**: a tapped effort stays on screen and is not saved (AC-308, draft) |
+| Chat | As below | Built |
+| Memory | The proposals waiting, to accept or reject; what is remembered of the week | Built: `/memory`, `/memory/proposals/.../accept` and `/reject` |
+| Recorded lately | The six most recent facts, each removable as listed | Built: `/facts`, `/facts/removals` |
+| Header | The weeks before the race and the build phase | **mock**: no route gives the season outline yet |
+
+Rating an effort in one tap is Planned (AC-308, draft). The brief and the weekly review of the coach join the view when they are built. An unknown address shows a way back.
+
+Chat (Built, the middle column of the daily view) opens on the last message sent, found again with `/messages/latest`, then adds each message sent from it. A message shows at once; the screen polls its job every second until it ends, then shows the facts recorded, the changes proposed to remember (accepted in Memory, still Planned) and those not proposed with why, or what to do when the coach could not process the message. A message that could not be sent is sent again under the same identifier while its words are the same, so it is never processed twice; other words make a new message, and so does an identifier the server already gave to another job. A job is asked about again while the server is busy, away or answers without a problem, as a restarting proxy does; it stops being asked about once the API answers a problem that will not pass by itself, such as a job it does not know. A send refused because another job holds its identifier says so, and is sent next under a new one. When no answer came to a send, the message may already be with the coach: it is remembered for the browser tab's session until a send succeeds, even after leaving the chat or reloading, its words always go back under its identifier, and other words warn that they make a new message. A finished exchange is never read again. Following a link, even to the screen shown, reads again what failed to be read. Once a message is processed, Today is read again. The API keeps no list of past messages: the chat shows only the last one before the screen opened. Decided by the athlete on 2026-11-27: enough for the POC, the history of past messages comes after it.
 
 Each screen maps to a command that exists today: Today to `mycoach-open`, Chat to `mycoach-say`, Week to `mycoach-plan`, Memory to `mycoach-memory`, Recorded facts to `mycoach-facts`.
 
@@ -53,6 +65,7 @@ The app lives in `web/`: React and TypeScript in strict mode, built by Vite, lin
 | Build | `mise run web:build`, `web/dist/` | Static files; the Docker image builds them in a Node stage and keeps no Node |
 | Serving | `api.web`, `MYCOACH_WEB_DIR` | The API serves the built app at every path outside `/api`: a read of a path that names no file opens its entry page, checked again on each visit, except a missing file of the build, under `assets/` or at the root such as the icon, which is not found; unavailable while the app is rebuilt; a write is refused; under `/api` the API routes, redirects and refuses requests as without the app. The server does not start without a built app |
 | Checks | git hook, `mise run web:check`, CI | Lint, format, type check, API types current, tests |
+| Components and styling | `web/src/components/ui/`, `web/src/styles.css` | shadcn/ui components written into the repository, Tailwind CSS 4, Radix primitives, Lucide icons, the Inter font served with the app; one colour per effort band ([ADR 0011](../decisions/0011-web-ui-components.md)) |
 | Routing and data | `web/src/App.tsx`, `web/src/api/queryClient.ts` | React Router picks the screen from the address; TanStack Query reads the API through hooks typed by the contract (openapi-react-query), keeps data fresh for 30 seconds, sends requests even when the device says it is offline (the server is on the same computer), and tries a failed read again, twice at most, only when the server was busy, a service was away or the server could not be reached; an error answer without a problem is said as a failure of the server, never retried; a screen that fails while shown keeps the header and says why ([ADR 0010](../decisions/0010-web-routing-and-data-fetching.md)) |
 
 ## Contract with the back end (partly Built)

@@ -7,9 +7,8 @@ import { BrowserRouter, NavLink, Route, Routes, useLocation } from "react-router
 
 import { createAppQueryClient } from "./api/queryClient";
 import { ScreenBoundary } from "./components/ScreenBoundary";
-import { ChatScreen } from "./screens/ChatScreen";
+import { DailyScreen } from "./screens/DailyScreen";
 import { NotFoundScreen } from "./screens/NotFoundScreen";
-import { TodayScreen } from "./screens/TodayScreen";
 
 /**
  * Show the app, the screen chosen from the address.
@@ -24,14 +23,15 @@ export function App({ retryDelayMs }: { readonly retryDelayMs?: number }) {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        <header>
-          <h1>MyCoach</h1>
-          <nav aria-label="Screens">
-            <NavLink to="/" end>
-              Today
-            </NavLink>
-            <NavLink to="/chat">Chat</NavLink>
-          </nav>
+        <header className="border-b border-border bg-card">
+          <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-4 px-6 py-3.5">
+            <h1 className="m-0 text-lg font-bold tracking-tight">MyCoach</h1>
+            <nav aria-label="Screens">
+              <NavLink to="/" end className="text-sm font-medium no-underline">
+                Today
+              </NavLink>
+            </nav>
+          </div>
         </header>
         <main>
           <Screens />
@@ -69,8 +69,7 @@ function Screens() {
       }}
     >
       <Routes>
-        <Route path="/" element={<TodayScreen />} />
-        <Route path="/chat" element={<ChatScreen />} />
+        <Route path="/" element={<DailyScreen />} />
         <Route path="*" element={<NotFoundScreen />} />
       </Routes>
     </ScreenBoundary>

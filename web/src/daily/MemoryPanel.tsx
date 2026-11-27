@@ -1,0 +1,204 @@
+/**
+ * The memory's side of the daily view: the changes waiting for the athlete, what the
+ * coach remembers, and the facts it recorded lately, each one removable.
+ */
+import { useQueryClient } from "@tanstack/react-query";
+
+import { api } from "@/api/client";
+import type { components } from "@/api/schema";
+import { describeFact } from "@/chat/describeFact";
+import { ProblemMessage } from "@/components/ProblemMessage";
+import { EffortBadge } from "@/components/EffortBadge";
+import { Button } from "@/components/ui/button";
+import { Card, CardTitle } from "@/components/ui/card";
+
+type MemoryView = components["schemas"]["MemoryView"];
+type ReferencedFact = components["schemas"]["ReferencedFact"];
+
+/** Facts shown, the most recent ones. */
+const RECENT_FACTS = 6;
+
+/** Key of the memory read, refreshed once a proposal is decided. */
+const MEMORY_KEY = ["get", "/api/v1/memory"];
+
+/** Key of the facts read, refreshed once facts are removed. */
+const FACTS_KEY = ["get", "/api/v1/facts"];
+
+/**
+ * Show the memory and the recent facts.
+ *
+ * @returns The panel.
+ */
+export function MemoryPanel() {
+  const memory = api.useQuery("get", "/api/v1/memory");
+  return (
+    <div className="flex min-w-0 flex-col gap-4">
+      <Card aria-labelledby="waiting-title">
+        <CardTitle id="waiting-title">Waiting for you</CardTitle>
+        {memory.isError && <ProblemMessage error={memory.error} />}
+        {memory.data !== undefined && <Pending memory={memory.data} />}
+      </Card>
+      <Card aria-labelledby="remembered-title">
+        <CardTitle id="remembered-title">Remembered</CardTitle>
+        {memory.data !== undefined && <Remembered memory={memory.data} />}
+      </Card>
+      <RecentFacts />
+    </div>
+  );
+}
+
+/**
+ * Show the changes the coach proposes to remember, to accept or reject.
+ *
+ * @param props - The memory.
+ * @param props.memory - What the coach remembers and proposes.
+ * @returns The proposals.
+ */
+function Pending({ memory }: { readonly memory: MemoryView }) {
+  const queryClient = useQueryClient();
+  const refresh = { onSuccess: refreshMemory };
+
+  /**
+   * Read the memory again once a proposal is decided.
+   */
+  function refreshMemory(): void {
+    void queryClient.invalidateQueries({ queryKey: MEMORY_KEY });
+  }
+  const accept = api.useMutation("post", "/api/v1/memory/proposals/{proposal_id}/accept", refresh);
+  const reject = api.useMutation("post", "/api/v1/memory/proposals/{proposal_id}/reject", refresh);
+  const isDeciding = accept.isPending || reject.isPending;
+  const hasNone = memory.pending.length === 0;
+  return (
+    <>
+      {hasNone && <span className="text-sm text-muted-foreground">Nothing waits for you.</span>}
+      {accept.isError && <ProblemMessage error={accept.error} />}
+      {reject.isError && <ProblemMessage error={reject.error} />}
+      {memory.pending.map((proposal) => {
+        const path = { params: { path: { proposal_id: proposal.proposal_id } } };
+        return (
+          <div
+            key={proposal.proposal_id}
+            className="flex flex-col gap-2 rounded-lg border border-primary p-3"
+          >
+            <span className="text-sm">{proposal.description}</span>
+            <div className="flex gap-2">
+              <Button
+                size="sm"
+                className="grow"
+                disabled={isDeciding}
+                onClick={() => {
+                  accept.mutate(path);
+                }}
+              >
+                Remember it
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                className="grow"
+                disabled={isDeciding}
+                onClick={() => {
+                  reject.mutate(path);
+                }}
+              >
+                Not now
+              </Button>
+            </div>
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+/**
+ * Show what the coach remembers of the athlete's week.
+ *
+ * @param props - The memory.
+ * @param props.memory - What the coach remembers.
+ * @returns The list.
+ */
+function Remembered({ memory }: { readonly memory: MemoryView }) {
+  const { weekly_commitments: weekly, preferences } = memory.constraints;
+  const items = [
+    ...weekly.map((commitment) => ({
+      kind: "Every week",
+      text: `${commitment.name}, ${commitment.weekdays.join(", ")}`,
+    })),
+    ...(preferences.rest_weekdays.length > 0
+      ? [{ kind: "Rest days", text: preferences.rest_weekdays.join(", ") }]
+      : []),
+    ...(preferences.long_run_weekdays.length > 0
+      ? [{ kind: "Long runs", text: preferences.long_run_weekdays.join(", ") }]
+      : []),
+    ...memory.upcoming_dated_commitments.map((commitment) => ({
+      kind: commitment.date,
+      text: commitment.name,
+    })),
+  ];
+  const hasNone = items.length === 0;
+  return (
+    <ul className="m-0 flex list-none flex-col gap-2 p-0">
+      {hasNone && <li className="text-sm text-muted-foreground">Nothing remembered yet.</li>}
+      {items.map((item, position) => (
+        <li key={position} className="flex flex-col">
+          <span className="text-xs text-muted-foreground">{item.kind}</span>
+          <span className="text-[13px]">{item.text}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * Show the facts recorded lately, each one removable as listed.
+ *
+ * @returns The card.
+ */
+function RecentFacts() {
+  const queryClient = useQueryClient();
+  const facts = api.useQuery("get", "/api/v1/facts");
+  const remove = api.useMutation("post", "/api/v1/facts/removals", { onSuccess: refreshFacts });
+
+  /**
+   * Read the facts again once some are removed.
+   */
+  function refreshFacts(): void {
+    void queryClient.invalidateQueries({ queryKey: FACTS_KEY });
+  }
+  const recent: ReferencedFact[] = (facts.data?.facts ?? []).slice(-RECENT_FACTS).reverse();
+  const hasNone = facts.data !== undefined && recent.length === 0;
+  return (
+    <Card aria-labelledby="facts-title">
+      <CardTitle id="facts-title">Recorded lately</CardTitle>
+      {facts.isError && <ProblemMessage error={facts.error} />}
+      {remove.isError && <ProblemMessage error={remove.error} />}
+      {hasNone && <span className="text-sm text-muted-foreground">Nothing recorded yet.</span>}
+      <ul className="m-0 flex list-none flex-col gap-2 p-0">
+        {recent.map((listed) => {
+          const { fact } = listed;
+          const intensity = fact.kind === "session" ? fact.intensity : null;
+          return (
+            <li key={listed.reference} className="flex items-center justify-between gap-2">
+              <div className="flex min-w-0 flex-col gap-1">
+                <span className="text-[13px]">{describeFact(fact)}</span>
+                {intensity !== null && <EffortBadge tone={intensity} />}
+              </div>
+              <Button
+                size="sm"
+                variant="destructive"
+                aria-label={`Remove: ${describeFact(fact)}`}
+                disabled={remove.isPending}
+                onClick={() => {
+                  remove.mutate({ body: { facts: [{ index: listed.index, fact }] } });
+                }}
+              >
+                Remove
+              </Button>
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
+  );
+}
