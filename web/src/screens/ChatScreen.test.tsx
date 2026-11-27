@@ -1,0 +1,279 @@
+/**
+ * Tests of the Chat screen against a simulated API answering with the contract's
+ * records.
+ */
+import { fireEvent, render, screen } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
+import { describe, expect, it } from "vitest";
+
+import { App } from "../App";
+import type { Problem } from "../api/errors";
+import type { components } from "../api/schema";
+import { apiServer } from "../test/setup";
+import { messageJob, messageReply } from "../test/records";
+
+type MessageSent = components["schemas"]["MessageSent"];
+
+/** Address of the messages. */
+const MESSAGES = "/api/v1/messages";
+
+/** The answer when no message was ever sent. */
+const NEVER_SENT: Problem = { kind: "not_found", detail: "No message was sent yet." };
+
+/** Longest wait for a message processed after one poll. */
+const AFTER_A_POLL = { timeout: 3_000 };
+
+/**
+ * Open the app on its Chat screen.
+ *
+ * @param latest - The answer for the last message sent, none by default.
+ */
+function openChat(latest: object = NEVER_SENT): void {
+  const status = latest === NEVER_SENT ? 404 : 200;
+  apiServer.use(http.get(`${MESSAGES}/latest`, () => HttpResponse.json(latest, { status })));
+  window.history.pushState({}, "", "/chat");
+  render(<App retryDelayMs={0} />);
+}
+
+/**
+ * Write a message and send it.
+ *
+ * @param text - The athlete's words.
+ */
+function write(text: string): void {
+  fireEvent.change(screen.getByLabelText("Message to the coach"), { target: { value: text } });
+  fireEvent.click(screen.getByRole("button", { name: /Send/ }));
+}
+
+describe("ChatScreen", () => {
+  it("opens on the last message sent, with what the coach recorded", async () => {
+    openChat(
+      messageJob({
+        status: "succeeded",
+        result: messageReply("Pas dormi, jambes lourdes", {
+          facts: [
+            {
+              kind: "check_in",
+              message_id: "8f14e45f-ceea-467f-a1f0-7a9e5c1b2d3e",
+              day: "2026-11-27",
+              sleep_quality: "poor",
+              heavy_legs: true,
+            },
+          ],
+        }),
+      }),
+    );
+    apiServer.use(
+      http.get(`${MESSAGES}/job-1`, () =>
+        HttpResponse.json(
+          messageJob({
+            status: "succeeded",
+            result: messageReply("Pas dormi, jambes lourdes", {
+              facts: [
+                {
+                  kind: "check_in",
+                  message_id: "8f14e45f-ceea-467f-a1f0-7a9e5c1b2d3e",
+                  day: "2026-11-27",
+                  sleep_quality: "poor",
+                  heavy_legs: true,
+                },
+              ],
+            }),
+          }),
+        ),
+      ),
+    );
+
+    expect(await screen.findByText("Pas dormi, jambes lourdes")).toBeInTheDocument();
+    expect(
+      await screen.findByText("check-in, Friday 27 November: poor sleep, heavy legs: yes"),
+    ).toBeInTheDocument();
+  });
+
+  it("opens empty when no message was ever sent", async () => {
+    openChat();
+
+    expect(await screen.findByLabelText("Message to the coach")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("shows the message at once, then what the coach recorded once it is processed", async () => {
+    openChat();
+    let polls = 0;
+    apiServer.use(
+      http.post(MESSAGES, () =>
+        HttpResponse.json(messageJob({ job_id: "job-2" }), { status: 202 }),
+      ),
+      http.get(`${MESSAGES}/job-2`, () => {
+        polls += 1;
+        const isDone = polls > 1;
+        return HttpResponse.json(
+          isDone
+            ? messageJob({
+                job_id: "job-2",
+                status: "succeeded",
+                result: messageReply("RPE 5 pour le vélo d'hier"),
+              })
+            : messageJob({ job_id: "job-2", status: "running" }),
+        );
+      }),
+    );
+
+    write("RPE 5 pour le vélo d'hier");
+
+    expect(await screen.findByText("RPE 5 pour le vélo d'hier")).toBeInTheDocument();
+    expect(await screen.findByText("The coach is reading your message.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Nothing to record from your message.", {}, AFTER_A_POLL),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Message to the coach")).toHaveValue("");
+  });
+
+  it("says what to do when the coach could not understand a message", async () => {
+    openChat();
+    apiServer.use(
+      http.post(MESSAGES, () =>
+        HttpResponse.json(messageJob({ job_id: "job-3" }), { status: 202 }),
+      ),
+      http.get(`${MESSAGES}/job-3`, () =>
+        HttpResponse.json(
+          messageJob({
+            job_id: "job-3",
+            status: "succeeded",
+            result: messageReply("???", { outcome: "not_understood" }),
+          }),
+        ),
+      ),
+    );
+
+    write("???");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Your message is saved, but the coach could not understand it. Rephrase it and send it again.",
+    );
+  });
+
+  it("shows what the coach proposes to remember, and what it does not", async () => {
+    openChat();
+    apiServer.use(
+      http.post(MESSAGES, () =>
+        HttpResponse.json(messageJob({ job_id: "job-4" }), { status: 202 }),
+      ),
+      http.get(`${MESSAGES}/job-4`, () =>
+        HttpResponse.json(
+          messageJob({
+            job_id: "job-4",
+            status: "succeeded",
+            result: messageReply("Sortie longue le dimanche", {
+              proposals: [
+                {
+                  description: "long runs on Sunday",
+                  proposal: {
+                    proposal_id: "p-1",
+                    message_id: "8f14e45f-ceea-467f-a1f0-7a9e5c1b2d3e",
+                    proposed_at: "2026-11-27T08:00:00+01:00",
+                    description: "long runs on Sunday",
+                    update: {
+                      kind: "preference",
+                      long_run_weekdays: ["sunday"],
+                      rest_weekdays: null,
+                    },
+                  },
+                  not_proposed_because: null,
+                },
+                {
+                  description: "no running on Sunday",
+                  proposal: null,
+                  not_proposed_because: "it is already remembered",
+                },
+              ],
+            }),
+          }),
+        ),
+      ),
+    );
+
+    write("Sortie longue le dimanche");
+
+    expect(
+      await screen.findByText("To remember, once you accept it: long runs on Sunday"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Not proposed for memory, no running on Sunday: it is already remembered"),
+    ).toBeInTheDocument();
+  });
+
+  it("sends a message again under the same identifier, so it is never processed twice", async () => {
+    openChat();
+    const sent: MessageSent[] = [];
+    const busy: Problem = { kind: "busy", detail: "The coach is busy, try again." };
+    apiServer.use(
+      http.post(MESSAGES, async ({ request }) => {
+        sent.push((await request.json()) as MessageSent);
+        const isFirst = sent.length === 1;
+        return isFirst
+          ? HttpResponse.json(busy, { status: 503 })
+          : HttpResponse.json(messageJob({ job_id: "job-5" }), { status: 202 });
+      }),
+      http.get(`${MESSAGES}/job-5`, () => HttpResponse.json(messageJob({ job_id: "job-5" }))),
+    );
+
+    write("Séance annulée");
+    expect(await screen.findByRole("alert")).toHaveTextContent("The coach is busy, try again.");
+    fireEvent.click(screen.getByRole("button", { name: "Send again" }));
+
+    expect(await screen.findByText("Séance annulée")).toBeInTheDocument();
+    expect(sent.map((message) => message.message_id)).toEqual([
+      sent[0]?.message_id,
+      sent[0]?.message_id,
+    ]);
+  });
+
+  it("makes a new message of one whose words changed after it could not be sent", async () => {
+    openChat();
+    const sent: MessageSent[] = [];
+    apiServer.use(
+      http.post(MESSAGES, async ({ request }) => {
+        sent.push((await request.json()) as MessageSent);
+        return HttpResponse.json(
+          { kind: "busy", detail: "The coach is busy, try again." } satisfies Problem,
+          { status: 503 },
+        );
+      }),
+    );
+
+    write("Séance annulée");
+    await screen.findByRole("alert");
+    write("Séance annulée demain");
+    await screen.findByRole("alert");
+
+    expect(new Set(sent.map((message) => message.message_id)).size).toBe(2);
+  });
+
+  it("shows why a job failed", async () => {
+    openChat();
+    apiServer.use(
+      http.post(MESSAGES, () =>
+        HttpResponse.json(messageJob({ job_id: "job-6" }), { status: 202 }),
+      ),
+      http.get(`${MESSAGES}/job-6`, () =>
+        HttpResponse.json(
+          messageJob({
+            job_id: "job-6",
+            status: "failed",
+            failure: {
+              kind: "budget_spent",
+              detail: "This month's budget for the coach is spent.",
+            },
+          }),
+        ),
+      ),
+    );
+
+    write("Bonjour");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "This month's budget for the coach is spent.",
+    );
+  });
+});

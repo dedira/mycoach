@@ -1,0 +1,168 @@
+/**
+ * One exchange of the chat: the athlete's message, then what the coach made of it, read
+ * from the job processing it until that job ends.
+ */
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
+
+import { api } from "../api/client";
+import type { components } from "../api/schema";
+import { ProblemMessage } from "../components/ProblemMessage";
+import { describeFact } from "./describeFact";
+
+type MessageJob = components["schemas"]["MessageJobAnswer"];
+type MessageReply = components["schemas"]["MessageReply"];
+type ProcessingOutcome = components["schemas"]["ProcessingOutcome"];
+type ProposalOutcome = components["schemas"]["ProposalOutcome"];
+
+/** How often a message still being processed is asked about again. */
+export const POLL_MS = 1_000;
+
+/** Statuses of a job that is over: it will not change any more. */
+const FINISHED: ReadonlySet<MessageJob["status"]> = new Set(["succeeded", "failed"]);
+
+/** What the athlete is told for each way a message was not understood. */
+const ADVICE: Readonly<Record<Exclude<ProcessingOutcome, "understood">, string>> = {
+  retry_later:
+    "Your message is saved, but the coach could not process it now. Send it again later.",
+  not_understood:
+    "Your message is saved, but the coach could not understand it. Rephrase it and send it again.",
+  not_processed: "Your message is saved, but the coach could not process it.",
+};
+
+/** Address of what is due today, read again once a message may have changed it. */
+const TODAY = "/api/v1/today";
+
+/**
+ * Tell whether a job is over.
+ *
+ * @param job - The job, `undefined` before it is first read.
+ * @returns Whether it succeeded or failed.
+ */
+export function isFinished(job: MessageJob | undefined): boolean {
+  return job !== undefined && FINISHED.has(job.status);
+}
+
+/**
+ * Say how long to wait before asking about a job again.
+ *
+ * @param query - The query reading the job.
+ * @param query.state - What it read last.
+ * @param query.state.data - The job as last read.
+ * @returns The wait, or `false` once the job is over.
+ */
+function pollUntilFinished(query: { state: { data: MessageJob | undefined } }): number | false {
+  return isFinished(query.state.data) ? false : POLL_MS;
+}
+
+/**
+ * Show one message and what came of it.
+ *
+ * @param props - The exchange.
+ * @param props.jobId - The job processing the message.
+ * @param props.sentText - The words the athlete sent from this screen, shown until the
+ * coach returns the message as saved; `undefined` for a message sent before.
+ * @returns The exchange.
+ */
+export function Exchange({
+  jobId,
+  sentText,
+}: {
+  readonly jobId: string;
+  readonly sentText: string | undefined;
+}) {
+  const queryClient = useQueryClient();
+  const job = api.useQuery(
+    "get",
+    "/api/v1/messages/{job_id}",
+    { params: { path: { job_id: jobId } } },
+    { refetchInterval: pollUntilFinished },
+  );
+  const { data } = job;
+  const hasSucceeded = data?.status === "succeeded";
+  useEffect(() => {
+    if (hasSucceeded) {
+      void queryClient.invalidateQueries({ queryKey: ["get", TODAY] });
+    }
+  }, [hasSucceeded, queryClient]);
+  const text = data?.result?.message.text ?? sentText;
+  const hasText = text !== undefined;
+  return (
+    <article className="exchange">
+      <p className="athlete">{hasText ? text : "Your last message"}</p>
+      <div className="coach" aria-live="polite">
+        {job.isError && <ProblemMessage error={job.error} />}
+        {data !== undefined && <JobView job={data} />}
+      </div>
+    </article>
+  );
+}
+
+/**
+ * Show where the processing of a message is, or what came of it.
+ *
+ * @param props - The job.
+ * @param props.job - The job processing the message.
+ * @returns The coach's side of the exchange.
+ */
+function JobView({ job }: { readonly job: MessageJob }) {
+  const isWaiting = !isFinished(job);
+  const hasFailed = job.status === "failed" && job.failure !== null;
+  return (
+    <>
+      {isWaiting && <p>The coach is reading your message.</p>}
+      {hasFailed && job.failure !== null && <ProblemMessage error={job.failure} />}
+      {job.result !== null && <ReplyView reply={job.result} />}
+    </>
+  );
+}
+
+/**
+ * Show what the coach recorded and proposes from a processed message.
+ *
+ * @param props - The reply.
+ * @param props.reply - What came of the message.
+ * @returns The reply.
+ */
+function ReplyView({ reply }: { readonly reply: MessageReply }) {
+  const { outcome } = reply;
+  if (outcome !== "understood") {
+    return <p role="alert">{ADVICE[outcome]}</p>;
+  }
+  const hasFacts = reply.facts.length > 0;
+  const statesOnlyMemory = !hasFacts && reply.memory_updates.length > 0;
+  return (
+    <>
+      {hasFacts && (
+        <>
+          <p>Recorded from your message:</p>
+          <ul>
+            {reply.facts.map((fact, position) => (
+              <li key={position}>{describeFact(fact)}</li>
+            ))}
+          </ul>
+        </>
+      )}
+      {!hasFacts && !statesOnlyMemory && <p>Nothing to record from your message.</p>}
+      {reply.proposals.map((outcome, position) => (
+        <p key={position}>{proposalLine(outcome)}</p>
+      ))}
+      {reply.proposals_failed && (
+        <p role="alert">Your message is recorded, but nothing could be proposed to remember.</p>
+      )}
+    </>
+  );
+}
+
+/**
+ * Say what happened to one change a message states.
+ *
+ * @param outcome - The outcome.
+ * @returns The change waiting for the athlete in the memory, or why it was not proposed.
+ */
+function proposalLine(outcome: ProposalOutcome): string {
+  if (outcome.proposal === null) {
+    return `Not proposed for memory, ${outcome.description}: ${outcome.not_proposed_because ?? ""}`;
+  }
+  return `To remember, once you accept it: ${outcome.description}`;
+}

@@ -7,6 +7,7 @@ import { BrowserRouter, NavLink, Route, Routes, useLocation } from "react-router
 
 import { createAppQueryClient } from "./api/queryClient";
 import { ScreenBoundary } from "./components/ScreenBoundary";
+import { ChatScreen } from "./screens/ChatScreen";
 import { NotFoundScreen } from "./screens/NotFoundScreen";
 import { TodayScreen } from "./screens/TodayScreen";
 
@@ -26,7 +27,10 @@ export function App({ retryDelayMs }: { readonly retryDelayMs?: number }) {
         <header>
           <h1>MyCoach</h1>
           <nav aria-label="Screens">
-            <NavLink to="/">Today</NavLink>
+            <NavLink to="/" end>
+              Today
+            </NavLink>
+            <NavLink to="/chat">Chat</NavLink>
           </nav>
         </header>
         <main>
@@ -55,6 +59,7 @@ function Screens() {
     >
       <Routes>
         <Route path="/" element={<TodayScreen />} />
+        <Route path="/chat" element={<ChatScreen />} />
         <Route path="*" element={<NotFoundScreen />} />
       </Routes>
     </ScreenBoundary>

@@ -2,6 +2,8 @@
  * The Today screen: what is due when the athlete opens the coach. For now, the debrief
  * of the recent activities whose effort is unknown.
  */
+import { Link } from "react-router";
+
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { ProblemMessage } from "../components/ProblemMessage";
@@ -59,6 +61,9 @@ function DebriefView({ debrief, days }: { readonly debrief: Debrief; readonly da
           <ActivityList sessions={debrief.to_ask} words={debrief.answer_words} />
           <p>{ask.question}, for example:</p>
           <blockquote>{ask.example_answer}</blockquote>
+          <p>
+            <Link to="/chat">Answer in the chat</Link>
+          </p>
         </>
       )}
       {hasUnreachable && (

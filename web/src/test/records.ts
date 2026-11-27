@@ -5,6 +5,8 @@
 import type { components } from "../api/schema";
 
 type DueToday = components["schemas"]["DueToday"];
+type MessageJob = components["schemas"]["MessageJobAnswer"];
+type MessageReply = components["schemas"]["MessageReply"];
 type SessionLoad = components["schemas"]["SessionLoad"];
 type WindowTotals = components["schemas"]["WindowTotals"];
 
@@ -86,5 +88,46 @@ export function dueToday(debrief: Partial<DueToday["debrief"]> = {}): DueToday {
       heart_rate_profile_known: true,
     },
     debrief: { to_ask: [], cannot_reach: [], ask: null, answer_words: {}, ...debrief },
+  };
+}
+
+/**
+ * Build a job processing a message.
+ *
+ * @param changes - Fields that differ from a job still queued.
+ * @returns The job.
+ */
+export function messageJob(changes: Partial<MessageJob> = {}): MessageJob {
+  return {
+    job_id: "job-1",
+    status: "queued",
+    asked_at: "2026-11-27T08:00:00+01:00",
+    finished_at: null,
+    failure: null,
+    result: null,
+    ...changes,
+  };
+}
+
+/**
+ * Build what came of a message the coach understood.
+ *
+ * @param text - The athlete's words.
+ * @param changes - Fields that differ from a message stating nothing.
+ * @returns The reply.
+ */
+export function messageReply(text: string, changes: Partial<MessageReply> = {}): MessageReply {
+  return {
+    message: {
+      message_id: "8f14e45f-ceea-467f-a1f0-7a9e5c1b2d3e",
+      received_at: "2026-11-27T08:00:00+01:00",
+      text,
+    },
+    outcome: "understood",
+    facts: [],
+    memory_updates: [],
+    proposals: [],
+    proposals_failed: false,
+    ...changes,
   };
 }

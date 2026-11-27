@@ -1,12 +1,12 @@
 # Front end
 
-What the web app must offer, and what is left to decide. Its toolchain, its serving by the API and the Today screen are built, the other screens are not; the contract with the back end is partly built.
+What the web app must offer, and what is left to decide. Its toolchain, its serving by the API and the Today and Chat screens are built, the other screens are not; the contract with the back end is partly built.
 
 > **TL;DR**
 > - **Planned:** a web app served from the athlete's own computer: used in its browser during the POC, from the phone after it ([ADR 0009](../decisions/0009-phone-access.md)).
 > - Its technology is decided in [ADR 0006](../decisions/0006-web-app-technology.md): a single-page app in TypeScript with React, installable on the phone; its router and data fetching in [ADR 0010](../decisions/0010-web-routing-and-data-fetching.md): React Router and TanStack Query. The API it calls, a versioned JSON API built with FastAPI, is decided in [ADR 0007](../decisions/0007-back-end-api.md).
 > - It adds no coaching logic: it calls the API, over the same application layer as the commands.
-> - **Built:** the app's folder `web/` with its toolchain and typed API client, built into the image and served by the API at the root; the router, the query client and the Today screen. The other screens are Planned.
+> - **Built:** the app's folder `web/` with its toolchain and typed API client, built into the image and served by the API at the root; the router, the query client, and the Today and Chat screens. The other screens are Planned.
 
 ## Needs it serves
 
@@ -19,7 +19,7 @@ What the web app must offer, and what is left to decide. Its toolchain, its serv
 | NFR-P1, NFR-P5 | Keep data on the athlete's computer; send nothing to a third party beyond what the back end already sends |
 | NFR-U2 | Short messages, depth on demand |
 
-## Screens (Today Built, the others Planned)
+## Screens (Today and Chat Built, the others Planned)
 
 ```mermaid
 flowchart LR
@@ -36,7 +36,9 @@ flowchart LR
     week --> chat
 ```
 
-Today (Built, at `/`) shows the debrief: the activities of the short window without effort, newest first, each with the athlete's word for its sport, the single question with its example answer, and apart the activities an answer cannot reach yet; the athlete answers in the chat, still Planned. The brief and the weekly review join it when they are built. An unknown address shows a way back to Today.
+Today (Built, at `/`) shows the debrief: the activities of the short window without effort, newest first, each with the athlete's word for its sport, the single question with its example answer, and apart the activities an answer cannot reach yet; with a link to answer in the chat. Rating an effort in one tap from it is decided for later (AC-308, draft). The brief and the weekly review join it when they are built. An unknown address shows a way back to Today.
+
+Chat (Built, at `/chat`) opens on the last message sent, found again with `/messages/latest`, then adds each message sent from it. A message shows at once; the screen polls its job every second until it ends, then shows the facts recorded, the changes proposed to remember (accepted in Memory, still Planned) and those not proposed with why, or what to do when the coach could not process the message. A message that could not be sent is sent again under the same identifier, so it is never processed twice; changing its words makes it a new message. Once a message is processed, Today is read again. The API keeps no list of past messages yet: the chat shows only the last one before the screen opened.
 
 Each screen maps to a command that exists today: Today to `mycoach-open`, Chat to `mycoach-say`, Week to `mycoach-plan`, Memory to `mycoach-memory`, Recorded facts to `mycoach-facts`.
 
