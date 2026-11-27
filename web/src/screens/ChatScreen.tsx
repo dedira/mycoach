@@ -7,6 +7,7 @@ import { useRef, useState, type SubmitEvent } from "react";
 import { api } from "../api/client";
 import { isProblem } from "../api/errors";
 import type { components } from "../api/schema";
+import { FAILED_KEY, MAY_HAVE_ARRIVED_KEY, useKeptAttempt } from "../chat/attempts";
 import { Exchange } from "../chat/Exchange";
 import { newMessageId } from "../chat/messageId";
 import { ProblemMessage } from "../components/ProblemMessage";
@@ -96,16 +97,6 @@ function LastMessage({ hiddenJobs }: { readonly hiddenJobs: readonly string[] })
   );
 }
 
-/** A message sent once under an identifier, kept to send it again under the same one. */
-interface Attempt {
-  /** The identifier it was sent under. */
-  readonly messageId: string;
-  /** The words sent, trimmed. */
-  readonly words: string;
-  /** Whether sending it again may reuse its identifier: not when another job holds it. */
-  readonly isReusable: boolean;
-}
-
 /**
  * The box the athlete writes in. A message that could not be sent is sent again under
  * the same identifier while its words are the same, so it is never processed twice;
@@ -117,8 +108,8 @@ interface Attempt {
  */
 function Composer({ onSent }: { readonly onSent: (message: SentMessage) => void }) {
   const [text, setText] = useState("");
-  const [failed, setFailed] = useState<Attempt | null>(null);
-  const [mayHaveArrived, setMayHaveArrived] = useState<Attempt | null>(null);
+  const [failed, setFailed] = useKeptAttempt(FAILED_KEY);
+  const [mayHaveArrived, setMayHaveArrived] = useKeptAttempt(MAY_HAVE_ARRIVED_KEY);
   const send = api.useMutation("post", "/api/v1/messages");
   const isSending = useRef(false);
   const words = text.trim();

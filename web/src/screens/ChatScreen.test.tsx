@@ -11,7 +11,7 @@ import { POLL_MS } from "../chat/Exchange";
 import type { Problem } from "../api/errors";
 import type { components } from "../api/schema";
 import { apiServer } from "../test/setup";
-import { messageJob, messageReply } from "../test/records";
+import { dueToday, messageJob, messageReply } from "../test/records";
 
 type MessageSent = components["schemas"]["MessageSent"];
 
@@ -627,6 +627,30 @@ describe("ChatScreen", () => {
 
     expect(await screen.findByText("Rode 45 min")).toBeInTheDocument();
     expect(sent[2]?.message_id).not.toBe(sent[0]?.message_id);
+  });
+
+  it("reuses the identifier of a lost answer after leaving the chat and coming back", async () => {
+    openChat();
+    const sent: MessageSent[] = [];
+    apiServer.use(
+      http.post(MESSAGES, async ({ request }) => {
+        sent.push((await request.json()) as MessageSent);
+        return HttpResponse.error();
+      }),
+      http.get("/api/v1/today", () => HttpResponse.json(dueToday())),
+    );
+
+    write("Rode 45 min");
+    await screen.findByRole("alert");
+    fireEvent.click(screen.getByRole("link", { name: "Today" }));
+    await screen.findByRole("heading", { name: "Today" });
+    fireEvent.click(screen.getByRole("link", { name: "Chat" }));
+    write("Rode 45 min");
+    await waitFor(() => {
+      expect(sent).toHaveLength(2);
+    });
+
+    expect(sent[1]?.message_id).toBe(sent[0]?.message_id);
   });
 
   it("shows why a job failed", async () => {

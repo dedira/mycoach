@@ -16,6 +16,7 @@ beforeAll(() => {
 
 afterEach(() => {
   apiServer.resetHandlers();
+  sessionStorage.clear();
   cleanup();
 });
 
