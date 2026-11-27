@@ -1,20 +1,48 @@
 /**
- * The typed client of the MyCoach API.
+ * The typed client of the MyCoach API, and the query hooks screens read it with.
  *
  * Paths, parameters and records come from the types generated from the OpenAPI
  * document, so a call that does not match the contract fails the type check.
  */
 import createClient from "openapi-fetch";
+import createQueryHooks from "openapi-react-query";
 
-import type { paths } from "./schema";
+import type { components, paths } from "./schema";
+
+/** Body of every error answer of the API. */
+export type Problem = components["schemas"]["Problem"];
 
 /**
  * Create a client of the API.
  *
- * @param baseUrl - Origin of the API server; the page's own origin when empty, as when
- * the API serves the app or the development server forwards `/api` to it.
+ * @param baseUrl - Origin of the API server, such as the page's own origin when the API
+ * serves the app or the development server forwards `/api` to it.
  * @returns The client.
  */
-export function createApiClient(baseUrl = "") {
-  return createClient<paths>({ baseUrl });
+export function createApiClient(baseUrl: string) {
+  return createClient<paths>({ baseUrl, fetch: sendRequest });
 }
+
+/**
+ * Send a request with the browser's `fetch` as it is when the request is sent, not as
+ * it was when the client was created, so a test's simulated server receives it.
+ *
+ * @param request - The request.
+ * @returns The answer.
+ */
+function sendRequest(request: Request): Promise<Response> {
+  return globalThis.fetch(request);
+}
+
+/**
+ * Create the query hooks of the API, typed by the contract.
+ *
+ * @param baseUrl - Origin of the API server.
+ * @returns The hooks: `useQuery` for reads, `useMutation` for writes.
+ */
+export function createApiHooks(baseUrl: string) {
+  return createQueryHooks(createApiClient(baseUrl));
+}
+
+/** The query hooks of the API served from the page's own origin. */
+export const api = createApiHooks(window.location.origin);

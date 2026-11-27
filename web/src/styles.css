@@ -1,0 +1,36 @@
+/**
+ * The app's look: readable on a phone first, the system's own font and colours, light or
+ * dark as the device is set.
+ */
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  margin: 0 auto;
+  max-width: 40rem;
+  padding: 1rem;
+}
+
+header {
+  align-items: baseline;
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+}
+
+nav a {
+  padding: 0.5rem;
+}
+
+nav a.active {
+  font-weight: bold;
+}
+
+blockquote {
+  border-left: 0.25rem solid currentColor;
+  margin: 0;
+  padding-left: 1rem;
+}

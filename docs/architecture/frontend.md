@@ -1,6 +1,6 @@
 # Front end
 
-What the web app must offer, and what is left to decide. Its toolchain and its serving by the API are built, its screens are not; the contract with the back end is partly built.
+What the web app must offer, and what is left to decide. Its toolchain, its serving by the API and the Today screen are built, the other screens are not; the contract with the back end is partly built.
 
 > **TL;DR**
 > - **Planned:** a web app served from the athlete's own computer: used in its browser during the POC, from the phone after it ([ADR 0009](../decisions/0009-phone-access.md)).
@@ -19,7 +19,7 @@ What the web app must offer, and what is left to decide. Its toolchain and its s
 | NFR-P1, NFR-P5 | Keep data on the athlete's computer; send nothing to a third party beyond what the back end already sends |
 | NFR-U2 | Short messages, depth on demand |
 
-## Screens (Planned)
+## Screens (Today Built, the others Planned)
 
 ```mermaid
 flowchart LR
@@ -36,6 +36,8 @@ flowchart LR
     week --> chat
 ```
 
+Today (Built, at `/`) shows the debrief: the activities of the short window without effort, newest first, the single question with its example answer, and apart the activities an answer cannot reach yet; the athlete answers in the chat, still Planned. The brief and the weekly review join it when they are built. An unknown address shows a way back to Today.
+
 Each screen maps to a command that exists today: Today to `mycoach-open`, Chat to `mycoach-say`, Week to `mycoach-plan`, Memory to `mycoach-memory`, Recorded facts to `mycoach-facts`.
 
 ## Toolchain and serving (Built)
@@ -49,6 +51,7 @@ The app lives in `web/`: React and TypeScript in strict mode, built by Vite, lin
 | Build | `mise run web:build`, `web/dist/` | Static files; the Docker image builds them in a Node stage and keeps no Node |
 | Serving | `api.web`, `MYCOACH_WEB_DIR` | The API serves the built app at every path outside `/api`: a read of a path that names no file opens its entry page, checked again on each visit, except a missing file of the build, under `assets/` or at the root such as the icon, which is not found; unavailable while the app is rebuilt; a write is refused; under `/api` the API routes, redirects and refuses requests as without the app. The server does not start without a built app |
 | Checks | git hook, `mise run web:check`, CI | Lint, format, type check, API types current, tests |
+| Routing and data | `web/src/App.tsx`, `web/src/api/queryClient.ts` | React Router picks the screen from the address; TanStack Query reads the API through hooks typed by the contract (openapi-react-query), keeps data fresh for 30 seconds, and tries a failed read again only when the server was busy, a service was away or the server could not be reached ([ADR 0010](../decisions/0010-web-routing-and-data-fetching.md)) |
 
 ## Contract with the back end (partly Built)
 

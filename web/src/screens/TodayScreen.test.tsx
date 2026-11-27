@@ -1,0 +1,100 @@
+/**
+ * Tests of the Today screen against a simulated API answering with the contract's
+ * records.
+ */
+import { render, screen } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
+import { describe, expect, it } from "vitest";
+
+import { App } from "../App";
+import type { Problem } from "../api/client";
+import { apiServer } from "../test/setup";
+import { dueToday, unratedSession } from "../test/records";
+
+/** Address of what is due today. */
+const TODAY = "/api/v1/today";
+
+/**
+ * Open the app on its Today screen, the API answering what is due with a record.
+ *
+ * @param answer - The record or the error the API answers.
+ * @param status - The status of the answer.
+ */
+function openToday(answer: object, status = 200): void {
+  apiServer.use(http.get(TODAY, () => HttpResponse.json(answer, { status })));
+  window.history.pushState({}, "", "/");
+  render(<App />);
+}
+
+describe("TodayScreen", () => {
+  it("lists the activities without effort and asks for them in one question", async () => {
+    openToday(
+      dueToday({
+        to_ask: [
+          unratedSession(),
+          unratedSession({
+            day: "2026-11-24",
+            sport: "running",
+            sport_family: "running",
+            activity_id: "2",
+            duration_minutes: 52.4,
+            distance_km: 10.24,
+          }),
+        ],
+        ask: {
+          question: "How hard did each one feel, from 1 to 10? Answer in one message",
+          example_answer: "RPE 5 pour le vélo d'hier",
+        },
+      }),
+    );
+
+    const items = await screen.findAllByRole("listitem");
+    expect(items.map((item) => item.textContent)).toEqual([
+      "Thursday 26 November, indoor_cycling, 45 min",
+      "Tuesday 24 November, running, 52 min, 10.2 km",
+    ]);
+    expect(
+      screen.getByText(
+        "How hard did each one feel, from 1 to 10? Answer in one message, for example:",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText("RPE 5 pour le vélo d'hier")).toBeInTheDocument();
+  });
+
+  it("says when there is nothing to debrief", async () => {
+    openToday(dueToday());
+
+    expect(
+      await screen.findByText("Nothing to debrief: no activity of the last 7 days to ask about."),
+    ).toBeInTheDocument();
+  });
+
+  it("shows apart the activities an answer cannot reach yet", async () => {
+    openToday(dueToday({ cannot_reach: [unratedSession({ sport: null, sport_family: "other" })] }));
+
+    expect(await screen.findByRole("heading", { name: "Not asked yet" })).toBeInTheDocument();
+    expect(screen.getByRole("listitem")).toHaveTextContent(
+      "Thursday 26 November, sport unknown, 45 min",
+    );
+  });
+
+  it("shows the API's own words when it fails", async () => {
+    const problem: Problem = { kind: "internal", detail: "The server failed: see its log." };
+    openToday(problem, 500);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("The server failed: see its log.");
+  });
+
+  it("shows text from the model as text, never as markup", async () => {
+    openToday(
+      dueToday({
+        to_ask: [unratedSession()],
+        ask: { question: "<b>How hard</b>", example_answer: "<img src=x onerror=alert(1)>" },
+      }),
+    );
+
+    expect(await screen.findByText("<img src=x onerror=alert(1)>")).toBeInTheDocument();
+    expect(document.querySelector("img")).toBeNull();
+    expect(document.querySelector("b")).toBeNull();
+  });
+});
