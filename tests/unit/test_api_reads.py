@@ -79,7 +79,7 @@ def test_a_week_without_a_plan_says_so(client: TestClient) -> None:
 
     assert response.status_code == HTTPStatus.OK
     assert response.json()["checked"] is None
-    assert set(response.json()["zone_bands"]) == {"1", "2", "3", "4", "5", "6", "7"}
+    assert [b["zone"] for b in response.json()["zone_bands"]] == [1, 2, 3, 4, 5, 6, 7]
 
 
 def test_an_unknown_week_is_refused(client: TestClient) -> None:

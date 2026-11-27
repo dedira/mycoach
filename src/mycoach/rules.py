@@ -116,8 +116,8 @@ class EffortRange(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     band: Intensity
-    lowest: int
-    highest: int
+    lowest: NonNegativeInt = Field(le=MAX_EFFORT)
+    highest: NonNegativeInt = Field(le=MAX_EFFORT)
 
 
 class RpeCategoryAnchors(Rule):

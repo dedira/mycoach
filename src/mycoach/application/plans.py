@@ -27,7 +27,7 @@ from mycoach.application.training import (
 from mycoach.constraints import AthleteConstraints
 from mycoach.days import DAYS_IN_WEEK
 from mycoach.errors import WeekStartedError
-from mycoach.facts import Intensity, UnavailabilityFact
+from mycoach.facts import UnavailabilityFact
 from mycoach.guardrails import GuardrailReport, History, check_week
 from mycoach.journal import LocalJournal
 from mycoach.knowledge import planning_knowledge
@@ -35,7 +35,7 @@ from mycoach.load import LoadSummary
 from mycoach.plan_store import LocalPlanStore, PlanAuthor, StoredPlan
 from mycoach.planning import Proposal, build_context, propose_week
 from mycoach.planning_history import history_before
-from mycoach.planning_rules import PlanningRules, Zone
+from mycoach.planning_rules import PlanningRules, ZoneBand, ZoneEffortBands
 from mycoach.races import TargetRaces
 from mycoach.rules import RpeCategoryAnchors, RunningSessionSpike
 from mycoach.week_plan import WeekPlan, commitments_on, week_days, week_start_of
@@ -84,7 +84,7 @@ class PlannedWeek(BaseModel):
 
     week_start: dt.date
     checked: CheckedPlan | None
-    zone_bands: dict[Zone, Intensity]
+    zone_bands: list[ZoneBand]
 
 
 class WeekProposal(BaseModel):
@@ -236,7 +236,7 @@ def planned_week(week: Week) -> PlannedWeek:
         MyCoachError: A file, a rule or an activity cannot be read.
     """
     monday = week_start(week, dt.datetime.now().astimezone().date())
-    zone_bands = PlanningRules.load(rules_directory()).zone_bands.by_zone()
+    zone_bands = ZoneEffortBands.load(rules_directory()).by_zone()
     stored = LocalPlanStore(data_directory(), write_lock()).latest(monday)
     if stored is None:
         return PlannedWeek(week_start=monday, checked=None, zone_bands=zone_bands)

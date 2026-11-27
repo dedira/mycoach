@@ -33,6 +33,20 @@ def at_least(band: Intensity, threshold: Intensity) -> bool:
     return INTENSITY_ORDER.index(band) >= INTENSITY_ORDER.index(threshold)
 
 
+class ZoneBand(BaseModel):
+    """The effort band of one intensity zone.
+
+    Attributes:
+        zone: The zone.
+        band: Its band.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    zone: Zone
+    band: Intensity
+
+
 class ZoneEffortBands(Rule):
     """Effort band of each zone, to estimate the effort of a planned session."""
 
@@ -62,13 +76,13 @@ class ZoneEffortBands(Rule):
             raise ValueError("bands must not get lighter as the zone rises")
         return self
 
-    def by_zone(self) -> dict[Zone, Intensity]:
+    def by_zone(self) -> list[ZoneBand]:
         """Give the effort band of every zone.
 
         Returns:
             Each zone, lightest first, with its band.
         """
-        return {zone: self.band(zone) for zone in ZONES}
+        return [ZoneBand(zone=zone, band=self.band(zone)) for zone in ZONES]
 
     def band(self, zone: Zone) -> Intensity:
         """Find the effort band of a zone.

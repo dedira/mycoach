@@ -1254,9 +1254,7 @@ export interface components {
             week_start: string;
             checked: components["schemas"]["CheckedPlan"] | null;
             /** Zone Bands */
-            zone_bands: {
-                [key: string]: components["schemas"]["Intensity"];
-            };
+            zone_bands: components["schemas"]["ZoneBand"][];
         };
         /**
          * Pool
@@ -1867,6 +1865,22 @@ export interface components {
             foot_elevation_loss_m: number;
             /** Foot Sessions Without Elevation */
             foot_sessions_without_elevation: number;
+        };
+        /**
+         * ZoneBand
+         * @description The effort band of one intensity zone.
+         *
+         *     Attributes:
+         *         zone: The zone.
+         *         band: Its band.
+         */
+        ZoneBand: {
+            /**
+             * Zone
+             * @enum {integer}
+             */
+            zone: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+            band: components["schemas"]["Intensity"];
         };
     };
     responses: never;

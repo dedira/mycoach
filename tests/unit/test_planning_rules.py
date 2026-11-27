@@ -63,6 +63,14 @@ def test_bands_that_get_lighter_with_the_zone_are_refused(tmp_path: Path) -> Non
 
 def test_every_zone_has_its_band() -> None:
     """A client shows a planned session's effort from the zone's band."""
-    bands = PlanningRules.load(RULES_DIR).zone_bands
+    bands = ZoneEffortBands.load(RULES_DIR).by_zone()
 
-    assert bands.by_zone() == {zone: bands.band(zone) for zone in ZONES}
+    assert [(b.zone, b.band) for b in bands] == [
+        (1, Intensity.EASY),
+        (2, Intensity.EASY),
+        (3, Intensity.MODERATE),
+        (4, Intensity.HIGH),
+        (5, Intensity.HIGH),
+        (6, Intensity.MAXIMAL),
+        (7, Intensity.MAXIMAL),
+    ]

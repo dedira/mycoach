@@ -1605,10 +1605,14 @@
           },
           "lowest": {
             "type": "integer",
+            "maximum": 10.0,
+            "minimum": 0.0,
             "title": "Lowest"
           },
           "highest": {
             "type": "integer",
+            "maximum": 10.0,
+            "minimum": 0.0,
             "title": "Highest"
           }
         },
@@ -2492,10 +2496,10 @@
             ]
           },
           "zone_bands": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/Intensity"
+            "items": {
+              "$ref": "#/components/schemas/ZoneBand"
             },
-            "type": "object",
+            "type": "array",
             "title": "Zone Bands"
           }
         },
@@ -3736,6 +3740,33 @@
         ],
         "title": "WindowTotals",
         "description": "Load of one window, channel by channel, with what is unknown.\n\nSums cover the sessions whose value is known; the counts say how many are not.\n\nAttributes:\n    days: Length of the window, ending on the day of the summary.\n    first_day: First day of the window.\n    sessions: Sessions in the window.\n    rated_load: Systemic load of sessions with a rated effort.\n    level_load: Systemic load of sessions whose effort comes from a verbal level.\n    level_load_highest: Same, at the highest effort each level may mean.\n    sessions_without_load: Sessions whose systemic load is unknown.\n    sessions_without_sport: Reported sessions whose sport is unknown, so they cannot\n        count on foot even if they were.\n    foot_sessions: Sessions on foot.\n    foot_minutes: Duration on foot.\n    foot_sessions_without_duration: Sessions on foot without duration.\n    foot_distance_km: Distance on foot.\n    foot_sessions_without_distance: Sessions on foot without distance.\n    foot_elevation_gain_m: Elevation gain on foot.\n    foot_elevation_loss_m: Elevation loss on foot.\n    foot_sessions_without_elevation: Sessions on foot without elevation gain or loss."
+      },
+      "ZoneBand": {
+        "properties": {
+          "zone": {
+            "type": "integer",
+            "enum": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "title": "Zone"
+          },
+          "band": {
+            "$ref": "#/components/schemas/Intensity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "zone",
+          "band"
+        ],
+        "title": "ZoneBand",
+        "description": "The effort band of one intensity zone.\n\nAttributes:\n    zone: The zone.\n    band: Its band."
       }
     }
   }

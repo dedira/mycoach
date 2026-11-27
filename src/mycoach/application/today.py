@@ -9,7 +9,7 @@ from mycoach.application.settings import rules_directory
 from mycoach.application.training import current_summary
 from mycoach.debrief import Debrief, pending_debriefs
 from mycoach.load import LoadSummary
-from mycoach.rules import EffortRange, LoadRules
+from mycoach.rules import EffortRange, RpeCategoryAnchors
 
 
 class DueToday(BaseModel):
@@ -39,5 +39,5 @@ def due_today() -> DueToday:
         MyCoachError: A stored file, the rules or the profile cannot be read.
     """
     summary = current_summary()
-    bands = LoadRules.load(rules_directory()).anchors.ranges()
+    bands = RpeCategoryAnchors.load(rules_directory()).ranges()
     return DueToday(summary=summary, debrief=pending_debriefs(summary), effort_bands=bands)
