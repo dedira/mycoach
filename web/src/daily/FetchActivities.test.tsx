@@ -140,6 +140,27 @@ describe("FetchActivities", () => {
     expect(todayReads).toBe(1);
   });
 
+  it("reads today again when a fetch found running ends before its first read", async () => {
+    let todayReads = 0;
+    apiServer.use(
+      http.get("/api/v1/today", () => {
+        todayReads += 1;
+        return HttpResponse.json(dueToday());
+      }),
+      http.get("/api/v1/fetches/latest", () => HttpResponse.json(fetchJob({ status: "running" }))),
+      http.get("/api/v1/fetches/f-1", () =>
+        HttpResponse.json(fetchJob({ status: "succeeded", result: FETCHED })),
+      ),
+    );
+
+    openDaily();
+
+    expect(await screen.findByText(/Fetched 2 activities/)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(todayReads).toBeGreaterThan(1);
+    });
+  });
+
   it("drops the failed read of the last fetch once a new fetch is asked for", async () => {
     const busy: Problem = { kind: "busy", detail: "The server is busy." };
     apiServer.use(

@@ -60,7 +60,14 @@ export function FetchActivities() {
     awaitedId.current = job.job_id;
     setStartedId(job.job_id);
   }
-  const followedId = startedId ?? latest.data?.job_id ?? null;
+  const found = latest.data;
+  useEffect(() => {
+    const isFoundRunning = found !== undefined && !isFinished(found);
+    if (isFoundRunning) {
+      awaitedId.current ??= found.job_id;
+    }
+  }, [found]);
+  const followedId = startedId ?? found?.job_id ?? null;
   const job = api.useQuery(
     "get",
     FETCH_JOB_PATH,
