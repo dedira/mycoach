@@ -6,6 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
 import { api } from "../api/client";
+import { passesByItself } from "../api/queryClient";
 import type { components } from "../api/schema";
 import { ProblemMessage } from "../components/ProblemMessage";
 import { describeFact } from "./describeFact";
@@ -49,14 +50,16 @@ export function isFinished(job: MessageJob | undefined): boolean {
  * @param query - The query reading the job.
  * @param query.state - What it read last.
  * @param query.state.data - The job as last read.
- * @param query.state.status - Whether its last read failed.
- * @returns The wait, or `false` once the job is over or cannot be read at all.
+ * @param query.state.error - What its last read failed with, `null` when it did not.
+ * @returns The wait, or `false` once the job is over or cannot be read at all; a failure
+ * that passes by itself, such as a busy server, is asked about again.
  */
 function pollUntilFinished(query: {
-  state: { data: MessageJob | undefined; status: "pending" | "error" | "success" };
+  state: { data: MessageJob | undefined; error: unknown };
 }): number | false {
-  const cannotBeRead = query.state.status === "error" && query.state.data === undefined;
-  return isFinished(query.state.data) || cannotBeRead ? false : POLL_MS;
+  const { data, error } = query.state;
+  const cannotBeRead = data === undefined && error !== null && !passesByItself(error);
+  return isFinished(data) || cannotBeRead ? false : POLL_MS;
 }
 
 /**
@@ -117,9 +120,7 @@ function JobView({ job }: { readonly job: MessageJob }) {
     <>
       {isWaiting && <p>The coach is reading your message.</p>}
       {hasFailed && failure !== null && <ProblemMessage error={failure} />}
-      {hasFailed && failure === null && (
-        <p role="alert">Your message is saved, but the coach could not process it.</p>
-      )}
+      {hasFailed && failure === null && <p role="alert">{ADVICE.not_processed}</p>}
       {job.result !== null && <ReplyView reply={job.result} />}
     </>
   );

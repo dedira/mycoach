@@ -71,10 +71,18 @@ function LastMessage({ hiddenJobs }: { readonly hiddenJobs: readonly string[] })
   );
 }
 
+/** A message sent once under an identifier, kept to send it again under the same one. */
+interface Attempt {
+  /** The identifier it was sent under. */
+  readonly messageId: string;
+  /** The words sent, trimmed. */
+  readonly words: string;
+}
+
 /**
- * The box the athlete writes in. A message that could not be sent keeps its identifier
- * while its words stay the same, so sending it again never processes it twice; changing
- * the words makes it a new message. The words cannot change while they are being sent.
+ * The box the athlete writes in. A message that could not be sent is sent again under
+ * the same identifier while its words are the same, so it is never processed twice;
+ * other words make a new message. The words cannot change while they are being sent.
  *
  * @param props - What to do once sent.
  * @param props.onSent - Called with the message and its job once the coach has it.
@@ -82,13 +90,14 @@ function LastMessage({ hiddenJobs }: { readonly hiddenJobs: readonly string[] })
  */
 function Composer({ onSent }: { readonly onSent: (message: SentMessage) => void }) {
   const [text, setText] = useState("");
-  const [messageId, setMessageId] = useState(newMessageId);
+  const [failed, setFailed] = useState<Attempt | null>(null);
   const send = api.useMutation("post", "/api/v1/messages");
   const words = text.trim();
   const canSend = words.length > 0 && !send.isPending;
 
   /**
-   * Send the message, and start a new one once the coach has it.
+   * Send the message, under the identifier of the failed attempt when the words are the
+   * same.
    *
    * @param event - The form's submission.
    */
@@ -97,7 +106,15 @@ function Composer({ onSent }: { readonly onSent: (message: SentMessage) => void 
     if (!canSend) {
       return;
     }
-    send.mutate({ body: { message_id: messageId, text: words } }, { onSuccess: received });
+    const isSameMessage = failed !== null && failed.words === words;
+    const attempt: Attempt = {
+      messageId: isSameMessage ? failed.messageId : newMessageId(),
+      words,
+    };
+    send.mutate(
+      { body: { message_id: attempt.messageId, text: attempt.words } },
+      { onSuccess: received, onError: notSent },
+    );
   }
 
   /**
@@ -109,8 +126,23 @@ function Composer({ onSent }: { readonly onSent: (message: SentMessage) => void 
   function received(job: { job_id: string }): void {
     onSent({ jobId: job.job_id, text: words });
     setText("");
-    setMessageId(newMessageId());
+    setFailed(null);
     send.reset();
+  }
+
+  /**
+   * Keep the attempt, to send it again under the same identifier; an identifier the
+   * server already gave to another job is dropped.
+   *
+   * @param error - What it failed with.
+   * @param sent - What was sent.
+   * @param sent.body - The message.
+   * @param sent.body.message_id - Its identifier.
+   * @param sent.body.text - Its words.
+   */
+  function notSent(error: unknown, sent: { body: { message_id: string; text: string } }): void {
+    const isTaken = isProblem(error) && error.kind === "conflict";
+    setFailed(isTaken ? null : { messageId: sent.body.message_id, words: sent.body.text });
   }
 
   return (
@@ -124,10 +156,6 @@ function Composer({ onSent }: { readonly onSent: (message: SentMessage) => void 
         rows={3}
         onChange={(event) => {
           setText(event.target.value);
-          if (send.isError) {
-            setMessageId(newMessageId());
-            send.reset();
-          }
         }}
       />
       {send.isError && <ProblemMessage error={send.error} />}

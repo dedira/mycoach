@@ -2,6 +2,7 @@
  * How the chat shows a fact the coach recorded from a message, one line each, every
  * unknown detail named rather than left out.
  */
+import { UnreadableRecord } from "../api/errors";
 import type { components } from "../api/schema";
 import { formatDay, formatMinutes } from "../format";
 
@@ -28,7 +29,9 @@ export function describeFact(fact: Fact): string {
     case "unavailability":
       return `unavailable, ${dayText(fact.day)}`;
     default:
-      throw new Error(`A fact of an unknown kind: ${JSON.stringify(fact)}`);
+      throw new UnreadableRecord(
+        `The coach sent a fact the app cannot read: ${JSON.stringify(fact)}`,
+      );
   }
 }
 

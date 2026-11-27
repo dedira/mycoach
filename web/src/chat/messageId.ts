@@ -6,12 +6,22 @@
 /** Bytes of a UUID. */
 const UUID_BYTES = 16;
 
-/** Byte holding the version, and the version 4 it is set to. */
+/** Byte holding the version in its high four bits. */
 const VERSION_BYTE = 6;
+
+/** Keeps the random low four bits of the version byte. */
+const VERSION_KEPT_BITS = 0x0f;
+
+/** The version 4, set in the high four bits of its byte. */
 const VERSION_4 = 0x40;
 
-/** Byte holding the variant, and the RFC 4122 variant it is set to. */
+/** Byte holding the variant in its high two bits. */
 const VARIANT_BYTE = 8;
+
+/** Keeps the random low six bits of the variant byte. */
+const VARIANT_KEPT_BITS = 0x3f;
+
+/** The RFC 4122 variant, set in the high two bits of its byte. */
 const VARIANT_RFC_4122 = 0x80;
 
 /** Where the hyphens go, as lengths of the hexadecimal groups. */
@@ -24,8 +34,8 @@ const GROUP_LENGTHS = [8, 4, 4, 4, 12] as const;
  */
 export function newMessageId(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(UUID_BYTES));
-  bytes[VERSION_BYTE] = ((bytes[VERSION_BYTE] ?? 0) & 0x0f) | VERSION_4;
-  bytes[VARIANT_BYTE] = ((bytes[VARIANT_BYTE] ?? 0) & 0x3f) | VARIANT_RFC_4122;
+  bytes[VERSION_BYTE] = ((bytes[VERSION_BYTE] ?? 0) & VERSION_KEPT_BITS) | VERSION_4;
+  bytes[VARIANT_BYTE] = ((bytes[VARIANT_BYTE] ?? 0) & VARIANT_KEPT_BITS) | VARIANT_RFC_4122;
   const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
   const groups: string[] = [];
   let start = 0;

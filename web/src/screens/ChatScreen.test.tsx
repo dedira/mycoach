@@ -288,6 +288,54 @@ describe("ChatScreen", () => {
     ]);
   });
 
+  it("keeps the identifier when words edited after a failure end up the same", async () => {
+    openChat();
+    const sent: MessageSent[] = [];
+    apiServer.use(
+      http.post(MESSAGES, async ({ request }) => {
+        sent.push((await request.json()) as MessageSent);
+        return HttpResponse.json(
+          { kind: "busy", detail: "The coach is busy, try again." } satisfies Problem,
+          { status: 503 },
+        );
+      }),
+    );
+
+    write("Séance annulée");
+    await screen.findByRole("alert");
+    write("Séance annulée ");
+    await waitFor(() => {
+      expect(sent).toHaveLength(2);
+    });
+
+    expect(sent[1]?.message_id).toBe(sent[0]?.message_id);
+  });
+
+  it("keeps asking about a job while the server is busy", async () => {
+    openChat();
+    let reads = 0;
+    apiServer.use(
+      http.post(MESSAGES, () =>
+        HttpResponse.json(messageJob({ job_id: "job-9" }), { status: 202 }),
+      ),
+      http.get(`${MESSAGES}/job-9`, () => {
+        reads += 1;
+        const isBusy = reads <= 3;
+        return isBusy
+          ? HttpResponse.json({ kind: "busy", detail: "Busy." } satisfies Problem, { status: 503 })
+          : HttpResponse.json(
+              messageJob({ job_id: "job-9", status: "succeeded", result: messageReply("Bonjour") }),
+            );
+      }),
+    );
+
+    write("Bonjour");
+
+    expect(
+      await screen.findByText("Nothing to record from your message.", {}, AFTER_A_POLL),
+    ).toBeInTheDocument();
+  });
+
   it("makes a new message of one whose words changed after it could not be sent", async () => {
     openChat();
     const sent: MessageSent[] = [];
