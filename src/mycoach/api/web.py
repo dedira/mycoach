@@ -9,7 +9,7 @@ read, never written to.
 
 from collections.abc import Mapping
 from http import HTTPStatus
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from fastapi import FastAPI
 from starlette.exceptions import HTTPException
@@ -23,11 +23,15 @@ ENTRY_PAGE_HEADERS = {"Cache-Control": "no-cache"}
 """The entry page is checked again on each visit, so a rebuilt app never runs with a
 cached page naming files the build replaced."""
 
-BUILD_FILES = "assets/"
-"""Folder where the build writes its own files; a path there is never a screen."""
+BUILD_FILES = "assets"
+"""Folder where the build writes its own files, set as `build.assetsDir` in
+`web/vite.config.ts`; a path there is never a screen."""
 
-READ_METHODS = frozenset({"GET", "HEAD"})
+READ_METHODS = ("GET", "HEAD")
 """Methods the app's files answer; any other is refused."""
+
+ALLOW_HEADER = {"Allow": ", ".join(READ_METHODS)}
+"""Header telling a refused client which methods the app's files answer."""
 
 ENTRY_PATHS = frozenset({".", WEB_ENTRY_PAGE})
 """Paths, relative to the folder, that name the entry page itself."""
@@ -49,18 +53,23 @@ class _WebAppFiles(StaticFiles):
         """
         is_read = scope["method"] in READ_METHODS
         if not is_read:
-            return _refusal(HTTPStatus.METHOD_NOT_ALLOWED, {"Allow": "GET, HEAD"})
+            return _refusal(HTTPStatus.METHOD_NOT_ALLOWED, ALLOW_HEADER)
         if path in ENTRY_PATHS:
             return self._entry_page(scope)
         try:
             return await super().get_response(path, scope)
         except HTTPException as error:
-            is_screen = error.status_code == HTTPStatus.NOT_FOUND and not path.startswith(
-                BUILD_FILES
-            )
+            is_screen = error.status_code == HTTPStatus.NOT_FOUND and not _names_a_file(path)
             if not is_screen:
                 return _refusal(HTTPStatus(error.status_code), error.headers)
         return self._entry_page(scope)
+
+    async def check_config(self) -> None:
+        """Skip the check that the folder exists, made once at startup by the settings.
+
+        While the app is rebuilt its folder may be gone: the entry page then answers
+        unavailable instead of the request failing.
+        """
 
     def _entry_page(self, scope: Scope) -> Response:
         """Give the app's entry page, checked again on each visit.
@@ -77,6 +86,23 @@ class _WebAppFiles(StaticFiles):
         response = self.file_response(full_path, stat_result, scope)
         response.headers.update(ENTRY_PAGE_HEADERS)
         return response
+
+
+def _names_a_file(path: str) -> bool:
+    """Tell whether a path names a file of the build rather than a screen.
+
+    Args:
+        path: The requested path, relative to the folder.
+
+    Returns:
+        Whether it is in the build's own folder, or the folder itself, or a file at the
+        root such as the icon; a deeper path holding a dot, such as a week number, is
+        a screen.
+    """
+    parts = PurePosixPath(path.casefold()).parts
+    is_build_file = bool(parts) and parts[0] == BUILD_FILES
+    is_root_file = len(parts) == 1 and bool(PurePosixPath(parts[0]).suffix)
+    return is_build_file or is_root_file
 
 
 def _refusal(status: HTTPStatus, headers: Mapping[str, str] | None) -> Response:
@@ -131,5 +157,7 @@ def add_web_app(app: FastAPI, directory: Path, api_root: str) -> None:
         api_root: Path under which every request stays with the API, such as `/api`.
     """
     app.add_middleware(
-        _WebAppMiddleware, files=_WebAppFiles(directory=directory), api_root=api_root
+        _WebAppMiddleware,
+        files=_WebAppFiles(directory=directory, check_dir=False),
+        api_root=api_root,
     )

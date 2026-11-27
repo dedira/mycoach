@@ -46,7 +46,16 @@ export default tseslint.config(
         },
         {
           selector:
-            "CallExpression[callee.property.name=/^(insertAdjacentHTML|write|writeln|createContextualFragment|setHTMLUnsafe)$/]",
+            "CallExpression[callee.property.name=/^(insertAdjacentHTML|createContextualFragment|setHTMLUnsafe|parseFromString)$/]",
+          message: "Show text as text: never build markup from it.",
+        },
+        {
+          selector:
+            "CallExpression[callee.object.name='document'][callee.property.name=/^(write|writeln)$/]",
+          message: "Show text as text: never build markup from it.",
+        },
+        {
+          selector: "JSXAttribute[name.name='srcDoc']",
           message: "Show text as text: never build markup from it.",
         },
       ],

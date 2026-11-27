@@ -2,7 +2,8 @@
  * Build, development server and test settings of the web app.
  *
  * The development server forwards `/api` to the API server on this computer, so the
- * app calls the same origin in development and once built and served by the API.
+ * app calls the same origin in development and once built and served by the API. The
+ * build's own files go to `assets/`, where the API answers a missing file as not found.
  */
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
@@ -19,6 +20,7 @@ export default defineConfig({
   },
   build: {
     outDir: "dist",
+    assetsDir: "assets",
     emptyOutDir: true,
   },
   test: {

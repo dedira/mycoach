@@ -139,6 +139,25 @@ def test_a_write_to_the_app_is_refused(built_app: Path, path: str) -> None:
     assert response.headers["allow"] == "GET, HEAD"
 
 
+@pytest.mark.parametrize("path", ["/favicon.ico", "/assets", "/assets/", "/ASSETS/old.js"])
+def test_a_missing_file_is_never_answered_with_the_app(built_app: Path, path: str) -> None:
+    """A browser asking for an icon or a build file the app lacks gets no page instead."""
+    client = TestClient(create_app(built_app))
+
+    assert client.get(path).status_code == 404
+
+
+def test_the_app_is_unavailable_while_its_folder_is_gone(built_app: Path) -> None:
+    """A rebuild that removes the whole folder makes the app unavailable, not the server fail."""
+    client = TestClient(create_app(built_app))
+    (built_app / "index.html").unlink()
+    (built_app / "assets" / "index.js").unlink()
+    (built_app / "assets").rmdir()
+    built_app.rmdir()
+
+    assert client.get("/week").status_code == 503
+
+
 def test_a_screen_path_with_a_dot_opens_the_app(built_app: Path) -> None:
     """A screen whose path holds a dot, such as a week number, can be reloaded."""
     client = TestClient(create_app(built_app))
