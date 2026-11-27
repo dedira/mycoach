@@ -70,7 +70,7 @@ The back end returns typed records, the ones the commands already build, so the 
 
 ## Left to decide
 
-- The router and the data-fetching library, before the first screen.
+- The router and the data-fetching library, before the first screen: proposed in [ADR 0010](../decisions/0010-web-routing-and-data-fetching.md).
 - How fetches are scheduled.
 - Access on the home network: authentication, HTTPS, and what happens away from home; it blocks the first use from the phone. Deferred until after the POC ([ADR 0009](../decisions/0009-phone-access.md)): during the POC the app runs in the computer's browser.
 - The final data location ([ADR 0002](../decisions/0002-data-storage-location.md)).
