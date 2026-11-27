@@ -2,7 +2,7 @@
  * Tests of the Chat screen against a simulated API answering with the contract's
  * records.
  */
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
@@ -91,10 +91,69 @@ describe("ChatScreen", () => {
   });
 
   it("opens empty when no message was ever sent", async () => {
-    openChat();
+    let asked = false;
+    apiServer.use(
+      http.get(`${MESSAGES}/latest`, () => {
+        asked = true;
+        return HttpResponse.json(NEVER_SENT, { status: 404 });
+      }),
+    );
+    window.history.pushState({}, "", "/chat");
+    render(<App retryDelayMs={0} />);
 
-    expect(await screen.findByLabelText("Message to the coach")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(asked).toBe(true);
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("keeps the words while they are being sent, then clears them", async () => {
+    openChat();
+    let answer: (() => void) | undefined;
+    apiServer.use(
+      http.post(
+        MESSAGES,
+        () =>
+          new Promise<Response>((resolve) => {
+            answer = () => {
+              resolve(HttpResponse.json(messageJob({ job_id: "job-7" }), { status: 202 }));
+            };
+          }),
+      ),
+      http.get(`${MESSAGES}/job-7`, () => HttpResponse.json(messageJob({ job_id: "job-7" }))),
+    );
+
+    write("Séance annulée");
+
+    await waitFor(() => {
+      expect(screen.getByLabelText("Message to the coach")).toHaveAttribute("readonly");
+    });
+    answer?.();
+    expect(await screen.findByText("Séance annulée")).toBeInTheDocument();
+    expect(screen.getByLabelText("Message to the coach")).not.toHaveAttribute("readonly");
+  });
+
+  it("stops asking about a job the server no longer knows", async () => {
+    openChat();
+    let reads = 0;
+    apiServer.use(
+      http.post(MESSAGES, () =>
+        HttpResponse.json(messageJob({ job_id: "job-8" }), { status: 202 }),
+      ),
+      http.get(`${MESSAGES}/job-8`, () => {
+        reads += 1;
+        return HttpResponse.json({ kind: "not_found", detail: "No such job." } satisfies Problem, {
+          status: 404,
+        });
+      }),
+    );
+
+    write("Bonjour");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("No such job.");
+    await new Promise((resolve) => setTimeout(resolve, 1_500));
+    expect(reads).toBe(1);
   });
 
   it("shows the message at once, then what the coach recorded once it is processed", async () => {

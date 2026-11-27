@@ -3,7 +3,7 @@
  * unknown detail named rather than left out.
  */
 import type { components } from "../api/schema";
-import { formatDay } from "../format";
+import { formatDay, formatMinutes } from "../format";
 
 type Fact = components["schemas"]["MessageReply"]["facts"][number];
 type SessionFact = components["schemas"]["SessionFact"];
@@ -41,7 +41,7 @@ export function describeFact(fact: Fact): string {
 function describeSession(fact: SessionFact): string {
   const details = [
     value(fact.sport, "sport"),
-    value(fact.duration_minutes, "duration", " min"),
+    fact.duration_minutes === null ? `duration ${UNKNOWN}` : formatMinutes(fact.duration_minutes),
     value(fact.intensity, "intensity", " intensity"),
     value(fact.effort, "effort", "/10 effort"),
     value(fact.in_group, "group"),

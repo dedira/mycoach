@@ -49,10 +49,14 @@ export function isFinished(job: MessageJob | undefined): boolean {
  * @param query - The query reading the job.
  * @param query.state - What it read last.
  * @param query.state.data - The job as last read.
- * @returns The wait, or `false` once the job is over.
+ * @param query.state.status - Whether its last read failed.
+ * @returns The wait, or `false` once the job is over or cannot be read at all.
  */
-function pollUntilFinished(query: { state: { data: MessageJob | undefined } }): number | false {
-  return isFinished(query.state.data) ? false : POLL_MS;
+function pollUntilFinished(query: {
+  state: { data: MessageJob | undefined; status: "pending" | "error" | "success" };
+}): number | false {
+  const cannotBeRead = query.state.status === "error" && query.state.data === undefined;
+  return isFinished(query.state.data) || cannotBeRead ? false : POLL_MS;
 }
 
 /**
@@ -107,11 +111,15 @@ export function Exchange({
  */
 function JobView({ job }: { readonly job: MessageJob }) {
   const isWaiting = !isFinished(job);
-  const hasFailed = job.status === "failed" && job.failure !== null;
+  const { failure } = job;
+  const hasFailed = job.status === "failed";
   return (
     <>
       {isWaiting && <p>The coach is reading your message.</p>}
-      {hasFailed && job.failure !== null && <ProblemMessage error={job.failure} />}
+      {hasFailed && failure !== null && <ProblemMessage error={failure} />}
+      {hasFailed && failure === null && (
+        <p role="alert">Your message is saved, but the coach could not process it.</p>
+      )}
       {job.result !== null && <ReplyView reply={job.result} />}
     </>
   );
@@ -162,7 +170,8 @@ function ReplyView({ reply }: { readonly reply: MessageReply }) {
  */
 function proposalLine(outcome: ProposalOutcome): string {
   if (outcome.proposal === null) {
-    return `Not proposed for memory, ${outcome.description}: ${outcome.not_proposed_because ?? ""}`;
+    const reason = outcome.not_proposed_because ?? "reason unknown";
+    return `Not proposed for memory, ${outcome.description}: ${reason}`;
   }
   return `To remember, once you accept it: ${outcome.description}`;
 }

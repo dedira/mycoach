@@ -7,6 +7,7 @@ import { useState, type SubmitEvent } from "react";
 import { api } from "../api/client";
 import { isProblem } from "../api/errors";
 import { Exchange } from "../chat/Exchange";
+import { newMessageId } from "../chat/messageId";
 import { ProblemMessage } from "../components/ProblemMessage";
 
 /** Longest message the coach accepts, in characters. */
@@ -73,7 +74,7 @@ function LastMessage({ hiddenJobs }: { readonly hiddenJobs: readonly string[] })
 /**
  * The box the athlete writes in. A message that could not be sent keeps its identifier
  * while its words stay the same, so sending it again never processes it twice; changing
- * the words makes it a new message.
+ * the words makes it a new message. The words cannot change while they are being sent.
  *
  * @param props - What to do once sent.
  * @param props.onSent - Called with the message and its job once the coach has it.
@@ -81,7 +82,7 @@ function LastMessage({ hiddenJobs }: { readonly hiddenJobs: readonly string[] })
  */
 function Composer({ onSent }: { readonly onSent: (message: SentMessage) => void }) {
   const [text, setText] = useState("");
-  const [messageId, setMessageId] = useState(() => crypto.randomUUID());
+  const [messageId, setMessageId] = useState(newMessageId);
   const send = api.useMutation("post", "/api/v1/messages");
   const words = text.trim();
   const canSend = words.length > 0 && !send.isPending;
@@ -108,7 +109,7 @@ function Composer({ onSent }: { readonly onSent: (message: SentMessage) => void 
   function received(job: { job_id: string }): void {
     onSent({ jobId: job.job_id, text: words });
     setText("");
-    setMessageId(crypto.randomUUID());
+    setMessageId(newMessageId());
     send.reset();
   }
 
@@ -118,12 +119,13 @@ function Composer({ onSent }: { readonly onSent: (message: SentMessage) => void 
       <textarea
         id="message"
         value={text}
+        readOnly={send.isPending}
         maxLength={MAX_LENGTH}
         rows={3}
         onChange={(event) => {
           setText(event.target.value);
           if (send.isError) {
-            setMessageId(crypto.randomUUID());
+            setMessageId(newMessageId());
             send.reset();
           }
         }}

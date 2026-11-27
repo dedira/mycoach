@@ -26,6 +26,22 @@ describe("describeFact", () => {
     ).toBe(
       "reported session (group ride), Thursday 26 November: road_cycling, 180 min, moderate intensity, effort unknown, group: yes",
     );
+    expect(
+      describeFact({
+        kind: "session",
+        message_id: MESSAGE_ID,
+        status: "announced",
+        day: null,
+        sport: null,
+        label: null,
+        duration_minutes: null,
+        intensity: null,
+        effort: 6,
+        in_group: null,
+      }),
+    ).toBe(
+      "announced session, day unknown: sport unknown, duration unknown, intensity unknown, 6/10 effort, group unknown",
+    );
   });
 
   it("writes a check-in and a day off, a missing day said unknown", () => {
