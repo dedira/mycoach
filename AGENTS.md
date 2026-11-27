@@ -42,6 +42,7 @@ Discovery is done. The build phase is open **for the POC only** (ADR 0003). Do n
 
 - Unit tests for pure logic (metrics, guardrails, scheduling, normalisation). Wiring and I/O are covered by functional tests.
 - Web app tests render components against a simulated API answering with the contract's records; they never reach a real server.
+- An acceptance scenario about the web app drives a headless browser on the built app, served by the real API in the test's process.
 - External test data is recorded from real calls, then anonymised. It is never hand-invented and never personal.
 - The test suite never calls the live activity platform or a paid model.
 - `@evaluated` scenarios run in the evaluation harness, on prompt, knowledge or model changes.

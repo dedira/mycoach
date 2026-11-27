@@ -23,6 +23,8 @@ jobs:
           version: 2026.11.9
       - name: Install from the lockfile
         run: mise run install
+      - name: Install the system libraries of the browser the web acceptance scenarios use
+        run: pdm run playwright install-deps chromium
       - name: Run every hook on the whole tree, then the tests
         run: mise run check
 

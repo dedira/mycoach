@@ -5,8 +5,8 @@ node = "26.13.1"
 pnpm = "12.23.0"
 
 [tasks."install"]
-description = "Install the project, the web app and their development tools, from the lockfiles"
-run = "pdm install --frozen-lockfile && pnpm --dir web install --frozen-lockfile && pdm run pre-commit install"
+description = "Install the project, the web app and their development tools, from the lockfiles, and the browser of the web acceptance scenarios"
+run = "pdm install --frozen-lockfile && pnpm --dir web install --frozen-lockfile && pdm run pre-commit install && pdm run playwright install chromium"
 
 [tasks."web:install"]
 description = "Install the web app's dependencies, from its lockfile"
@@ -94,7 +94,8 @@ description = "Run the unit tests with coverage"
 run = "pdm run pytest tests/unit --cov=mycoach --cov-report=term-missing"
 
 [tasks."test:functional"]
-description = "Run the @poc and @active deterministic acceptance scenarios; unbuilt ones show as xfail"
+description = "Build the web app, then run the @poc and @active deterministic acceptance scenarios; unbuilt ones show as xfail"
+depends = ["web:build"]
 run = "pdm run pytest tests/functional -rx"
 
 [tasks."check"]
