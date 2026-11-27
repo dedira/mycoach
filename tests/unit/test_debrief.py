@@ -4,7 +4,6 @@ from datetime import timedelta
 
 from mycoach.activities import SportFamily
 from mycoach.debrief import (
-    ANSWER_WORDS,
     EFFORT_QUESTION,
     YESTERDAY_WORDS,
     example_answer,
@@ -81,10 +80,7 @@ def test_the_debrief_asks_one_question_with_an_example_for_the_newest() -> None:
     assert debrief.ask.question == EFFORT_QUESTION
     assert debrief.ask.example_answer == example_answer(debrief.to_ask[0], TODAY)
     assert debrief.ask.example_answer.endswith(YESTERDAY_WORDS)
-    assert debrief.answer_words == {
-        SportFamily(str(s.sport_family)): ANSWER_WORDS[SportFamily(str(s.sport_family))]
-        for s in debrief.to_ask
-    }
+    assert debrief.answer_words == {SportFamily.RUNNING: "course"}
 
 
 def test_nothing_to_ask_gives_no_question_and_no_example() -> None:

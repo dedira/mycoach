@@ -1,7 +1,7 @@
 /**
  * The web app's root component: the query client, the router and the screens.
  */
-import { QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { BrowserRouter, NavLink, Route, Routes, useLocation } from "react-router";
 
@@ -38,14 +38,21 @@ export function App({ retryDelayMs }: { readonly retryDelayMs?: number }) {
 }
 
 /**
- * Show the screen of the address, a failure of one screen kept to that screen.
+ * Show the screen of the address, a failure of one screen kept to that screen; after a
+ * failure, what was read is forgotten so that the screen opened again reads it afresh.
  *
  * @returns The screen.
  */
 function Screens() {
   const location = useLocation();
+  const queryClient = useQueryClient();
   return (
-    <ScreenBoundary key={location.key}>
+    <ScreenBoundary
+      key={location.key}
+      onFailure={() => {
+        queryClient.removeQueries();
+      }}
+    >
       <Routes>
         <Route path="/" element={<TodayScreen />} />
         <Route path="*" element={<NotFoundScreen />} />

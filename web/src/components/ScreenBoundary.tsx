@@ -10,6 +10,8 @@ import { ProblemMessage } from "./ProblemMessage";
 interface ScreenBoundaryProps {
   /** The screen. */
   readonly children: ReactNode;
+  /** Forgets what the screen read, so that opening it again reads the API afresh. */
+  readonly onFailure: () => void;
 }
 
 /** Whether the screen failed, and with what. */
@@ -45,6 +47,7 @@ export class ScreenBoundary extends Component<ScreenBoundaryProps, ScreenBoundar
    */
   override componentDidCatch(failure: unknown, info: ErrorInfo): void {
     console.error(failure, info.componentStack);
+    this.props.onFailure();
   }
 
   /**

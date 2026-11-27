@@ -2,7 +2,7 @@
  * Tests of the Today screen against a simulated API answering with the contract's
  * records.
  */
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
 
@@ -118,6 +118,21 @@ describe("TodayScreen", () => {
       "The coach sent a day the app cannot read: 2026-02-30",
     );
     expect(screen.getByRole("heading", { name: "MyCoach" })).toBeInTheDocument();
+    spy.mockRestore();
+  });
+
+  it("reads the API afresh when a screen that failed is opened again", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const ask = { question: "q", example_answer: "e" };
+    openToday(dueToday({ to_ask: [unratedSession({ day: "2026-02-30" })], ask }));
+    await screen.findByRole("alert");
+    apiServer.use(
+      http.get(TODAY, () => HttpResponse.json(dueToday({ to_ask: [unratedSession()], ask }))),
+    );
+
+    fireEvent.click(screen.getByRole("link", { name: "Today" }));
+
+    expect(await screen.findByRole("listitem")).toHaveTextContent("Thursday 26 November");
     spy.mockRestore();
   });
 

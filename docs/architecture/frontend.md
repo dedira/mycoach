@@ -6,7 +6,7 @@ What the web app must offer, and what is left to decide. Its toolchain, its serv
 > - **Planned:** a web app served from the athlete's own computer: used in its browser during the POC, from the phone after it ([ADR 0009](../decisions/0009-phone-access.md)).
 > - Its technology is decided in [ADR 0006](../decisions/0006-web-app-technology.md): a single-page app in TypeScript with React, installable on the phone; its router and data fetching in [ADR 0010](../decisions/0010-web-routing-and-data-fetching.md): React Router and TanStack Query. The API it calls, a versioned JSON API built with FastAPI, is decided in [ADR 0007](../decisions/0007-back-end-api.md).
 > - It adds no coaching logic: it calls the API, over the same application layer as the commands.
-> - **Built:** the app's folder `web/` with its toolchain and typed API client, built into the image and served by the API at the root.
+> - **Built:** the app's folder `web/` with its toolchain and typed API client, built into the image and served by the API at the root; the router, the query client and the Today screen. The other screens are Planned.
 
 ## Needs it serves
 
@@ -47,7 +47,7 @@ The app lives in `web/`: React and TypeScript in strict mode, built by Vite, lin
 | Element | Where | What it does |
 | --- | --- | --- |
 | API client | `web/src/api/client.ts` | A typed `fetch` client (openapi-fetch) over the types generated from `docs/api/openapi.json` into `web/src/api/schema.d.ts`; the git hook fails when they are stale |
-| Development server | `mise run web:dev`, `127.0.0.1:5173` | Live reload; forwards `/api` to the API server on `127.0.0.1:8000`, so the app calls the same origin as once served |
+| Development server | `mise run web:dev`, `127.0.0.1:5173` | Live reload; forwards `/api` to the API server on `127.0.0.1:8000`, so the app calls the same origin as once served. When the API is stopped, the forwarding answers an empty error, shown as a failure of the server rather than "cannot be reached" |
 | Build | `mise run web:build`, `web/dist/` | Static files; the Docker image builds them in a Node stage and keeps no Node |
 | Serving | `api.web`, `MYCOACH_WEB_DIR` | The API serves the built app at every path outside `/api`: a read of a path that names no file opens its entry page, checked again on each visit, except a missing file of the build, under `assets/` or at the root such as the icon, which is not found; unavailable while the app is rebuilt; a write is refused; under `/api` the API routes, redirects and refuses requests as without the app. The server does not start without a built app |
 | Checks | git hook, `mise run web:check`, CI | Lint, format, type check, API types current, tests |

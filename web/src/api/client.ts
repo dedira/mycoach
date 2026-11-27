@@ -26,12 +26,13 @@ export function createApiClient(baseUrl: string) {
  * it was when the client was created, so a test's simulated server receives it.
  *
  * @param request - The request.
+ * @param init - Further options of the request, passed on as given.
  * @returns The answer; an error answer always carries a problem.
  * @throws {Unreachable} When no answer came.
  * @throws {ServerFailure} When an error answer carries no problem.
  */
-async function sendRequest(request: Request): Promise<Response> {
-  return requireProblemOnError(await fetchOrUnreachable(request));
+async function sendRequest(request: Request, init?: RequestInit): Promise<Response> {
+  return requireProblemOnError(await fetchOrUnreachable(request, init));
 }
 
 /**

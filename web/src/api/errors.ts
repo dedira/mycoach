@@ -60,12 +60,13 @@ export class Unreachable extends AppError {
  * cancelled stays as it is.
  *
  * @param request - The request.
+ * @param init - Further options of the request.
  * @returns The answer.
  * @throws {Unreachable} When no answer came.
  */
-export async function fetchOrUnreachable(request: Request): Promise<Response> {
+export async function fetchOrUnreachable(request: Request, init?: RequestInit): Promise<Response> {
   try {
-    return await globalThis.fetch(request);
+    return await globalThis.fetch(request, init);
   } catch (cause) {
     const isCancelled = cause instanceof Error && cause.name === "AbortError";
     if (isCancelled) {
