@@ -22,6 +22,9 @@ CANNOT_REACH = (
 )
 """Introduces the activities no answer can reach yet."""
 
+SPORT_UNKNOWN = "sport unknown"
+"""Said for an activity whose source gave no sport."""
+
 
 def main(argv: list[str] | None = None) -> int:
     """Show what is due when the athlete opens the coach.
@@ -80,7 +83,8 @@ def _activity(session: SessionLoad, word: str | None) -> str:
     Returns:
         Its day, sport, duration and, on foot, distance.
     """
-    sport = f"{session.sport}" if word is None else f"{word} ({session.sport})"
+    named = SPORT_UNKNOWN if session.sport is None else session.sport
+    sport = named if word is None else f"{word} ({named})"
     details = [f"{session.day:%A %Y-%m-%d}", sport]
     if session.duration_minutes is not None:
         details.append(f"{session.duration_minutes:.0f} min")
