@@ -7,10 +7,12 @@ or reloaded directly. A missing file of the build stays not found, and the app i
 read, never written to.
 """
 
+import stat
 from collections.abc import Mapping
 from http import HTTPStatus
 from pathlib import Path, PurePosixPath
 
+import anyio
 from fastapi import FastAPI
 from starlette.exceptions import HTTPException
 from starlette.responses import PlainTextResponse, Response
@@ -55,14 +57,14 @@ class _WebAppFiles(StaticFiles):
         if not is_read:
             return _refusal(HTTPStatus.METHOD_NOT_ALLOWED, ALLOW_HEADER)
         if path in ENTRY_PATHS:
-            return self._entry_page(scope)
+            return await self._entry_page(scope)
         try:
             return await super().get_response(path, scope)
         except HTTPException as error:
             is_screen = error.status_code == HTTPStatus.NOT_FOUND and not _names_a_file(path)
             if not is_screen:
                 return _refusal(HTTPStatus(error.status_code), error.headers)
-        return self._entry_page(scope)
+        return await self._entry_page(scope)
 
     async def check_config(self) -> None:
         """Skip the check that the folder exists, made once at startup by the settings.
@@ -71,7 +73,7 @@ class _WebAppFiles(StaticFiles):
         unavailable instead of the request failing.
         """
 
-    def _entry_page(self, scope: Scope) -> Response:
+    async def _entry_page(self, scope: Scope) -> Response:
         """Give the app's entry page, checked again on each visit.
 
         Args:
@@ -80,8 +82,9 @@ class _WebAppFiles(StaticFiles):
         Returns:
             The entry page, or "not modified"; unavailable while the app is rebuilt.
         """
-        full_path, stat_result = self.lookup_path(WEB_ENTRY_PAGE)
-        if stat_result is None:
+        full_path, stat_result = await anyio.to_thread.run_sync(self.lookup_path, WEB_ENTRY_PAGE)
+        is_page = stat_result is not None and stat.S_ISREG(stat_result.st_mode)
+        if stat_result is None or not is_page:
             return _refusal(HTTPStatus.SERVICE_UNAVAILABLE, None)
         response = self.file_response(full_path, stat_result, scope)
         response.headers.update(ENTRY_PAGE_HEADERS)

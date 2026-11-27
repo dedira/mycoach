@@ -24,12 +24,15 @@ describe("createApiClient", () => {
   });
 
   it("gives an error answer as the contract's problem record", async () => {
-    const problem: components["schemas"]["Problem"] = { kind: "busy", detail: "Try again." };
+    const problem: components["schemas"]["Problem"] = {
+      kind: "internal",
+      detail: "The server failed: see its log.",
+    };
     apiServer.use(
-      http.get(`${ORIGIN}/api/v1/health`, () => HttpResponse.json(problem, { status: 503 })),
+      http.get(`${ORIGIN}/api/v1/facts`, () => HttpResponse.json(problem, { status: 500 })),
     );
 
-    const { data, error } = await createApiClient(ORIGIN).GET("/api/v1/health");
+    const { data, error } = await createApiClient(ORIGIN).GET("/api/v1/facts");
 
     expect(data).toBeUndefined();
     expect(error).toEqual(problem);
