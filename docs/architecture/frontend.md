@@ -4,7 +4,7 @@ What the web app must offer, and what is left to decide. Its toolchain and its s
 
 > **TL;DR**
 > - **Planned:** a web app served from the athlete's own computer: used in its browser during the POC, from the phone after it ([ADR 0009](../decisions/0009-phone-access.md)).
-> - Its technology is decided in [ADR 0006](../decisions/0006-web-app-technology.md): a single-page app in TypeScript with React, installable on the phone. The API it calls, a versioned JSON API built with FastAPI, is decided in [ADR 0007](../decisions/0007-back-end-api.md).
+> - Its technology is decided in [ADR 0006](../decisions/0006-web-app-technology.md): a single-page app in TypeScript with React, installable on the phone; its router and data fetching in [ADR 0010](../decisions/0010-web-routing-and-data-fetching.md): React Router and TanStack Query. The API it calls, a versioned JSON API built with FastAPI, is decided in [ADR 0007](../decisions/0007-back-end-api.md).
 > - It adds no coaching logic: it calls the API, over the same application layer as the commands.
 > - **Built:** the app's folder `web/` with its toolchain and typed API client, built into the image and served by the API at the root.
 
@@ -70,7 +70,6 @@ The back end returns typed records, the ones the commands already build, so the 
 
 ## Left to decide
 
-- The router and the data-fetching library, before the first screen: proposed in [ADR 0010](../decisions/0010-web-routing-and-data-fetching.md).
 - How fetches are scheduled.
 - Access on the home network: authentication, HTTPS, and what happens away from home; it blocks the first use from the phone. Deferred until after the POC ([ADR 0009](../decisions/0009-phone-access.md)): during the POC the app runs in the computer's browser.
 - The final data location ([ADR 0002](../decisions/0002-data-storage-location.md)).

@@ -1,13 +1,13 @@
 # 0010: Web app routing and data fetching
 
-- **Status:** Proposed
-- **Date:** 2026-11-27
+- **Status:** Accepted
+- **Date:** 2026-11-27, accepted 2026-11-27
 - **Related needs:** N-07, N-08, N-09, N-20
 - **Related:** ADR 0006 (web app, which leaves these two choices to a follow-up), ADR 0004 (front-end toolchain, F7: openapi-fetch), ADR 0007 (the API and its jobs), [Front end](../architecture/frontend.md), NFR-U1, NFR-A1
 
 > **TL;DR**
 > - Two independent choices before the first screen: how the app moves between its five screens (R), and how screens read the API, poll its jobs and send writes (D).
-> - Recommended: R2, React Router in declarative mode, and D2, TanStack Query bound to the typed client by openapi-react-query.
+> - Decided: R2, React Router in declarative mode, and D2, TanStack Query bound to the typed client by openapi-react-query.
 > - Why: the best known pair for a React app, so agents and reviewers know it; job polling, retries and "resume when the screen is reopened" come from TanStack Query instead of hand-written hooks; the typed client of ADR 0004 is kept, nothing is generated.
 
 ## Context
@@ -45,7 +45,7 @@ The API serves the app's entry page for every screen path outside `/api` (Built)
 
 ## Decision
 
-To be decided by the athlete. Recommended: **R2, React Router in declarative mode, and D2, TanStack Query with openapi-react-query.**
+Accepted by the athlete on 2026-11-27, as recommended: **R2, React Router in declarative mode, and D2, TanStack Query with openapi-react-query.**
 
 R2 gives each screen an address that survives a reload and the back button, with the router agents know best; its data mode is left unused so that fetching stays in one place. D2 covers what three screens need for jobs (polling that stops, resuming after a reload) and what every screen needs for daily use (data shown at once when a screen is reopened, refreshed after a write), without hand-written state; openapi-react-query keeps every call typed by the contract of ADR 0007, through the client already chosen in ADR 0004.
 
