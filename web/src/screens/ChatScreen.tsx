@@ -95,6 +95,7 @@ function Composer({ onSent }: { readonly onSent: (message: SentMessage) => void 
   const isSending = useRef(false);
   const words = text.trim();
   const canSend = words.length > 0 && !send.isPending;
+  const isSameAsFailed = send.isError && failed !== null && failed.words === words;
 
   /**
    * Send the message, under the identifier of the failed attempt when the words are the
@@ -104,7 +105,8 @@ function Composer({ onSent }: { readonly onSent: (message: SentMessage) => void 
    */
   function submit(event: SubmitEvent<HTMLFormElement>): void {
     event.preventDefault();
-    if (!canSend || isSending.current) {
+    const isBlocked = !canSend || isSending.current;
+    if (isBlocked) {
       return;
     }
     isSending.current = true;
@@ -171,9 +173,9 @@ function Composer({ onSent }: { readonly onSent: (message: SentMessage) => void 
           setText(event.target.value);
         }}
       />
-      {send.isError && <ProblemMessage error={send.error} />}
+      {isSameAsFailed && <ProblemMessage error={send.error} />}
       <button type="submit" disabled={!canSend}>
-        {send.isError ? "Send again" : "Send"}
+        {isSameAsFailed ? "Send again" : "Send"}
       </button>
     </form>
   );

@@ -7,6 +7,7 @@ import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
 import { App } from "../App";
+import { POLL_MS } from "../chat/Exchange";
 import type { Problem } from "../api/errors";
 import type { components } from "../api/schema";
 import { apiServer } from "../test/setup";
@@ -22,6 +23,9 @@ const NEVER_SENT: Problem = { kind: "not_found", detail: "No message was sent ye
 
 /** Longest wait for a message processed after one poll. */
 const AFTER_A_POLL = { timeout: 3_000 };
+
+/** A poll and a half: long enough for one more poll to have been sent, if any. */
+const LONGER_THAN_A_POLL_MS = POLL_MS * 1.5;
 
 /**
  * Open the app on its Chat screen.
@@ -152,7 +156,7 @@ describe("ChatScreen", () => {
     write("Bonjour");
 
     expect(await screen.findByRole("alert")).toHaveTextContent("No such job.");
-    await new Promise((resolve) => setTimeout(resolve, 1_500));
+    await new Promise((resolve) => setTimeout(resolve, LONGER_THAN_A_POLL_MS));
     expect(reads).toBe(1);
   });
 
@@ -420,8 +424,37 @@ describe("ChatScreen", () => {
 
     expect(await screen.findByText("No such job.", {}, AFTER_A_POLL)).toBeInTheDocument();
     const readsWhenForgotten = reads;
-    await new Promise((resolve) => setTimeout(resolve, 1_500));
+    await new Promise((resolve) => setTimeout(resolve, LONGER_THAN_A_POLL_MS));
     expect(reads).toBe(readsWhenForgotten);
+  });
+
+  it("keeps asking about a job while the server fails", async () => {
+    openChat();
+    let reads = 0;
+    apiServer.use(
+      http.post(MESSAGES, () =>
+        HttpResponse.json(messageJob({ job_id: "job-13" }), { status: 202 }),
+      ),
+      http.get(`${MESSAGES}/job-13`, () => {
+        reads += 1;
+        const isFailing = reads === 1;
+        return isFailing
+          ? new HttpResponse("<html>Bad gateway</html>", { status: 502 })
+          : HttpResponse.json(
+              messageJob({
+                job_id: "job-13",
+                status: "succeeded",
+                result: messageReply("Bonjour"),
+              }),
+            );
+      }),
+    );
+
+    write("Bonjour");
+
+    expect(
+      await screen.findByText("Nothing to record from your message.", {}, AFTER_A_POLL),
+    ).toBeInTheDocument();
   });
 
   it("shows why a job failed", async () => {

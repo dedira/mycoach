@@ -6,7 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
 import { api, TODAY_PATH } from "../api/client";
-import { passesByItself } from "../api/queryClient";
+import { isProblem } from "../api/errors";
 import type { components } from "../api/schema";
 import { ProblemMessage } from "../components/ProblemMessage";
 import { describeFact } from "./describeFact";
@@ -18,6 +18,9 @@ type ProposalOutcome = components["schemas"]["ProposalOutcome"];
 
 /** How often a message still being processed is asked about again. */
 export const POLL_MS = 1_000;
+
+/** Kind of the problem answered for a job the server does not know. */
+const NOT_FOUND: components["schemas"]["ErrorKind"] = "not_found";
 
 /** Statuses of a job that is over: it will not change any more. */
 const FINISHED: ReadonlySet<MessageJob["status"]> = new Set(["succeeded", "failed"]);
@@ -48,15 +51,15 @@ export function isFinished(job: MessageJob | undefined): boolean {
  * @param query.state - What it read last.
  * @param query.state.data - The job as last read.
  * @param query.state.error - What its last read failed with, `null` when it did not.
- * @returns The wait, or `false` once the job is over or cannot be read at all; a failure
- * that passes by itself, such as a busy server, is asked about again.
+ * @returns The wait, or `false` once the job is over or the server does not know it; any
+ * other failure, such as a busy or failing server, is asked about again.
  */
 function pollUntilFinished(query: {
   state: { data: MessageJob | undefined; error: unknown };
 }): number | false {
   const { data, error } = query.state;
-  const cannotBeRead = error !== null && !passesByItself(error);
-  return isFinished(data) || cannotBeRead ? false : POLL_MS;
+  const isUnknownJob = isProblem(error) && error.kind === NOT_FOUND;
+  return isFinished(data) || isUnknownJob ? false : POLL_MS;
 }
 
 /**
@@ -111,14 +114,19 @@ export function Exchange({
  */
 function JobView({ job }: { readonly job: MessageJob }) {
   const isWaiting = !isFinished(job);
-  const { failure } = job;
+  const { failure, result } = job;
   const hasFailed = job.status === "failed";
+  const hasFailedWithReason = hasFailed && failure !== null;
+  const hasFailedSilently = hasFailed && failure === null;
+  const hasSucceededWithoutReply = job.status === "succeeded" && result === null;
   return (
     <>
       {isWaiting && <p>The coach is reading your message.</p>}
-      {hasFailed && failure !== null && <ProblemMessage error={failure} />}
-      {hasFailed && failure === null && <p role="alert">{ADVICE.not_processed}</p>}
-      {job.result !== null && <ReplyView reply={job.result} />}
+      {hasFailedWithReason && <ProblemMessage error={failure} />}
+      {(hasFailedSilently || hasSucceededWithoutReply) && (
+        <p role="alert">{ADVICE.not_processed}</p>
+      )}
+      {result !== null && <ReplyView reply={result} />}
     </>
   );
 }
