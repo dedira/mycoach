@@ -3,7 +3,7 @@
 from datetime import timedelta
 
 from mycoach.activities import SportFamily
-from mycoach.debrief import pending_debriefs
+from mycoach.debrief import EFFORT_QUESTION, YESTERDAY_WORDS, example_answer, pending_debriefs
 from mycoach.facts import Fact
 from mycoach.load import load_summary
 from tests.unit.test_load import RATED_EFFORT, RULES, TODAY, _activity, _fact
@@ -60,3 +60,25 @@ def test_activities_no_answer_can_reach_are_set_apart() -> None:
         "morning-run",
         "yoga",
     ]
+
+
+def test_the_debrief_asks_one_question_with_an_example_for_the_newest() -> None:
+    """The question and the example come with the debrief, so every client shows the same."""
+    activities = [
+        _activity(TODAY - timedelta(days=2), identifier="older"),
+        _activity(TODAY - timedelta(days=1), identifier="newest"),
+    ]
+
+    debrief = pending_debriefs(load_summary(activities, [], None, RULES, TODAY))
+
+    assert debrief.ask is not None
+    assert debrief.ask.question == EFFORT_QUESTION
+    assert debrief.ask.example_answer == example_answer(debrief.to_ask[0], TODAY)
+    assert debrief.ask.example_answer.endswith(YESTERDAY_WORDS)
+
+
+def test_nothing_to_ask_gives_no_question_and_no_example() -> None:
+    """With no activity to ask about, the debrief asks nothing."""
+    debrief = pending_debriefs(load_summary([], [], None, RULES, TODAY))
+
+    assert debrief.ask is None

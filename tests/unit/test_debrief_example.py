@@ -5,7 +5,7 @@ from datetime import date
 import pytest
 
 from mycoach.activities import SportFamily
-from mycoach.cli.open import ANSWER_WORDS, example_answer
+from mycoach.debrief import ANSWER_WORDS, example_answer
 from mycoach.load import EffortSource, LoadOrigin, SessionLoad
 from mycoach.understanding import EXTRACTION_INSTRUCTIONS
 

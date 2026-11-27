@@ -1522,15 +1522,26 @@
             },
             "type": "array",
             "title": "Cannot Reach"
+          },
+          "ask": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EffortQuestion"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
         "required": [
           "to_ask",
-          "cannot_reach"
+          "cannot_reach",
+          "ask"
         ],
         "title": "Debrief",
-        "description": "Activities of the short window that wait for the athlete's effort.\n\nAttributes:\n    to_ask: Activities an answer can reach, newest day first.\n    cannot_reach: Activities no answer can reach yet, newest day first."
+        "description": "Activities of the short window that wait for the athlete's effort.\n\nAttributes:\n    to_ask: Activities an answer can reach, newest day first.\n    cannot_reach: Activities no answer can reach yet, newest day first.\n    ask: The question asking their efforts, with an example; `None` when there is\n        no activity to ask about."
       },
       "DueToday": {
         "properties": {
@@ -1548,6 +1559,25 @@
         ],
         "title": "DueToday",
         "description": "What is due today.\n\nAttributes:\n    summary: The load up to today.\n    debrief: The activities waiting for an effort."
+      },
+      "EffortQuestion": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "example_answer": {
+            "type": "string",
+            "title": "Example Answer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question",
+          "example_answer"
+        ],
+        "title": "EffortQuestion",
+        "description": "The single question asking the efforts of the activities to debrief.\n\nAttributes:\n    question: The question, on the scale the coach records.\n    example_answer: An answer the coach understands, for the newest activity."
       },
       "EffortSource": {
         "type": "string",
