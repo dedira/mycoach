@@ -186,6 +186,72 @@ describe("DailyScreen", () => {
     spy.mockRestore();
   });
 
+  it("reads a failed part afresh when the Today link is followed", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const ask = { question: "q", example_answer: "e" };
+    apiServer.use(
+      http.get("/api/v1/today", () =>
+        HttpResponse.json(dueToday({ to_ask: [unratedSession({ day: "2026-02-30" })], ask })),
+      ),
+    );
+    openDaily();
+    await screen.findByText(/cannot read: 2026-02-30/);
+    apiServer.use(
+      http.get("/api/v1/today", () =>
+        HttpResponse.json(dueToday({ to_ask: [unratedSession()], ask })),
+      ),
+    );
+
+    fireEvent.click(screen.getByRole("link", { name: "Today" }));
+
+    expect(await screen.findByText(/Thursday 26 November/)).toBeInTheDocument();
+    spy.mockRestore();
+  });
+
+  it("says when the week the coach proposed was not stored", async () => {
+    apiServer.use(
+      http.post("/api/v1/week-proposals", () =>
+        HttpResponse.json(
+          {
+            job_id: "w-2",
+            status: "queued",
+            asked_at: "2026-11-26T08:00:00+01:00",
+            finished_at: null,
+            failure: null,
+            result: null,
+          },
+          { status: 202 },
+        ),
+      ),
+      http.get("/api/v1/week-proposals/w-2", () =>
+        HttpResponse.json({
+          job_id: "w-2",
+          status: "succeeded",
+          asked_at: "2026-11-26T08:00:00+01:00",
+          finished_at: "2026-11-26T08:01:00+01:00",
+          failure: null,
+          result: {
+            proposal: {
+              plan: null,
+              report: { violations: [], notices: [] },
+              attempts: [],
+              usages: [],
+            },
+            checked: null,
+            changed_inputs: [],
+            refused: { violations: [], notices: [] },
+          },
+        }),
+      ),
+    );
+
+    openDaily();
+    fireEvent.click(await screen.findByRole("button", { name: "Plan next week" }));
+
+    expect(await screen.findByText(/nothing was stored/)).toBeInTheDocument();
+    expect(screen.queryByText("Next week is planned.")).toBeNull();
+  });
+
   it("shows text from the model as text, never as markup", async () => {
     apiServer.use(
       http.get("/api/v1/today", () =>
@@ -285,7 +351,17 @@ describe("DailyScreen", () => {
           asked_at: "2026-11-26T08:00:00+01:00",
           finished_at: "2026-11-26T08:01:00+01:00",
           failure: null,
-          result: null,
+          result: {
+            proposal: {
+              plan: null,
+              report: { violations: [], notices: [] },
+              attempts: [],
+              usages: [],
+            },
+            checked: plannedWeek([plannedSession()]).checked,
+            changed_inputs: [],
+            refused: null,
+          },
         }),
       ),
     );

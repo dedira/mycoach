@@ -54,5 +54,8 @@ export const MEMORY_PATH = "/api/v1/memory";
 /** Address of the recorded facts, read again once a message or a removal changed them. */
 export const FACTS_PATH = "/api/v1/facts";
 
+/** Address of a planned week, read again once the memory or a message changed its checks. */
+export const WEEK_PATH = "/api/v1/weeks/{week}";
+
 /** The query hooks of the API served from the page's own origin. */
 export const api = createApiHooks(window.location.origin);

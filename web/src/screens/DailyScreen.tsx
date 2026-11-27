@@ -3,6 +3,10 @@
  * side by side, stacked on a narrow window. A part that cannot show its data says so in
  * its place and leaves the others working.
  */
+import { useQueryClient } from "@tanstack/react-query";
+import type { ReactNode } from "react";
+import { useLocation } from "react-router";
+
 import { MockTag } from "@/components/MockTag";
 import { ScreenBoundary } from "@/components/ScreenBoundary";
 import { MemoryPanel } from "@/daily/MemoryPanel";
@@ -33,26 +37,49 @@ export function DailyScreen() {
           <MockTag missing="no route gives the season outline yet" />
         </span>
       </div>
-      <ScreenBoundary>
+      <PanelBoundary>
         <WeekStrip />
-      </ScreenBoundary>
+      </PanelBoundary>
       <div className="flex flex-wrap items-start gap-5">
         <div className="max-w-[420px] min-w-0 flex-[1_1_340px]">
-          <ScreenBoundary>
+          <PanelBoundary>
             <TodayPanel />
-          </ScreenBoundary>
+          </PanelBoundary>
         </div>
         <div className="min-w-0 flex-[999_1_460px]">
-          <ScreenBoundary>
+          <PanelBoundary>
             <ChatScreen />
-          </ScreenBoundary>
+          </PanelBoundary>
         </div>
         <div className="max-w-[360px] min-w-0 flex-[1_1_300px]">
-          <ScreenBoundary>
+          <PanelBoundary>
             <MemoryPanel />
-          </ScreenBoundary>
+          </PanelBoundary>
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * Keep a failure of one part of the view to that part: after a failure, what was read is
+ * forgotten, and following a link, even to this view, starts the part afresh.
+ *
+ * @param props - The part.
+ * @param props.children - The part of the view.
+ * @returns The part, or why it failed.
+ */
+function PanelBoundary({ children }: { readonly children: ReactNode }) {
+  const location = useLocation();
+  const queryClient = useQueryClient();
+  return (
+    <ScreenBoundary
+      visit={location.key}
+      onFailure={() => {
+        queryClient.removeQueries();
+      }}
+    >
+      {children}
+    </ScreenBoundary>
   );
 }

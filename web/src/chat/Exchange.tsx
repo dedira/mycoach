@@ -5,7 +5,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
-import { api, FACTS_PATH, MEMORY_PATH, TODAY_PATH } from "../api/client";
+import { api, FACTS_PATH, MEMORY_PATH, TODAY_PATH, WEEK_PATH } from "../api/client";
 import { isProblem } from "../api/errors";
 import { passesByItself } from "../api/queryClient";
 import type { components } from "../api/schema";
@@ -115,7 +115,7 @@ export function Exchange({
   const hasSucceeded = data?.status === SUCCEEDED;
   useEffect(() => {
     if (hasSucceeded) {
-      for (const path of [TODAY_PATH, MEMORY_PATH, FACTS_PATH]) {
+      for (const path of [TODAY_PATH, MEMORY_PATH, FACTS_PATH, WEEK_PATH]) {
         void queryClient.invalidateQueries({ queryKey: ["get", path] });
       }
     }

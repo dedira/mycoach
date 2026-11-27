@@ -6,7 +6,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
-import { api } from "@/api/client";
+import { api, WEEK_PATH } from "@/api/client";
 import { isProblem } from "@/api/errors";
 import { passesByItself } from "@/api/queryClient";
 import { isFinished, SUCCEEDED } from "@/chat/Exchange";
@@ -47,7 +47,7 @@ const DAY_LABEL = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "num
  * @returns The strip.
  */
 export function WeekStrip() {
-  const week = api.useQuery("get", "/api/v1/weeks/{week}", {
+  const week = api.useQuery("get", WEEK_PATH, {
     params: { path: { week: "current" } },
   });
   return (
@@ -80,7 +80,7 @@ function Verdict({ week }: { readonly week: PlannedWeek }) {
   if (checked === null) {
     return null;
   }
-  const broken = checked.report.violations.length;
+  const broken = new Set(checked.report.violations.map((finding) => finding.check)).size;
   const isClean = broken === 0;
   return (
     <span className={cn("text-xs", isClean ? "text-moderate-ink" : "text-maximal-ink")}>
@@ -190,9 +190,13 @@ function PlanNextWeek() {
   );
   const isRunning = ask.isPending || (hasJob && !job.isError && !isFinished(job.data));
   const hasSucceeded = job.data?.status === SUCCEEDED;
+  const result = job.data?.result ?? null;
+  const isStored =
+    hasSucceeded && result !== null && result.checked !== null && result.refused === null;
+  const isNotStored = hasSucceeded && !isStored;
   useEffect(() => {
     if (hasSucceeded) {
-      void queryClient.invalidateQueries({ queryKey: ["get", "/api/v1/weeks/{week}"] });
+      void queryClient.invalidateQueries({ queryKey: ["get", WEEK_PATH] });
     }
   }, [hasSucceeded, queryClient]);
   return (
@@ -200,7 +204,13 @@ function PlanNextWeek() {
       {isRunning && (
         <span className="text-xs text-muted-foreground">The coach is planning next week.</span>
       )}
-      {hasSucceeded && <span className="text-xs text-moderate-ink">Next week is planned.</span>}
+      {isStored && <span className="text-xs text-moderate-ink">Next week is planned.</span>}
+      {isNotStored && (
+        <span role="alert" className="text-xs text-maximal-ink">
+          The coach proposed a week that breaks the rules or your inputs changed meanwhile: nothing
+          was stored. Ask again.
+        </span>
+      )}
       {ask.isError && <ProblemMessage error={ask.error} />}
       {job.isError && <ProblemMessage error={job.error} />}
       {job.data?.failure != null && <ProblemMessage error={job.data.failure} />}

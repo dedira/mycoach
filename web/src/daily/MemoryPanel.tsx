@@ -4,7 +4,7 @@
  */
 import { useQueryClient } from "@tanstack/react-query";
 
-import { api, FACTS_PATH, MEMORY_PATH, TODAY_PATH } from "@/api/client";
+import { api, FACTS_PATH, MEMORY_PATH, TODAY_PATH, WEEK_PATH } from "@/api/client";
 import type { components } from "@/api/schema";
 import { describeFact } from "@/chat/describeFact";
 import { ProblemMessage } from "@/components/ProblemMessage";
@@ -24,7 +24,7 @@ const RECENT_FACTS = 6;
  * @returns The panel.
  */
 export function MemoryPanel() {
-  const memory = api.useQuery("get", "/api/v1/memory");
+  const memory = api.useQuery("get", MEMORY_PATH);
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <Card aria-labelledby="waiting-title">
@@ -34,6 +34,10 @@ export function MemoryPanel() {
       </Card>
       <Card aria-labelledby="remembered-title">
         <CardTitle id="remembered-title">Remembered</CardTitle>
+        {memory.isPending && (
+          <span className="text-sm text-muted-foreground">Loading the memory.</span>
+        )}
+        {memory.isError && <ProblemMessage error={memory.error} />}
         {memory.data !== undefined && <Remembered memory={memory.data} />}
       </Card>
       <RecentFacts />
@@ -57,6 +61,7 @@ function Pending({ memory }: { readonly memory: MemoryView }) {
    */
   function refreshMemory(): void {
     void queryClient.invalidateQueries({ queryKey: ["get", MEMORY_PATH] });
+    void queryClient.invalidateQueries({ queryKey: ["get", WEEK_PATH] });
   }
   const accept = api.useMutation("post", "/api/v1/memory/proposals/{proposal_id}/accept", refresh);
   const reject = api.useMutation("post", "/api/v1/memory/proposals/{proposal_id}/reject", refresh);
@@ -151,7 +156,7 @@ function Remembered({ memory }: { readonly memory: MemoryView }) {
  */
 function RecentFacts() {
   const queryClient = useQueryClient();
-  const facts = api.useQuery("get", "/api/v1/facts");
+  const facts = api.useQuery("get", FACTS_PATH);
   const remove = api.useMutation("post", "/api/v1/facts/removals", { onSettled: refreshFacts });
 
   /**
