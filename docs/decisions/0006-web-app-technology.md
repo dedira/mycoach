@@ -80,7 +80,7 @@ This goes against one force of the POC, "work done for the phone app is lost if 
 
 - The front end lives in its own folder of the repository. Its toolchain (Node version pinned by mise, package manager and committed lockfile, build tool, lint, type check, tests) is decided in [ADR 0004](0004-development-tooling.md) (front-end toolchain, accepted 2026-11-26), and joins the git hook and CI.
 - AGENTS.md and docs/practices are updated for TypeScript in the same change, including the doc-comment convention that replaces Google docstrings there.
-- A router and a data-fetching library are chosen in a follow-up change; the API client and its types are generated from the OpenAPI document of ADR 0007, never written by hand.
+- A router and a data-fetching library are chosen in a follow-up change ([ADR 0010](0010-web-routing-and-data-fetching.md), accepted 2026-11-27: React Router and TanStack Query); the API client and its types are generated from the OpenAPI document of ADR 0007, never written by hand.
 - The built files are served by the back end (ADR 0007), so nothing loads from outside the home network: no third-party CDN, fonts or analytics.
 - The app shows text from the athlete and the model as text, never as HTML, so nothing they write can inject markup; the rule goes to docs/practices with the TypeScript conventions.
 - Acceptance scenarios behind a screen assert behaviour on the API (ADR 0007); free text from a model is never asserted exactly. The test levels of the app itself (component and browser tests) are chosen with the toolchain in ADR 0004.
@@ -91,5 +91,5 @@ Reversal cost (NFR-A1): the app depends only on the API contract. Moving to anot
 
 Still to decide, each in its own record or change:
 - Access on the home network and beyond: authentication, HTTPS, and what happens away from home. It blocks the first use from the phone and the installation on Android. Deferred until after the POC ([ADR 0009](0009-phone-access.md)): during the POC the app is used in the browser of the athlete's computer.
-- The router and the data-fetching library.
+- The router and the data-fetching library: decided in [ADR 0010](0010-web-routing-and-data-fetching.md) (2026-11-27).
 - The final data location ([ADR 0002](0002-data-storage-location.md)).
