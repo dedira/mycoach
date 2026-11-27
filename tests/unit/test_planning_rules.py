@@ -59,3 +59,10 @@ def test_bands_that_get_lighter_with_the_zone_are_refused(tmp_path: Path) -> Non
 
     with pytest.raises(ConfigurationError):
         ZoneEffortBands.load(tmp_path)
+
+
+def test_every_zone_has_its_band() -> None:
+    """A client shows a planned session's effort from the zone's band."""
+    bands = PlanningRules.load(RULES_DIR).zone_bands
+
+    assert bands.by_zone() == {zone: bands.band(zone) for zone in ZONES}

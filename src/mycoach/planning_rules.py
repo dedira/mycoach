@@ -62,6 +62,14 @@ class ZoneEffortBands(Rule):
             raise ValueError("bands must not get lighter as the zone rises")
         return self
 
+    def by_zone(self) -> dict[Zone, Intensity]:
+        """Give the effort band of every zone.
+
+        Returns:
+            Each zone, lightest first, with its band.
+        """
+        return {zone: self.band(zone) for zone in ZONES}
+
     def band(self, zone: Zone) -> Intensity:
         """Find the effort band of a zone.
 

@@ -104,6 +104,22 @@ class EffortAnchor(BaseModel):
         return self
 
 
+class EffortRange(BaseModel):
+    """The efforts of the 0 to 10 scale that one level covers.
+
+    Attributes:
+        band: The level.
+        lowest: Its lowest effort.
+        highest: Its highest effort.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    band: Intensity
+    lowest: int
+    highest: int
+
+
 class RpeCategoryAnchors(Rule):
     """Effort used when the athlete gives only a level."""
 
@@ -130,6 +146,21 @@ class RpeCategoryAnchors(Rule):
             Intensity.MAXIMAL: self.maximal,
         }
         return anchors[intensity]
+
+    def ranges(self) -> list[EffortRange]:
+        """List the efforts each level covers, from the lightest level to the hardest.
+
+        Returns:
+            One range per level.
+        """
+        return [
+            EffortRange(
+                band=intensity,
+                lowest=self.for_intensity(intensity).lowest_rpe,
+                highest=self.for_intensity(intensity).highest_rpe,
+            )
+            for intensity in Intensity
+        ]
 
     def band_of(self, effort: int) -> Intensity | None:
         """Find the level whose range holds an effort.

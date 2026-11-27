@@ -95,3 +95,12 @@ def test_an_effort_reads_as_its_band(effort: int, band: Intensity | None) -> Non
     anchors = RpeCategoryAnchors.load(Path(__file__).parents[2] / "knowledge" / "rules")
 
     assert anchors.band_of(effort) is band
+
+
+def test_ranges_list_each_level_lightest_first_with_its_efforts() -> None:
+    """Every client shows a level from the same ranges the coach counts with."""
+    ranges = RpeCategoryAnchors.load(RULES_DIR).ranges()
+
+    assert [r.band for r in ranges] == list(Intensity)
+    assert all(r.lowest <= r.highest for r in ranges)
+    assert all(a.highest + 1 == b.lowest for a, b in zip(ranges, ranges[1:], strict=False))

@@ -36,7 +36,13 @@ def test_today_gives_the_load_and_the_debrief(client: TestClient) -> None:
     response = client.get(f"{API_PREFIX}/today")
 
     assert response.status_code == HTTPStatus.OK
-    assert set(response.json()) == {"summary", "debrief"}
+    assert set(response.json()) == {"summary", "debrief", "effort_bands"}
+    assert [r["band"] for r in response.json()["effort_bands"]] == [
+        "easy",
+        "moderate",
+        "high",
+        "maximal",
+    ]
     assert set(response.json()["debrief"]) == {"to_ask", "cannot_reach", "ask", "answer_words"}
 
 
@@ -73,6 +79,7 @@ def test_a_week_without_a_plan_says_so(client: TestClient) -> None:
 
     assert response.status_code == HTTPStatus.OK
     assert response.json()["checked"] is None
+    assert set(response.json()["zone_bands"]) == {"1", "2", "3", "4", "5", "6", "7"}
 
 
 def test_an_unknown_week_is_refused(client: TestClient) -> None:

@@ -1561,15 +1561,23 @@
           },
           "debrief": {
             "$ref": "#/components/schemas/Debrief"
+          },
+          "effort_bands": {
+            "items": {
+              "$ref": "#/components/schemas/EffortRange"
+            },
+            "type": "array",
+            "title": "Effort Bands"
           }
         },
         "type": "object",
         "required": [
           "summary",
-          "debrief"
+          "debrief",
+          "effort_bands"
         ],
         "title": "DueToday",
-        "description": "What is due today.\n\nAttributes:\n    summary: The load up to today.\n    debrief: The activities waiting for an effort."
+        "description": "What is due today.\n\nAttributes:\n    summary: The load up to today.\n    debrief: The activities waiting for an effort.\n    effort_bands: The efforts of the 0 to 10 scale each level covers, so a client\n        shows an effort's level as the coach counts it."
       },
       "EffortQuestion": {
         "properties": {
@@ -1589,6 +1597,29 @@
         ],
         "title": "EffortQuestion",
         "description": "The single question asking the efforts of the activities to debrief.\n\nAttributes:\n    question: The question, on the scale the coach records.\n    example_answer: An answer the coach understands, for the newest activity."
+      },
+      "EffortRange": {
+        "properties": {
+          "band": {
+            "$ref": "#/components/schemas/Intensity"
+          },
+          "lowest": {
+            "type": "integer",
+            "title": "Lowest"
+          },
+          "highest": {
+            "type": "integer",
+            "title": "Highest"
+          }
+        },
+        "type": "object",
+        "required": [
+          "band",
+          "lowest",
+          "highest"
+        ],
+        "title": "EffortRange",
+        "description": "The efforts of the 0 to 10 scale that one level covers.\n\nAttributes:\n    band: The level.\n    lowest: Its lowest effort.\n    highest: Its highest effort."
       },
       "EffortSource": {
         "type": "string",
@@ -2459,15 +2490,23 @@
                 "type": "null"
               }
             ]
+          },
+          "zone_bands": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Intensity"
+            },
+            "type": "object",
+            "title": "Zone Bands"
           }
         },
         "type": "object",
         "required": [
           "week_start",
-          "checked"
+          "checked",
+          "zone_bands"
         ],
         "title": "PlannedWeek",
-        "description": "The latest plan of a week and its checks.\n\nAttributes:\n    week_start: Monday of the week.\n    checked: The latest plan and its report, None when the week has none."
+        "description": "The latest plan of a week and its checks.\n\nAttributes:\n    week_start: Monday of the week.\n    checked: The latest plan and its report, None when the week has none.\n    zone_bands: The effort band of each zone, so a client shows the effort of a\n        planned session as the coach counts it."
       },
       "Pool": {
         "properties": {
