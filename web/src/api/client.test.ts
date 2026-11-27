@@ -3,6 +3,7 @@
  * records.
  */
 import { http, HttpResponse } from "msw";
+import { describe, expect, it } from "vitest";
 
 import { apiServer } from "../test/setup";
 import { createApiClient } from "./client";

@@ -47,7 +47,7 @@ The app lives in `web/`: React and TypeScript in strict mode, built by Vite, lin
 | API client | `web/src/api/client.ts` | A typed `fetch` client (openapi-fetch) over the types generated from `docs/api/openapi.json` into `web/src/api/schema.d.ts`; the git hook fails when they are stale |
 | Development server | `mise run web:dev`, `127.0.0.1:5173` | Live reload; forwards `/api` to the API server on `127.0.0.1:8000`, so the app calls the same origin as once served |
 | Build | `mise run web:build`, `web/dist/` | Static files; the Docker image builds them in a Node stage and keeps no Node |
-| Serving | `api.web`, `MYCOACH_WEB_DIR` | The API serves the built app at `/`: a path outside `/api/` opens its entry page unless it names one of its files; an unknown API path stays not found. The server does not start without a built app |
+| Serving | `api.web`, `MYCOACH_WEB_DIR` | The API serves the built app at every path outside `/api`: a path without a file extension opens its entry page, checked again on each visit, and a missing file is not found; under `/api` the API routes, redirects and refuses requests as without the app. The server does not start without a built app |
 | Checks | git hook, `mise run web:check`, CI | Lint, format, type check, API types current, tests |
 
 ## Contract with the back end (partly Built)

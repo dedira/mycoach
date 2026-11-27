@@ -18,7 +18,10 @@ from mycoach.application.jobs import JobRunner
 API_VERSION = 1
 """Major version of the contract. A breaking change needs the next one, in a new prefix."""
 
-API_PREFIX = f"/api/v{API_VERSION}"
+API_ROOT = "/api"
+"""Path under which every version of the API lives; the web app never answers there."""
+
+API_PREFIX = f"{API_ROOT}/v{API_VERSION}"
 """Path prefix of every route of this version."""
 
 TITLE = "MyCoach"
@@ -70,7 +73,7 @@ def create_app(web_app: Path | None = None) -> FastAPI:
     app.include_router(router)
     add_docs(app, API_PREFIX)
     if web_app is not None:
-        add_web_app(app, web_app)
+        add_web_app(app, web_app, API_ROOT)
     handle_errors(app)
     return app
 

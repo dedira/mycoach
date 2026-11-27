@@ -80,6 +80,54 @@ def test_an_unknown_api_path_is_not_found_never_the_app(built_app: Path) -> None
     assert ENTRY_PAGE not in response.text
 
 
+def test_the_entry_page_is_checked_again_on_each_visit(built_app: Path) -> None:
+    """A rebuilt app is never run from a cached page naming files the build replaced."""
+    client = TestClient(create_app(built_app))
+
+    assert client.get("/").headers["cache-control"] == "no-cache"
+    assert client.get("/week").headers["cache-control"] == "no-cache"
+
+
+def test_a_missing_file_of_the_app_is_not_found(built_app: Path) -> None:
+    """A file a rebuild removed is not found, never answered with the entry page."""
+    client = TestClient(create_app(built_app))
+
+    response = client.get("/assets/index-old.js")
+
+    assert response.status_code == 404
+
+
+@pytest.mark.parametrize("path", ["/api", "/API/v1/no-such-route", f"{API_PREFIX}/no-such-route"])
+def test_no_path_under_the_api_root_gets_the_app(built_app: Path, path: str) -> None:
+    """A client with a wrong path under the API is told so, whatever its case."""
+    client = TestClient(create_app(built_app))
+
+    response = client.get(path)
+
+    assert response.status_code == 404
+    assert ENTRY_PAGE not in response.text
+
+
+def test_the_api_answers_wrong_methods_and_slashes_as_without_the_app(built_app: Path) -> None:
+    """The app changes nothing to how the API routes, redirects and refuses requests."""
+    with_app = TestClient(create_app(built_app), follow_redirects=False)
+    without_app = TestClient(create_app(), follow_redirects=False)
+    requests = [
+        ("GET", f"{API_PREFIX}/health/"),
+        ("POST", f"{API_PREFIX}/health"),
+        ("GET", f"{API_PREFIX}/memory/proposals/x/accept"),
+        ("POST", f"{API_PREFIX}/no-such-route"),
+    ]
+
+    for method, path in requests:
+        expected = without_app.request(method, path)
+        answer = with_app.request(method, path)
+        assert (answer.status_code, answer.headers.get("allow")) == (
+            expected.status_code,
+            expected.headers.get("allow"),
+        )
+
+
 def test_a_path_outside_the_folder_is_never_served(built_app: Path) -> None:
     """A path climbing out of the app's folder gets the app, never a file of the server."""
     (built_app.parent / "secret.txt").write_text("secret", encoding="utf-8")

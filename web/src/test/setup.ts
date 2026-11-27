@@ -5,6 +5,7 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { setupServer } from "msw/node";
+import { afterAll, afterEach, beforeAll } from "vitest";
 
 /** The simulated API server; each test declares the answers it needs with `use`. */
 export const apiServer = setupServer();
