@@ -5,7 +5,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
-import { api, TODAY_PATH } from "../api/client";
+import { api, FACTS_PATH, MEMORY_PATH, TODAY_PATH } from "../api/client";
 import { isProblem } from "../api/errors";
 import { passesByItself } from "../api/queryClient";
 import type { components } from "../api/schema";
@@ -21,7 +21,7 @@ type ProposalOutcome = components["schemas"]["ProposalOutcome"];
 export const POLL_MS = 1_000;
 
 /** Status of a job that ended with what came of the message. */
-const SUCCEEDED: MessageJob["status"] = "succeeded";
+export const SUCCEEDED: MessageJob["status"] = "succeeded";
 
 /** Status of a job that ended without processing the message. */
 const FAILED: MessageJob["status"] = "failed";
@@ -47,7 +47,7 @@ const ADVICE: Readonly<Record<Exclude<ProcessingOutcome, typeof UNDERSTOOD>, str
  * @param job - The job, `undefined` before it is first read.
  * @returns Whether it succeeded or failed.
  */
-export function isFinished(job: MessageJob | undefined): boolean {
+export function isFinished(job: { readonly status: MessageJob["status"] } | undefined): boolean {
   return job !== undefined && FINISHED.has(job.status);
 }
 
@@ -115,7 +115,9 @@ export function Exchange({
   const hasSucceeded = data?.status === SUCCEEDED;
   useEffect(() => {
     if (hasSucceeded) {
-      void queryClient.invalidateQueries({ queryKey: ["get", TODAY_PATH] });
+      for (const path of [TODAY_PATH, MEMORY_PATH, FACTS_PATH]) {
+        void queryClient.invalidateQueries({ queryKey: ["get", path] });
+      }
     }
   }, [hasSucceeded, queryClient]);
   const text = data?.result?.message.text ?? sentText;

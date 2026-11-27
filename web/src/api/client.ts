@@ -48,5 +48,11 @@ export function createApiHooks(baseUrl: string) {
 /** Address of what is due today, read by Today and read again once a message is processed. */
 export const TODAY_PATH = "/api/v1/today";
 
+/** Address of the memory, read again once a message or a decision may have changed it. */
+export const MEMORY_PATH = "/api/v1/memory";
+
+/** Address of the recorded facts, read again once a message or a removal changed them. */
+export const FACTS_PATH = "/api/v1/facts";
+
 /** The query hooks of the API served from the page's own origin. */
 export const api = createApiHooks(window.location.origin);

@@ -4,7 +4,7 @@
  */
 import { useQueryClient } from "@tanstack/react-query";
 
-import { api } from "@/api/client";
+import { api, FACTS_PATH, MEMORY_PATH, TODAY_PATH } from "@/api/client";
 import type { components } from "@/api/schema";
 import { describeFact } from "@/chat/describeFact";
 import { ProblemMessage } from "@/components/ProblemMessage";
@@ -17,12 +17,6 @@ type ReferencedFact = components["schemas"]["ReferencedFact"];
 
 /** Facts shown, the most recent ones. */
 const RECENT_FACTS = 6;
-
-/** Key of the memory read, refreshed once a proposal is decided. */
-const MEMORY_KEY = ["get", "/api/v1/memory"];
-
-/** Key of the facts read, refreshed once facts are removed. */
-const FACTS_KEY = ["get", "/api/v1/facts"];
 
 /**
  * Show the memory and the recent facts.
@@ -62,7 +56,7 @@ function Pending({ memory }: { readonly memory: MemoryView }) {
    * Read the memory again once a proposal is decided.
    */
   function refreshMemory(): void {
-    void queryClient.invalidateQueries({ queryKey: MEMORY_KEY });
+    void queryClient.invalidateQueries({ queryKey: ["get", MEMORY_PATH] });
   }
   const accept = api.useMutation("post", "/api/v1/memory/proposals/{proposal_id}/accept", refresh);
   const reject = api.useMutation("post", "/api/v1/memory/proposals/{proposal_id}/reject", refresh);
@@ -158,13 +152,16 @@ function Remembered({ memory }: { readonly memory: MemoryView }) {
 function RecentFacts() {
   const queryClient = useQueryClient();
   const facts = api.useQuery("get", "/api/v1/facts");
-  const remove = api.useMutation("post", "/api/v1/facts/removals", { onSuccess: refreshFacts });
+  const remove = api.useMutation("post", "/api/v1/facts/removals", { onSettled: refreshFacts });
 
   /**
-   * Read the facts again once some are removed.
+   * Read the facts again once a removal is answered, refused too: a refusal means the
+   * list changed, and only a fresh list can be removed from. What is due today is read
+   * again as well, since a removed effort reopens its debrief.
    */
   function refreshFacts(): void {
-    void queryClient.invalidateQueries({ queryKey: FACTS_KEY });
+    void queryClient.invalidateQueries({ queryKey: ["get", FACTS_PATH] });
+    void queryClient.invalidateQueries({ queryKey: ["get", TODAY_PATH] });
   }
   const recent: ReferencedFact[] = (facts.data?.facts ?? []).slice(-RECENT_FACTS).reverse();
   const hasNone = facts.data !== undefined && recent.length === 0;

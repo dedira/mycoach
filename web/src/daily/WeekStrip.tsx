@@ -7,6 +7,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
 import { api } from "@/api/client";
+import { isProblem } from "@/api/errors";
+import { passesByItself } from "@/api/queryClient";
+import { isFinished, SUCCEEDED } from "@/chat/Exchange";
 import type { components } from "@/api/schema";
 import { ProblemMessage } from "@/components/ProblemMessage";
 import { EffortBadge, type Tone } from "@/components/EffortBadge";
@@ -185,9 +188,8 @@ function PlanNextWeek() {
     { params: { path: { job_id: jobId ?? "" } } },
     { enabled: hasJob, refetchInterval: pollWhileRunning },
   );
-  const status = job.data?.status;
-  const isRunning = ask.isPending || status === "queued" || status === "running";
-  const hasSucceeded = status === "succeeded";
+  const isRunning = ask.isPending || (hasJob && !job.isError && !isFinished(job.data));
+  const hasSucceeded = job.data?.status === SUCCEEDED;
   useEffect(() => {
     if (hasSucceeded) {
       void queryClient.invalidateQueries({ queryKey: ["get", "/api/v1/weeks/{week}"] });
@@ -200,6 +202,7 @@ function PlanNextWeek() {
       )}
       {hasSucceeded && <span className="text-xs text-moderate-ink">Next week is planned.</span>}
       {ask.isError && <ProblemMessage error={ask.error} />}
+      {job.isError && <ProblemMessage error={job.error} />}
       {job.data?.failure != null && <ProblemMessage error={job.data.failure} />}
       <Button
         variant="outline"
@@ -221,10 +224,15 @@ function PlanNextWeek() {
  * @param query - The query reading the job.
  * @param query.state - What it read last.
  * @param query.state.data - The job as last read.
- * @returns The wait, or `false` once the job is over.
+ * @param query.state.error - What its last read failed with, `null` when it did not.
+ * @returns The wait, or `false` once the job is over or the API answers a problem that
+ * will not pass by itself, such as a job it does not know.
  */
-function pollWhileRunning(query: { state: { data: ProposalJob | undefined } }): number | false {
-  const status = query.state.data?.status;
-  const isOver = status === "succeeded" || status === "failed";
-  return isOver ? false : POLL_MS;
+function pollWhileRunning(query: {
+  state: { data: ProposalJob | undefined; error: unknown };
+}): number | false {
+  const { data, error } = query.state;
+  const isOver = isFinished(data);
+  const isLasting = isProblem(error) && !passesByItself(error);
+  return isOver || isLasting ? false : POLL_MS;
 }

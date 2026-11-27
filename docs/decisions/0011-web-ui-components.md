@@ -1,7 +1,7 @@
 # 0011: Web app UI components and styling
 
 - **Status:** Accepted
-- **Date:** 2026-11-28, accepted 2026-11-28
+- **Date:** 2026-11-27, accepted 2026-11-27
 - **Related needs:** N-07, N-08, N-09, N-20
 - **Related:** ADR 0006 (web app, React), ADR 0004 (front-end toolchain), ADR 0010 (routing and data fetching), [Front end](../architecture/frontend.md), NFR-U1, NFR-P1, NFR-P5, NFR-A1
 
@@ -34,7 +34,7 @@ shadcn/ui is a set of components to copy, not a package to install: its command 
 
 ## Decision
 
-Accepted by the athlete on 2026-11-28: **shadcn/ui**, with Tailwind CSS 4 through its Vite plugin, the `radix-ui` primitives, `class-variance-authority`, `clsx` and `tailwind-merge`, and `lucide-react` icons, all pinned and installed from the lockfile. The prototype was drawn in this style, and copied components keep the look and its accessibility in code the repository owns.
+Accepted by the athlete on 2026-11-27: **shadcn/ui**, with Tailwind CSS 4 through its Vite plugin, the `radix-ui` primitives, `class-variance-authority`, `clsx` and `tailwind-merge`, and `lucide-react` icons, all pinned and installed from the lockfile. The prototype was drawn in this style, and copied components keep the look and its accessibility in code the repository owns.
 
 ## Consequences
 

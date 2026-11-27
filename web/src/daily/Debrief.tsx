@@ -45,9 +45,11 @@ export function Debrief({ due }: { readonly due: DueToday }) {
             <MockTag missing="no route records an effort tapped from the debrief yet (AC-308)" />
           </div>
           <Legend ranges={ranges} />
-          {debrief.to_ask.map((session) => (
+          {debrief.to_ask.map((session, position) => (
             <Rating
-              key={session.activity_id ?? session.day}
+              key={
+                session.activity_id ?? `${session.day}-${String(session.sport)}-${String(position)}`
+              }
               session={session}
               ranges={ranges}
               words={debrief.answer_words}

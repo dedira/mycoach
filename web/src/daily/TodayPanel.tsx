@@ -30,6 +30,11 @@ export function TodayPanel() {
           <p className="m-0 text-sm text-muted-foreground">Loading what is due.</p>
         )}
         {today.isError && today.data === undefined && <ProblemMessage error={today.error} />}
+        {today.isRefetchError && (
+          <p role="status" className="m-0 text-xs text-high-ink">
+            Could not refresh: this may be out of date.
+          </p>
+        )}
         {today.data !== undefined && <Debrief due={today.data} />}
       </Card>
     </div>
@@ -87,10 +92,11 @@ function SessionBrief({
   readonly band: components["schemas"]["Intensity"] | undefined;
 }) {
   const hasBand = band !== undefined;
-  const hasDistance = session.distance_km !== null;
+  const { distance_km: kilometres } = session;
+  const hasDistance = kilometres !== null;
   const length = [formatMinutes(session.duration_minutes)];
   if (hasDistance) {
-    length.push(formatKilometres(session.distance_km ?? 0));
+    length.push(formatKilometres(kilometres));
   }
   return (
     <div className="flex flex-col gap-2">

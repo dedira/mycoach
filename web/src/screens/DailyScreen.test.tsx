@@ -165,6 +165,102 @@ describe("DailyScreen", () => {
     });
   });
 
+  it("keeps the other parts working when one cannot show its data", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    apiServer.use(
+      http.get("/api/v1/today", () =>
+        HttpResponse.json(
+          dueToday({
+            to_ask: [unratedSession({ day: "2026-02-30" })],
+            ask: { question: "q", example_answer: "e" },
+          }),
+        ),
+      ),
+    );
+
+    openDaily();
+
+    expect(await screen.findByText(/cannot read: 2026-02-30/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Message to the coach")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Waiting for you" })).toBeInTheDocument();
+    spy.mockRestore();
+  });
+
+  it("shows text from the model as text, never as markup", async () => {
+    apiServer.use(
+      http.get("/api/v1/today", () =>
+        HttpResponse.json(
+          dueToday({
+            to_ask: [unratedSession()],
+            ask: { question: "<b>How hard</b>", example_answer: "<img src=x onerror=alert(1)>" },
+          }),
+        ),
+      ),
+    );
+
+    openDaily();
+
+    expect(await screen.findByText("<img src=x onerror=alert(1)>")).toBeInTheDocument();
+    expect(document.querySelector("img")).toBeNull();
+    expect(document.querySelector("b")).toBeNull();
+  });
+
+  it("reads the memory again once a message is processed", async () => {
+    let memoryReads = 0;
+    apiServer.use(
+      http.get("/api/v1/memory", () => {
+        memoryReads += 1;
+        return HttpResponse.json(memoryView());
+      }),
+      http.post("/api/v1/messages", () =>
+        HttpResponse.json(
+          {
+            job_id: "m-1",
+            status: "queued",
+            asked_at: "2026-11-26T08:00:00+01:00",
+            finished_at: null,
+            failure: null,
+            result: null,
+          },
+          { status: 202 },
+        ),
+      ),
+      http.get("/api/v1/messages/m-1", () =>
+        HttpResponse.json({
+          job_id: "m-1",
+          status: "succeeded",
+          asked_at: "2026-11-26T08:00:00+01:00",
+          finished_at: "2026-11-26T08:00:05+01:00",
+          failure: null,
+          result: {
+            message: {
+              message_id: "8f14e45f-ceea-467f-a1f0-7a9e5c1b2d3e",
+              received_at: "2026-11-26T08:00:00+01:00",
+              text: "Rest on Mondays",
+            },
+            outcome: "understood",
+            facts: [],
+            memory_updates: [],
+            proposals: [],
+            proposals_failed: false,
+          },
+        }),
+      ),
+    );
+
+    openDaily();
+    await screen.findByRole("heading", { name: "Waiting for you" });
+    const readsBefore = memoryReads;
+    fireEvent.change(screen.getByLabelText("Message to the coach"), {
+      target: { value: "Rest on Mondays" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    await waitFor(() => {
+      expect(memoryReads).toBeGreaterThan(readsBefore);
+    });
+  });
+
   it("asks the coach for next week and says once it is planned", async () => {
     const spy = vi.fn();
     apiServer.use(
