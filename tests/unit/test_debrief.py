@@ -3,7 +3,13 @@
 from datetime import timedelta
 
 from mycoach.activities import SportFamily
-from mycoach.debrief import EFFORT_QUESTION, YESTERDAY_WORDS, example_answer, pending_debriefs
+from mycoach.debrief import (
+    ANSWER_WORDS,
+    EFFORT_QUESTION,
+    YESTERDAY_WORDS,
+    example_answer,
+    pending_debriefs,
+)
 from mycoach.facts import Fact
 from mycoach.load import load_summary
 from tests.unit.test_load import RATED_EFFORT, RULES, TODAY, _activity, _fact
@@ -75,6 +81,10 @@ def test_the_debrief_asks_one_question_with_an_example_for_the_newest() -> None:
     assert debrief.ask.question == EFFORT_QUESTION
     assert debrief.ask.example_answer == example_answer(debrief.to_ask[0], TODAY)
     assert debrief.ask.example_answer.endswith(YESTERDAY_WORDS)
+    assert debrief.answer_words == {
+        SportFamily(str(s.sport_family)): ANSWER_WORDS[SportFamily(str(s.sport_family))]
+        for s in debrief.to_ask
+    }
 
 
 def test_nothing_to_ask_gives_no_question_and_no_example() -> None:
@@ -82,3 +92,4 @@ def test_nothing_to_ask_gives_no_question_and_no_example() -> None:
     debrief = pending_debriefs(load_summary([], [], None, RULES, TODAY))
 
     assert debrief.ask is None
+    assert debrief.answer_words == {}

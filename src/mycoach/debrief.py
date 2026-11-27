@@ -90,6 +90,8 @@ class Debrief(BaseModel):
         cannot_reach: Activities no answer can reach yet, newest day first.
         ask: The question asking their efforts, with an example; `None` when there is
             no activity to ask about.
+        answer_words: The athlete's word for the sport family of each activity to ask
+            about, the one an answer uses to reach it.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -97,6 +99,7 @@ class Debrief(BaseModel):
     to_ask: list[SessionLoad]
     cannot_reach: list[SessionLoad]
     ask: EffortQuestion | None
+    answer_words: dict[SportFamily, str]
 
 
 def pending_debriefs(summary: LoadSummary) -> Debrief:
@@ -130,6 +133,7 @@ def pending_debriefs(summary: LoadSummary) -> Debrief:
         to_ask=to_ask,
         cannot_reach=[s for s in unrated if not _reachable(s, same_kind)],
         ask=ask,
+        answer_words={SportFamily(str(s.sport_family)): answer_word(s) for s in to_ask},
     )
 
 

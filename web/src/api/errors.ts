@@ -67,7 +67,7 @@ export async function fetchOrUnreachable(request: Request): Promise<Response> {
   try {
     return await globalThis.fetch(request);
   } catch (cause) {
-    const isCancelled = cause instanceof DOMException && cause.name === "AbortError";
+    const isCancelled = cause instanceof Error && cause.name === "AbortError";
     if (isCancelled) {
       throw cause;
     }

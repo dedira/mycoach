@@ -35,15 +35,24 @@ export function shouldRetry(failures: number, error: unknown): boolean {
 }
 
 /**
- * Create the query client of the app.
+ * Create the query client of the app. Requests are sent whether or not the device says
+ * it is online: the server runs on the same computer.
  *
+ * @param retryDelayMs - Wait before trying a read again; the library's growing wait when
+ * left out, a test passing none.
  * @returns The client.
  */
-export function createAppQueryClient(): QueryClient {
+export function createAppQueryClient(retryDelayMs?: number): QueryClient {
+  const retryDelay = retryDelayMs === undefined ? {} : { retryDelay: retryDelayMs };
   return new QueryClient({
     defaultOptions: {
-      queries: { staleTime: FRESH_FOR_MS, retry: shouldRetry },
-      mutations: { retry: false },
+      queries: {
+        staleTime: FRESH_FOR_MS,
+        retry: shouldRetry,
+        networkMode: "always",
+        ...retryDelay,
+      },
+      mutations: { retry: false, networkMode: "always" },
     },
   });
 }

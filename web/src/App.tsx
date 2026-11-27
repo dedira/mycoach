@@ -13,10 +13,13 @@ import { TodayScreen } from "./screens/TodayScreen";
 /**
  * Show the app, the screen chosen from the address.
  *
+ * @param props - How the app is set up.
+ * @param props.retryDelayMs - Wait before trying a read again; the library's own when
+ * left out.
  * @returns The app.
  */
-export function App() {
-  const [queryClient] = useState(createAppQueryClient);
+export function App({ retryDelayMs }: { readonly retryDelayMs?: number }) {
+  const [queryClient] = useState(() => createAppQueryClient(retryDelayMs));
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>

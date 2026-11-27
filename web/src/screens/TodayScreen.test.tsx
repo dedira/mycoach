@@ -23,7 +23,7 @@ const TODAY = "/api/v1/today";
 function openToday(answer: object, status = 200): void {
   apiServer.use(http.get(TODAY, () => HttpResponse.json(answer, { status })));
   window.history.pushState({}, "", "/");
-  render(<App />);
+  render(<App retryDelayMs={0} />);
 }
 
 describe("TodayScreen", () => {
@@ -45,13 +45,14 @@ describe("TodayScreen", () => {
           question: "How hard did each one feel, from 1 to 10? Answer in one message",
           example_answer: "RPE 5 pour le vélo d'hier",
         },
+        answer_words: { cycling: "vélo", running: "course" },
       }),
     );
 
     const items = await screen.findAllByRole("listitem");
     expect(items.map((item) => item.textContent)).toEqual([
-      "Thursday 26 November, indoor_cycling, 45 min",
-      "Tuesday 24 November, running, 52 min, 10.2 km",
+      "Thursday 26 November, vélo (indoor_cycling), 45 min",
+      "Tuesday 24 November, course (running), 52 min, 10.2 km",
     ]);
     expect(
       screen.getByText(
@@ -89,7 +90,7 @@ describe("TodayScreen", () => {
   it("says the server failed when it answers an error without a problem", async () => {
     apiServer.use(http.get(TODAY, () => new HttpResponse(null, { status: 502 })));
     window.history.pushState({}, "", "/");
-    render(<App />);
+    render(<App retryDelayMs={0} />);
 
     expect(await screen.findByRole("alert")).toHaveTextContent("The server failed (status 502).");
   });
@@ -97,9 +98,9 @@ describe("TodayScreen", () => {
   it("says the coach cannot be reached when no answer comes", async () => {
     apiServer.use(http.get(TODAY, () => HttpResponse.error()));
     window.history.pushState({}, "", "/");
-    render(<App />);
+    render(<App retryDelayMs={0} />);
 
-    expect(await screen.findByRole("alert", {}, { timeout: 5000 })).toHaveTextContent(
+    expect(await screen.findByRole("alert")).toHaveTextContent(
       "The coach cannot be reached. Is the server running?",
     );
   });

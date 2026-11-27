@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 
 import { ServerFailure, Unreachable, type Problem } from "./errors";
-import { shouldRetry } from "./queryClient";
+import { createAppQueryClient, shouldRetry } from "./queryClient";
 
 /**
  * Build a problem the API answers.
@@ -41,5 +41,14 @@ describe("shouldRetry", () => {
     for (const kind of ["not_found", "conflict", "invalid", "configuration", "internal"] as const) {
       expect(shouldRetry(0, problem(kind))).toBe(false);
     }
+  });
+});
+
+describe("createAppQueryClient", () => {
+  it("sends requests even when the device says it is offline: the server is on it", () => {
+    const options = createAppQueryClient().getDefaultOptions();
+
+    expect(options.queries?.networkMode).toBe("always");
+    expect(options.mutations?.networkMode).toBe("always");
   });
 });

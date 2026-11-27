@@ -13,6 +13,9 @@ type SessionLoad = components["schemas"]["SessionLoad"];
 /** Said for an activity whose sport the source did not give. */
 const SPORT_UNKNOWN = "sport unknown";
 
+/** The athlete's word for each sport family an answer can reach. */
+type AnswerWords = Debrief["answer_words"];
+
 /**
  * Show what is due today.
  *
@@ -20,14 +23,15 @@ const SPORT_UNKNOWN = "sport unknown";
  */
 export function TodayScreen() {
   const today = api.useQuery("get", "/api/v1/today");
+  const { data } = today;
+  const hasFailedWithoutData = today.isError && data === undefined;
   return (
     <section aria-labelledby="today-title">
       <h2 id="today-title">Today</h2>
       {today.isPending && <p>Loading what is due.</p>}
-      {today.isError && <ProblemMessage error={today.error} />}
-      {today.data !== undefined && (
-        <DebriefView debrief={today.data.debrief} days={today.data.summary.short.days} />
-      )}
+      {hasFailedWithoutData && <ProblemMessage error={today.error} />}
+      {today.isRefetchError && <p role="status">Could not refresh: this may be out of date.</p>}
+      {data !== undefined && <DebriefView debrief={data.debrief} days={data.summary.short.days} />}
     </section>
   );
 }
@@ -52,7 +56,7 @@ function DebriefView({ debrief, days }: { readonly debrief: Debrief; readonly da
       {ask !== null && (
         <>
           <h3>Activities of the last {days} days without effort</h3>
-          <ActivityList sessions={debrief.to_ask} />
+          <ActivityList sessions={debrief.to_ask} words={debrief.answer_words} />
           <p>{ask.question}, for example:</p>
           <blockquote>{ask.example_answer}</blockquote>
         </>
@@ -63,7 +67,7 @@ function DebriefView({ debrief, days }: { readonly debrief: Debrief; readonly da
           <p>
             An answer cannot be tied to these yet: the same sport twice that day, or a mixed sport.
           </p>
-          <ActivityList sessions={debrief.cannot_reach} />
+          <ActivityList sessions={debrief.cannot_reach} words={{}} />
         </>
       )}
     </>
@@ -75,14 +79,21 @@ function DebriefView({ debrief, days }: { readonly debrief: Debrief; readonly da
  *
  * @param props - The activities.
  * @param props.sessions - Their loads, in the order to show.
+ * @param props.words - The athlete's word for each sport family an answer can reach.
  * @returns The list.
  */
-function ActivityList({ sessions }: { readonly sessions: readonly SessionLoad[] }) {
+function ActivityList({
+  sessions,
+  words,
+}: {
+  readonly sessions: readonly SessionLoad[];
+  readonly words: AnswerWords;
+}) {
   return (
     <ul>
       {sessions.map((session, position) => (
         <li key={session.activity_id ?? `${session.day}-${String(position)}`}>
-          {describe(session)}
+          {describe(session, words)}
         </li>
       ))}
     </ul>
@@ -93,15 +104,22 @@ function ActivityList({ sessions }: { readonly sessions: readonly SessionLoad[] 
  * Describe one activity in a line.
  *
  * @param session - The activity's load.
- * @returns Its day, sport, and the duration and distance when known.
+ * @param words - The athlete's word for each sport family an answer can reach.
+ * @returns Its day, sport (after the athlete's word for it, when an answer can reach
+ * it), and the duration and distance when known.
  */
-function describe(session: SessionLoad): string {
+function describe(session: SessionLoad, words: AnswerWords): string {
   const { duration_minutes: minutes, distance_km: kilometres } = session;
-  const parts = [formatDay(session.day), session.sport ?? SPORT_UNKNOWN];
-  if (minutes !== null) {
+  const sport = session.sport ?? SPORT_UNKNOWN;
+  const word = session.sport_family === null ? undefined : words[session.sport_family];
+  const hasWord = word !== undefined;
+  const hasDuration = minutes !== null;
+  const hasDistance = kilometres !== null;
+  const parts = [formatDay(session.day), hasWord ? `${word} (${sport})` : sport];
+  if (hasDuration) {
     parts.push(formatMinutes(minutes));
   }
-  if (kilometres !== null) {
+  if (hasDistance) {
     parts.push(formatKilometres(kilometres));
   }
   return parts.join(", ");

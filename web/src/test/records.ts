@@ -85,6 +85,6 @@ export function dueToday(debrief: Partial<DueToday["debrief"]> = {}): DueToday {
       undated_reports: 0,
       heart_rate_profile_known: true,
     },
-    debrief: { to_ask: [], cannot_reach: [], ask: null, ...debrief },
+    debrief: { to_ask: [], cannot_reach: [], ask: null, answer_words: {}, ...debrief },
   };
 }

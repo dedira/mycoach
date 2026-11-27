@@ -15,7 +15,7 @@ describe("App", () => {
     apiServer.use(http.get("/api/v1/today", () => HttpResponse.json(dueToday())));
     window.history.pushState({}, "", "/");
 
-    render(<App />);
+    render(<App retryDelayMs={0} />);
 
     expect(screen.getByRole("heading", { name: "MyCoach" })).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: "Today" })).toBeInTheDocument();
@@ -24,7 +24,7 @@ describe("App", () => {
   it("says an unknown address leads to no screen, with the way back", () => {
     window.history.pushState({}, "", "/no-such-screen");
 
-    render(<App />);
+    render(<App retryDelayMs={0} />);
 
     expect(screen.getByRole("heading", { name: "Nothing here" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to today" })).toHaveAttribute("href", "/");
