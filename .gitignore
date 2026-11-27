@@ -27,3 +27,4 @@ private/
 # Web app dependencies and build output
 web/node_modules/
 web/dist/
+web/*.tsbuildinfo

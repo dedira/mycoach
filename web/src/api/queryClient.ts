@@ -29,9 +29,19 @@ const FRESH_FOR_MS = 30_000;
  * @returns Whether to try again.
  */
 export function shouldRetry(failures: number, error: unknown): boolean {
+  return passesByItself(error) && failures < MAX_RETRIES;
+}
+
+/**
+ * Tell whether a failure passes by itself: the server was busy, a service was away, or
+ * no answer came.
+ *
+ * @param error - What a call failed with.
+ * @returns Whether asking again later may succeed.
+ */
+export function passesByItself(error: unknown): boolean {
   const isAway = error instanceof Unreachable;
-  const passes = isAway || (isProblem(error) && PASSING_KINDS.has(error.kind));
-  return passes && failures < MAX_RETRIES;
+  return isAway || (isProblem(error) && PASSING_KINDS.has(error.kind));
 }
 
 /**

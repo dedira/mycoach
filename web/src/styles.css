@@ -34,3 +34,24 @@ blockquote {
   margin: 0;
   padding-left: 1rem;
 }
+
+.exchange {
+  border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  padding: 0.5rem 0;
+}
+
+.exchange .athlete {
+  font-style: italic;
+  white-space: pre-wrap;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+textarea {
+  font: inherit;
+}

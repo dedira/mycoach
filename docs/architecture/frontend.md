@@ -1,12 +1,12 @@
 # Front end
 
-What the web app must offer, and what is left to decide. Its toolchain, its serving by the API and the Today screen are built, the other screens are not; the contract with the back end is partly built.
+What the web app must offer, and what is left to decide. Its toolchain, its serving by the API and the Today and Chat screens are built, the other screens are not; the contract with the back end is partly built.
 
 > **TL;DR**
 > - **Planned:** a web app served from the athlete's own computer: used in its browser during the POC, from the phone after it ([ADR 0009](../decisions/0009-phone-access.md)).
 > - Its technology is decided in [ADR 0006](../decisions/0006-web-app-technology.md): a single-page app in TypeScript with React, installable on the phone; its router and data fetching in [ADR 0010](../decisions/0010-web-routing-and-data-fetching.md): React Router and TanStack Query. The API it calls, a versioned JSON API built with FastAPI, is decided in [ADR 0007](../decisions/0007-back-end-api.md).
 > - It adds no coaching logic: it calls the API, over the same application layer as the commands.
-> - **Built:** the app's folder `web/` with its toolchain and typed API client, built into the image and served by the API at the root; the router, the query client and the Today screen. The other screens are Planned.
+> - **Built:** the app's folder `web/` with its toolchain and typed API client, built into the image and served by the API at the root; the router, the query client, and the Today and Chat screens. The other screens are Planned.
 
 ## Needs it serves
 
@@ -19,7 +19,7 @@ What the web app must offer, and what is left to decide. Its toolchain, its serv
 | NFR-P1, NFR-P5 | Keep data on the athlete's computer; send nothing to a third party beyond what the back end already sends |
 | NFR-U2 | Short messages, depth on demand |
 
-## Screens (Today Built, the others Planned)
+## Screens (Today and Chat Built, the others Planned)
 
 ```mermaid
 flowchart LR
@@ -36,7 +36,9 @@ flowchart LR
     week --> chat
 ```
 
-Today (Built, at `/`) shows the debrief: the activities of the short window without effort, newest first, each with the athlete's word for its sport, the single question with its example answer, and apart the activities an answer cannot reach yet; the athlete answers in the chat, still Planned. The brief and the weekly review join it when they are built. An unknown address shows a way back to Today.
+Today (Built, at `/`) shows the debrief: the activities of the short window without effort, newest first, each with the athlete's word for its sport, the single question with its example answer, apart the activities an answer cannot reach yet, and a link to answer in the chat. Rating an effort in one tap from it is Planned, decided for later (AC-308, draft). Today is read again each time it opens. The brief and the weekly review join it when they are built. An unknown address shows a way back to Today.
+
+Chat (Built, at `/chat`) opens on the last message sent, found again with `/messages/latest`, then adds each message sent from it. A message shows at once; the screen polls its job every second until it ends, then shows the facts recorded, the changes proposed to remember (accepted in Memory, still Planned) and those not proposed with why, or what to do when the coach could not process the message. A message that could not be sent is sent again under the same identifier while its words are the same, so it is never processed twice; other words make a new message, and so does an identifier the server already gave to another job. A job is asked about again while the server is busy, away or answers without a problem, as a restarting proxy does; it stops being asked about once the API answers a problem that will not pass by itself, such as a job it does not know. A send refused because another job holds its identifier says so, and is sent next under a new one. When no answer came to a send, the message may already be with the coach: it is remembered for the browser tab's session until a send succeeds, even after leaving the chat or reloading, its words always go back under its identifier, and other words warn that they make a new message. A finished exchange is never read again. Following a link, even to the screen shown, reads again what failed to be read. Once a message is processed, Today is read again. The API keeps no list of past messages: the chat shows only the last one before the screen opened. Decided by the athlete on 2026-11-27: enough for the POC, the history of past messages comes after it.
 
 Each screen maps to a command that exists today: Today to `mycoach-open`, Chat to `mycoach-say`, Week to `mycoach-plan`, Memory to `mycoach-memory`, Recorded facts to `mycoach-facts`.
 

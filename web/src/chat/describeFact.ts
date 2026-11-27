@@ -1,0 +1,97 @@
+/**
+ * How the chat shows a fact the coach recorded from a message, one line each, every
+ * unknown detail named rather than left out.
+ */
+import { UnreadableRecord } from "../api/errors";
+import type { components } from "../api/schema";
+import { formatDay, formatMinutes } from "../format";
+
+type Fact = components["schemas"]["MessageReply"]["facts"][number];
+type SessionFact = components["schemas"]["SessionFact"];
+type CheckInFact = components["schemas"]["CheckInFact"];
+
+/** Shown for a detail the athlete did not give. */
+const UNKNOWN = "unknown";
+
+/**
+ * Describe one fact on a line.
+ *
+ * @param fact - The fact.
+ * @returns The description, such as "reported session, Thursday 26 November: cycling, 45 min".
+ * The details that follow are named the same way.
+ */
+export function describeFact(fact: Fact): string {
+  switch (fact.kind) {
+    case "session":
+      return describeSession(fact);
+    case "check_in":
+      return describeCheckIn(fact);
+    case "unavailability":
+      return `unavailable, ${dayText(fact.day)}`;
+    default:
+      throw new UnreadableRecord(
+        `The coach sent a fact the app cannot read: ${JSON.stringify(fact)}`,
+      );
+  }
+}
+
+/**
+ * Describe a session the athlete announced or reported.
+ *
+ * @param fact - The session.
+ * @returns The description.
+ */
+function describeSession(fact: SessionFact): string {
+  const details = [
+    value(fact.sport, "sport"),
+    fact.duration_minutes === null ? `duration ${UNKNOWN}` : formatMinutes(fact.duration_minutes),
+    value(fact.intensity, "intensity", " intensity"),
+    value(fact.effort, "effort", "/10 effort"),
+    value(fact.in_group, "group"),
+  ];
+  const hasLabel = fact.label !== null;
+  const label = hasLabel ? ` (${fact.label ?? ""})` : "";
+  return `${fact.status} session${label}, ${dayText(fact.day)}: ${details.join(", ")}`;
+}
+
+/**
+ * Describe how the athlete feels.
+ *
+ * @param fact - The check-in.
+ * @returns The description.
+ */
+function describeCheckIn(fact: CheckInFact): string {
+  const details = [
+    value(fact.sleep_quality, "sleep", " sleep"),
+    value(fact.heavy_legs, "heavy legs"),
+  ];
+  return `check-in, ${dayText(fact.day)}: ${details.join(", ")}`;
+}
+
+/**
+ * Show one detail, or say it is unknown.
+ *
+ * @param detail - The detail, `null` when unknown.
+ * @param name - Its name, shown when unknown, and before a yes or no answer.
+ * @param suffix - Text after a known value.
+ * @returns The detail as shown.
+ */
+function value(detail: string | number | boolean | null, name: string, suffix = ""): string {
+  if (detail === null) {
+    return `${name} ${UNKNOWN}`;
+  }
+  if (typeof detail === "boolean") {
+    return `${name}: ${detail ? "yes" : "no"}`;
+  }
+  return `${String(detail)}${suffix}`;
+}
+
+/**
+ * Show a day, or say it is unknown.
+ *
+ * @param day - The day, `null` when unknown.
+ * @returns The day as shown.
+ */
+function dayText(day: string | null): string {
+  return day === null ? `day ${UNKNOWN}` : formatDay(day);
+}

@@ -2,7 +2,9 @@
  * The Today screen: what is due when the athlete opens the coach. For now, the debrief
  * of the recent activities whose effort is unknown.
  */
-import { api } from "../api/client";
+import { Link } from "react-router";
+
+import { api, TODAY_PATH } from "../api/client";
 import type { components } from "../api/schema";
 import { ProblemMessage } from "../components/ProblemMessage";
 import { formatDay, formatKilometres, formatMinutes } from "../format";
@@ -17,12 +19,13 @@ const SPORT_UNKNOWN = "sport unknown";
 type AnswerWords = Debrief["answer_words"];
 
 /**
- * Show what is due today.
+ * Show what is due today, read again each time the screen opens: a message processed
+ * meanwhile, even after the chat was left, may have answered the debrief.
  *
  * @returns The screen.
  */
 export function TodayScreen() {
-  const today = api.useQuery("get", "/api/v1/today");
+  const today = api.useQuery("get", TODAY_PATH, undefined, { staleTime: 0 });
   const { data } = today;
   const hasFailedWithoutData = today.isError && data === undefined;
   return (
@@ -59,6 +62,9 @@ function DebriefView({ debrief, days }: { readonly debrief: Debrief; readonly da
           <ActivityList sessions={debrief.to_ask} words={debrief.answer_words} />
           <p>{ask.question}, for example:</p>
           <blockquote>{ask.example_answer}</blockquote>
+          <p>
+            <Link to="/chat">Answer in the chat</Link>
+          </p>
         </>
       )}
       {hasUnreachable && (

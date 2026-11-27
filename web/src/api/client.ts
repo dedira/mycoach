@@ -45,5 +45,8 @@ export function createApiHooks(baseUrl: string) {
   return createQueryHooks(createApiClient(baseUrl));
 }
 
+/** Address of what is due today, read by Today and read again once a message is processed. */
+export const TODAY_PATH = "/api/v1/today";
+
 /** The query hooks of the API served from the page's own origin. */
 export const api = createApiHooks(window.location.origin);
