@@ -1561,15 +1561,23 @@
           },
           "debrief": {
             "$ref": "#/components/schemas/Debrief"
+          },
+          "effort_bands": {
+            "items": {
+              "$ref": "#/components/schemas/EffortRange"
+            },
+            "type": "array",
+            "title": "Effort Bands"
           }
         },
         "type": "object",
         "required": [
           "summary",
-          "debrief"
+          "debrief",
+          "effort_bands"
         ],
         "title": "DueToday",
-        "description": "What is due today.\n\nAttributes:\n    summary: The load up to today.\n    debrief: The activities waiting for an effort."
+        "description": "What is due today.\n\nAttributes:\n    summary: The load up to today.\n    debrief: The activities waiting for an effort.\n    effort_bands: The efforts of the 0 to 10 scale each level covers, so a client\n        shows an effort's level as the coach counts it."
       },
       "EffortQuestion": {
         "properties": {
@@ -1589,6 +1597,33 @@
         ],
         "title": "EffortQuestion",
         "description": "The single question asking the efforts of the activities to debrief.\n\nAttributes:\n    question: The question, on the scale the coach records.\n    example_answer: An answer the coach understands, for the newest activity."
+      },
+      "EffortRange": {
+        "properties": {
+          "band": {
+            "$ref": "#/components/schemas/Intensity"
+          },
+          "lowest": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Lowest"
+          },
+          "highest": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Highest"
+          }
+        },
+        "type": "object",
+        "required": [
+          "band",
+          "lowest",
+          "highest"
+        ],
+        "title": "EffortRange",
+        "description": "The efforts of the 0 to 10 scale that one level covers.\n\nAttributes:\n    band: The level.\n    lowest: Its lowest effort.\n    highest: Its highest effort."
       },
       "EffortSource": {
         "type": "string",
@@ -2459,15 +2494,23 @@
                 "type": "null"
               }
             ]
+          },
+          "zone_bands": {
+            "items": {
+              "$ref": "#/components/schemas/ZoneBand"
+            },
+            "type": "array",
+            "title": "Zone Bands"
           }
         },
         "type": "object",
         "required": [
           "week_start",
-          "checked"
+          "checked",
+          "zone_bands"
         ],
         "title": "PlannedWeek",
-        "description": "The latest plan of a week and its checks.\n\nAttributes:\n    week_start: Monday of the week.\n    checked: The latest plan and its report, None when the week has none."
+        "description": "The latest plan of a week and its checks.\n\nAttributes:\n    week_start: Monday of the week.\n    checked: The latest plan and its report, None when the week has none.\n    zone_bands: The effort band of each zone, so a client shows the effort of a\n        planned session as the coach counts it."
       },
       "Pool": {
         "properties": {
@@ -3697,6 +3740,33 @@
         ],
         "title": "WindowTotals",
         "description": "Load of one window, channel by channel, with what is unknown.\n\nSums cover the sessions whose value is known; the counts say how many are not.\n\nAttributes:\n    days: Length of the window, ending on the day of the summary.\n    first_day: First day of the window.\n    sessions: Sessions in the window.\n    rated_load: Systemic load of sessions with a rated effort.\n    level_load: Systemic load of sessions whose effort comes from a verbal level.\n    level_load_highest: Same, at the highest effort each level may mean.\n    sessions_without_load: Sessions whose systemic load is unknown.\n    sessions_without_sport: Reported sessions whose sport is unknown, so they cannot\n        count on foot even if they were.\n    foot_sessions: Sessions on foot.\n    foot_minutes: Duration on foot.\n    foot_sessions_without_duration: Sessions on foot without duration.\n    foot_distance_km: Distance on foot.\n    foot_sessions_without_distance: Sessions on foot without distance.\n    foot_elevation_gain_m: Elevation gain on foot.\n    foot_elevation_loss_m: Elevation loss on foot.\n    foot_sessions_without_elevation: Sessions on foot without elevation gain or loss."
+      },
+      "ZoneBand": {
+        "properties": {
+          "zone": {
+            "type": "integer",
+            "enum": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "title": "Zone"
+          },
+          "band": {
+            "$ref": "#/components/schemas/Intensity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "zone",
+          "band"
+        ],
+        "title": "ZoneBand",
+        "description": "The effort band of one intensity zone.\n\nAttributes:\n    zone: The zone.\n    band: Its band."
       }
     }
   }

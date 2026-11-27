@@ -35,7 +35,7 @@ from mycoach.load import LoadSummary
 from mycoach.plan_store import LocalPlanStore, PlanAuthor, StoredPlan
 from mycoach.planning import Proposal, build_context, propose_week
 from mycoach.planning_history import history_before
-from mycoach.planning_rules import PlanningRules
+from mycoach.planning_rules import PlanningRules, ZoneBand, ZoneEffortBands
 from mycoach.races import TargetRaces
 from mycoach.rules import RpeCategoryAnchors, RunningSessionSpike
 from mycoach.week_plan import WeekPlan, commitments_on, week_days, week_start_of
@@ -76,12 +76,15 @@ class PlannedWeek(BaseModel):
     Attributes:
         week_start: Monday of the week.
         checked: The latest plan and its report, None when the week has none.
+        zone_bands: The effort band of each zone, so a client shows the effort of a
+            planned session as the coach counts it.
     """
 
     model_config = ConfigDict(frozen=True)
 
     week_start: dt.date
     checked: CheckedPlan | None
+    zone_bands: list[ZoneBand]
 
 
 class WeekProposal(BaseModel):
@@ -233,11 +236,13 @@ def planned_week(week: Week) -> PlannedWeek:
         MyCoachError: A file, a rule or an activity cannot be read.
     """
     monday = week_start(week, dt.datetime.now().astimezone().date())
+    zone_bands = ZoneEffortBands.load(rules_directory()).by_zone()
     stored = LocalPlanStore(data_directory(), write_lock()).latest(monday)
     if stored is None:
-        return PlannedWeek(week_start=monday, checked=None)
+        return PlannedWeek(week_start=monday, checked=None, zone_bands=zone_bands)
     report = _Inputs(week).check(stored.plan)
-    return PlannedWeek(week_start=monday, checked=CheckedPlan(stored=stored, report=report))
+    checked = CheckedPlan(stored=stored, report=report)
+    return PlannedWeek(week_start=monday, checked=checked, zone_bands=zone_bands)
 
 
 def propose_next_week() -> WeekProposal:

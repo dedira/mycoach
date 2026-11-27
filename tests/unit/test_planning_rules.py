@@ -59,3 +59,18 @@ def test_bands_that_get_lighter_with_the_zone_are_refused(tmp_path: Path) -> Non
 
     with pytest.raises(ConfigurationError):
         ZoneEffortBands.load(tmp_path)
+
+
+def test_every_zone_has_its_band() -> None:
+    """A client shows a planned session's effort from the zone's band."""
+    bands = ZoneEffortBands.load(RULES_DIR).by_zone()
+
+    assert [(b.zone, b.band) for b in bands] == [
+        (1, Intensity.EASY),
+        (2, Intensity.EASY),
+        (3, Intensity.MODERATE),
+        (4, Intensity.HIGH),
+        (5, Intensity.HIGH),
+        (6, Intensity.MAXIMAL),
+        (7, Intensity.MAXIMAL),
+    ]

@@ -779,10 +779,14 @@ export interface components {
          *     Attributes:
          *         summary: The load up to today.
          *         debrief: The activities waiting for an effort.
+         *         effort_bands: The efforts of the 0 to 10 scale each level covers, so a client
+         *             shows an effort's level as the coach counts it.
          */
         DueToday: {
             summary: components["schemas"]["LoadSummary"];
             debrief: components["schemas"]["Debrief"];
+            /** Effort Bands */
+            effort_bands: components["schemas"]["EffortRange"][];
         };
         /**
          * EffortQuestion
@@ -797,6 +801,22 @@ export interface components {
             question: string;
             /** Example Answer */
             example_answer: string;
+        };
+        /**
+         * EffortRange
+         * @description The efforts of the 0 to 10 scale that one level covers.
+         *
+         *     Attributes:
+         *         band: The level.
+         *         lowest: Its lowest effort.
+         *         highest: Its highest effort.
+         */
+        EffortRange: {
+            band: components["schemas"]["Intensity"];
+            /** Lowest */
+            lowest: number;
+            /** Highest */
+            highest: number;
         };
         /**
          * EffortSource
@@ -1223,6 +1243,8 @@ export interface components {
          *     Attributes:
          *         week_start: Monday of the week.
          *         checked: The latest plan and its report, None when the week has none.
+         *         zone_bands: The effort band of each zone, so a client shows the effort of a
+         *             planned session as the coach counts it.
          */
         PlannedWeek: {
             /**
@@ -1231,6 +1253,8 @@ export interface components {
              */
             week_start: string;
             checked: components["schemas"]["CheckedPlan"] | null;
+            /** Zone Bands */
+            zone_bands: components["schemas"]["ZoneBand"][];
         };
         /**
          * Pool
@@ -1841,6 +1865,22 @@ export interface components {
             foot_elevation_loss_m: number;
             /** Foot Sessions Without Elevation */
             foot_sessions_without_elevation: number;
+        };
+        /**
+         * ZoneBand
+         * @description The effort band of one intensity zone.
+         *
+         *     Attributes:
+         *         zone: The zone.
+         *         band: Its band.
+         */
+        ZoneBand: {
+            /**
+             * Zone
+             * @enum {integer}
+             */
+            zone: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+            band: components["schemas"]["Intensity"];
         };
     };
     responses: never;

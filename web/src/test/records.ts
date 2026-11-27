@@ -88,6 +88,12 @@ export function dueToday(debrief: Partial<DueToday["debrief"]> = {}): DueToday {
       heart_rate_profile_known: true,
     },
     debrief: { to_ask: [], cannot_reach: [], ask: null, answer_words: {}, ...debrief },
+    effort_bands: [
+      { band: "easy", lowest: 1, highest: 3 },
+      { band: "moderate", lowest: 4, highest: 6 },
+      { band: "high", lowest: 7, highest: 8 },
+      { band: "maximal", lowest: 9, highest: 10 },
+    ],
   };
 }
 
