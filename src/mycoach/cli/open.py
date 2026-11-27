@@ -5,62 +5,16 @@ asked in a single question. The athlete answers with `mycoach-say`.
 """
 
 import argparse
-import datetime as dt
 import sys
-from types import MappingProxyType
 
-from mycoach.activities import SportFamily
 from mycoach.application.today import due_today
 from mycoach.cli.settings import EXIT_ERROR, EXIT_OK
-from mycoach.days import WEEKDAY_ORDER, Weekday
-from mycoach.debrief import Debrief
+from mycoach.debrief import Debrief, answer_word
 from mycoach.errors import MyCoachError
-from mycoach.facts import MAX_EFFORT, MIN_EFFORT
 from mycoach.load import LoadSummary, SessionLoad
 
-EFFORT_QUESTION = (
-    f"How hard did each one feel, from {MIN_EFFORT} to {MAX_EFFORT}? Answer in one message"
-)
-"""The single question of the debrief, on the scale the coach records."""
-
-EXAMPLE_EFFORT = (MIN_EFFORT + MAX_EFFORT) // 2
-"""Effort shown in the example answer, the middle of the scale."""
-
-ANSWER_WORDS = {
-    SportFamily.RUNNING: "course",
-    SportFamily.HIKING: "rando",
-    SportFamily.CYCLING: "vélo",
-    SportFamily.STRENGTH: "muscu",
-    SportFamily.SWIMMING: "natation",
-}
-"""Word the athlete can use for each sport family that an answer can reach, one the
-extraction instructions map to a sport of that family."""
-
-EXAMPLE_ANSWER = "RPE {effort} pour le {sport} {day}"
-"""Shape of the example answer, in the athlete's language: the effort, the sport word,
-then the day said so that it can only be past."""
-
-TODAY_WORDS = "d'aujourd'hui"
-"""Names today in the example answer."""
-
-YESTERDAY_WORDS = "d'hier"
-"""Names yesterday in the example answer."""
-
-LAST_WEEKDAY_WORDS = "de {weekday} dernier"
-"""Names an earlier day of the last week in the example answer, such as "de mardi dernier"."""
-
-FRENCH_WEEKDAYS = MappingProxyType(
-    {
-        Weekday.MONDAY: "lundi",
-        Weekday.TUESDAY: "mardi",
-        Weekday.WEDNESDAY: "mercredi",
-        Weekday.THURSDAY: "jeudi",
-        Weekday.FRIDAY: "vendredi",
-        Weekday.SATURDAY: "samedi",
-        Weekday.SUNDAY: "dimanche",
-    }
-)
-"""The athlete's word for each weekday, in the example answer."""
+ANSWER_HINT = 'Answer in one message, for example: mise run say -- "{example}"'
+"""How to answer the debrief from the command line, with the coach's example."""
 
 CANNOT_REACH = (
     "Not asked, an answer cannot be tied to them yet (same sport twice that day, or a mixed sport):"
@@ -89,40 +43,6 @@ def main(argv: list[str] | None = None) -> int:
     return EXIT_OK
 
 
-def example_answer(session: SessionLoad, today: dt.date) -> str:
-    """Write an answer the coach understands for one activity, its day clearly past.
-
-    Args:
-        session: An activity an answer can reach, of the last week.
-        today: The athlete's current date.
-
-    Returns:
-        The example, such as "RPE 5 pour le vélo d'hier".
-    """
-    days_ago = (today - session.day).days
-    if days_ago == 0:
-        day = TODAY_WORDS
-    elif days_ago == 1:
-        day = YESTERDAY_WORDS
-    else:
-        day = LAST_WEEKDAY_WORDS.format(
-            weekday=FRENCH_WEEKDAYS[WEEKDAY_ORDER[session.day.weekday()]]
-        )
-    return EXAMPLE_ANSWER.format(sport=answer_word(session), day=day, effort=EXAMPLE_EFFORT)
-
-
-def answer_word(session: SessionLoad) -> str:
-    """Find the athlete's word for the sport of an activity an answer can reach.
-
-    Args:
-        session: An activity of a family other than the mixed one.
-
-    Returns:
-        The word, such as "vélo".
-    """
-    return ANSWER_WORDS[SportFamily(str(session.sport_family))]
-
-
 def _debrief(summary: LoadSummary, debrief: Debrief) -> str:
     """Write the debrief of the activities without effort.
 
@@ -141,11 +61,10 @@ def _debrief(summary: LoadSummary, debrief: Debrief) -> str:
     if debrief.cannot_reach:
         lines.append(CANNOT_REACH)
         lines.extend(f"  {_activity(session, None)}" for session in debrief.cannot_reach)
-    if not debrief.to_ask:
+    if debrief.question is None or debrief.example_answer is None:
         lines.append(f"Nothing to debrief: no activity of the last {days} days to ask about.")
         return "\n".join(lines)
-    example = example_answer(debrief.to_ask[0], summary.day)
-    lines.append(f'{EFFORT_QUESTION}, for example: mise run say -- "{example}"')
+    lines.append(f"{debrief.question} {ANSWER_HINT.format(example=debrief.example_answer)}")
     return "\n".join(lines)
 
 

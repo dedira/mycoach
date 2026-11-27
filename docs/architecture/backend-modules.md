@@ -74,7 +74,7 @@ flowchart TB
 | Activities | `activities`, `quality` | The source-independent activity record; plausibility checks that send impossible payloads to quarantine |
 | Understanding | `understanding`, `facts`, `days`, `fact_references` | Model extraction of a message into typed facts, days resolved by code, references to correct facts |
 | Load | `load`, `run_spikes`, `heart_rate`, `rules` | Per-session load (sRPE, TRIMP), mechanical exposure, windows, run spikes; rules read from `knowledge/rules/` |
-| Debrief | `debrief` | Recent activities without effort that an answer can reach |
+| Debrief | `debrief` | Recent activities without effort that an answer can reach, and the single question asking their efforts with an example answer the extraction understands, so every client shows the same |
 | Planning | `planning`, `planning_history`, `guardrails`, `week_plan`, `planning_rules`, `knowledge`, `races`, `constraints`, `clock` | Context for the model, proposal and repair loop, deterministic checks, the week model, the athlete's inputs |
 | Memory | `memory` | Changes the coach may propose to the constraints, applied and validated by code |
 | Model boundary | `language_model`, `model_gateway`, `privacy` | The protocol, the single gateway (identifiers, budget, schema repair), identifier redaction; the gateway has its own contract and is not in the domain contract |

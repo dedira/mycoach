@@ -1522,15 +1522,39 @@
             },
             "type": "array",
             "title": "Cannot Reach"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question"
+          },
+          "example_answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Example Answer"
           }
         },
         "type": "object",
         "required": [
           "to_ask",
-          "cannot_reach"
+          "cannot_reach",
+          "question",
+          "example_answer"
         ],
         "title": "Debrief",
-        "description": "Activities of the short window that wait for the athlete's effort.\n\nAttributes:\n    to_ask: Activities an answer can reach, newest day first.\n    cannot_reach: Activities no answer can reach yet, newest day first."
+        "description": "Activities of the short window that wait for the athlete's effort.\n\nAttributes:\n    to_ask: Activities an answer can reach, newest day first.\n    cannot_reach: Activities no answer can reach yet, newest day first.\n    question: The single question asking their efforts; `None` when none is asked.\n    example_answer: An answer the coach understands, for the newest activity to\n        ask about; `None` when none is asked."
       },
       "DueToday": {
         "properties": {

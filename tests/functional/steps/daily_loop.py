@@ -10,8 +10,9 @@ from pathlib import Path
 import pytest
 from pytest_bdd import parsers, then, when
 
-from mycoach.cli.open import EFFORT_QUESTION, main
+from mycoach.cli.open import main
 from mycoach.cli.settings import EXIT_OK
+from mycoach.debrief import EFFORT_QUESTION
 from mycoach.sources.garmin_personal_api import parse_activity
 from tests.fixtures import load_garmin_payload
 from tests.fixtures.recorded_week import RECORDED_WEEK, VIRTUAL_RIDE

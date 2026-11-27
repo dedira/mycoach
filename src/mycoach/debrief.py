@@ -5,15 +5,65 @@ only about the sessions of the short load window, the one an unknown value hurts
 An answer reaches an activity through the load matching, by day and sport family: an
 activity that shares its day and family with another, or whose family mixes sports,
 cannot be reached yet, so it is shown apart instead of being asked about forever.
+
+The coach asks for the efforts in a single question, with an example answer the
+extraction understands: the athlete's word for the sport and a day that can only be past.
 """
 
 from collections import Counter
 from datetime import date
+from types import MappingProxyType
 
 from pydantic import BaseModel, ConfigDict
 
 from mycoach.activities import SportFamily
+from mycoach.days import WEEKDAY_ORDER, Weekday
+from mycoach.facts import MAX_EFFORT, MIN_EFFORT
 from mycoach.load import EffortSource, LoadOrigin, LoadSummary, SessionLoad
+
+EFFORT_QUESTION = f"How hard did each one feel, from {MIN_EFFORT} to {MAX_EFFORT}?"
+"""The single question of the debrief, on the scale the coach records."""
+
+EXAMPLE_EFFORT = (MIN_EFFORT + MAX_EFFORT) // 2
+"""Effort shown in the example answer, the middle of the scale."""
+
+ANSWER_WORDS = MappingProxyType(
+    {
+        SportFamily.RUNNING: "course",
+        SportFamily.HIKING: "rando",
+        SportFamily.CYCLING: "vélo",
+        SportFamily.STRENGTH: "muscu",
+        SportFamily.SWIMMING: "natation",
+    }
+)
+"""Word the athlete can use for each sport family that an answer can reach, one the
+extraction instructions map to a sport of that family."""
+
+EXAMPLE_ANSWER = "RPE {effort} pour le {sport} {day}"
+"""Shape of the example answer, in the athlete's language: the effort, the sport word,
+then the day said so that it can only be past."""
+
+TODAY_WORDS = "d'aujourd'hui"
+"""Names today in the example answer."""
+
+YESTERDAY_WORDS = "d'hier"
+"""Names yesterday in the example answer."""
+
+LAST_WEEKDAY_WORDS = "de {weekday} dernier"
+"""Names an earlier day of the last week in the example answer, such as "de mardi dernier"."""
+
+FRENCH_WEEKDAYS = MappingProxyType(
+    {
+        Weekday.MONDAY: "lundi",
+        Weekday.TUESDAY: "mardi",
+        Weekday.WEDNESDAY: "mercredi",
+        Weekday.THURSDAY: "jeudi",
+        Weekday.FRIDAY: "vendredi",
+        Weekday.SATURDAY: "samedi",
+        Weekday.SUNDAY: "dimanche",
+    }
+)
+"""The athlete's word for each weekday, in the example answer."""
 
 
 class Debrief(BaseModel):
@@ -22,12 +72,17 @@ class Debrief(BaseModel):
     Attributes:
         to_ask: Activities an answer can reach, newest day first.
         cannot_reach: Activities no answer can reach yet, newest day first.
+        question: The single question asking their efforts; `None` when none is asked.
+        example_answer: An answer the coach understands, for the newest activity to
+            ask about; `None` when none is asked.
     """
 
     model_config = ConfigDict(frozen=True)
 
     to_ask: list[SessionLoad]
     cannot_reach: list[SessionLoad]
+    question: str | None
+    example_answer: str | None
 
 
 def pending_debriefs(summary: LoadSummary) -> Debrief:
@@ -47,10 +102,48 @@ def pending_debriefs(summary: LoadSummary) -> Debrief:
         key=lambda session: session.day,
         reverse=True,
     )
+    to_ask = [s for s in unrated if _reachable(s, same_kind)]
+    newest = to_ask[0] if to_ask else None
     return Debrief(
-        to_ask=[s for s in unrated if _reachable(s, same_kind)],
+        to_ask=to_ask,
         cannot_reach=[s for s in unrated if not _reachable(s, same_kind)],
+        question=EFFORT_QUESTION if newest else None,
+        example_answer=example_answer(newest, summary.day) if newest else None,
     )
+
+
+def example_answer(session: SessionLoad, today: date) -> str:
+    """Write an answer the coach understands for one activity, its day clearly past.
+
+    Args:
+        session: An activity an answer can reach, of the last week.
+        today: The athlete's current date.
+
+    Returns:
+        The example, such as "RPE 5 pour le vélo d'hier".
+    """
+    days_ago = (today - session.day).days
+    if days_ago == 0:
+        day = TODAY_WORDS
+    elif days_ago == 1:
+        day = YESTERDAY_WORDS
+    else:
+        day = LAST_WEEKDAY_WORDS.format(
+            weekday=FRENCH_WEEKDAYS[WEEKDAY_ORDER[session.day.weekday()]]
+        )
+    return EXAMPLE_ANSWER.format(sport=answer_word(session), day=day, effort=EXAMPLE_EFFORT)
+
+
+def answer_word(session: SessionLoad) -> str:
+    """Find the athlete's word for the sport of an activity an answer can reach.
+
+    Args:
+        session: An activity of a family other than the mixed one.
+
+    Returns:
+        The word, such as "vélo".
+    """
+    return ANSWER_WORDS[SportFamily(str(session.sport_family))]
 
 
 def _reachable(session: SessionLoad, same_kind: Counter[tuple[date, SportFamily | None]]) -> bool:

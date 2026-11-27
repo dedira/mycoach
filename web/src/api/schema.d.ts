@@ -756,12 +756,19 @@ export interface components {
          *     Attributes:
          *         to_ask: Activities an answer can reach, newest day first.
          *         cannot_reach: Activities no answer can reach yet, newest day first.
+         *         question: The single question asking their efforts; `None` when none is asked.
+         *         example_answer: An answer the coach understands, for the newest activity to
+         *             ask about; `None` when none is asked.
          */
         Debrief: {
             /** To Ask */
             to_ask: components["schemas"]["SessionLoad"][];
             /** Cannot Reach */
             cannot_reach: components["schemas"]["SessionLoad"][];
+            /** Question */
+            question: string | null;
+            /** Example Answer */
+            example_answer: string | null;
         };
         /**
          * DueToday
