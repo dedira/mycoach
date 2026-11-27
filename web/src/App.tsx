@@ -42,7 +42,7 @@ export function App() {
 function Screens() {
   const location = useLocation();
   return (
-    <ScreenBoundary key={location.pathname}>
+    <ScreenBoundary key={location.key}>
       <Routes>
         <Route path="/" element={<TodayScreen />} />
         <Route path="*" element={<NotFoundScreen />} />

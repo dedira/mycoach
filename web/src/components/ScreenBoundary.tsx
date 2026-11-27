@@ -21,8 +21,8 @@ interface ScreenBoundaryState {
 }
 
 /**
- * Show a screen, or why it failed. Give it a `key` per address so that moving to
- * another screen starts afresh.
+ * Show a screen, or why it failed. Give it a `key` per visit of an address, so that
+ * following a link, even to the same screen, starts afresh.
  */
 export class ScreenBoundary extends Component<ScreenBoundaryProps, ScreenBoundaryState> {
   override state: ScreenBoundaryState = { failure: undefined, hasFailed: false };

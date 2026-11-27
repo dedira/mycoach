@@ -7,7 +7,7 @@
 import createClient from "openapi-fetch";
 import createQueryHooks from "openapi-react-query";
 
-import { requireProblemOnError } from "./errors";
+import { fetchOrUnreachable, requireProblemOnError } from "./errors";
 import type { paths } from "./schema";
 
 /**
@@ -27,10 +27,11 @@ export function createApiClient(baseUrl: string) {
  *
  * @param request - The request.
  * @returns The answer; an error answer always carries a problem.
+ * @throws {Unreachable} When no answer came.
  * @throws {ServerFailure} When an error answer carries no problem.
  */
 async function sendRequest(request: Request): Promise<Response> {
-  return requireProblemOnError(await globalThis.fetch(request));
+  return requireProblemOnError(await fetchOrUnreachable(request));
 }
 
 /**

@@ -94,6 +94,16 @@ describe("TodayScreen", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("The server failed (status 502).");
   });
 
+  it("says the coach cannot be reached when no answer comes", async () => {
+    apiServer.use(http.get(TODAY, () => HttpResponse.error()));
+    window.history.pushState({}, "", "/");
+    render(<App />);
+
+    expect(await screen.findByRole("alert", {}, { timeout: 5000 })).toHaveTextContent(
+      "The coach cannot be reached. Is the server running?",
+    );
+  });
+
   it("keeps the header and says so when a record cannot be shown", async () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
     openToday(

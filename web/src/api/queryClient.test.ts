@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { ServerFailure, type Problem } from "./errors";
+import { ServerFailure, Unreachable, type Problem } from "./errors";
 import { shouldRetry } from "./queryClient";
 
 /**
@@ -24,7 +24,7 @@ describe("shouldRetry", () => {
   });
 
   it("tries again when the server could not be reached", () => {
-    expect(shouldRetry(0, new TypeError("Failed to fetch"))).toBe(true);
+    expect(shouldRetry(0, new Unreachable(new TypeError("Failed to fetch")))).toBe(true);
   });
 
   it("never tries again a failure of the server that answered without a problem", () => {
@@ -34,6 +34,7 @@ describe("shouldRetry", () => {
   it("never tries again an answer that cannot be read, or a bug", () => {
     expect(shouldRetry(0, new SyntaxError("Unexpected end of JSON input"))).toBe(false);
     expect(shouldRetry(0, new Error("Query data cannot be undefined"))).toBe(false);
+    expect(shouldRetry(0, new TypeError("Cannot read properties of undefined"))).toBe(false);
   });
 
   it("never tries again an error the athlete must act on", () => {

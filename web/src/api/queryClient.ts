@@ -4,7 +4,7 @@
  */
 import { QueryClient } from "@tanstack/react-query";
 
-import { isProblem, isUnreachable, type Problem } from "./errors";
+import { isProblem, Unreachable, type Problem } from "./errors";
 
 /** Kinds of error that pass by themselves: the server was busy or a service was away. */
 const PASSING_KINDS: ReadonlySet<Problem["kind"]> = new Set(["busy", "unavailable"]);
@@ -29,7 +29,8 @@ const FRESH_FOR_MS = 30_000;
  * @returns Whether to try again.
  */
 export function shouldRetry(failures: number, error: unknown): boolean {
-  const passes = isUnreachable(error) || (isProblem(error) && PASSING_KINDS.has(error.kind));
+  const isAway = error instanceof Unreachable;
+  const passes = isAway || (isProblem(error) && PASSING_KINDS.has(error.kind));
   return passes && failures < MAX_RETRIES;
 }
 

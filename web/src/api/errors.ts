@@ -43,15 +43,36 @@ export class ServerFailure extends AppError {
 /** A value the API returned that the app cannot show, such as a malformed day. */
 export class UnreadableRecord extends AppError {}
 
+/** No answer came from the server: it is stopped, or the network is down. */
+export class Unreachable extends AppError {
+  /**
+   * Describe the failure.
+   *
+   * @param cause - What `fetch` rejected with.
+   */
+  constructor(cause: unknown) {
+    super("The coach cannot be reached. Is the server running?", { cause });
+  }
+}
+
 /**
- * Tell whether a failure means the server could not be reached at all: `fetch` rejects
- * with a `TypeError` when no answer comes.
+ * Send a request, a missing answer said as {@link Unreachable}; a request the app
+ * cancelled stays as it is.
  *
- * @param error - What a call failed with.
- * @returns Whether no answer came.
+ * @param request - The request.
+ * @returns The answer.
+ * @throws {Unreachable} When no answer came.
  */
-export function isUnreachable(error: unknown): boolean {
-  return error instanceof TypeError;
+export async function fetchOrUnreachable(request: Request): Promise<Response> {
+  try {
+    return await globalThis.fetch(request);
+  } catch (cause) {
+    const isCancelled = cause instanceof DOMException && cause.name === "AbortError";
+    if (isCancelled) {
+      throw cause;
+    }
+    throw new Unreachable(cause);
+  }
 }
 
 /**

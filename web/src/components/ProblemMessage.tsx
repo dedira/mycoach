@@ -1,10 +1,7 @@
 /**
  * What the athlete sees when a call to the API, or showing its answer, failed.
  */
-import { AppError, isProblem, isUnreachable } from "../api/errors";
-
-/** Said when the server could not be reached at all. */
-const UNREACHABLE = "The coach cannot be reached. Is the server running?";
+import { AppError, isProblem } from "../api/errors";
 
 /** Said for a failure the app did not expect: a bug, details in the browser's console. */
 const UNEXPECTED = "Something went wrong in the app. Reload the page; details are in the console.";
@@ -32,9 +29,6 @@ export function describeFailure(error: unknown): string {
   }
   if (error instanceof AppError) {
     return error.message;
-  }
-  if (isUnreachable(error)) {
-    return UNREACHABLE;
   }
   return UNEXPECTED;
 }
