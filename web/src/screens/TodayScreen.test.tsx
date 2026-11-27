@@ -7,7 +7,7 @@ import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
 import { App } from "../App";
-import type { Problem } from "../api/client";
+import type { Problem } from "../api/errors";
 import { apiServer } from "../test/setup";
 import { dueToday, unratedSession } from "../test/records";
 
@@ -27,7 +27,7 @@ function openToday(answer: object, status = 200): void {
 }
 
 describe("TodayScreen", () => {
-  it("lists the activities without effort and asks for them in one question", async () => {
+  it("AC-306, AC-307: lists the activities without effort, asks in one question with an example", async () => {
     openToday(
       dueToday({
         to_ask: [
@@ -61,7 +61,7 @@ describe("TodayScreen", () => {
     expect(screen.getByText("RPE 5 pour le vélo d'hier")).toBeInTheDocument();
   });
 
-  it("says when there is nothing to debrief", async () => {
+  it("AC-307: says when there is nothing to debrief", async () => {
     openToday(dueToday());
 
     expect(
@@ -83,6 +83,14 @@ describe("TodayScreen", () => {
     openToday(problem, 500);
 
     expect(await screen.findByRole("alert")).toHaveTextContent("The server failed: see its log.");
+  });
+
+  it("says the server failed when it answers an error without a problem", async () => {
+    apiServer.use(http.get(TODAY, () => new HttpResponse(null, { status: 502 })));
+    window.history.pushState({}, "", "/");
+    render(<App />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("The server failed (status 502).");
   });
 
   it("shows text from the model as text, never as markup", async () => {

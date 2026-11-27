@@ -6,6 +6,9 @@
 /** Language of the app's own words and dates. */
 const DISPLAY_LOCALE = "en-GB";
 
+/** Shape of a day as the API gives it. */
+const ISO_DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
+
 /** How a day is written, such as "Thursday 26 November". */
 const DAY_FORMAT = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
   weekday: "long",
@@ -20,7 +23,11 @@ const DAY_FORMAT = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
  * @returns The day in words.
  */
 export function formatDay(isoDay: string): string {
-  const [year, month, day] = isoDay.split("-").map(Number);
+  const parts = ISO_DAY.exec(isoDay);
+  if (parts === null) {
+    throw new Error(`Not a day: ${isoDay}`);
+  }
+  const [, year, month, day] = parts.map(Number);
   if (year === undefined || month === undefined || day === undefined) {
     throw new Error(`Not a day: ${isoDay}`);
   }

@@ -7,10 +7,8 @@
 import createClient from "openapi-fetch";
 import createQueryHooks from "openapi-react-query";
 
-import type { components, paths } from "./schema";
-
-/** Body of every error answer of the API. */
-export type Problem = components["schemas"]["Problem"];
+import { requireProblemOnError } from "./errors";
+import type { paths } from "./schema";
 
 /**
  * Create a client of the API.
@@ -28,10 +26,11 @@ export function createApiClient(baseUrl: string) {
  * it was when the client was created, so a test's simulated server receives it.
  *
  * @param request - The request.
- * @returns The answer.
+ * @returns The answer; an error answer always carries a problem.
+ * @throws {ServerFailure} When an error answer carries no problem.
  */
-function sendRequest(request: Request): Promise<Response> {
-  return globalThis.fetch(request);
+async function sendRequest(request: Request): Promise<Response> {
+  return requireProblemOnError(await globalThis.fetch(request));
 }
 
 /**

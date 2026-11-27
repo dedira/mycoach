@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import type { Problem } from "./client";
+import { ServerFailure, type Problem } from "./errors";
 import { shouldRetry } from "./queryClient";
 
 /**
@@ -18,18 +18,22 @@ function problem(kind: Problem["kind"]): Problem {
 
 describe("shouldRetry", () => {
   it("tries again an error that passes by itself, twice at most", () => {
-    expect(shouldRetry(1, problem("busy"))).toBe(true);
-    expect(shouldRetry(2, problem("unavailable"))).toBe(true);
-    expect(shouldRetry(3, problem("busy"))).toBe(false);
+    expect(shouldRetry(0, problem("busy"))).toBe(true);
+    expect(shouldRetry(1, problem("unavailable"))).toBe(true);
+    expect(shouldRetry(2, problem("busy"))).toBe(false);
   });
 
   it("tries again when the server could not be reached", () => {
-    expect(shouldRetry(1, new TypeError("Failed to fetch"))).toBe(true);
+    expect(shouldRetry(0, new TypeError("Failed to fetch"))).toBe(true);
+  });
+
+  it("never tries again a failure of the server that answered without a problem", () => {
+    expect(shouldRetry(0, new ServerFailure(502))).toBe(false);
   });
 
   it("never tries again an error the athlete must act on", () => {
     for (const kind of ["not_found", "conflict", "invalid", "configuration", "internal"] as const) {
-      expect(shouldRetry(1, problem(kind))).toBe(false);
+      expect(shouldRetry(0, problem(kind))).toBe(false);
     }
   });
 });

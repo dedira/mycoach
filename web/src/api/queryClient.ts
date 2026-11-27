@@ -4,7 +4,7 @@
  */
 import { QueryClient } from "@tanstack/react-query";
 
-import type { Problem } from "./client";
+import { isProblem, ServerFailure, type Problem } from "./errors";
 
 /** Kinds of error that pass by themselves: the server was busy or a service was away. */
 const PASSING_KINDS: ReadonlySet<Problem["kind"]> = new Set(["busy", "unavailable"]);
@@ -19,26 +19,19 @@ const MAX_RETRIES = 2;
 const FRESH_FOR_MS = 30_000;
 
 /**
- * Tell whether an error is a problem answered by the API.
- *
- * @param error - What a request failed with.
- * @returns Whether it has the shape of a problem.
- */
-export function isProblem(error: unknown): error is Problem {
-  return typeof error === "object" && error !== null && "kind" in error && "detail" in error;
-}
-
-/**
  * Tell whether a failed read is tried again: only for an error that passes by itself,
- * or a network failure, never for one the athlete must act on.
+ * or when the server could not be reached, never for one the athlete must act on or a
+ * failure of the server.
  *
- * @param failures - How many times the read has failed.
+ * @param failures - How many times the read was tried again already: 0 after the first
+ * failure.
  * @param error - What it last failed with.
  * @returns Whether to try again.
  */
 export function shouldRetry(failures: number, error: unknown): boolean {
-  const passes = !isProblem(error) || PASSING_KINDS.has(error.kind);
-  return passes && failures <= MAX_RETRIES;
+  const isUnreachable = !isProblem(error) && !(error instanceof ServerFailure);
+  const passes = isUnreachable || (isProblem(error) && PASSING_KINDS.has(error.kind));
+  return passes && failures < MAX_RETRIES;
 }
 
 /**

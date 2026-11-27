@@ -12,6 +12,8 @@ describe("formatDay", () => {
 
   it("refuses what is not a day", () => {
     expect(() => formatDay("soon")).toThrow("Not a day: soon");
+    expect(() => formatDay("2026-ab-01")).toThrow("Not a day: 2026-ab-01");
+    expect(() => formatDay("2026-11-26T00:00:00")).toThrow("Not a day");
   });
 });
 
