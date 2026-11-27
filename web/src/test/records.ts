@@ -5,6 +5,10 @@
 import type { components } from "../api/schema";
 
 type DueToday = components["schemas"]["DueToday"];
+type PlannedWeek = components["schemas"]["PlannedWeek"];
+type PlannedSession = components["schemas"]["PlannedSession"];
+type MemoryView = components["schemas"]["MemoryView"];
+type RecordedFacts = components["schemas"]["RecordedFacts"];
 type MessageJob = components["schemas"]["MessageJobAnswer"];
 type MessageReply = components["schemas"]["MessageReply"];
 type SessionLoad = components["schemas"]["SessionLoad"];
@@ -136,4 +140,110 @@ export function messageReply(text: string, changes: Partial<MessageReply> = {}):
     proposals_failed: false,
     ...changes,
   };
+}
+
+/** The level of each zone, as the rules give them. */
+const ZONE_BANDS: PlannedWeek["zone_bands"] = [
+  { zone: 1, band: "easy" },
+  { zone: 2, band: "easy" },
+  { zone: 3, band: "moderate" },
+  { zone: 4, band: "high" },
+  { zone: 5, band: "high" },
+  { zone: 6, band: "maximal" },
+  { zone: 7, band: "maximal" },
+];
+
+/**
+ * Build a planned session.
+ *
+ * @param changes - Fields that differ from an easy 50-minute run on 26 November 2026.
+ * @returns The session.
+ */
+export function plannedSession(changes: Partial<PlannedSession> = {}): PlannedSession {
+  return {
+    day: "2026-11-26",
+    slot: "morning",
+    sport: "running",
+    title: "Easy run",
+    purpose: "Recovery",
+    zone: 2,
+    duration_minutes: 50,
+    distance_km: null,
+    is_key: false,
+    description: "Flat route, conversation pace.",
+    ...changes,
+  };
+}
+
+/**
+ * Build the week of 23 November 2026.
+ *
+ * @param sessions - Its planned sessions; no plan at all when left out.
+ * @returns The week.
+ */
+export function plannedWeek(sessions?: PlannedSession[]): PlannedWeek {
+  const hasPlan = sessions !== undefined;
+  return {
+    week_start: "2026-11-23",
+    zone_bands: ZONE_BANDS,
+    checked: hasPlan
+      ? {
+          stored: {
+            version: 1,
+            created_at: "2026-11-22T18:00:00+01:00",
+            author: "coach",
+            plan: { week_start: "2026-11-23", commitments: [], sessions, rationale: "Build week." },
+          },
+          report: { violations: [], notices: [] },
+        }
+      : null,
+  };
+}
+
+/**
+ * Build the memory.
+ *
+ * @param changes - Fields that differ from a memory with nothing remembered or waiting.
+ * @returns The memory.
+ */
+export function memoryView(changes: Partial<MemoryView> = {}): MemoryView {
+  const day = { minutes: null, slots: [] };
+  return {
+    constraints: {
+      schema_version: 1,
+      weekly_commitments: [],
+      dated_commitments: [],
+      availability: {
+        monday: day,
+        tuesday: day,
+        wednesday: day,
+        thursday: day,
+        friday: day,
+        saturday: day,
+        sunday: day,
+      },
+      facilities: {
+        indoor_trainer: null,
+        treadmill: null,
+        pool: { weekdays: [], length_m: null },
+        hills: { climb_m_per_session: null, access: null },
+      },
+      preferences: { long_run_weekdays: [], rest_weekdays: [] },
+    },
+    upcoming_dated_commitments: [],
+    pending: [],
+    next_week_start: "2026-11-30",
+    next_week_commitments: [],
+    ...changes,
+  };
+}
+
+/**
+ * Build the recorded facts.
+ *
+ * @param facts - The facts, as listed.
+ * @returns The facts.
+ */
+export function recordedFacts(facts: RecordedFacts["facts"] = []): RecordedFacts {
+  return { facts, messages: {} };
 }

@@ -5,6 +5,9 @@
  * app calls the same origin in development and once built and served by the API. The
  * build's own files go to `assets/`, where the API answers a missing file as not found.
  */
+import { fileURLToPath } from "node:url";
+
+import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
@@ -12,7 +15,7 @@ import { defineConfig } from "vitest/config";
 const API_SERVER = "http://127.0.0.1:8000";
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), tailwindcss()],
   server: {
     host: "127.0.0.1",
     strictPort: true,
@@ -22,6 +25,9 @@ export default defineConfig({
     outDir: "dist",
     assetsDir: "assets",
     emptyOutDir: true,
+  },
+  resolve: {
+    alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },
   test: {
     environment: "jsdom",

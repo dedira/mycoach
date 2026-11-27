@@ -2,7 +2,7 @@
  * Tests of the Chat screen against a simulated API answering with the contract's
  * records.
  */
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
 
@@ -35,7 +35,7 @@ const LONGER_THAN_A_POLL_MS = POLL_MS * 1.5;
 function openChat(latest: object = NEVER_SENT): void {
   const status = latest === NEVER_SENT ? 404 : 200;
   apiServer.use(http.get(`${MESSAGES}/latest`, () => HttpResponse.json(latest, { status })));
-  window.history.pushState({}, "", "/chat");
+  window.history.pushState({}, "", "/");
   render(<App retryDelayMs={0} />);
 }
 
@@ -124,7 +124,7 @@ describe("ChatScreen", () => {
         return HttpResponse.json(NEVER_SENT, { status: 404 });
       }),
     );
-    window.history.pushState({}, "", "/chat");
+    window.history.pushState({}, "", "/");
     render(<App retryDelayMs={0} />);
 
     await waitFor(() => {
@@ -408,7 +408,7 @@ describe("ChatScreen", () => {
     expect(sent).toHaveLength(1);
   });
 
-  it("keeps the conversation when the Chat link is followed again", async () => {
+  it("keeps the conversation when the Today link is followed again", async () => {
     openChat();
     apiServer.use(
       http.post(MESSAGES, () =>
@@ -419,7 +419,7 @@ describe("ChatScreen", () => {
     write("Bonjour");
     await screen.findByText("Bonjour");
 
-    fireEvent.click(screen.getByRole("link", { name: "Chat" }));
+    fireEvent.click(screen.getByRole("link", { name: "Today" }));
 
     expect(screen.getByText("Bonjour")).toBeInTheDocument();
   });
@@ -629,7 +629,7 @@ describe("ChatScreen", () => {
     expect(sent[2]?.message_id).not.toBe(sent[0]?.message_id);
   });
 
-  it("reuses the identifier of a lost answer after leaving the chat and coming back", async () => {
+  it("reuses the identifier of a lost answer after the page is opened again", async () => {
     openChat();
     const sent: MessageSent[] = [];
     apiServer.use(
@@ -642,9 +642,8 @@ describe("ChatScreen", () => {
 
     write("Rode 45 min");
     await screen.findByRole("alert");
-    fireEvent.click(screen.getByRole("link", { name: "Today" }));
-    await screen.findByRole("heading", { name: "Today" });
-    fireEvent.click(screen.getByRole("link", { name: "Chat" }));
+    cleanup();
+    render(<App retryDelayMs={0} />);
     write("Rode 45 min");
     await waitFor(() => {
       expect(sent).toHaveLength(2);

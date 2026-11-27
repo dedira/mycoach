@@ -12,6 +12,8 @@ import { Exchange } from "../chat/Exchange";
 import { newMessageId } from "../chat/messageId";
 import { ProblemMessage } from "../components/ProblemMessage";
 import { ScreenBoundary } from "../components/ScreenBoundary";
+import { Button } from "../components/ui/button";
+import { Textarea } from "../components/ui/textarea";
 
 /** Kind of the problem answered when no message was ever sent. */
 const NOT_FOUND: ErrorKind = "not_found";
@@ -49,14 +51,23 @@ interface SentMessage {
 export function ChatScreen() {
   const [sent, setSent] = useState<readonly SentMessage[]>([]);
   return (
-    <section aria-labelledby="chat-title">
-      <h2 id="chat-title">Chat</h2>
-      <LastMessage hiddenJobs={sent.map((message) => message.jobId)} />
-      {sent.map((message) => (
-        <ScreenBoundary key={message.jobId}>
-          <Exchange jobId={message.jobId} sentText={message.text} />
-        </ScreenBoundary>
-      ))}
+    <section
+      aria-labelledby="chat-title"
+      className="flex min-h-[560px] min-w-0 flex-col rounded-lg border border-border bg-card"
+    >
+      <div className="border-b border-border px-4 py-3.5">
+        <h2 id="chat-title" className="m-0 text-[15px] font-semibold">
+          Chat
+        </h2>
+      </div>
+      <div className="flex grow flex-col gap-3.5 overflow-y-auto p-4">
+        <LastMessage hiddenJobs={sent.map((message) => message.jobId)} />
+        {sent.map((message) => (
+          <ScreenBoundary key={message.jobId}>
+            <Exchange jobId={message.jobId} sentText={message.text} />
+          </ScreenBoundary>
+        ))}
+      </div>
       <Composer
         onSent={(message) => {
           setSent((earlier) => [...earlier, message]);
@@ -203,10 +214,13 @@ function Composer({ onSent }: { readonly onSent: (message: SentMessage) => void 
   }
 
   return (
-    <form onSubmit={submit}>
-      <label htmlFor="message">Message to the coach</label>
-      <textarea
+    <form onSubmit={submit} className="flex flex-col gap-2 border-t border-border px-4 py-3">
+      <label htmlFor="message" className="sr-only">
+        Message to the coach
+      </label>
+      <Textarea
         id="message"
+        placeholder="Write to the coach: a session, how you feel, a change of plan"
         value={text}
         readOnly={send.isPending}
         maxLength={MAX_LENGTH}
@@ -217,14 +231,14 @@ function Composer({ onSent }: { readonly onSent: (message: SentMessage) => void 
       />
       {isSameAsFailed && <ProblemMessage error={send.error} />}
       {isEditedAfterLostAnswer && (
-        <p role="status">
+        <p role="status" className="m-0 text-xs text-high-ink">
           Your earlier message may already be with the coach: sending these words makes a new
           message.
         </p>
       )}
-      <button type="submit" disabled={!canSend}>
+      <Button type="submit" disabled={!canSend} className="self-end">
         {canSendAgain ? "Send again" : "Send"}
-      </button>
+      </Button>
     </form>
   );
 }

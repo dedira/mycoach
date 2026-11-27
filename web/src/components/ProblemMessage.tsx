@@ -24,7 +24,11 @@ export function ProblemMessage({ error }: { readonly error: unknown }) {
       console.error(error);
     }
   }, [error, isExpected]);
-  return <p role="alert">{describeFailure(error)}</p>;
+  return (
+    <p role="alert" className="m-0 text-sm text-maximal-ink">
+      {describeFailure(error)}
+    </p>
+  );
 }
 
 /**

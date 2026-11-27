@@ -1,0 +1,109 @@
+/**
+ * The daily view on the computer: the week on top, then today, the chat and the memory
+ * side by side, stacked on a narrow window. A part that cannot show its data says so in
+ * its place and leaves the others working.
+ */
+import { useQueryClient } from "@tanstack/react-query";
+import type { ReactNode } from "react";
+import { useLocation } from "react-router";
+
+import { FACTS_PATH, MEMORY_PATH, TODAY_PATH, WEEK_PATH } from "@/api/client";
+import { MockTag } from "@/components/MockTag";
+import { ScreenBoundary } from "@/components/ScreenBoundary";
+import { MemoryPanel } from "@/daily/MemoryPanel";
+import { TodayPanel } from "@/daily/TodayPanel";
+import { WeekStrip } from "@/daily/WeekStrip";
+
+import { ChatScreen } from "./ChatScreen";
+
+/** How today is written in the header, such as "Thursday 26 November". */
+const TODAY_LABEL = new Intl.DateTimeFormat("en-GB", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+});
+
+/** What the week strip reads. */
+const WEEK_READS = [WEEK_PATH, "/api/v1/week-proposals/{job_id}"];
+
+/** What the today panel reads. */
+const TODAY_READS = [TODAY_PATH, WEEK_PATH];
+
+/** What the chat reads. */
+const CHAT_READS = ["/api/v1/messages/latest", "/api/v1/messages/{job_id}"];
+
+/** What the memory panel reads. */
+const MEMORY_READS = [MEMORY_PATH, FACTS_PATH];
+
+/**
+ * Show everything of the day in one view.
+ *
+ * @returns The view.
+ */
+export function DailyScreen() {
+  return (
+    <div className="mx-auto flex max-w-[1400px] flex-col gap-5 px-6 pt-5 pb-7">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <span className="text-sm text-muted-foreground">{TODAY_LABEL.format(new Date())}</span>
+        <span className="flex items-center gap-2 text-xs text-muted-foreground">
+          Weeks before the race and build phase
+          <MockTag missing="no route gives the season outline yet" />
+        </span>
+      </div>
+      <PanelBoundary reads={WEEK_READS}>
+        <WeekStrip />
+      </PanelBoundary>
+      <div className="flex flex-wrap items-start gap-5">
+        <div className="max-w-[420px] min-w-0 flex-[1_1_340px]">
+          <PanelBoundary reads={TODAY_READS}>
+            <TodayPanel />
+          </PanelBoundary>
+        </div>
+        <div className="min-w-0 flex-[999_1_460px]">
+          <PanelBoundary reads={CHAT_READS}>
+            <ChatScreen />
+          </PanelBoundary>
+        </div>
+        <div className="max-w-[360px] min-w-0 flex-[1_1_300px]">
+          <PanelBoundary reads={MEMORY_READS}>
+            <MemoryPanel />
+          </PanelBoundary>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Keep a failure of one part of the view to that part: after a failure, what that part
+ * read is reset, and following a link, even to this view, starts the part afresh. The
+ * reads are reset rather than removed, so the other parts that share one keep following
+ * it and are still read again when a message or a decision changes it.
+ *
+ * @param props - The part.
+ * @param props.reads - The addresses the part reads.
+ * @param props.children - The part of the view.
+ * @returns The part, or why it failed.
+ */
+function PanelBoundary({
+  reads,
+  children,
+}: {
+  readonly reads: readonly string[];
+  readonly children: ReactNode;
+}) {
+  const location = useLocation();
+  const queryClient = useQueryClient();
+  return (
+    <ScreenBoundary
+      visit={location.key}
+      onFailure={() => {
+        for (const path of reads) {
+          void queryClient.resetQueries({ queryKey: ["get", path] });
+        }
+      }}
+    >
+      {children}
+    </ScreenBoundary>
+  );
+}

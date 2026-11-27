@@ -11,14 +11,14 @@ import { apiServer } from "./test/setup";
 import { dueToday } from "./test/records";
 
 describe("App", () => {
-  it("opens on the Today screen", async () => {
+  it("opens on the daily view", async () => {
     apiServer.use(http.get("/api/v1/today", () => HttpResponse.json(dueToday())));
     window.history.pushState({}, "", "/");
 
     render(<App retryDelayMs={0} />);
 
     expect(screen.getByRole("heading", { name: "MyCoach" })).toBeInTheDocument();
-    expect(await screen.findByRole("heading", { name: "Today" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Today's brief" })).toBeInTheDocument();
   });
 
   it("says an unknown address leads to no screen, with the way back", () => {

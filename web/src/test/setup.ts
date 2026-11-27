@@ -4,11 +4,26 @@
  */
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll } from "vitest";
 
-/** The simulated API server; each test declares the answers it needs with `use`. */
-export const apiServer = setupServer();
+import { dueToday, memoryView, plannedWeek, recordedFacts } from "./records";
+
+/** The answer when no message was ever sent. */
+const NEVER_SENT = { kind: "not_found", detail: "No message was sent yet." };
+
+/**
+ * The simulated API server. Every read of the daily view answers with an empty record
+ * by default; each test declares the answers it needs with `use`.
+ */
+export const apiServer = setupServer(
+  http.get("/api/v1/today", () => HttpResponse.json(dueToday())),
+  http.get("/api/v1/weeks/:week", () => HttpResponse.json(plannedWeek())),
+  http.get("/api/v1/memory", () => HttpResponse.json(memoryView())),
+  http.get("/api/v1/facts", () => HttpResponse.json(recordedFacts())),
+  http.get("/api/v1/messages/latest", () => HttpResponse.json(NEVER_SENT, { status: 404 })),
+);
 
 beforeAll(() => {
   apiServer.listen({ onUnhandledFrame: "error" });
