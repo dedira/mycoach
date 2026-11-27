@@ -54,6 +54,9 @@ export const MEMORY_PATH = "/api/v1/memory";
 /** Address of the recorded facts, read again once a message or a removal changed them. */
 export const FACTS_PATH = "/api/v1/facts";
 
+/** Address of the fetch asked for last, found again when the view opens. */
+export const FETCHES_LATEST_PATH = "/api/v1/fetches/latest";
+
 /** Address of a planned week, read again once the memory or a message changed its checks. */
 export const WEEK_PATH = "/api/v1/weeks/{week}";
 

@@ -7,9 +7,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useLocation } from "react-router";
 
-import { FACTS_PATH, MEMORY_PATH, TODAY_PATH, WEEK_PATH } from "@/api/client";
+import { FACTS_PATH, FETCHES_LATEST_PATH, MEMORY_PATH, TODAY_PATH, WEEK_PATH } from "@/api/client";
 import { MockTag } from "@/components/MockTag";
 import { ScreenBoundary } from "@/components/ScreenBoundary";
+import { FetchActivities } from "@/daily/FetchActivities";
 import { MemoryPanel } from "@/daily/MemoryPanel";
 import { TodayPanel } from "@/daily/TodayPanel";
 import { WeekStrip } from "@/daily/WeekStrip";
@@ -22,6 +23,9 @@ const TODAY_LABEL = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
   month: "long",
 });
+
+/** What the fetch of the latest activities reads. */
+const FETCH_READS = [FETCHES_LATEST_PATH, "/api/v1/fetches/{job_id}"];
 
 /** What the week strip reads. */
 const WEEK_READS = [WEEK_PATH, "/api/v1/week-proposals/{job_id}"];
@@ -44,7 +48,12 @@ export function DailyScreen() {
   return (
     <div className="mx-auto flex max-w-[1400px] flex-col gap-5 px-6 pt-5 pb-7">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="text-sm text-muted-foreground">{TODAY_LABEL.format(new Date())}</span>
+        <div className="flex flex-wrap items-center gap-4">
+          <span className="text-sm text-muted-foreground">{TODAY_LABEL.format(new Date())}</span>
+          <PanelBoundary reads={FETCH_READS}>
+            <FetchActivities />
+          </PanelBoundary>
+        </div>
         <span className="flex items-center gap-2 text-xs text-muted-foreground">
           Weeks before the race and build phase
           <MockTag missing="no route gives the season outline yet" />

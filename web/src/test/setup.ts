@@ -13,6 +13,9 @@ import { dueToday, memoryView, plannedWeek, recordedFacts } from "./records";
 /** The answer when no message was ever sent. */
 const NEVER_SENT = { kind: "not_found", detail: "No message was sent yet." };
 
+/** The answer when no fetch was ever asked for. */
+const NEVER_FETCHED = { kind: "not_found", detail: "No fetch was asked for yet." };
+
 /**
  * The simulated API server. Every read of the daily view answers with an empty record
  * by default; each test declares the answers it needs with `use`.
@@ -23,6 +26,7 @@ export const apiServer = setupServer(
   http.get("/api/v1/memory", () => HttpResponse.json(memoryView())),
   http.get("/api/v1/facts", () => HttpResponse.json(recordedFacts())),
   http.get("/api/v1/messages/latest", () => HttpResponse.json(NEVER_SENT, { status: 404 })),
+  http.get("/api/v1/fetches/latest", () => HttpResponse.json(NEVER_FETCHED, { status: 404 })),
 );
 
 beforeAll(() => {

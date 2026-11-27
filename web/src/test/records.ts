@@ -13,6 +13,8 @@ type MessageJob = components["schemas"]["MessageJobAnswer"];
 type MessageReply = components["schemas"]["MessageReply"];
 type SessionLoad = components["schemas"]["SessionLoad"];
 type WindowTotals = components["schemas"]["WindowTotals"];
+type FetchJob = components["schemas"]["FetchJobAnswer"];
+type Activity = components["schemas"]["Activity"];
 
 /**
  * Build the totals of an empty load window.
@@ -246,4 +248,49 @@ export function memoryView(changes: Partial<MemoryView> = {}): MemoryView {
  */
 export function recordedFacts(facts: RecordedFacts["facts"] = []): RecordedFacts {
   return { facts, messages: {} };
+}
+
+/**
+ * Build an activity fetched from the activity platform.
+ *
+ * @param changes - Fields that differ from a 45-minute indoor ride on 26 November 2026.
+ * @returns The activity.
+ */
+export function fetchedActivity(changes: Partial<Activity> = {}): Activity {
+  return {
+    source: "garmin",
+    source_id: "1",
+    name: null,
+    sport: "indoor_cycling",
+    sport_family: "cycling",
+    start_local: "2026-11-26T18:00:00",
+    duration_s: 2_700,
+    moving_duration_s: null,
+    distance_m: null,
+    elevation_gain_m: null,
+    elevation_loss_m: null,
+    min_elevation_m: null,
+    max_elevation_m: null,
+    average_hr_bpm: null,
+    max_hr_bpm: null,
+    ...changes,
+  };
+}
+
+/**
+ * Build a job fetching the activities of the last 28 days.
+ *
+ * @param changes - Fields that differ from a job still queued.
+ * @returns The job.
+ */
+export function fetchJob(changes: Partial<FetchJob> = {}): FetchJob {
+  return {
+    job_id: "f-1",
+    status: "queued",
+    asked_at: "2026-11-27T08:00:00+01:00",
+    finished_at: null,
+    failure: null,
+    result: null,
+    ...changes,
+  };
 }
