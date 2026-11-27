@@ -7,6 +7,9 @@ import type { components } from "./schema";
 /** Body of every error answer of the API. */
 export type Problem = components["schemas"]["Problem"];
 
+/** Kind of the problem answered for what the API does not have, such as no job yet. */
+export const NOT_FOUND: components["schemas"]["ErrorKind"] = "not_found";
+
 /** Base of every error the app raises itself, with a message for the athlete. */
 export class AppError extends Error {
   /**

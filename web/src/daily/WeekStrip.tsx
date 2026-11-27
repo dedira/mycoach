@@ -7,8 +7,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
 import { api, WEEK_PATH } from "@/api/client";
-import { isLasting, pollUntilOver } from "@/api/jobs";
-import { isFinished, SUCCEEDED } from "@/chat/Exchange";
+import {
+  freshUntilFinished,
+  isFinished,
+  isLasting,
+  pollUntilFinished,
+  SLOW_JOB_POLL_MS,
+  SUCCEEDED,
+} from "@/api/jobs";
 import type { components } from "@/api/schema";
 import { ProblemMessage } from "@/components/ProblemMessage";
 import { EffortBadge, type Tone } from "@/components/EffortBadge";
@@ -20,13 +26,9 @@ import { cn } from "@/lib/utils";
 import { isoDay, weekDays } from "./days";
 
 type PlannedWeek = components["schemas"]["PlannedWeek"];
-type ProposalJob = components["schemas"]["WeekProposalJobAnswer"];
-
-/** How often a week being proposed is asked about again. */
-const POLL_MS = 2_000;
 
 /** The wait between two reads of a week proposal. */
-const pollWhileRunning = pollUntilOver<ProposalJob>(POLL_MS, isFinished);
+const pollWhileRunning = pollUntilFinished(SLOW_JOB_POLL_MS);
 
 /** One line of a day: a planned session or a fixed commitment. */
 interface DayItem {
@@ -188,7 +190,12 @@ function PlanNextWeek() {
     "get",
     "/api/v1/week-proposals/{job_id}",
     { params: { path: { job_id: jobId ?? "" } } },
-    { enabled: hasJob, refetchInterval: pollWhileRunning },
+    {
+      enabled: hasJob,
+      refetchInterval: pollWhileRunning,
+      staleTime: freshUntilFinished,
+      refetchOnWindowFocus: false,
+    },
   );
   const hasLastingFailure = job.isError && isLasting(job.error);
   const isRunning = ask.isPending || (hasJob && !hasLastingFailure && !isFinished(job.data));

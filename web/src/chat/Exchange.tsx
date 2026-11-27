@@ -6,7 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
 import { api, FACTS_PATH, MEMORY_PATH, TODAY_PATH, WEEK_PATH } from "../api/client";
-import { pollUntilOver } from "../api/jobs";
+import { FAILED, freshUntilFinished, isFinished, pollUntilFinished, SUCCEEDED } from "../api/jobs";
 import type { components } from "../api/schema";
 import { ProblemMessage } from "../components/ProblemMessage";
 import { describeFact } from "./describeFact";
@@ -19,17 +19,8 @@ type ProposalOutcome = components["schemas"]["ProposalOutcome"];
 /** How often a message still being processed is asked about again. */
 export const POLL_MS = 1_000;
 
-/** Status of a job that ended with what came of the message. */
-export const SUCCEEDED: MessageJob["status"] = "succeeded";
-
-/** Status of a job that ended without processing the message. */
-const FAILED: MessageJob["status"] = "failed";
-
 /** Outcome of a message the coach understood. */
 const UNDERSTOOD = "understood" satisfies ProcessingOutcome;
-
-/** Statuses of a job that is over: it will not change any more. */
-const FINISHED: ReadonlySet<MessageJob["status"]> = new Set([SUCCEEDED, FAILED]);
 
 /** What the athlete is told for each way a message was not understood. */
 const ADVICE: Readonly<Record<Exclude<ProcessingOutcome, typeof UNDERSTOOD>, string>> = {
@@ -41,35 +32,12 @@ const ADVICE: Readonly<Record<Exclude<ProcessingOutcome, typeof UNDERSTOOD>, str
 };
 
 /**
- * Tell whether a job is over.
- *
- * @param job - The job, `undefined` before it is first read.
- * @returns Whether it succeeded or failed.
- */
-export function isFinished(job: { readonly status: MessageJob["status"] } | undefined): boolean {
-  return job !== undefined && FINISHED.has(job.status);
-}
-
-/**
  * The wait between two reads of a message's job: none once the job is over or the API
  * answers a problem that will not pass by itself, such as a job it does not know; a busy
  * server, a server away or an answer without a problem, as from a restarting proxy, is
  * asked about again.
  */
-const pollUntilFinished = pollUntilOver<MessageJob>(POLL_MS, isFinished);
-
-/**
- * Say how long a job read stays fresh: for ever once the job is over, since it will not
- * change, so a finished exchange is never read again.
- *
- * @param query - The query reading the job.
- * @param query.state - What it read last.
- * @param query.state.data - The job as last read.
- * @returns How long the read stays fresh, in milliseconds.
- */
-function freshUntilFinished(query: { state: { data: MessageJob | undefined } }): number {
-  return isFinished(query.state.data) ? Infinity : 0;
-}
+const pollMessage = pollUntilFinished(POLL_MS);
 
 /**
  * Show one message and what came of it.
@@ -93,7 +61,7 @@ export function Exchange({
     "/api/v1/messages/{job_id}",
     { params: { path: { job_id: jobId } } },
     {
-      refetchInterval: pollUntilFinished,
+      refetchInterval: pollMessage,
       staleTime: freshUntilFinished,
       refetchOnWindowFocus: false,
     },

@@ -15,26 +15,24 @@ import {
   TODAY_PATH,
   WEEK_PATH,
 } from "@/api/client";
-import { isProblem } from "@/api/errors";
-import { isLasting, pollUntilOver } from "@/api/jobs";
+import { isProblem, NOT_FOUND } from "@/api/errors";
+import {
+  freshUntilFinished,
+  isFinished,
+  isLasting,
+  pollUntilFinished,
+  SLOW_JOB_POLL_MS,
+  SUCCEEDED,
+} from "@/api/jobs";
 import type { components } from "@/api/schema";
-import { isFinished, SUCCEEDED } from "@/chat/Exchange";
 import { ProblemMessage } from "@/components/ProblemMessage";
 import { Button } from "@/components/ui/button";
 import { formatDay } from "@/format";
 
-type FetchJob = components["schemas"]["FetchJobAnswer"];
 type FetchReply = components["schemas"]["FetchReply"];
-type ErrorKind = components["schemas"]["ErrorKind"];
-
-/** How often a fetch still running is asked about again. */
-const POLL_MS = 2_000;
-
-/** The kind of problem the API answers when no fetch was ever asked for. */
-const NOT_FOUND: ErrorKind = "not_found";
 
 /** The wait between two reads of a fetch. */
-const pollWhileRunning = pollUntilOver<FetchJob>(POLL_MS, isFinished);
+const pollWhileRunning = pollUntilFinished(SLOW_JOB_POLL_MS);
 
 /**
  * Show the button and where the latest fetch is.
@@ -67,14 +65,19 @@ export function FetchActivities() {
     "get",
     FETCH_JOB_PATH,
     { params: { path: { job_id: followedId ?? "" } } },
-    { enabled: followedId !== null, refetchInterval: pollWhileRunning },
+    {
+      enabled: followedId !== null,
+      refetchInterval: pollWhileRunning,
+      staleTime: freshUntilFinished,
+      refetchOnWindowFocus: false,
+    },
   );
   const { data } = job;
   const isNeverFetched = isProblem(latest.error) && latest.error.kind === NOT_FOUND;
-  const hasLatestFailure = latest.isError && !isNeverFetched;
+  const hasLatestFailure = latest.isError && !isNeverFetched && startedId === null;
   const hasLastingFailure = job.isError && isLasting(job.error);
   const isReadRunning = data !== undefined && !isFinished(data) && !hasLastingFailure;
-  const isStartedUnread = startedId !== null && job.isPending;
+  const isStartedUnread = startedId !== null && data === undefined && !hasLastingFailure;
   const isRunning = start.isPending || isStartedUnread || isReadRunning;
   const result = data?.status === SUCCEEDED ? data.result : null;
   const isOver = !isRunning;

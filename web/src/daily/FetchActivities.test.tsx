@@ -140,6 +140,40 @@ describe("FetchActivities", () => {
     expect(todayReads).toBe(1);
   });
 
+  it("drops the failed read of the last fetch once a new fetch is asked for", async () => {
+    const busy: Problem = { kind: "busy", detail: "The server is busy." };
+    apiServer.use(
+      http.get("/api/v1/fetches/latest", () => HttpResponse.json(busy, { status: 503 })),
+      http.post("/api/v1/fetches", () => HttpResponse.json(fetchJob(), { status: 202 })),
+      http.get("/api/v1/fetches/f-1", () =>
+        HttpResponse.json(fetchJob({ status: "succeeded", result: FETCHED })),
+      ),
+    );
+
+    openDaily();
+    expect(await screen.findByText(busy.detail)).toBeInTheDocument();
+    fireEvent.click(await fetchButton());
+
+    expect(await screen.findByText(/Fetched 2 activities/)).toBeInTheDocument();
+    expect(screen.queryByText(busy.detail)).toBeNull();
+  });
+
+  it("still says the fetch runs while its job cannot be read for a passing reason", async () => {
+    const away: Problem = { kind: "unavailable", detail: "A service is away." };
+    apiServer.use(
+      http.post("/api/v1/fetches", () => HttpResponse.json(fetchJob(), { status: 202 })),
+      http.get("/api/v1/fetches/f-1", () => HttpResponse.json(away, { status: 503 })),
+    );
+
+    openDaily();
+    fireEvent.click(await fetchButton());
+
+    expect(await screen.findByText("Fetching the latest activities.")).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(screen.getByText("Fetching the latest activities.")).toBeInTheDocument();
+    expect(await fetchButton()).toBeDisabled();
+  });
+
   it("says nothing when no fetch was ever asked for", async () => {
     openDaily();
 
