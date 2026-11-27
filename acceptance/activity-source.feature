@@ -42,3 +42,17 @@ Feature: Reading activities from the activity source
     Then it is stored apart from the other activities, with the reason
     And it is listed among the activities set aside
     And its values are not corrected or guessed
+
+  @AC-706 @N-06 @J-01 @poc @deterministic
+  Scenario: The latest activities are fetched from the daily view
+    Given an activity whose elevation data cannot be true, such as 12,600 m of gain over 9 km
+    When the athlete asks for the latest activities from the daily view
+    Then the daily view says how many activities came, over which days, and how many were set aside
+    And every activity fetched is stored locally
+
+  @AC-707 @N-06 @poc @deterministic
+  Scenario: A source failure is said in the daily view
+    Given the activity source fails while listing the activities
+    When the athlete asks for the latest activities from the daily view
+    Then the daily view says the fetch failed, naming the activity source and the failed step
+    And the athlete can ask for the latest activities again
