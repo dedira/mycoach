@@ -7,20 +7,51 @@ import type { components } from "./schema";
 /** Body of every error answer of the API. */
 export type Problem = components["schemas"]["Problem"];
 
+/** Base of every error the app raises itself, with a message for the athlete. */
+export class AppError extends Error {
+  /**
+   * Describe the error.
+   *
+   * @param message - What went wrong, in words for the athlete.
+   * @param options - The error that caused it, kept for the console.
+   */
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options);
+    this.name = new.target.name;
+  }
+}
+
 /**
  * An error answer whose body is not a problem, such as one written by a proxy or a
  * server that failed before the API could answer.
  */
-export class ServerFailure extends Error {
+export class ServerFailure extends AppError {
   /**
    * Describe the failure.
    *
    * @param status - The HTTP status of the answer.
+   * @param options - The error met while reading its body, if any.
    */
-  constructor(readonly status: number) {
-    super(`The server failed (status ${String(status)}).`);
-    this.name = "ServerFailure";
+  constructor(
+    readonly status: number,
+    options?: ErrorOptions,
+  ) {
+    super(`The server failed (status ${String(status)}).`, options);
   }
+}
+
+/** A value the API returned that the app cannot show, such as a malformed day. */
+export class UnreadableRecord extends AppError {}
+
+/**
+ * Tell whether a failure means the server could not be reached at all: `fetch` rejects
+ * with a `TypeError` when no answer comes.
+ *
+ * @param error - What a call failed with.
+ * @returns Whether no answer came.
+ */
+export function isUnreachable(error: unknown): boolean {
+  return error instanceof TypeError;
 }
 
 /**
@@ -51,10 +82,12 @@ export async function requireProblemOnError(response: Response): Promise<Respons
   if (response.ok) {
     return response;
   }
-  const body: unknown = await response
-    .clone()
-    .json()
-    .catch(() => undefined);
+  let body: unknown;
+  try {
+    body = await response.clone().json();
+  } catch (cause) {
+    throw new ServerFailure(response.status, { cause });
+  }
   if (!isProblem(body)) {
     throw new ServerFailure(response.status);
   }

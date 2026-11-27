@@ -3,6 +3,7 @@
  */
 import { describe, expect, it } from "vitest";
 
+import { UnreadableRecord } from "./api/errors";
 import { formatDay, formatKilometres, formatMinutes } from "./format";
 
 describe("formatDay", () => {
@@ -11,9 +12,15 @@ describe("formatDay", () => {
   });
 
   it("refuses what is not a day", () => {
-    expect(() => formatDay("soon")).toThrow("Not a day: soon");
-    expect(() => formatDay("2026-ab-01")).toThrow("Not a day: 2026-ab-01");
-    expect(() => formatDay("2026-11-26T00:00:00")).toThrow("Not a day");
+    for (const notADay of [
+      "soon",
+      "2026-ab-01",
+      "2026-11-26T00:00:00",
+      "2026-02-30",
+      "2026-13-01",
+    ]) {
+      expect(() => formatDay(notADay)).toThrow(UnreadableRecord);
+    }
   });
 });
 

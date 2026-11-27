@@ -31,6 +31,11 @@ describe("shouldRetry", () => {
     expect(shouldRetry(0, new ServerFailure(502))).toBe(false);
   });
 
+  it("never tries again an answer that cannot be read, or a bug", () => {
+    expect(shouldRetry(0, new SyntaxError("Unexpected end of JSON input"))).toBe(false);
+    expect(shouldRetry(0, new Error("Query data cannot be undefined"))).toBe(false);
+  });
+
   it("never tries again an error the athlete must act on", () => {
     for (const kind of ["not_found", "conflict", "invalid", "configuration", "internal"] as const) {
       expect(shouldRetry(0, problem(kind))).toBe(false);

@@ -4,7 +4,7 @@
  */
 import { QueryClient } from "@tanstack/react-query";
 
-import { isProblem, ServerFailure, type Problem } from "./errors";
+import { isProblem, isUnreachable, type Problem } from "./errors";
 
 /** Kinds of error that pass by themselves: the server was busy or a service was away. */
 const PASSING_KINDS: ReadonlySet<Problem["kind"]> = new Set(["busy", "unavailable"]);
@@ -20,8 +20,8 @@ const FRESH_FOR_MS = 30_000;
 
 /**
  * Tell whether a failed read is tried again: only for an error that passes by itself,
- * or when the server could not be reached, never for one the athlete must act on or a
- * failure of the server.
+ * or when the server could not be reached, never for one the athlete must act on, a
+ * failure of the server or a bug.
  *
  * @param failures - How many times the read was tried again already: 0 after the first
  * failure.
@@ -29,8 +29,7 @@ const FRESH_FOR_MS = 30_000;
  * @returns Whether to try again.
  */
 export function shouldRetry(failures: number, error: unknown): boolean {
-  const isUnreachable = !isProblem(error) && !(error instanceof ServerFailure);
-  const passes = isUnreachable || (isProblem(error) && PASSING_KINDS.has(error.kind));
+  const passes = isUnreachable(error) || (isProblem(error) && PASSING_KINDS.has(error.kind));
   return passes && failures < MAX_RETRIES;
 }
 

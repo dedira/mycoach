@@ -3,9 +3,10 @@
  */
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
-import { BrowserRouter, NavLink, Route, Routes } from "react-router";
+import { BrowserRouter, NavLink, Route, Routes, useLocation } from "react-router";
 
 import { createAppQueryClient } from "./api/queryClient";
+import { ScreenBoundary } from "./components/ScreenBoundary";
 import { NotFoundScreen } from "./screens/NotFoundScreen";
 import { TodayScreen } from "./screens/TodayScreen";
 
@@ -26,12 +27,26 @@ export function App() {
           </nav>
         </header>
         <main>
-          <Routes>
-            <Route path="/" element={<TodayScreen />} />
-            <Route path="*" element={<NotFoundScreen />} />
-          </Routes>
+          <Screens />
         </main>
       </BrowserRouter>
     </QueryClientProvider>
+  );
+}
+
+/**
+ * Show the screen of the address, a failure of one screen kept to that screen.
+ *
+ * @returns The screen.
+ */
+function Screens() {
+  const location = useLocation();
+  return (
+    <ScreenBoundary key={location.pathname}>
+      <Routes>
+        <Route path="/" element={<TodayScreen />} />
+        <Route path="*" element={<NotFoundScreen />} />
+      </Routes>
+    </ScreenBoundary>
   );
 }

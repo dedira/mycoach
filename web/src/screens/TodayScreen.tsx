@@ -25,7 +25,7 @@ export function TodayScreen() {
       <h2 id="today-title">Today</h2>
       {today.isPending && <p>Loading what is due.</p>}
       {today.isError && <ProblemMessage error={today.error} />}
-      {today.isSuccess && (
+      {today.data !== undefined && (
         <DebriefView debrief={today.data.debrief} days={today.data.summary.short.days} />
       )}
     </section>
@@ -41,19 +41,20 @@ export function TodayScreen() {
  * @returns The debrief.
  */
 function DebriefView({ debrief, days }: { readonly debrief: Debrief; readonly days: number }) {
-  const hasNothingToAsk = debrief.ask === null;
+  const { ask } = debrief;
   const hasUnreachable = debrief.cannot_reach.length > 0;
+  const hasNothingToDebrief = ask === null && !hasUnreachable;
   return (
     <>
-      {hasNothingToAsk && (
+      {hasNothingToDebrief && (
         <p>Nothing to debrief: no activity of the last {days} days to ask about.</p>
       )}
-      {debrief.ask !== null && (
+      {ask !== null && (
         <>
           <h3>Activities of the last {days} days without effort</h3>
           <ActivityList sessions={debrief.to_ask} />
-          <p>{debrief.ask.question}, for example:</p>
-          <blockquote>{debrief.ask.example_answer}</blockquote>
+          <p>{ask.question}, for example:</p>
+          <blockquote>{ask.example_answer}</blockquote>
         </>
       )}
       {hasUnreachable && (
@@ -95,12 +96,13 @@ function ActivityList({ sessions }: { readonly sessions: readonly SessionLoad[] 
  * @returns Its day, sport, and the duration and distance when known.
  */
 function describe(session: SessionLoad): string {
+  const { duration_minutes: minutes, distance_km: kilometres } = session;
   const parts = [formatDay(session.day), session.sport ?? SPORT_UNKNOWN];
-  if (session.duration_minutes !== null) {
-    parts.push(formatMinutes(session.duration_minutes));
+  if (minutes !== null) {
+    parts.push(formatMinutes(minutes));
   }
-  if (session.distance_km !== null) {
-    parts.push(formatKilometres(session.distance_km));
+  if (kilometres !== null) {
+    parts.push(formatKilometres(kilometres));
   }
   return parts.join(", ");
 }

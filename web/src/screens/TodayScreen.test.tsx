@@ -4,7 +4,7 @@
  */
 import { render, screen } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { App } from "../App";
 import type { Problem } from "../api/errors";
@@ -27,7 +27,7 @@ function openToday(answer: object, status = 200): void {
 }
 
 describe("TodayScreen", () => {
-  it("AC-306, AC-307: lists the activities without effort, asks in one question with an example", async () => {
+  it("lists the activities without effort and asks in one question with an example", async () => {
     openToday(
       dueToday({
         to_ask: [
@@ -61,7 +61,7 @@ describe("TodayScreen", () => {
     expect(screen.getByText("RPE 5 pour le vélo d'hier")).toBeInTheDocument();
   });
 
-  it("AC-307: says when there is nothing to debrief", async () => {
+  it("says when there is nothing to debrief", async () => {
     openToday(dueToday());
 
     expect(
@@ -73,6 +73,7 @@ describe("TodayScreen", () => {
     openToday(dueToday({ cannot_reach: [unratedSession({ sport: null, sport_family: "other" })] }));
 
     expect(await screen.findByRole("heading", { name: "Not asked yet" })).toBeInTheDocument();
+    expect(screen.queryByText(/Nothing to debrief/)).toBeNull();
     expect(screen.getByRole("listitem")).toHaveTextContent(
       "Thursday 26 November, sport unknown, 45 min",
     );
@@ -91,6 +92,22 @@ describe("TodayScreen", () => {
     render(<App />);
 
     expect(await screen.findByRole("alert")).toHaveTextContent("The server failed (status 502).");
+  });
+
+  it("keeps the header and says so when a record cannot be shown", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    openToday(
+      dueToday({
+        to_ask: [unratedSession({ day: "2026-02-30" })],
+        ask: { question: "q", example_answer: "e" },
+      }),
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The coach sent a day the app cannot read: 2026-02-30",
+    );
+    expect(screen.getByRole("heading", { name: "MyCoach" })).toBeInTheDocument();
+    spy.mockRestore();
   });
 
   it("shows text from the model as text, never as markup", async () => {
