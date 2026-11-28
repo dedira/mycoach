@@ -313,13 +313,15 @@ export interface paths {
         put?: never;
         /**
          * Start Activity Fetch
-         * @description Ask for the activities of the last 28 days from the activity platform.
+         * @description Ask for the activities of a window from the activity platform, 28 days by default.
          *
          *     Args:
          *         request: The request, for the application's jobs.
+         *         asked: The days to fetch; none sent means the default window.
          *
          *     Returns:
-         *         The job, or the one already queued or running.
+         *         The job, or the fetch of the same days already queued or running; a fetch of
+         *         other days still pending refuses it.
          */
         post: operations["start_activity_fetch"];
         delete?: never;
@@ -861,8 +863,22 @@ export interface components {
             facts: components["schemas"]["ListedFact"][];
         };
         /**
+         * FetchAsked
+         * @description The days a fetch reads, both optional.
+         *
+         *     Attributes:
+         *         since: First day; by default 28 days before the last one.
+         *         until: Last day included; by default today, on the server's clock.
+         */
+        FetchAsked: {
+            /** Since */
+            since?: string | null;
+            /** Until */
+            until?: string | null;
+        };
+        /**
          * FetchJobAnswer
-         * @description A job fetching the activities of the default window.
+         * @description A job fetching the activities of a window.
          *
          *     Attributes:
          *         result: What was fetched, once it succeeded.
@@ -2411,7 +2427,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["FetchAsked"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             202: {
@@ -2420,6 +2440,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FetchJobAnswer"];
+                };
+            };
+            /** @description A fetch of other days is queued or running: ask again once it ends */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The days are not dates, or the first comes after the last */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server cannot read or write its files, or failed */

@@ -19,7 +19,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validato
 
 from mycoach.activities import Activity
 from mycoach.api.errors import Problem, job_problem
-from mycoach.application.fetching import FetchedActivities
+from mycoach.application.fetching import FetchedActivities, fetch_window
 from mycoach.application.jobs import (
     JobKind,
     JobRunner,
@@ -61,7 +61,15 @@ NOT_AN_IDENTIFIER = (HTTPStatus.UNPROCESSABLE_ENTITY, "The identifier is not a w
 """Answer when a job or message identifier is not a UUID."""
 
 START_ERRORS = _problems(BUSY, FAILED)
-"""Error answers of asking for a week proposal or a fetch."""
+"""Error answers of asking for a week proposal."""
+
+FETCH_ERRORS = _problems(
+    (HTTPStatus.CONFLICT, "A fetch of other days is queued or running: ask again once it ends"),
+    (HTTPStatus.UNPROCESSABLE_ENTITY, "The days are not dates, or the first comes after the last"),
+    BUSY,
+    FAILED,
+)
+"""Error answers of asking for a fetch."""
 
 SEND_ERRORS = _problems(
     (HTTPStatus.CONFLICT, "A job of another kind has this identifier: draw another one"),
@@ -178,13 +186,27 @@ class FetchReply(BaseModel):
 
 
 class FetchJobAnswer(JobAnswer):
-    """A job fetching the activities of the default window.
+    """A job fetching the activities of a window.
 
     Attributes:
         result: What was fetched, once it succeeded.
     """
 
     result: FetchReply | None
+
+
+class FetchAsked(BaseModel):
+    """The days a fetch reads, both optional.
+
+    Attributes:
+        since: First day; by default 28 days before the last one.
+        until: Last day included; by default today, on the server's clock.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    since: dt.date | None = None
+    until: dt.date | None = None
 
 
 class MessageSent(BaseModel):
@@ -313,16 +335,20 @@ def read_week_proposal(job_id: uuid.UUID, request: Request) -> WeekProposalJobAn
     return _week_proposal(job)
 
 
-def start_activity_fetch(request: Request) -> FetchJobAnswer:
-    """Ask for the activities of the last 28 days from the activity platform.
+def start_activity_fetch(request: Request, asked: FetchAsked | None = None) -> FetchJobAnswer:
+    """Ask for the activities of a window from the activity platform, 28 days by default.
 
     Args:
         request: The request, for the application's jobs.
+        asked: The days to fetch; none sent means the default window.
 
     Returns:
-        The job, or the one already queued or running.
+        The job, or the fetch of the same days already queued or running; a fetch of
+        other days still pending refuses it.
     """
-    return _fetch(start_fetch(runner_of(request)))
+    days = asked or FetchAsked()
+    window = fetch_window(days.since, days.until)
+    return _fetch(start_fetch(runner_of(request), window))
 
 
 def read_latest_fetch(request: Request) -> FetchJobAnswer:
@@ -495,7 +521,7 @@ JOB_ROUTES = (
         latest=read_latest_fetch,
         read=read_fetch,
         answer=FetchJobAnswer,
-        start_errors=START_ERRORS,
+        start_errors=FETCH_ERRORS,
     ),
     JobRoutes(
         path="/messages",

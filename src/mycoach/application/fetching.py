@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict
 
 from mycoach.activities import Activity
 from mycoach.application.settings import data_directory, required_secret, write_lock
+from mycoach.errors import FetchWindowError
 from mycoach.quality import QualityIssue, quality_issues
 from mycoach.sources.garmin_personal_api import (
     SOURCE_NAME,
@@ -81,17 +82,37 @@ def fetch_activities(since: date, until: date, *, download_files: bool) -> Fetch
     )
 
 
-def fetch_recent_activities() -> FetchedActivities:
-    """Fetch the activities of the default window up to today, without their files.
+class FetchWindow(BaseModel):
+    """The days a fetch reads.
+
+    Attributes:
+        since: First day.
+        until: Last day included.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    since: date
+    until: date
+
+
+def fetch_window(since: date | None, until: date | None) -> FetchWindow:
+    """Complete the days asked for with the default window.
+
+    Args:
+        since: First day, or `None` for the default window before the last day.
+        until: Last day included, or `None` for today, on the server's clock.
 
     Returns:
-        What was fetched.
+        The window.
 
     Raises:
-        ConfigurationError: The API key is missing.
-        ActivitySourceError: The source cannot be reached or refuses the request.
+        FetchWindowError: The first day comes after the last one.
     """
-    today = datetime.now().astimezone().date()
-    return fetch_activities(
-        today - timedelta(days=DEFAULT_WINDOW_DAYS), today, download_files=False
-    )
+    last = until or datetime.now().astimezone().date()
+    first = since or last - timedelta(days=DEFAULT_WINDOW_DAYS)
+    if first > last:
+        raise FetchWindowError(
+            f"The first day {first} comes after the last day {last}: swap or change them"
+        )
+    return FetchWindow(since=first, until=last)

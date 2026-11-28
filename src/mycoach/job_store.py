@@ -66,6 +66,8 @@ class StoredJob(BaseModel):
         result: What the operation returned, as JSON, once it succeeded.
         error_type: The name of the domain error it failed with, once it failed.
         error: That error, in words.
+        inputs: What it was asked for with, as JSON, such as the days of a fetch; None
+            for an operation that takes nothing, and in the files of earlier versions.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid", validate_by_name=True)
@@ -78,6 +80,7 @@ class StoredJob(BaseModel):
     result: JsonValue | None
     error_type: str | None
     error: str | None
+    inputs: JsonValue | None = None
 
     @model_validator(mode="after")
     def _fits_its_status(self) -> Self:
