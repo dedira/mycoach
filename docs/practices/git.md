@@ -25,6 +25,11 @@ Example: `feat/replan-from-message`.
 ### Rebasing a long branch
 **Condensed:** Before rebasing a long branch, back it up. Resolve conflicts by intent, then diff the rebased tree against the backup before pushing.
 
+### Stacked pull requests
+**Condensed:** Before squash-merging a pull request that another one is based on, retarget that other one to `main` (`gh pr edit N --base main`). Then rebase it onto `main` (`git rebase --onto origin/main OLD_BASE_TIP`), push, wait for its CI and merge it.
+
+Deleting a branch, as `--delete-branch` does on merge, closes every pull request based on it. A closed pull request cannot change its base, and GitHub refuses to reopen it once its branch was force-pushed: it then has to be replaced by a new pull request, which loses its review history (#71, replaced by #74).
+
 ### Pull requests
 **Condensed:** One pull request per coherent change, from the repository template, in English. The body says what the athlete gains, which `AC-xxx` are added, changed or verified, and how to check it. It closes the issues it resolves with `Closes #n`.
 

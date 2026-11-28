@@ -67,6 +67,7 @@ Discovery is done. The build phase is open **for the POC only** (ADR 0003). Do n
 - A commit created by an AI agent carries a `Co-Authored-By:` trailer identifying the agent.
 - Branches: `type/short-description`, 40 characters at most, cut from an up-to-date `main`.
 - Back up a long branch before rebasing, then diff the result against the backup.
+- Stacked pull requests: retarget the next one to `main` before squash-merging its base, then rebase it onto `main`; deleting a base branch closes the pull requests on it.
 - Pull request bodies are user oriented, list the `AC-xxx` they add, change or verify, and close the issues they resolve.
 - Deferred work is a GitHub issue opened from a repository template (bug, build, documentation, technical task), never a note kept elsewhere.
 - Review comments are verified in the real code, short, with a suggested fix when one fits.
