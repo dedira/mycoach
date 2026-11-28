@@ -34,7 +34,7 @@ from mycoach.store import LocalActivityStore
 from mycoach.write_lock import WriteLock
 from tests.fixtures import load_garmin_payload
 from tests.fixtures.recorded_week import RECORDED_WEEK, VIRTUAL_RIDE
-from tests.functional.product import Product
+from tests.functional.product import LOAD, Product
 
 BUILT_SCENARIOS = frozenset({"AC-200", "AC-206", "AC-907", "AC-908"})
 """Load scenarios fully built and verified here."""
@@ -377,7 +377,7 @@ def compute(load_dir: Path, load_run: LoadRun, product: Product) -> None:
         load_run: Run of the scenario.
         product: The product's API.
     """
-    load_run.summary = LoadSummary.model_validate(product.get("/load"))
+    load_run.summary = LoadSummary.model_validate(product.get(LOAD))
 
 
 @then("each activity and the match contribute to the weekly load")

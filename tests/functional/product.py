@@ -30,6 +30,39 @@ MAX_POLLS = 3000
 """Polls before a job counts as stuck: a minute, far more than a replayed job needs.
 Counted in polls, not seconds, since a scenario may freeze the clock."""
 
+TODAY = "/today"
+"""Route of what is due today."""
+
+LOAD = "/load"
+"""Route of the training load."""
+
+FACTS = "/facts"
+"""Route of the recorded facts."""
+
+FACT_REMOVALS = "/facts/removals"
+"""Route removing recorded facts."""
+
+MEMORY = "/memory"
+"""Route of what the coach remembers."""
+
+ACCEPT_PROPOSAL = "/memory/proposals/{proposal_id}/accept"
+"""Route accepting a proposal to remember, by its identifier."""
+
+CURRENT_WEEK = "/weeks/current"
+"""Route of the current week's plan."""
+
+NEXT_WEEK = "/weeks/next"
+"""Route of next week's plan."""
+
+FETCHES = "/fetches"
+"""Route of the fetch jobs."""
+
+MESSAGES = "/messages"
+"""Route of the message jobs."""
+
+WEEK_PROPOSALS = "/week-proposals"
+"""Route of the jobs proposing next week."""
+
 JOIN_SECONDS = 30.0
 """Longest wait, at the end of a scenario, for a job still running."""
 
@@ -114,15 +147,18 @@ def served_product() -> Iterator[Product]:
         The product.
 
     Raises:
-        AssertionError: A job still ran when the scenario ended.
+        AssertionError: A job still ran when the scenario ended; a scenario that already
+            failed keeps its own error.
     """
     app: FastAPI = create_app()
+    runner: JobRunner = app.state.runner
     with TestClient(app) as client:
         try:
             yield Product(client)
-        finally:
-            runner: JobRunner = app.state.runner
-            assert runner.join_all(JOIN_SECONDS), "a job still runs after the scenario"
+        except BaseException:
+            runner.join_all(JOIN_SECONDS)
+            raise
+        assert runner.join_all(JOIN_SECONDS), "a job still runs after the scenario"
 
 
 @pytest.fixture

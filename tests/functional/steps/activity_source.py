@@ -31,7 +31,7 @@ from mycoach.sources.garmin_personal_api import (
 )
 from mycoach.store import ACTIVITIES_DIR, QUARANTINE_DIR
 from tests.fixtures import load_garmin_payload
-from tests.functional.product import Product
+from tests.functional.product import FETCHES, Product
 
 BUILT_SCENARIOS = frozenset({"AC-700", "AC-701", "AC-702", "AC-703", "AC-705"})
 """Scenarios of the feature whose behaviour is fully built and verified here."""
@@ -54,8 +54,8 @@ WINDOW_END = "2030-01-31"
 HEART_RATE_FIELD = "average_hr_bpm"
 """Name of the average heart rate among the missing measurements."""
 
-FETCHES = "/fetches"
-"""Route of the fetch jobs."""
+SECONDS_PER_MINUTE = 60
+"""Seconds in a minute, to read a duration given in seconds."""
 
 MINUTES_PER_HOUR = 60
 """Minutes in an hour, to write a duration as the athlete reads it."""
@@ -311,7 +311,7 @@ def _summary(activity: dict[str, Any]) -> str:
         a missing one.
     """
     start = datetime.fromisoformat(activity["start_local"])
-    minutes = round(activity["duration_s"] / MINUTES_PER_HOUR)
+    minutes = round(activity["duration_s"] / SECONDS_PER_MINUTE)
     distance, gain, heart_rate = (
         activity["distance_m"],
         activity["elevation_gain_m"],
