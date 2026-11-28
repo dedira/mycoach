@@ -582,7 +582,7 @@
     "/api/v1/fetches": {
       "post": {
         "summary": "Start Activity Fetch",
-        "description": "Ask for the activities of a window from the activity platform, 28 days by default.\n\nArgs:\n    request: The request, for the application's jobs.\n    asked: The days to fetch; none sent means the default window.\n\nReturns:\n    The job. Without days, the fetch already queued or running if any; with days,\n    a refusal while another fetch is pending, since its days may be others.",
+        "description": "Ask for the activities of a window from the activity platform, 28 days by default.\n\nArgs:\n    request: The request, for the application's jobs.\n    asked: The days to fetch; none sent means the default window.\n\nReturns:\n    The job, or the fetch of the same days already queued or running; a fetch of\n    other days still pending refuses it.",
         "operationId": "start_activity_fetch",
         "requestBody": {
           "content": {
@@ -613,7 +613,7 @@
             }
           },
           "409": {
-            "description": "Another fetch is pending and days were given: ask again once it ends",
+            "description": "A fetch of other days is queued or running: ask again once it ends",
             "content": {
               "application/json": {
                 "schema": {

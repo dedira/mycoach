@@ -320,8 +320,8 @@ export interface paths {
          *         asked: The days to fetch; none sent means the default window.
          *
          *     Returns:
-         *         The job. Without days, the fetch already queued or running if any; with days,
-         *         a refusal while another fetch is pending, since its days may be others.
+         *         The job, or the fetch of the same days already queued or running; a fetch of
+         *         other days still pending refuses it.
          */
         post: operations["start_activity_fetch"];
         delete?: never;
@@ -2442,7 +2442,7 @@ export interface operations {
                     "application/json": components["schemas"]["FetchJobAnswer"];
                 };
             };
-            /** @description Another fetch is pending and days were given: ask again once it ends */
+            /** @description A fetch of other days is queued or running: ask again once it ends */
             409: {
                 headers: {
                     [name: string]: unknown;

@@ -30,7 +30,7 @@ from dataclasses import dataclass
 from functools import partial
 from typing import Any
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, ValidationError
+from pydantic import AwareDatetime, BaseModel, ConfigDict, JsonValue, ValidationError
 
 from mycoach.application.fetching import FetchedActivities, FetchWindow, fetch_activities
 from mycoach.application.messages import (
@@ -139,21 +139,23 @@ class JobRunner:
         self._recovered = False
 
     def start_once(
-        self, kind: JobKind, operation: Operation, *, joins_pending: bool = True
+        self, kind: JobKind, operation: Operation, inputs: JsonValue | None = None
     ) -> StoredJob:
         """Ask for a job, or return the one of its kind already queued or running.
+
+        One job of a kind runs at a time. A pending one is returned only when it was asked
+        for with the same inputs, so a client never waits for work it did not ask for.
 
         Args:
             kind: Which operation.
             operation: The operation.
-            joins_pending: Return the job of its kind already queued or running; when
-                `False`, refuse instead, since that job may run other inputs.
+            inputs: What it is asked for with, kept on the job; None when it takes nothing.
 
         Returns:
             The job, queued or running.
 
         Raises:
-            JobPendingError: A job of its kind is pending and `joins_pending` is `False`.
+            JobPendingError: A job of its kind is pending with other inputs.
             ConfigurationError: A job file cannot be read or written.
             WriteLockTimeoutError: Another writer held the write lock too long.
         """
@@ -164,13 +166,14 @@ class JobRunner:
                 for job in (self._settled(store, job) for job in store.all() if job.kind is kind)
                 if job.status in PENDING
             ]
-            if pending and not joins_pending:
+            if pending and pending[0].inputs != inputs:
                 raise JobPendingError(
-                    f"A {kind.value} is already queued or running: ask again once it ends"
+                    f"A {kind.value} asked for other inputs is queued or running:"
+                    " ask again once it ends"
                 )
             if pending:
                 return pending[0]
-            return self._queue(store, kind, str(uuid.uuid4()), operation)
+            return self._queue(store, kind, str(uuid.uuid4()), operation, inputs)
 
     def enqueue(self, kind: JobKind, job_id: str, prepare: Callable[[], Operation]) -> StoredJob:
         """Queue a job named by its identifier, or return the job that already has it.
@@ -278,7 +281,12 @@ class JobRunner:
                 worker.join(remaining)
 
     def _queue(
-        self, store: LocalJobStore, kind: JobKind, job_id: str, operation: Operation
+        self,
+        store: LocalJobStore,
+        kind: JobKind,
+        job_id: str,
+        operation: Operation,
+        inputs: JsonValue | None = None,
     ) -> StoredJob:
         """Store a new job as queued and make sure a worker runs its kind.
 
@@ -289,6 +297,7 @@ class JobRunner:
             kind: Which operation.
             job_id: Its identifier.
             operation: What it runs.
+            inputs: What it was asked for with, kept on the job.
 
         Returns:
             The job, queued.
@@ -302,6 +311,7 @@ class JobRunner:
             result=None,
             error_type=None,
             error=None,
+            inputs=inputs,
         )
         store.save(job)
         self._hold(store, job, operation)
@@ -423,29 +433,26 @@ def start_week_proposal(runner: JobRunner) -> TypedJob[WeekProposal]:
     return _typed(runner.start_once(JobKind.WEEK_PROPOSAL, propose_next_week), WeekProposal)
 
 
-def start_fetch(
-    runner: JobRunner, window: FetchWindow, *, joins_pending: bool
-) -> TypedJob[FetchedActivities]:
+def start_fetch(runner: JobRunner, window: FetchWindow) -> TypedJob[FetchedActivities]:
     """Ask for the activities of a window, without their original files.
 
-    Two fetches never run at once, so they never write the same activities together.
+    Two fetches never run at once. The fetch already queued or running is returned when
+    it reads the same days, as a double tap asks.
 
     Args:
         runner: The jobs of the server.
         window: The days to fetch.
-        joins_pending: When a fetch is already queued or running, return it, as the
-            default window asks; otherwise refuse, since its days may be others.
 
     Returns:
-        The job, or the one already queued or running when `joins_pending`.
+        The job.
 
     Raises:
-        JobPendingError: Another fetch is queued or running, and the days were given.
+        JobPendingError: Another fetch, of other days, is queued or running.
         ConfigurationError: A job file cannot be read or written.
         WriteLockTimeoutError: Another writer held the write lock too long.
     """
     operation = partial(fetch_activities, window.since, window.until, download_files=False)
-    job = runner.start_once(JobKind.FETCH, operation, joins_pending=joins_pending)
+    job = runner.start_once(JobKind.FETCH, operation, window.model_dump(mode="json"))
     return _typed(job, FetchedActivities)
 
 

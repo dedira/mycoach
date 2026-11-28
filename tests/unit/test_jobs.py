@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, JsonValue
 
 from mycoach.application.jobs import JobKind, JobRunner
 from mycoach.application.settings import DATA_DIR_ENV
@@ -118,8 +118,8 @@ def test_a_second_start_returns_the_running_job(data_dir: Path) -> None:
     assert calls == [1]
 
 
-def test_a_start_that_must_not_join_is_refused_while_one_is_pending(data_dir: Path) -> None:
-    """A job asked for other inputs never comes back as the one already running."""
+def test_a_start_with_other_inputs_is_refused_while_one_is_pending(data_dir: Path) -> None:
+    """A pending job comes back only for the same inputs; other inputs wait for it to end."""
     runner = JobRunner()
     release = threading.Event()
 
@@ -132,13 +132,20 @@ def test_a_start_that_must_not_join_is_refused_while_one_is_pending(data_dir: Pa
         release.wait(WAIT_SECONDS)
         return Answer(value=1)
 
-    runner.start_once(JobKind.FETCH, operation)
-    with pytest.raises(JobPendingError, match="fetch"):
-        runner.start_once(JobKind.FETCH, operation, joins_pending=False)
+    season: JsonValue = {"since": "2025-09-01", "until": "2026-03-15"}
+    first = runner.start_once(JobKind.FETCH, operation, season)
+    assert (
+        runner.start_once(
+            JobKind.FETCH, operation, {"since": "2025-09-01", "until": "2026-03-15"}
+        ).job_id
+        == first.job_id
+    )
+    with pytest.raises(JobPendingError, match="other inputs"):
+        runner.start_once(JobKind.FETCH, operation, {"since": "2026-02-15", "until": "2026-03-15"})
     release.set()
     assert runner.join_all(WAIT_SECONDS)
 
-    assert runner.start_once(JobKind.FETCH, operation, joins_pending=False).job_id
+    assert runner.get(first.job_id).inputs == season
 
 
 def test_named_jobs_queue_in_order_and_are_asked_for_once(data_dir: Path) -> None:

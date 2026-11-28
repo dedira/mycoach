@@ -64,7 +64,7 @@ START_ERRORS = _problems(BUSY, FAILED)
 """Error answers of asking for a week proposal."""
 
 FETCH_ERRORS = _problems(
-    (HTTPStatus.CONFLICT, "Another fetch is pending and days were given: ask again once it ends"),
+    (HTTPStatus.CONFLICT, "A fetch of other days is queued or running: ask again once it ends"),
     (HTTPStatus.UNPROCESSABLE_ENTITY, "The days are not dates, or the first comes after the last"),
     BUSY,
     FAILED,
@@ -343,13 +343,12 @@ def start_activity_fetch(request: Request, asked: FetchAsked | None = None) -> F
         asked: The days to fetch; none sent means the default window.
 
     Returns:
-        The job. Without days, the fetch already queued or running if any; with days,
-        a refusal while another fetch is pending, since its days may be others.
+        The job, or the fetch of the same days already queued or running; a fetch of
+        other days still pending refuses it.
     """
     days = asked or FetchAsked()
     window = fetch_window(days.since, days.until)
-    is_default = days.since is None and days.until is None
-    return _fetch(start_fetch(runner_of(request), window, joins_pending=is_default))
+    return _fetch(start_fetch(runner_of(request), window))
 
 
 def read_latest_fetch(request: Request) -> FetchJobAnswer:
