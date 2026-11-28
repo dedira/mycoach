@@ -28,14 +28,14 @@ A check run in the working tree is not a check of the commit: it sees changes no
 Option 1, chosen by the athlete on 2026-11-28, with the lock tests on macOS and Windows run when a pull request changes the lock, its tests or the lockfile, and by hand otherwise.
 
 - `mise run ci` runs everything CI runs: `mise run check` (hooks on the whole tree, unit and functional tests, web app checks), then `mise run image:check` (the image builds, the Compose file is valid, each command starts, the web app and the knowledge are found inside the image).
-- The pre-push hook runs `scripts/check_pushed.py`: it checks the pushed commit out in a worktree outside the repository (`~/.cache/mycoach/pushed-check`), kept between pushes so its dependencies are reused, removes every file git does not track but the installed dependencies, installs from the lockfiles and runs `mise run ci`, with an environment holding only what the tools need. `mise run check:pushed` runs it by hand.
-- The CI workflow runs on pull requests and by hand, in one Linux job running `mise run ci`. It no longer runs on `main`: a squash merge of a branch cut from an up-to-date `main` was checked on its pull request.
-- The lock tests on macOS and Windows have their own workflow, filtered on the files of the lock.
+- The pre-push hook runs `scripts/check_pushed.py`: it checks the pushed commit out in a worktree outside the repository (`~/.cache/mycoach/pushed-check`), held by one push at a time and kept between pushes so its dependencies are reused, removes every file git does not track but the installed dependencies, installs from the lockfiles and runs `mise run ci`, with an environment holding only what the tools need. Its git commands drop the variables git hands its hooks, so they never act on the athlete's working tree. `mise run check:pushed` runs it by hand.
+- The CI workflow runs on pull requests and by hand, in one Linux job running `mise run ci`. It no longer runs on `main`. A pull request is merged only when its branch is up to date with `main` and green on that state, so what lands on `main` was checked.
+- The lock tests on macOS and Windows have their own workflow, filtered on the lock, its errors, its tests, the lockfile and the pinned tools.
 
 ## Consequences
 
 - A push takes a few minutes more; a failing check stops it, as CI would have, before any minute is spent.
 - A push with `--no-verify` skips the hook; the pull request's CI still checks the commit.
-- A change that breaks `main` without passing through a pull request is not checked by CI. Every change goes through a pull request.
+- A change that reaches `main` without a pull request is not checked by CI: every change goes through one, merged only when up to date with `main`.
 - ADR 0008's consequence that CI runs the lock tests on each system now holds for every change to the lock, not for every pull request.
 - If the minutes run short again, making the repository public is the next step.

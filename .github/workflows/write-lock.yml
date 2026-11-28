@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - src/mycoach/write_lock.py
+      - src/mycoach/errors.py
+      - mise.toml
       - tests/unit/test_write_lock.py
       - pdm.lock
       - .github/workflows/write-lock.yml

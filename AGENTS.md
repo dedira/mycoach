@@ -53,7 +53,7 @@ Discovery is done. The build phase is open **for the POC only** (ADR 0003). Do n
 - The git hook checks staged files at commit time. Before a push, the pre-push hook runs everything CI runs on a clean copy of the pushed commit (ADR 0013).
 - Pinned tools and a committed lockfile. Local and CI install the same artefacts.
 - Non-trivial changes get an AI review before merge, iterated to zero blocker and zero major, three passes at most. Past the third, the agent stops and presents what is left to the maintainer, who plans it for later as issues.
-- Once a pull request is mergeable (AI review without blocker or major, CI green), the agent merges it by squash and starts the next step; it asks the maintainer only for a decision that is theirs.
+- Once a pull request is mergeable (AI review without blocker or major, branch up to date with `main`, CI green on it), the agent merges it by squash and starts the next step; it asks the maintainer only for a decision that is theirs.
 - Docs pass before a pull request: update docs, acceptance criteria and knowledge cards, or state that none is needed.
 - Architecture pages in `docs/architecture/` change in the same pull request as the code that would contradict them; each element is marked Built or Planned.
 - A push is unfinished until its pre-push check passes, and a pull request until its CI run has a verdict.
