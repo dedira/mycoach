@@ -1,0 +1,35 @@
+name: Write lock on macOS and Windows
+
+on:
+  pull_request:
+    paths:
+      - src/mycoach/write_lock.py
+      - tests/unit/test_write_lock.py
+      - pdm.lock
+      - .github/workflows/write-lock.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: write-lock-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  write-lock:
+    name: Write lock on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-2025]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a  # v5.2.10
+        with:
+          version: 2026.11.9
+      - name: Install from the lockfile
+        run: pdm install --frozen-lockfile
+      - name: Run the lock tests natively on this system (Linux runs them in the CI workflow)
+        run: pdm run pytest tests/unit/test_write_lock.py

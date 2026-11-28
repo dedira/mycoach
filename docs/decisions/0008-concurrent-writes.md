@@ -8,7 +8,7 @@
 > **TL;DR**
 > - The athlete may run MyCoach on Linux, macOS or Windows, and its data may later live on a NAS or in the cloud (ADR 0002). So no Linux-only mechanism, and no mechanism that silently fails on a shared folder or a network file system.
 > - Decided, in four parts: every process may write (1.1); a cross-platform lock library, filelock, on one lock file (2.3, 3.1); a lock inside the server for its threads (4); and a check, before every read-modify-write is stored, that the file has not changed, so that a failed lock raises an error instead of losing an update (5.1).
-> - To check on each platform, not to assume: CI runs the lock tests on Linux, macOS and Windows.
+> - To check on each platform, not to assume: CI runs the lock tests on Linux, macOS and Windows (on macOS and Windows when the lock changes, ADR 0013).
 
 ## Context
 
@@ -91,7 +91,7 @@ Accepted by the athlete on 2026-11-26: **1.1, every process may write; 2.3, file
 - filelock is added with the lockfile; its licence is checked in its package metadata first.
 - One module owns the write lock: the lock file `data/.write.lock` (ignored, never read as data), a timeout with a domain error naming the file, and the lock inside the process. Every store write and every read-modify-write in the application layer goes through it; model calls never run while it is held.
 - The two rewrites check what they read before storing: removing facts keeps its check; accepting a memory proposal refuses if the constraints file changed since it was read.
-- CI runs the lock's tests on Linux, macOS and Windows runners: two processes, one waits; a timeout raises the domain error. The rest of the suite stays on Linux.
+- CI runs the lock's tests on Linux, macOS and Windows runners: two processes, one waits; a timeout raises the domain error. The rest of the suite stays on Linux. Since ADR 0013, macOS and Windows run them when a pull request changes the lock, its tests or the lockfile.
 - Running the whole product natively on Windows is not claimed by this record: the stores fsync folders by opening them, which Windows does not allow. That is listed in [Deployment](../architecture/deployment.md) as a known limit, to fix if a native Windows run is wanted.
 - [Data](../architecture/data.md) and [Deployment](../architecture/deployment.md) describe the lock, and that on Docker Desktop for macOS or Windows the check of 5.1 is what guarantees no lost update.
 

@@ -6,7 +6,7 @@ How MyCoach is built and documented, by humans and AI agents alike. Each rule ha
 > - Behaviour is specified as versioned acceptance criteria, and functional tests verify it.
 > - Code is typed at every boundary, never invents missing data, and respects the
 >   architecture contracts from [responsibilities](../architecture/responsibilities.md).
-> - Small atomic commits, hooks green locally, CI identical to local, an AI review before merge.
+> - Small atomic commits, everything CI runs green locally before a push, CI on pull requests only, an AI review before merge.
 
 ## Groups
 
