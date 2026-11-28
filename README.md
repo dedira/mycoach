@@ -198,6 +198,8 @@ The hooks check staged files at each commit. Before each push, a hook runs every
 mise run check:pushed
 ```
 
+A clone whose hooks were installed before the pre-push hook existed gets it with `mise run install` again.
+
 ```bash
 mise run ci
 ```

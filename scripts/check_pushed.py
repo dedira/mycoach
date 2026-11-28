@@ -5,7 +5,8 @@ not tracked, the athlete's `private/` and `data/` folders and settings in the
 environment: a check run there could pass where a clean checkout fails. So the commit is
 checked out in a worktree of its own, kept between pushes so its installed dependencies
 are reused, cleaned of every file git does not track but those, and checked with an
-environment holding only what the tools need.
+environment holding only what the tools need. pre-commit hands the hook one pushed
+commit: a push of several branches checks the first one only.
 """
 
 import fcntl
@@ -60,8 +61,23 @@ KEPT_VARIABLES = frozenset(
 )
 """Variables the tools need to run, download and trust certificates."""
 
-KEPT_PREFIXES = ("MISE_", "DOCKER_", "PLAYWRIGHT_", "PDM_", "PNPM_")
+KEPT_PREFIXES = ("DOCKER_", "PLAYWRIGHT_", "PNPM_")
 """Prefixes of the tools' own settings; the product's settings and its keys have none."""
+
+KEPT_MISE_VARIABLES = frozenset(
+    {
+        "MISE_DATA_DIR",
+        "MISE_CACHE_DIR",
+        "MISE_CONFIG_DIR",
+        "MISE_STATE_DIR",
+        "MISE_GLOBAL_CONFIG_FILE",
+    }
+)
+"""Where mise keeps its tools; the variables mise sets for a running task are left out,
+since they name the athlete's working tree."""
+
+MISE_TRUSTED_ENV = "MISE_TRUSTED_CONFIG_PATHS"
+"""Variable listing the folders whose mise configuration runs without a prompt."""
 
 GIT_PREFIX = "GIT_"
 """Prefix of the variables git hands its hooks, which would point git at the athlete's
@@ -138,12 +154,18 @@ def _clean_environment(repository: Path) -> dict[str, str]:
     env = {
         name: value
         for name, value in os.environ.items()
-        if name in KEPT_VARIABLES or name.startswith(KEPT_PREFIXES)
+        if name in KEPT_VARIABLES | KEPT_MISE_VARIABLES or name.startswith(KEPT_PREFIXES)
     }
     folders = os.environ.get("PATH", "").split(os.pathsep)
-    outside = [folder for folder in folders if not Path(folder).is_relative_to(repository)]
+    outside = [
+        folder
+        for folder in folders
+        if Path(folder).is_absolute()
+        and not Path(folder).resolve().is_relative_to(repository.resolve())
+    ]
     env["PATH"] = os.pathsep.join(outside)
-    env["MISE_TRUSTED_CONFIG_PATHS"] = str(CHECKOUT)
+    trusted = [path for path in os.environ.get(MISE_TRUSTED_ENV, "").split(os.pathsep) if path]
+    env[MISE_TRUSTED_ENV] = os.pathsep.join([*trusted, str(CHECKOUT)])
     return env
 
 
@@ -193,7 +215,8 @@ def _check_out(repository: Path, commit: str, env: dict[str, str]) -> None:
         env: Environment of the git commands.
     """
     if not _belongs_to(repository, env):
-        shutil.rmtree(CHECKOUT, ignore_errors=True)
+        if CHECKOUT.exists():
+            shutil.rmtree(CHECKOUT)
         _run([GIT, "worktree", "prune"], repository, env)
         _run([GIT, "worktree", "add", "--detach", str(CHECKOUT), commit], repository, env)
         return
@@ -222,20 +245,25 @@ def main() -> int:
         Process exit code: an error when a step of the check fails.
     """
     git_env = _git_environment()
-    try:
-        commit = _resolve(os.environ.get(PUSHED_COMMIT_ENV) or CURRENT_COMMIT, git_env)
-        with _checkout_locked():
+    with _checkout_locked():
+        try:
+            commit = _resolve(os.environ.get(PUSHED_COMMIT_ENV) or CURRENT_COMMIT, git_env)
             print(f"Checking {commit} in {CHECKOUT}, as CI would", file=sys.stderr)
             _check_out(REPOSITORY, commit, git_env)
             env = _clean_environment(REPOSITORY)
             _run(["mise", "run", INSTALL_TASK], CHECKOUT, env)
+        except (subprocess.CalledProcessError, OSError) as error:
+            print(
+                f"The check could not be set up in {CHECKOUT}: {error}."
+                " Remove that folder if it is left broken, then push again.",
+                file=sys.stderr,
+            )
+            return 1
+        try:
             _run(["mise", "run", CHECK_TASK], CHECKOUT, env)
-    except subprocess.CalledProcessError as error:
-        print(f"The pushed commit fails the check: {error}", file=sys.stderr)
-        return 1
-    except OSError as error:
-        print(f"The check could not run: {error}", file=sys.stderr)
-        return 1
+        except subprocess.CalledProcessError as error:
+            print(f"The pushed commit fails the check: {error}", file=sys.stderr)
+            return 1
     return 0
 
 

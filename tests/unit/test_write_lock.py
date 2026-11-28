@@ -1,4 +1,4 @@
-"""Tests of the write lock, run on Linux, macOS and Windows in CI.
+"""Tests of the write lock, run on Linux in CI, and on macOS and Windows when the lock changes.
 
 Another process is a real Python process started from the test, so the lock of the
 operating system is what excludes it.
