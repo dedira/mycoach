@@ -52,7 +52,7 @@ Discovery is done. The build phase is open **for the POC only** (ADR 0003). Do n
 - One atomic commit per step, each step green before the next.
 - The git hook checks staged files at commit time. Run the whole-tree hook task before calling a branch ready and before a pull request.
 - Pinned tools and a committed lockfile. Local and CI install the same artefacts.
-- Non-trivial changes get an AI review before merge, iterated to zero blocker and zero major, three passes at most. Past the third, the agent stops and presents what is left to the maintainer, who plans it for later.
+- Non-trivial changes get an AI review before merge, iterated to zero blocker and zero major, three passes at most. Past the third, the agent stops and presents what is left to the maintainer, who plans it for later as issues.
 - Once a pull request is mergeable (AI review without blocker or major, CI green), the agent merges it by squash and starts the next step; it asks the maintainer only for a decision that is theirs.
 - Docs pass before a pull request: update docs, acceptance criteria and knowledge cards, or state that none is needed.
 - Architecture pages in `docs/architecture/` change in the same pull request as the code that would contradict them; each element is marked Built or Planned.
@@ -66,7 +66,8 @@ Discovery is done. The build phase is open **for the POC only** (ADR 0003). Do n
 - A commit created by an AI agent carries a `Co-Authored-By:` trailer identifying the agent.
 - Branches: `type/short-description`, 40 characters at most, cut from an up-to-date `main`.
 - Back up a long branch before rebasing, then diff the result against the backup.
-- No issue tracker: pull request bodies are user oriented and list the `AC-xxx` they add, change or verify.
+- Pull request bodies are user oriented, list the `AC-xxx` they add, change or verify, and close the issues they resolve.
+- Deferred work is a GitHub issue opened from a repository template (bug, build, documentation, technical task), never a note kept elsewhere.
 - Review comments are verified in the real code, short, with a suggested fix when one fits.
 
 ## Working method

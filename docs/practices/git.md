@@ -4,6 +4,7 @@
 > - The repository is on **GitHub**: use `gh` and say "pull request".
 > - Conventional commits, title only. Short branches cut from an up-to-date `main`.
 > - Pull requests are user oriented and name the acceptance criteria they touch.
+> - Deferred work is an issue from a template.
 
 ### GitHub
 **Condensed:** This repository is hosted on GitHub. Use `gh`, and "pull request", not "merge request". Any global instruction about another forge does not apply here.
@@ -25,7 +26,10 @@ Example: `feat/replan-from-message`.
 **Condensed:** Before rebasing a long branch, back it up. Resolve conflicts by intent, then diff the rebased tree against the backup before pushing.
 
 ### Pull requests
-**Condensed:** One pull request per coherent change, from the repository template, in English. The body says what the athlete gains, which `AC-xxx` are added, changed or verified, and how to check it.
+**Condensed:** One pull request per coherent change, from the repository template, in English. The body says what the athlete gains, which `AC-xxx` are added, changed or verified, and how to check it. It closes the issues it resolves with `Closes #n`.
+
+### Issues
+**Condensed:** Deferred work is a GitHub issue opened from a template of `.github/ISSUE_TEMPLATE/`: Bug, Build, Documentation or Technical task. Blank issues are disabled. An issue holds no personal data, since the repository will become public.
 
 ### Review comments
 **Condensed:** Every review point is verified in the real code, short and concrete, with a suggested fix when one fits.

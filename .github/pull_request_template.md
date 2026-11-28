@@ -2,6 +2,10 @@
 
 <!-- One or two sentences, user oriented. -->
 
+## Issues
+
+<!-- "Closes #n" for each issue this resolves, or "None". -->
+
 ## Acceptance criteria
 
 <!-- List the AC-xxx this change adds, changes or verifies. "None" for pure chores. -->

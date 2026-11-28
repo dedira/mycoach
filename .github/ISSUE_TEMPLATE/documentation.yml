@@ -1,0 +1,38 @@
+name: Documentation
+description: A page that is wrong, stale or missing.
+labels: [documentation]
+body:
+  - type: checkboxes
+    id: pages
+    attributes:
+      label: Pages concerned
+      options:
+        - label: Product (needs, journeys, open questions, POC definition)
+        - label: Acceptance criteria
+        - label: Decision records
+        - label: Architecture
+        - label: Practices and AGENTS.md
+        - label: Knowledge cards and rules
+        - label: Other, named below
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong or missing
+      description: Name the pages, and how it was found.
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: Proposed change
+    validations:
+      required: true
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Rules of the repository
+      options:
+        - label: A changed rule is edited in its practice page and in AGENTS.md together.
+          required: true
+        - label: A new page starts from `docs/_template.md`; a knowledge card cites its sources and stays draft until reviewed.
+          required: true
