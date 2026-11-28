@@ -1,20 +1,19 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 jobs:
   check:
-    name: Hooks and tests
+    name: Hooks, tests and image
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -25,38 +24,5 @@ jobs:
         run: mise run install
       - name: Install the system libraries of the browser the web acceptance scenarios use
         run: pdm run playwright install-deps chromium
-      - name: Run every hook on the whole tree, then the tests
-        run: mise run check
-
-  write-lock:
-    name: Write lock on ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-15, windows-2025]
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a  # v5.2.10
-        with:
-          version: 2026.11.9
-      - name: Install from the lockfile
-        run: pdm install --frozen-lockfile
-      - name: Run the lock tests natively on this system (Linux runs them in the check job)
-        run: pdm run pytest tests/unit/test_write_lock.py
-
-  image:
-    name: Docker image builds
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - name: Build the image
-        run: docker build --tag mycoach:ci .
-      - name: Check the Compose file
-        run: docker compose config --quiet
-      - name: Start each command in the image
-        run: for command in mycoach-fetch mycoach-say mycoach-load mycoach-facts mycoach-open mycoach-plan mycoach-memory mycoach-api; do docker run --rm --entrypoint "$command" mycoach:ci --help; done
-      - name: Find the built web app the API serves inside the image
-        run: docker run --rm --entrypoint python mycoach:ci -c "from mycoach.application.settings import web_directory; web_directory()"
-      - name: Read the knowledge the planner needs inside the image
-        run: docker run --rm --entrypoint python mycoach:ci -c "from pathlib import Path; from mycoach.knowledge import planning_knowledge; planning_knowledge(Path('/app/knowledge'))"
+      - name: Run everything the pre-push hook runs
+        run: mise run ci

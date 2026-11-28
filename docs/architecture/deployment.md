@@ -66,7 +66,7 @@ Details that matter:
 - One server process owns the jobs of a data directory: a job it finds queued or running that none of its threads holds was left by a server that stopped. On first use, a message not yet processed is queued again, in the order it was sent; any other such job is failed, to be asked for again. Never run two servers on the same `data/`.
 - Running the product natively on Windows, outside Docker, is not supported yet: the stores make a replaced file durable by opening its folder, which Windows does not allow.
 - The image holds the code, the knowledge cards, the rules and the built web app (`/app/web`, built in a Node stage, no Node kept); it never holds `.env`, `data/` or `private/` (`.dockerignore`).
-- CI runs every hook and test (`mise run check`), runs the lock tests natively on Linux, macOS and Windows, builds the image, checks the Compose file, starts every command with `--help`, finds the built web app and reads the planning knowledge inside the image.
+- `mise run ci` runs every hook and test (`mise run check`), then builds the image, checks the Compose file, starts every command with `--help`, finds the built web app and reads the planning knowledge inside the image (`mise run image:check`). The pre-push hook runs it on a clean copy of the pushed commit, and CI on each pull request (ADR 0013). The lock tests run natively on macOS and Windows when a pull request changes the lock.
 
 ## Planned: the web app
 

@@ -5,8 +5,13 @@ node = "26.13.1"
 pnpm = "12.23.0"
 
 [tasks."install"]
+description = "Install the dependencies, then the git hooks"
+depends = ["install:deps"]
+run = "pdm run pre-commit install"
+
+[tasks."install:deps"]
 description = "Install the project, the web app and their development tools, from the lockfiles, and the browser of the web acceptance scenarios"
-run = "pdm install --frozen-lockfile && pnpm --dir web install --frozen-lockfile && pdm run pre-commit install && pdm run playwright install chromium"
+run = "pdm sync --clean && pnpm --dir web install --frozen-lockfile && pdm run playwright install chromium"
 
 [tasks."web:install"]
 description = "Install the web app's dependencies, from its lockfile"
@@ -99,5 +104,23 @@ depends = ["web:build"]
 run = "pdm run pytest tests/functional -rx"
 
 [tasks."check"]
-description = "Everything CI runs: hooks on the whole tree, unit and functional tests, then the web app checks"
+description = "Hooks on the whole tree, unit and functional tests, then the web app checks"
 run = [{ task = "hooks:run" }, { task = "test:unit" }, { task = "test:functional" }, { task = "web:check" }]
+
+[tasks."image:check"]
+description = "Build the image, check the Compose file, and start each command and read the web app and the knowledge inside the image"
+run = [
+  "docker build --quiet --tag mycoach:check .",
+  "docker compose config --quiet",
+  "for command in mycoach-fetch mycoach-say mycoach-load mycoach-facts mycoach-open mycoach-plan mycoach-memory mycoach-api; do docker run --rm --entrypoint \"$command\" mycoach:check --help > /dev/null; done",
+  "docker run --rm --entrypoint python mycoach:check -c \"from mycoach.application.settings import web_directory; web_directory()\"",
+  "docker run --rm --entrypoint python mycoach:check -c \"from pathlib import Path; from mycoach.knowledge import planning_knowledge; planning_knowledge(Path('/app/knowledge'))\"",
+]
+
+[tasks."ci"]
+description = "Everything CI runs: the checks, then the image"
+run = [{ task = "check" }, { task = "image:check" }]
+
+[tasks."check:pushed"]
+description = "Run everything CI runs on a clean copy of the last commit, as the pre-push hook does"
+run = "python3 scripts/check_pushed.py"
