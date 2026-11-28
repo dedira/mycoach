@@ -1,4 +1,4 @@
-"""Steps of the planning scenarios, driven through the `mycoach-plan` command.
+"""Steps of the planning scenarios, driven through the API as the week view drives it.
 
 The athlete's private files are replaced by invented ones in a temporary folder, with
 the real coaching rules. The day is frozen on the Monday of the invented week.
@@ -9,24 +9,24 @@ import json
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import pytest
 from pytest_bdd import given, parsers, then, when
 
 from mycoach.application.memory import propose_changes
 from mycoach.application.model import API_KEY_ENV
+from mycoach.application.plans import ChangedInput
 from mycoach.application.settings import (
     CONSTRAINTS_ENV,
     DATA_DIR_ENV,
     HEART_RATE_ENV,
     RULES_DIR_ENV,
 )
-from mycoach.cli.memory import main as memory_main
-from mycoach.cli.plan import main
-from mycoach.cli.settings import EXIT_ERROR, EXIT_OK
 from mycoach.constraints import AthleteConstraints, Slot
 from mycoach.days import WEEKDAY_ORDER, Weekday
 from mycoach.facts import Sport, UnavailabilityFact
+from mycoach.job_store import JobStatus
 from mycoach.journal import LocalJournal
 from mycoach.memory import AvailabilityUpdate
 from mycoach.plan_store import LocalPlanStore, PlanAuthor
@@ -46,6 +46,7 @@ from tests.fixtures.planning_scenario import (
     prepare,
 )
 from tests.fixtures.simulated_mistral import SimulatedMistral
+from tests.functional.product import Product
 
 BUILT_SCENARIOS = frozenset({"AC-406", "AC-1000", "AC-1001", "AC-1002", "AC-1003"})
 """Scenarios fully built and verified here."""
@@ -56,14 +57,18 @@ RULES_DIR = Path(__file__).parents[3] / "knowledge" / "rules"
 STORED_AT = dt.datetime(2030, 1, 6, 18, tzinfo=dt.UTC)
 """When the invented plan is stored, the evening before its week."""
 
-NOT_PASSING = "Does not pass the rules"
-"""Words saying the shown plan breaks a rule."""
+WEEK_PROPOSALS = "/week-proposals"
+"""Route of the jobs proposing next week."""
 
-CHECKED_AGAIN = "checked again, it still passes"
-"""Words saying a week was checked again against inputs changed meanwhile."""
+CHANGED_INPUTS = {
+    "memory": ChangedInput.MEMORY,
+    "recorded facts": ChangedInput.FACTS,
+    "activities": ChangedInput.ACTIVITIES,
+}
+"""The input changed meanwhile, as a scenario names it."""
 
-ASK_AGAIN = "Ask again"
-"""Words inviting the athlete to ask for a week again."""
+CONFLICT = "conflict"
+"""Kind of problem the API answers for a week that started while it was proposed."""
 
 UNAVAILABLE_DAY = "planned on a day you said you cannot train"
 """Words of the rule against a session on a day the athlete cannot train."""
@@ -83,17 +88,35 @@ PROPOSED_WEEK_START = SCENARIO_NOON.date() + dt.timedelta(days=1)
 
 @dataclass
 class PlanRun:
-    """What the plan command answered.
+    """What the API answered about a week.
 
     Attributes:
-        exit_code: Exit code.
-        output: Standard output.
-        error: Standard error.
+        week: The week shown, once read.
+        job: The proposal of next week, once it ended.
     """
 
-    exit_code: int | None = None
-    output: str = ""
-    error: str = ""
+    week: dict[str, Any] | None = None
+    job: dict[str, Any] | None = None
+
+    def ended(self) -> dict[str, Any]:
+        """Return the proposal job, once it ended.
+
+        Returns:
+            The job.
+        """
+        assert self.job is not None
+        return self.job
+
+    def proposal(self) -> dict[str, Any]:
+        """Return the outcome of a proposal that ran to its end.
+
+        Returns:
+            The result of the job.
+        """
+        job = self.ended()
+        assert job["status"] == JobStatus.SUCCEEDED, job["failure"]
+        result: dict[str, Any] = job["result"]
+        return result
 
 
 @pytest.fixture
@@ -123,7 +146,7 @@ def plan_dir(
 
 @pytest.fixture
 def plan_run() -> PlanRun:
-    """Share the run of the plan command between the steps of a scenario.
+    """Share what the API answered between the steps of a scenario.
 
     Returns:
         An empty run.
@@ -144,35 +167,29 @@ def plan_over_the_cap(plan_dir: Path) -> None:
 
 
 @when("the athlete shows the week's plan")
-def show_plan(plan_dir: Path, plan_run: PlanRun, capsys: pytest.CaptureFixture[str]) -> None:
-    """Run the plan command on the current week.
+def show_plan(plan_dir: Path, plan_run: PlanRun, product: Product) -> None:
+    """Read the current week.
 
     Args:
         plan_dir: Data directory.
         plan_run: Run of the scenario.
-        capsys: Pytest helper capturing the output.
+        product: The product's API.
     """
-    capsys.readouterr()
-    plan_run.exit_code = main(["show"])
-    plan_run.output = capsys.readouterr().out
+    plan_run.week = product.get("/weeks/current")
 
 
 @then(parsers.parse('the plan is shown as not passing the rules, naming "{rule}"'))
 def shown_as_failing(plan_run: PlanRun, rule: str) -> None:
-    """The command fails, shows the week and names the rule broken.
+    """The week comes with its plan and a violation of the rule.
 
     Args:
         plan_run: Run of the scenario.
         rule: The rule the scenario expects.
     """
-    assert plan_run.exit_code == EXIT_ERROR
-    assert f"Week of {MONDAY:%A %Y-%m-%d}" in plan_run.output
-    failing = plan_run.output.split(NOT_PASSING, 1)[1]
-    assert f"({rule})" in failing
-
-
-PASSES = "Passes every rule."
-"""Words saying the shown plan passes every rule."""
+    assert plan_run.week is not None
+    assert plan_run.week["week_start"] == f"{MONDAY:%Y-%m-%d}"
+    violations = plan_run.week["checked"]["report"]["violations"]
+    assert rule in [violation["check"] for violation in violations]
 
 
 @given("the athlete's commitments, availability, races and recent activities are known")
@@ -231,24 +248,25 @@ def _prepare(
     "while the coach works, the athlete accepts a memory change: "
     "on Monday, only the morning is free"
 )
-def accepts_monday_morning_only(mistral: SimulatedMistral) -> None:
+def accepts_monday_morning_only(mistral: SimulatedMistral, product: Product) -> None:
     """Propose that only Monday morning is free now, and accept it while the model answers.
 
     The availability is what the guardrails read, so the week is really checked against it.
 
     Args:
         mistral: The simulated Mistral.
+        product: The product's API.
     """
     update = AvailabilityUpdate(
         weekday=Weekday.MONDAY, minutes=AVAILABLE_MINUTES, slots=[Slot.MORNING]
     )
     (outcome,) = propose_changes([update], MESSAGE_ID, SCENARIO_NOON)
     assert outcome.proposal is not None
-    reference = outcome.proposal.reference
+    proposal_id = outcome.proposal.proposal_id
 
     def accept() -> None:
-        """Accept the proposal, as `mycoach-memory accept` does."""
-        assert memory_main(["accept", reference]) == EXIT_OK
+        """Accept the proposal through its route, as the memory column does."""
+        product.post(f"/memory/proposals/{proposal_id}/accept")
 
     mistral.while_answering = accept
 
@@ -264,7 +282,7 @@ def unavailable_on_saturday(tmp_path: Path, mistral: SimulatedMistral) -> None:
     data_dir = tmp_path / "data"
 
     def record() -> None:
-        """Record the fact as `mycoach-say` stores it once understood.
+        """Record the fact as a processed message stores it once understood.
 
         The scenario is about the proposal, not about understanding the message, so the
         fact is written to the journal directly rather than extracted by the model.
@@ -288,13 +306,16 @@ def week_starts_meanwhile(mistral: SimulatedMistral, freeze_day: Callable[[dt.da
 
 @then("the athlete is told that the week started while it was proposed, so they can ask again")
 def told_the_week_started(plan_run: PlanRun) -> None:
-    """The error says the week started meanwhile and invites to ask again.
+    """The proposal fails with a conflict saying the week started, and inviting to ask again.
 
     Args:
         plan_run: Run of the scenario.
     """
-    assert WEEK_STARTED in plan_run.error
-    assert ASK_FOR_NEXT_WEEK in plan_run.error
+    job = plan_run.ended()
+    assert job["status"] == JobStatus.FAILED
+    assert job["failure"]["kind"] == CONFLICT
+    assert WEEK_STARTED in job["failure"]["detail"]
+    assert ASK_FOR_NEXT_WEEK in job["failure"]["detail"]
 
 
 @given("the proposed week has its Monday run in the morning")
@@ -342,19 +363,19 @@ def _next_week_day(weekday: Weekday) -> dt.date:
 
 
 @when("the proposal ends")
-def proposal_ends(plan_run: PlanRun, capsys: pytest.CaptureFixture[str]) -> None:
-    """Run the plan command that proposes next week, until it ends.
+def proposal_ends(plan_run: PlanRun, product: Product) -> None:
+    """Ask for next week and follow the proposal until it ends.
 
     Args:
         plan_run: Run of the scenario.
-        capsys: Pytest helper capturing the output.
+        product: The product's API.
     """
-    ask_for_next_week(plan_run, capsys)
+    ask_for_next_week(plan_run, product)
 
 
 @then("the week is stored, checked against the memory as it is now")
 def stored_after_check(tmp_path: Path, plan_run: PlanRun) -> None:
-    """One version is stored, and the athlete is told it was checked again and passes.
+    """One version is stored, checked again against the changed inputs, and it passes.
 
     The week passes both before and after the change, so this proves the change was seen
     and said; AC-1002 proves the check runs against the inputs as they are at the end.
@@ -363,20 +384,21 @@ def stored_after_check(tmp_path: Path, plan_run: PlanRun) -> None:
         tmp_path: Temporary directory of the test.
         plan_run: Run of the scenario.
     """
-    assert plan_run.exit_code == EXIT_OK
+    proposal = plan_run.proposal()
     assert [v.version for v in _stored(tmp_path).versions(PROPOSED_WEEK_START)] == [1]
-    assert CHECKED_AGAIN in plan_run.output
+    assert proposal["changed_inputs"]
+    assert proposal["checked"]["report"]["violations"] == []
 
 
 @then(parsers.parse("the athlete is told that their {inputs} changed while the week was proposed"))
 def told_what_changed(plan_run: PlanRun, inputs: str) -> None:
-    """The output names the inputs that changed.
+    """The proposal names the inputs that changed.
 
     Args:
         plan_run: Run of the scenario.
         inputs: The inputs, as the athlete reads them.
     """
-    assert f"Your {inputs} changed while the week was proposed" in plan_run.output
+    assert plan_run.proposal()["changed_inputs"] == [CHANGED_INPUTS[inputs]]
 
 
 @then(
@@ -386,36 +408,40 @@ def told_what_changed(plan_run: PlanRun, inputs: str) -> None:
     )
 )
 def told_to_ask_again(plan_run: PlanRun, inputs: str) -> None:
-    """The output names the inputs that changed and invites to ask again.
+    """The proposal names the inputs that changed, and stores nothing to ask again for.
 
     Args:
         plan_run: Run of the scenario.
         inputs: The inputs, as the athlete reads them.
     """
-    assert f"your {inputs} changed while the week was proposed" in plan_run.output
-    assert ASK_AGAIN in plan_run.output
+    proposal = plan_run.proposal()
+    assert proposal["changed_inputs"] == [CHANGED_INPUTS[inputs]]
+    assert proposal["refused"] is not None
+    assert proposal["checked"] is None
 
 
 @then("no week is stored")
 def nothing_stored(tmp_path: Path, plan_run: PlanRun) -> None:
-    """The command fails and no version of the week exists.
+    """The proposal stored nothing, and no version of the week exists.
 
     Args:
         tmp_path: Temporary directory of the test.
         plan_run: Run of the scenario.
     """
-    assert plan_run.exit_code == EXIT_ERROR
+    result = plan_run.ended()["result"]
+    assert result is None or result["checked"] is None
     assert _stored(tmp_path).versions(PROPOSED_WEEK_START) == []
 
 
 @then("the athlete sees that the run is planned on a day they said they cannot train")
 def sees_the_broken_rule(plan_run: PlanRun) -> None:
-    """The output names the rule the week now breaks.
+    """The refusal names the rule the week now breaks.
 
     Args:
         plan_run: Run of the scenario.
     """
-    assert UNAVAILABLE_DAY in plan_run.output
+    refused = plan_run.proposal()["refused"]
+    assert any(UNAVAILABLE_DAY in violation["reason"] for violation in refused["violations"])
 
 
 @then("the model was asked once")
@@ -429,17 +455,14 @@ def model_asked_once(mistral: SimulatedMistral) -> None:
 
 
 @when("the athlete asks the coach for next week's plan")
-def ask_for_next_week(plan_run: PlanRun, capsys: pytest.CaptureFixture[str]) -> None:
-    """Run the plan command that proposes next week.
+def ask_for_next_week(plan_run: PlanRun, product: Product) -> None:
+    """Ask for next week and follow the proposal until it ends, as the week view does.
 
     Args:
         plan_run: Run of the scenario.
-        capsys: Pytest helper capturing the output.
+        product: The product's API.
     """
-    capsys.readouterr()
-    plan_run.exit_code = main(["propose", "--week", "next"])
-    captured = capsys.readouterr()
-    plan_run.output, plan_run.error = captured.out, captured.err
+    plan_run.job = product.run_job(WEEK_PROPOSALS)
 
 
 def _stored(tmp_path: Path) -> LocalPlanStore:
@@ -455,27 +478,23 @@ def _stored(tmp_path: Path) -> LocalPlanStore:
 
 
 @then("a week is stored that passes every rule")
-def stored_and_passing(
-    tmp_path: Path, plan_run: PlanRun, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """The proposal succeeded, one version is stored, and showing it passes every rule.
+def stored_and_passing(tmp_path: Path, plan_run: PlanRun, product: Product) -> None:
+    """The proposal succeeded, one version is stored, and next week passes every rule.
 
     Args:
         tmp_path: Temporary directory of the test.
         plan_run: Run of the scenario.
-        capsys: Pytest helper capturing the output.
+        product: The product's API.
     """
-    assert plan_run.exit_code == EXIT_OK
-    week_start = SCENARIO_NOON.date() + dt.timedelta(days=1)
-    assert [v.version for v in _stored(tmp_path).versions(week_start)] == [1]
-    assert CHECKED_AGAIN not in plan_run.output
-    assert main(["show", "--week", "next"]) == EXIT_OK
-    assert PASSES in capsys.readouterr().out
+    assert plan_run.proposal()["changed_inputs"] == []
+    assert [v.version for v in _stored(tmp_path).versions(PROPOSED_WEEK_START)] == [1]
+    plan_run.week = product.get("/weeks/next")
+    assert plan_run.week["checked"]["report"]["violations"] == []
 
 
 @then("the fixed commitments appear at their declared times, marked as fixed")
 def commitments_shown(plan_run: PlanRun) -> None:
-    """The practice and the match are shown as fixed, at their declared start.
+    """The practice and the match are among the fixed commitments, at their declared start.
 
     Args:
         plan_run: Run of the scenario.
@@ -483,8 +502,11 @@ def commitments_shown(plan_run: PlanRun) -> None:
     document = constraints_document()
     practice = document["weekly_commitments"][0]
     match = document["dated_commitments"][0]
-    assert f"{practice['name']} (fixed practice, {practice['start']}" in plan_run.output
-    assert f"{match['name']} (fixed match, {match['start']}" in plan_run.output
+    assert plan_run.week is not None
+    placed = plan_run.week["checked"]["stored"]["plan"]["commitments"]
+    fixed = {(item["name"], item["kind"], item["start"]) for item in placed}
+    assert (practice["name"], practice["kind"], f"{practice['start']}:00") in fixed
+    assert (match["name"], match["kind"], f"{match['start']}:00") in fixed
 
 
 @then("every coached session sits in a slot the athlete has that day")

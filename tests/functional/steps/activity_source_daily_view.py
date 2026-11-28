@@ -1,7 +1,7 @@
 """Steps of `acceptance/activity-source.feature` run from the daily view of the web app.
 
 The athlete's browser opens the daily view served by the API, and clicks its button.
-Garmin is replaced at its real address by the recorded payloads, as for the command, and
+Garmin is replaced at its real address by the recorded payloads, as for the API scenarios, and
 the day is set so that the window of the last 28 days holds them all.
 """
 
