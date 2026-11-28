@@ -34,7 +34,7 @@ from mycoach.store import ACTIVITIES_DIR, QUARANTINE_DIR
 from tests.functional.daily_view import served_daily_view
 from tests.functional.steps.activity_source import BEARER_TOKEN, FetchRun
 
-BUILT_SCENARIOS = frozenset({"AC-706", "AC-707"})
+BUILT_SCENARIOS = frozenset({"AC-706", "AC-707", "AC-708"})
 """Scenarios of the feature whose behaviour is fully built and verified here."""
 
 TODAY = datetime(2030, 1, 29, 12, tzinfo=UTC)
@@ -55,6 +55,9 @@ FETCHED_SENTENCE = (
     " 1 set aside for impossible measurements."
 )
 """What the daily view says once the plausible run and the elevation spike are fetched."""
+
+REFUSED_KEY = "personal API key"
+"""What the daily view names when the activity source refuses the key."""
 
 FAILED_STEP = "activity search"
 """Step of the fetch that fails when Garmin errs while listing the activities."""
@@ -158,6 +161,18 @@ def says_failure(page: Page) -> None:
     """
     alert = page.get_by_role("alert").filter(has_text=SOURCE_LABEL)
     expect(alert).to_contain_text(FAILED_STEP, timeout=OUTCOME_TIMEOUT_MS)
+
+
+@then("the daily view says the activity source refused the key and that a new one is needed")
+def says_key_refused(page: Page) -> None:
+    """An alert of the view names Garmin, the token exchange and the personal key.
+
+    Args:
+        page: The athlete's browser tab.
+    """
+    alert = page.get_by_role("alert").filter(has_text=SOURCE_LABEL)
+    expect(alert).to_contain_text(REFUSED_KEY, timeout=OUTCOME_TIMEOUT_MS)
+    expect(alert).to_contain_text("token exchange")
 
 
 @then("the athlete can ask for the latest activities again")

@@ -130,9 +130,7 @@ ANSWERS: dict[type[MyCoachError], _Answer] = {
     LanguageModelAuthError: _Answer(
         status=HTTPStatus.INTERNAL_SERVER_ERROR, kind=ErrorKind.CONFIGURATION
     ),
-    ActivitySourceAuthError: _Answer(
-        status=HTTPStatus.INTERNAL_SERVER_ERROR, kind=ErrorKind.CONFIGURATION
-    ),
+    ActivitySourceAuthError: _Answer(status=HTTPStatus.BAD_GATEWAY, kind=ErrorKind.UPSTREAM),
     LanguageModelError: _Answer(status=HTTPStatus.BAD_GATEWAY, kind=ErrorKind.UPSTREAM),
     ActivitySourceError: _Answer(status=HTTPStatus.BAD_GATEWAY, kind=ErrorKind.UPSTREAM),
     ConfigurationError: _Answer(
