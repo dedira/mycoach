@@ -6,7 +6,6 @@ stated nothing.
 """
 
 import logging
-import uuid
 from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict
@@ -51,22 +50,6 @@ class MessageResult(BaseModel):
     memory_updates: list[MemoryUpdate]
     proposals: list[ProposalOutcome]
     proposals_failure: str | None
-
-
-def send_message(text: str) -> MessageResult:
-    """Save a message, record the facts it states and propose the changes to the memory.
-
-    Args:
-        text: The athlete's words.
-
-    Returns:
-        What came of it. A failure of the model is recorded as the message's outcome.
-
-    Raises:
-        ConfigurationError: The journal cannot be written.
-        WriteLockTimeoutError: Another writer held the write lock too long.
-    """
-    return process_message(receive_message(str(uuid.uuid4()), text))
 
 
 def receive_message(message_id: str, text: str) -> AthleteMessage:

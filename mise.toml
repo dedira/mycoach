@@ -18,7 +18,7 @@ description = "Install the web app's dependencies, from its lockfile"
 run = "pnpm --dir web install --frozen-lockfile"
 
 [tasks."web:dev"]
-description = "Serve the web app with live reload on 127.0.0.1:5173, calling the API started by mise run api"
+description = "Serve the web app with live reload on 127.0.0.1:5173, calling the API started by mise run start"
 run = "pnpm --dir web run dev"
 
 [tasks."web:check"]
@@ -34,57 +34,17 @@ description = "Write the web app's API types after a change to the OpenAPI docum
 run = "pnpm --dir web run api-types"
 
 [tasks."build"]
-description = "Build the image the commands run in"
-run = "docker compose build --quiet fetch"
+description = "Build the image: the API and the web app it serves"
+run = "docker compose build --quiet app"
 
-[tasks."fetch"]
-description = "Fetch Garmin Connect activities into data/, in a container (options after --)"
+[tasks."start"]
+description = "Build the image, then start the API and the web app in the background, on this computer only (http://127.0.0.1:8000), restarted by Docker"
 depends = ["build"]
-run = "mkdir -p data && docker compose run --rm fetch"
+run = "mkdir -p data private && docker compose up --detach --wait --remove-orphans app"
 
-[tasks."say"]
-description = "Send one message to the coach, in a container: mise run say -- \"your message\""
-depends = ["build"]
-run = "mkdir -p data private && docker compose run --rm say"
-
-[tasks."load"]
-description = "Show the training load of the last 7 and 28 days, in a container (--json after --)"
-depends = ["build"]
-run = "mkdir -p data private && docker compose run --rm load"
-
-[tasks."coach"]
-description = "Open the coach and see what is due, such as the debrief of activities without effort, in a container"
-depends = ["build"]
-run = "mkdir -p data private && docker compose run --rm open"
-
-[tasks."plan"]
-description = "Show the planned week and whether it passes the rules (-- --week next), in a container"
-depends = ["build"]
-run = "mkdir -p data private && docker compose run --rm plan show"
-
-[tasks."plan:propose"]
-description = "Ask the coach to propose a week, checked by the guardrails (-- --week next), in a container"
-depends = ["build"]
-run = "mkdir -p data private && docker compose run --rm plan propose"
-
-[tasks."memory"]
-description = "Show what the coach remembers, or accept or reject a proposal (-- accept REF), in a container"
-depends = ["build"]
-run = "mkdir -p data private && docker compose run --rm memory"
-
-[tasks."facts"]
-description = "Show what the coach recorded (-- list) or remove facts (-- remove 812bd20b/2), in a container"
-depends = ["build"]
-run = "mkdir -p data && docker compose run --rm facts"
-
-[tasks."api"]
-description = "Start the API server in the background, on this computer only (127.0.0.1:8000), restarted by Docker"
-depends = ["build"]
-run = "mkdir -p data private && docker compose up --detach --wait api"
-
-[tasks."api:stop"]
-description = "Stop the API server"
-run = "docker compose stop api"
+[tasks."stop"]
+description = "Stop the API and the web app"
+run = "docker compose stop app"
 
 [tasks."api:openapi"]
 description = "Write the OpenAPI document after a change to a route or a record the API returns"
@@ -108,11 +68,11 @@ description = "Hooks on the whole tree, unit and functional tests, then the web 
 run = [{ task = "hooks:run" }, { task = "test:unit" }, { task = "test:functional" }, { task = "web:check" }]
 
 [tasks."image:check"]
-description = "Build the image, check the Compose file, and start each command and read the web app and the knowledge inside the image"
+description = "Build the image, check the Compose file, start the server's command and read the web app and the knowledge inside the image"
 run = [
   "docker build --quiet --tag mycoach:check .",
   "docker compose config --quiet",
-  "for command in mycoach-fetch mycoach-say mycoach-load mycoach-facts mycoach-open mycoach-plan mycoach-memory mycoach-api; do docker run --rm --entrypoint \"$command\" mycoach:check --help > /dev/null; done",
+  "docker run --rm mycoach:check --help > /dev/null",
   "docker run --rm --entrypoint python mycoach:check -c \"from mycoach.application.settings import web_directory; web_directory()\"",
   "docker run --rm --entrypoint python mycoach:check -c \"from pathlib import Path; from mycoach.knowledge import planning_knowledge; planning_knowledge(Path('/app/knowledge'))\"",
 ]

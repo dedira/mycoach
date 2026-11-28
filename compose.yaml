@@ -17,63 +17,23 @@ x-private: &private
   type: bind
   source: ./private
   target: /private
-  read_only: true
   bind:
     create_host_path: false
-
-x-private-writable: &private-writable
-  type: bind
-  source: ./private
-  target: /private
-  bind:
-    create_host_path: false
-
-x-command: &command
-  build: .
-  image: mycoach:poc
-  user: "${MYCOACH_UID:-1000}:${MYCOACH_GID:-1000}"
-  env_file:
-    - path: .env
-      required: false
 
 services:
-  fetch:
-    <<: *command
-    entrypoint: ["mycoach-fetch"]
-    volumes: [*data, *localtime]
-  say:
-    <<: *command
-    entrypoint: ["mycoach-say"]
-    volumes: [*data, *private, *localtime]
-  load:
-    <<: *command
-    entrypoint: ["mycoach-load"]
-    volumes: [*data, *private, *localtime]
-  open:
-    <<: *command
-    entrypoint: ["mycoach-open"]
-    volumes: [*data, *private, *localtime]
-  plan:
-    <<: *command
-    entrypoint: ["mycoach-plan"]
-    volumes: [*data, *private, *localtime]
-  memory:
-    <<: *command
-    entrypoint: ["mycoach-memory"]
-    volumes: [*data, *private-writable, *localtime]
-  facts:
-    <<: *command
-    entrypoint: ["mycoach-facts"]
-    volumes: [*data, *localtime]
-  api:
-    <<: *command
-    entrypoint: ["mycoach-api"]
+  app:
+    build: .
+    image: mycoach:poc
+    user: "${MYCOACH_UID:-1000}:${MYCOACH_GID:-1000}"
+    env_file:
+      - path: .env
+        required: false
     environment:
       MYCOACH_API_HOST: 0.0.0.0
       MYCOACH_API_PORT: "8000"
     ports:
       - "127.0.0.1:8000:8000"
-    volumes: [*data, *private-writable, *localtime]
+    volumes: [*data, *private, *localtime]
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health')"]
