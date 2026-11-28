@@ -320,7 +320,8 @@ export interface paths {
          *         asked: The days to fetch; none sent means the default window.
          *
          *     Returns:
-         *         The job, or the one already queued or running, whatever its window.
+         *         The job. Without days, the fetch already queued or running if any; with days,
+         *         a refusal while another fetch is pending, since its days may be others.
          */
         post: operations["start_activity_fetch"];
         delete?: never;
@@ -953,11 +954,6 @@ export interface components {
             violations: components["schemas"]["Finding"][];
             /** Notices */
             notices: components["schemas"]["Finding"][];
-        };
-        /** HTTPValidationError */
-        HTTPValidationError: {
-            /** Detail */
-            detail?: components["schemas"]["ValidationError"][];
         };
         /**
          * Health
@@ -1686,19 +1682,6 @@ export interface components {
              * Format: date
              */
             day: string;
-        };
-        /** ValidationError */
-        ValidationError: {
-            /** Location */
-            loc: (string | number)[];
-            /** Message */
-            msg: string;
-            /** Error Type */
-            type: string;
-            /** Input */
-            input?: unknown;
-            /** Context */
-            ctx?: Record<string, never>;
         };
         /**
          * Week
@@ -2459,13 +2442,22 @@ export interface operations {
                     "application/json": components["schemas"]["FetchJobAnswer"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Another fetch is pending and days were given: ask again once it ends */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The days are not dates, or the first comes after the last */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server cannot read or write its files, or failed */

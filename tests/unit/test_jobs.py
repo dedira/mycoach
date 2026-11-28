@@ -17,6 +17,7 @@ from mycoach.errors import (
     JobIdentifierTakenError,
     JobInterruptedError,
     JobNotFoundError,
+    JobPendingError,
     LanguageModelUnavailableError,
 )
 from mycoach.facts import AthleteMessage
@@ -115,6 +116,29 @@ def test_a_second_start_returns_the_running_job(data_dir: Path) -> None:
 
     assert second.job_id == first.job_id
     assert calls == [1]
+
+
+def test_a_start_that_must_not_join_is_refused_while_one_is_pending(data_dir: Path) -> None:
+    """A job asked for other inputs never comes back as the one already running."""
+    runner = JobRunner()
+    release = threading.Event()
+
+    def operation() -> Answer:
+        """Wait until released, then answer.
+
+        Returns:
+            The answer.
+        """
+        release.wait(WAIT_SECONDS)
+        return Answer(value=1)
+
+    runner.start_once(JobKind.FETCH, operation)
+    with pytest.raises(JobPendingError, match="fetch"):
+        runner.start_once(JobKind.FETCH, operation, joins_pending=False)
+    release.set()
+    assert runner.join_all(WAIT_SECONDS)
+
+    assert runner.start_once(JobKind.FETCH, operation, joins_pending=False).job_id
 
 
 def test_named_jobs_queue_in_order_and_are_asked_for_once(data_dir: Path) -> None:

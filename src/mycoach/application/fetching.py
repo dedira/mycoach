@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict
 
 from mycoach.activities import Activity
 from mycoach.application.settings import data_directory, required_secret, write_lock
+from mycoach.errors import FetchWindowError
 from mycoach.quality import QualityIssue, quality_issues
 from mycoach.sources.garmin_personal_api import (
     SOURCE_NAME,
@@ -106,10 +107,12 @@ def fetch_window(since: date | None, until: date | None) -> FetchWindow:
         The window.
 
     Raises:
-        ValueError: The first day comes after the last one.
+        FetchWindowError: The first day comes after the last one.
     """
     last = until or datetime.now().astimezone().date()
     first = since or last - timedelta(days=DEFAULT_WINDOW_DAYS)
     if first > last:
-        raise ValueError(f"the first day {first} comes after the last day {last}")
+        raise FetchWindowError(
+            f"The first day {first} comes after the last day {last}: swap or change them"
+        )
     return FetchWindow(since=first, until=last)

@@ -6,6 +6,7 @@ import pytest
 import time_machine
 
 from mycoach.application.fetching import DEFAULT_WINDOW_DAYS, FetchWindow, fetch_window
+from mycoach.errors import FetchWindowError
 
 TODAY = date(2026, 3, 15)
 """Day the tests run on."""
@@ -33,5 +34,5 @@ def test_a_first_day_alone_runs_until_today() -> None:
 
 def test_a_first_day_after_the_last_is_refused() -> None:
     """Days in the wrong order are an error, never an empty fetch."""
-    with pytest.raises(ValueError, match="comes after"):
+    with pytest.raises(FetchWindowError, match="comes after"):
         fetch_window(date(2026, 3, 10), date(2026, 3, 1))

@@ -15,11 +15,11 @@ from http import HTTPStatus
 from typing import Any
 
 from fastapi import APIRouter, Request
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
 
 from mycoach.activities import Activity
 from mycoach.api.errors import Problem, job_problem
-from mycoach.application.fetching import FetchedActivities, FetchWindow, fetch_window
+from mycoach.application.fetching import FetchedActivities, fetch_window
 from mycoach.application.jobs import (
     JobKind,
     JobRunner,
@@ -61,7 +61,15 @@ NOT_AN_IDENTIFIER = (HTTPStatus.UNPROCESSABLE_ENTITY, "The identifier is not a w
 """Answer when a job or message identifier is not a UUID."""
 
 START_ERRORS = _problems(BUSY, FAILED)
-"""Error answers of asking for a week proposal or a fetch."""
+"""Error answers of asking for a week proposal."""
+
+FETCH_ERRORS = _problems(
+    (HTTPStatus.CONFLICT, "Another fetch is pending and days were given: ask again once it ends"),
+    (HTTPStatus.UNPROCESSABLE_ENTITY, "The days are not dates, or the first comes after the last"),
+    BUSY,
+    FAILED,
+)
+"""Error answers of asking for a fetch."""
 
 SEND_ERRORS = _problems(
     (HTTPStatus.CONFLICT, "A job of another kind has this identifier: draw another one"),
@@ -200,24 +208,6 @@ class FetchAsked(BaseModel):
     since: dt.date | None = None
     until: dt.date | None = None
 
-    @model_validator(mode="after")
-    def _ordered(self) -> FetchAsked:
-        """Refuse a first day after the last one.
-
-        Returns:
-            The days asked for.
-        """
-        self.window()
-        return self
-
-    def window(self) -> FetchWindow:
-        """Complete the days asked for with the default window.
-
-        Returns:
-            The window to fetch.
-        """
-        return fetch_window(self.since, self.until)
-
 
 class MessageSent(BaseModel):
     """A message the athlete sends.
@@ -353,10 +343,13 @@ def start_activity_fetch(request: Request, asked: FetchAsked | None = None) -> F
         asked: The days to fetch; none sent means the default window.
 
     Returns:
-        The job, or the one already queued or running, whatever its window.
+        The job. Without days, the fetch already queued or running if any; with days,
+        a refusal while another fetch is pending, since its days may be others.
     """
-    window = (asked or FetchAsked()).window()
-    return _fetch(start_fetch(runner_of(request), window))
+    days = asked or FetchAsked()
+    window = fetch_window(days.since, days.until)
+    is_default = days.since is None and days.until is None
+    return _fetch(start_fetch(runner_of(request), window, joins_pending=is_default))
 
 
 def read_latest_fetch(request: Request) -> FetchJobAnswer:
@@ -529,7 +522,7 @@ JOB_ROUTES = (
         latest=read_latest_fetch,
         read=read_fetch,
         answer=FetchJobAnswer,
-        start_errors=START_ERRORS,
+        start_errors=FETCH_ERRORS,
     ),
     JobRoutes(
         path="/messages",

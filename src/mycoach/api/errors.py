@@ -21,9 +21,11 @@ from mycoach.errors import (
     ConfigurationError,
     ConstraintsChangedError,
     FactReferenceError,
+    FetchWindowError,
     JobIdentifierTakenError,
     JobInterruptedError,
     JobNotFoundError,
+    JobPendingError,
     JournalChangedError,
     LanguageModelAnswerError,
     LanguageModelAuthError,
@@ -110,6 +112,8 @@ ANSWERS: dict[type[MyCoachError], _Answer] = {
     ProposalDecidedError: _Answer(status=HTTPStatus.CONFLICT, kind=ErrorKind.CONFLICT),
     WeekStartedError: _Answer(status=HTTPStatus.CONFLICT, kind=ErrorKind.CONFLICT),
     WriteLockTimeoutError: _Answer(status=HTTPStatus.SERVICE_UNAVAILABLE, kind=ErrorKind.BUSY),
+    FetchWindowError: _Answer(status=HTTPStatus.UNPROCESSABLE_ENTITY, kind=ErrorKind.INVALID),
+    JobPendingError: _Answer(status=HTTPStatus.CONFLICT, kind=ErrorKind.CONFLICT),
     LanguageModelBudgetError: _Answer(
         status=HTTPStatus.SERVICE_UNAVAILABLE, kind=ErrorKind.BUDGET_SPENT
     ),

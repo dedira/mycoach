@@ -93,5 +93,13 @@ class JobIdentifierTakenError(MyCoachError):
     """A job of another kind already has the identifier given."""
 
 
+class FetchWindowError(MyCoachError):
+    """The days asked for a fetch are in the wrong order."""
+
+
+class JobPendingError(MyCoachError):
+    """A job of the same kind is already queued or running, for other inputs."""
+
+
 class MessageProcessedError(MyCoachError):
     """A message was already processed, so it is not processed again."""

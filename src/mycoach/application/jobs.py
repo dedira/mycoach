@@ -47,6 +47,7 @@ from mycoach.errors import (
     JobIdentifierTakenError,
     JobInterruptedError,
     JobNotFoundError,
+    JobPendingError,
     MessageProcessedError,
     MyCoachError,
 )
@@ -137,17 +138,22 @@ class JobRunner:
         self._unsaved: dict[str, StoredJob] = {}
         self._recovered = False
 
-    def start_once(self, kind: JobKind, operation: Operation) -> StoredJob:
+    def start_once(
+        self, kind: JobKind, operation: Operation, *, joins_pending: bool = True
+    ) -> StoredJob:
         """Ask for a job, or return the one of its kind already queued or running.
 
         Args:
             kind: Which operation.
             operation: The operation.
+            joins_pending: Return the job of its kind already queued or running; when
+                `False`, refuse instead, since that job may run other inputs.
 
         Returns:
             The job, queued or running.
 
         Raises:
+            JobPendingError: A job of its kind is pending and `joins_pending` is `False`.
             ConfigurationError: A job file cannot be read or written.
             WriteLockTimeoutError: Another writer held the write lock too long.
         """
@@ -158,6 +164,10 @@ class JobRunner:
                 for job in (self._settled(store, job) for job in store.all() if job.kind is kind)
                 if job.status in PENDING
             ]
+            if pending and not joins_pending:
+                raise JobPendingError(
+                    f"A {kind.value} is already queued or running: ask again once it ends"
+                )
             if pending:
                 return pending[0]
             return self._queue(store, kind, str(uuid.uuid4()), operation)
@@ -413,25 +423,30 @@ def start_week_proposal(runner: JobRunner) -> TypedJob[WeekProposal]:
     return _typed(runner.start_once(JobKind.WEEK_PROPOSAL, propose_next_week), WeekProposal)
 
 
-def start_fetch(runner: JobRunner, window: FetchWindow) -> TypedJob[FetchedActivities]:
-    """Ask for the activities of a window, or return the fetch already queued or running.
+def start_fetch(
+    runner: JobRunner, window: FetchWindow, *, joins_pending: bool
+) -> TypedJob[FetchedActivities]:
+    """Ask for the activities of a window, without their original files.
 
-    A fetch already queued or running is returned whatever its window, so that two
-    fetches never write the same activities at once.
+    Two fetches never run at once, so they never write the same activities together.
 
     Args:
         runner: The jobs of the server.
-        window: The days to fetch, without the original files.
+        window: The days to fetch.
+        joins_pending: When a fetch is already queued or running, return it, as the
+            default window asks; otherwise refuse, since its days may be others.
 
     Returns:
-        The job.
+        The job, or the one already queued or running when `joins_pending`.
 
     Raises:
+        JobPendingError: Another fetch is queued or running, and the days were given.
         ConfigurationError: A job file cannot be read or written.
         WriteLockTimeoutError: Another writer held the write lock too long.
     """
     operation = partial(fetch_activities, window.since, window.until, download_files=False)
-    return _typed(runner.start_once(JobKind.FETCH, operation), FetchedActivities)
+    job = runner.start_once(JobKind.FETCH, operation, joins_pending=joins_pending)
+    return _typed(job, FetchedActivities)
 
 
 def send_message_job(runner: JobRunner, message_id: str, text: str) -> TypedJob[MessageResult]:
