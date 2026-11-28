@@ -11,7 +11,7 @@ Who and what MyCoach talks to, and what crosses each boundary. The rest of the a
 
 ```mermaid
 flowchart LR
-    athlete(["Athlete<br/>terminal today, phone browser planned"])
+    athlete(["Athlete<br/>browser on the computer today, phone planned"])
     subgraph computer["Athlete's computer"]
         mycoach["MyCoach<br/>Python, in Docker"]
         private[("private/<br/>constraints, races, references,<br/>heart rate, identifiers")]

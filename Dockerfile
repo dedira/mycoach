@@ -21,6 +21,7 @@ FROM python:3.14.10-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PATH=/app/.venv/bin:$PATH \
+    MYCOACH_API_HOST=0.0.0.0 \
     MYCOACH_DATA_DIR=/data \
     MYCOACH_RULES_DIR=/app/knowledge/rules \
     MYCOACH_IDENTIFIERS=/private/identifiers.json \

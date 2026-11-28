@@ -20,6 +20,7 @@ import httpx2
 import time_machine
 
 from mycoach.application.plans import propose_next_week
+from mycoach.errors import MyCoachError
 from tests.fixtures.extraction import canonical_request
 from tests.fixtures.planning_scenario import (
     ATHLETE_TIME_ZONE,
@@ -91,9 +92,13 @@ def main_record() -> None:
     with tempfile.TemporaryDirectory() as folder:
         os.environ.update(prepare(Path(folder)))
         with time_machine.travel(SCENARIO_NOON, tick=False):
-            outcome = propose_next_week()
-    passes = outcome.checked is not None and outcome.checked.report.passes
-    print(f"stored and passing: {passes}, {len(captured)} calls")
+            try:
+                outcome = propose_next_week()
+            except MyCoachError as error:
+                print(f"the proposal failed: {error}, {len(captured)} calls recorded")
+            else:
+                passes = outcome.checked is not None and outcome.checked.report.passes
+                print(f"stored and passing: {passes}, {len(captured)} calls")
     PLANNING_RECORDINGS_FILE.write_text(
         json.dumps(captured, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
