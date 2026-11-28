@@ -1,5 +1,6 @@
 """Fetch operation: read the activities of a date window from Garmin Connect into the store."""
 
+from collections import Counter
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -116,3 +117,17 @@ def fetch_window(since: date | None, until: date | None) -> FetchWindow:
             f"The first day {first} comes after the last day {last}: swap or change them"
         )
     return FetchWindow(since=first, until=last)
+
+
+def missing_measurements(activities: list[Activity]) -> dict[str, int]:
+    """Count the activities the source sent without each measurement.
+
+    Args:
+        activities: The activities fetched.
+
+    Returns:
+        How many lack each measurement, by field name, for the fields at least one
+        lacks, the most often missing first.
+    """
+    gaps = Counter(field for activity in activities for field in activity.missing_fields())
+    return dict(gaps.most_common())

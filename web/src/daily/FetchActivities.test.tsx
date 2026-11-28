@@ -17,6 +17,7 @@ const FETCHED = {
   until: "2026-11-27",
   activities: [fetchedActivity(), fetchedActivity({ source_id: "2" })],
   issues: { "1": [], "2": ["elevation_gain_too_steep" as const] },
+  missing: {},
 };
 
 /**

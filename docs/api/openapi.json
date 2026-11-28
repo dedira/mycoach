@@ -1889,6 +1889,13 @@
             },
             "type": "object",
             "title": "Issues"
+          },
+          "missing": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Missing"
           }
         },
         "type": "object",
@@ -1896,10 +1903,11 @@
           "since",
           "until",
           "activities",
-          "issues"
+          "issues",
+          "missing"
         ],
         "title": "FetchReply",
-        "description": "What a fetch brought, as the app shows it.\n\nAttributes:\n    since: First day fetched.\n    until: Last day fetched.\n    activities: The activities fetched.\n    issues: The quality issues of each activity set aside, by its identifier."
+        "description": "What a fetch brought, as the app shows it.\n\nAttributes:\n    since: First day fetched.\n    until: Last day fetched.\n    activities: The activities fetched.\n    issues: The quality issues of each activity, by its identifier: empty for a\n        plausible one.\n    missing: How many activities came without each measurement, by field name, for\n        the fields at least one lacks: a gap is reported, never guessed."
       },
       "Finding": {
         "properties": {

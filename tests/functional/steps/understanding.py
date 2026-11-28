@@ -1,6 +1,7 @@
 """Steps of `acceptance/understanding.feature`.
 
-The product is driven through the `mycoach-say` command. Mistral is replaced at the
+The product is driven through its API: a message is sent to `/messages`, then its job
+is polled until it is processed, as the chat does. Mistral is replaced at the
 HTTP transport by the recorded answers of `tests/fixtures/mistral/extraction.json`, and
 a request without a recording fails the scenario. The day is frozen with time-machine.
 """
@@ -18,8 +19,6 @@ from pytest_bdd import given, parsers, then, when
 
 from mycoach.application.model import API_KEY_ENV
 from mycoach.application.settings import CONSTRAINTS_ENV, DATA_DIR_ENV, IDENTIFIERS_ENV
-from mycoach.cli.say import main
-from mycoach.cli.settings import EXIT_ERROR, EXIT_OK
 from mycoach.facts import (
     CheckInFact,
     Fact,
@@ -41,6 +40,7 @@ from tests.fixtures.extraction import (
 from tests.fixtures.planning import constraints_document
 from tests.fixtures.say_run import SayRun
 from tests.fixtures.simulated_mistral import SimulatedMistral, simulate_mistral
+from tests.functional.product import Product
 
 BUILT_SCENARIOS = frozenset({"AC-900", "AC-902", "AC-903", "AC-905", "AC-910", "AC-911", "AC-912"})
 """Scenarios of the feature whose behaviour is fully built and verified here."""
@@ -60,12 +60,6 @@ host running the tests."""
 
 ANNOUNCED_DURATION_MINUTES = 180
 """Duration of the announced ride, "about three hours"."""
-
-PROCESSING_FAILED = "could not process"
-"""Words telling the athlete their message was not processed."""
-
-SEND_AGAIN_LATER = "Send it again later"
-"""Words telling the athlete they can send the message again later."""
 
 UNKNOWN = "unknown"
 """How a scenario table writes a detail that must stay unknown."""
@@ -164,20 +158,6 @@ def freeze_day() -> Iterator[Callable[[date], None]]:
     time.tzset()
 
 
-def _say(say_run: SayRun, capsys: pytest.CaptureFixture[str], text: str) -> None:
-    """Send a message with the command and keep what it printed.
-
-    Args:
-        say_run: Run to fill.
-        capsys: Pytest helper capturing the output.
-        text: The message.
-    """
-    say_run.text = text
-    say_run.exit_code = main([text])
-    captured = capsys.readouterr()
-    say_run.output, say_run.errors = captured.out, captured.err
-
-
 def _facts(coach_dir: Path) -> list[Fact]:
     """Read the facts the product recorded.
 
@@ -221,7 +201,7 @@ def model_unavailable(mistral: SimulatedMistral) -> None:
 
     A rate limit stands for any temporary failure of the provider. An answer that is never
     valid (AC-909) cannot be recorded on demand from the real model: the gateway and
-    command unit tests cover it, and its scenario stays not built.
+    application unit tests cover it, and its scenario stays not built.
 
     Args:
         mistral: The simulated Mistral.
@@ -234,7 +214,7 @@ def athlete_writes(
     coach_dir: Path,
     mistral: SimulatedMistral,
     say_run: SayRun,
-    capsys: pytest.CaptureFixture[str],
+    product: Product,
     text: str,
 ) -> None:
     """Send the athlete's message.
@@ -243,10 +223,10 @@ def athlete_writes(
         coach_dir: Data directory of the product.
         mistral: The simulated Mistral.
         say_run: Run of the scenario.
-        capsys: Pytest helper capturing the output.
+        product: The product's API.
         text: The message.
     """
-    _say(say_run, capsys, text)
+    say_run.send(product, text)
 
 
 @when(parsers.parse('the athlete mentions a session "{when}"'))
@@ -254,7 +234,7 @@ def athlete_mentions(
     coach_dir: Path,
     mistral: SimulatedMistral,
     say_run: SayRun,
-    capsys: pytest.CaptureFixture[str],
+    product: Product,
     when: str,
 ) -> None:
     """Send a message that mentions a session on a relative day.
@@ -263,10 +243,10 @@ def athlete_mentions(
         coach_dir: Data directory of the product.
         mistral: The simulated Mistral.
         say_run: Run of the scenario.
-        capsys: Pytest helper capturing the output.
+        product: The product's API.
         when: The day as the athlete says it.
     """
-    _say(say_run, capsys, mention_message(when))
+    say_run.send(product, mention_message(when))
 
 
 @then(parsers.parse("an announced session is recorded for {day}"))
@@ -278,7 +258,7 @@ def announced_session(coach_dir: Path, say_run: SayRun, day: str) -> None:
         say_run: Run of the scenario.
         day: The day, as written in the scenario.
     """
-    assert say_run.exit_code == EXIT_OK
+    say_run.understood()
     session = _only_session(coach_dir)
     assert session.status is SessionStatus.ANNOUNCED
     assert session.day == _parse_day(day)
@@ -316,7 +296,7 @@ def reported_session_level(coach_dir: Path, say_run: SayRun, minutes: int, level
         minutes: Duration said.
         level: Level said.
     """
-    assert say_run.exit_code == EXIT_OK
+    say_run.understood()
     session = _only_session(coach_dir)
     assert session.status is SessionStatus.REPORTED
     assert session.sport is Sport.WATER_POLO
@@ -345,7 +325,7 @@ def session_dated(coach_dir: Path, say_run: SayRun, day: str) -> None:
         say_run: Run of the scenario.
         day: The day, as written in the scenario.
     """
-    assert say_run.exit_code == EXIT_OK
+    say_run.understood()
     assert _only_session(coach_dir).day == _parse_day(day)
 
 
@@ -357,7 +337,7 @@ def check_in_poor_sleep(coach_dir: Path, say_run: SayRun) -> None:
         coach_dir: Data directory of the product.
         say_run: Run of the scenario.
     """
-    assert say_run.exit_code == EXIT_OK
+    say_run.understood()
     check_ins = [fact for fact in _facts(coach_dir) if isinstance(fact, CheckInFact)]
     assert [check_in.sleep_quality for check_in in check_ins] == [SleepQuality.POOR]
 
@@ -416,15 +396,15 @@ def message_kept(coach_dir: Path, say_run: SayRun) -> None:
 
 @then("the athlete is told the message could not be processed and can be sent again later")
 def told_to_send_again(coach_dir: Path, say_run: SayRun) -> None:
-    """The command fails, says the message can be sent again, and records why.
+    """The message comes back unprocessed, to send again later, and the reason is recorded.
+
+    The chat words the outcome for the athlete; the API names it.
 
     Args:
         coach_dir: Data directory of the product.
         say_run: Run of the scenario.
     """
-    assert say_run.exit_code == EXIT_ERROR
-    assert PROCESSING_FAILED in say_run.errors
-    assert SEND_AGAIN_LATER in say_run.errors
+    assert say_run.reply()["outcome"] == ProcessingOutcome.RETRY_LATER
     outcomes = [
         outcome.outcome for outcome in LocalJournal(coach_dir, WriteLock(coach_dir)).outcomes()
     ]
@@ -452,7 +432,7 @@ def reported_sessions(coach_dir: Path, say_run: SayRun, datatable: list[list[str
         say_run: Run of the scenario.
         datatable: Expected sessions, one per row after the header.
     """
-    assert say_run.exit_code == EXIT_OK
+    say_run.understood()
     header, *rows = datatable
     expected = []
     for row in rows:

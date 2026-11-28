@@ -1,7 +1,7 @@
 """Steps of `acceptance/activity-source.feature`.
 
-The product is driven through its command line entry point. Garmin is replaced at its
-real address by the recorded and anonymised payloads of `tests/fixtures`, and any
+The product is driven through its API, as the web app drives it. Garmin is replaced at
+its real address by the recorded and anonymised payloads of `tests/fixtures`, and any
 request it does not expect fails the scenario.
 """
 
@@ -21,8 +21,7 @@ from pytest_bdd import given, parsers, then, when
 
 from mycoach.application.fetching import API_KEY_ENV
 from mycoach.application.settings import DATA_DIR_ENV
-from mycoach.cli.fetch import main
-from mycoach.cli.settings import EXIT_ERROR, EXIT_OK
+from mycoach.job_store import JobStatus
 from mycoach.quality import QualityIssue
 from mycoach.sources.garmin_personal_api import (
     ACTIVITY_SEARCH_PATH,
@@ -32,6 +31,7 @@ from mycoach.sources.garmin_personal_api import (
 )
 from mycoach.store import ACTIVITIES_DIR, QUARANTINE_DIR
 from tests.fixtures import load_garmin_payload
+from tests.functional.product import FETCHES, Product
 
 BUILT_SCENARIOS = frozenset({"AC-700", "AC-701", "AC-702", "AC-703", "AC-705"})
 """Scenarios of the feature whose behaviour is fully built and verified here."""
@@ -52,7 +52,16 @@ WINDOW_END = "2030-01-31"
 """Last day of a window holding every recorded activity."""
 
 HEART_RATE_FIELD = "average_hr_bpm"
-"""Name of the average heart rate in the missing measurements summary."""
+"""Name of the average heart rate among the missing measurements."""
+
+SECONDS_PER_MINUTE = 60
+"""Seconds in a minute, to read a duration given in seconds."""
+
+MINUTES_PER_HOUR = 60
+"""Minutes in an hour, to write a duration as the athlete reads it."""
+
+METRES_PER_KILOMETRE = 1000
+"""Metres in a kilometre."""
 
 WITHOUT_HEART_RATE = "900000002"
 """Recorded run without heart rate."""
@@ -63,6 +72,9 @@ ELEVATION_SPIKE = "900000005"
 
 class ExpectedSummary(NamedTuple):
     """What the athlete must read for one activity, worked out by hand from its payload.
+
+    The API gives the values; the scenario writes them as the athlete reads them, so the
+    hand-made expectation checks both the values and their units.
 
     Attributes:
         start: Local start date and time.
@@ -114,23 +126,52 @@ PLAUSIBLE_ACTIVITIES = (
 
 @dataclass
 class FetchRun:
-    """One run of the fetch command and what the simulated source served.
+    """One fetch through the API and what the simulated source served.
 
     Attributes:
         served: Payloads Garmin holds, by activity identifier.
-        exit_code: Exit code of the command, once run.
-        output: Standard output of the command.
-        errors: Standard error of the command.
+        job: The fetch job once it ended.
         since: First day fetched.
         until: Last day fetched.
     """
 
     served: dict[str, dict[str, Any]] = field(default_factory=dict)
-    exit_code: int | None = None
-    output: str = ""
-    errors: str = ""
+    job: dict[str, Any] | None = None
     since: date | None = None
     until: date | None = None
+
+    def ended(self) -> dict[str, Any]:
+        """Return the fetch job, once it ended.
+
+        Returns:
+            The job.
+        """
+        assert self.job is not None
+        return self.job
+
+    def result(self) -> dict[str, Any]:
+        """Return what a successful fetch brought.
+
+        Returns:
+            The result of the job.
+        """
+        job = self.ended()
+        assert job["status"] == JobStatus.SUCCEEDED, job["failure"]
+        result: dict[str, Any] = job["result"]
+        return result
+
+    def activity(self, activity_id: str) -> dict[str, Any]:
+        """Find one activity among what the fetch brought.
+
+        Args:
+            activity_id: Activity identifier.
+
+        Returns:
+            The activity, as the API gives it.
+        """
+        activities: list[dict[str, Any]] = self.result()["activities"]
+        (found,) = [activity for activity in activities if activity["source_id"] == activity_id]
+        return found
 
     def in_window(self) -> dict[str, dict[str, Any]]:
         """Select the served payloads that started in the fetched window.
@@ -148,12 +189,12 @@ class FetchRun:
 
 
 def _refuse_input(*_: object) -> str:
-    """Fail the scenario when the command asks the athlete for anything.
+    """Fail the scenario when the product asks the athlete for anything.
 
     Raises:
         AssertionError: Always.
     """
-    raise AssertionError("the command asked for input")
+    raise AssertionError("the product asked for input")
 
 
 @pytest.fixture
@@ -246,35 +287,46 @@ def _serve(garmin: respx.MockRouter, fetch_run: FetchRun, names: tuple[str, ...]
     garmin.get(ACTIVITY_SEARCH_PATH).mock(side_effect=search)
 
 
-def _fetch(fetch_run: FetchRun, capsys: pytest.CaptureFixture[str], since: str, until: str) -> None:
-    """Run the fetch command and keep what it printed.
+def _fetch(fetch_run: FetchRun, product: Product, since: str, until: str) -> None:
+    """Fetch a window through the API and keep the ended job.
 
     Args:
         fetch_run: Run to fill.
-        capsys: Pytest helper capturing the output.
+        product: The product's API.
         since: First day.
         until: Last day.
     """
     fetch_run.since, fetch_run.until = date.fromisoformat(since), date.fromisoformat(until)
-    fetch_run.exit_code = main(["--since", since, "--until", until])
-    captured = capsys.readouterr()
-    fetch_run.output, fetch_run.errors = captured.out, captured.err
+    fetch_run.job = product.run_job(FETCHES, {"since": since, "until": until})
 
 
-def _summary_line(fetch_run: FetchRun, activity_id: str) -> str:
-    """Find the summary line of one activity, with its spacing collapsed.
+def _summary(activity: dict[str, Any]) -> str:
+    """Write an activity's six values as the athlete reads them, units included.
 
     Args:
-        fetch_run: Finished run.
-        activity_id: Activity identifier.
+        activity: Activity as the API gives it.
 
     Returns:
-        The only line that starts with the activity's date and time.
+        Its start, sport, duration, distance, elevation gain and heart rate, a dash for
+        a missing one.
     """
-    start = EXPECTED_SUMMARY[activity_id].start
-    lines = [line for line in fetch_run.output.splitlines() if line.startswith(start)]
-    assert len(lines) == 1, f"expected one summary line starting with {start}"
-    return " ".join(lines[0].split())
+    start = datetime.fromisoformat(activity["start_local"])
+    minutes = round(activity["duration_s"] / SECONDS_PER_MINUTE)
+    distance, gain, heart_rate = (
+        activity["distance_m"],
+        activity["elevation_gain_m"],
+        activity["average_hr_bpm"],
+    )
+    return " ".join(
+        (
+            f"{start:%Y-%m-%d %H:%M}",
+            activity["sport"],
+            f"{minutes // MINUTES_PER_HOUR}h{minutes % MINUTES_PER_HOUR:02d}",
+            "-" if distance is None else f"{distance / METRES_PER_KILOMETRE:.1f} km",
+            "-" if gain is None else f"{gain:.0f} m D+",
+            "-" if heart_rate is None else f"{heart_rate:.0f} bpm",
+        )
+    )
 
 
 def _stored_path(data_dir: Path, folder: str, activity_id: str) -> Path:
@@ -360,7 +412,7 @@ def fetch_window(
     data_dir: Path,
     garmin: respx.MockRouter,
     fetch_run: FetchRun,
-    capsys: pytest.CaptureFixture[str],
+    product: Product,
     since: str,
     until: str,
 ) -> None:
@@ -370,11 +422,11 @@ def fetch_window(
         data_dir: Data directory of the product.
         garmin: Router replacing Garmin.
         fetch_run: Run of the scenario.
-        capsys: Pytest helper capturing the output.
+        product: The product's API.
         since: First day.
         until: Last day.
     """
-    _fetch(fetch_run, capsys, since, until)
+    _fetch(fetch_run, product, since, until)
 
 
 @when("the athlete fetches activities")
@@ -383,7 +435,7 @@ def fetch_all(
     data_dir: Path,
     garmin: respx.MockRouter,
     fetch_run: FetchRun,
-    capsys: pytest.CaptureFixture[str],
+    product: Product,
 ) -> None:
     """Fetch a window holding every recorded activity.
 
@@ -391,9 +443,9 @@ def fetch_all(
         data_dir: Data directory of the product.
         garmin: Router replacing Garmin.
         fetch_run: Run of the scenario.
-        capsys: Pytest helper capturing the output.
+        product: The product's API.
     """
-    _fetch(fetch_run, capsys, WINDOW_START, WINDOW_END)
+    _fetch(fetch_run, product, WINDOW_START, WINDOW_END)
 
 
 @then("every activity that started in that window is stored locally, with its raw payload")
@@ -404,8 +456,9 @@ def stored_raw(fetch_run: FetchRun, data_dir: Path) -> None:
         fetch_run: Run of the scenario.
         data_dir: Data directory of the product.
     """
-    assert fetch_run.exit_code == EXIT_OK
+    fetched = {activity["source_id"] for activity in fetch_run.result()["activities"]}
     in_window = fetch_run.in_window()
+    assert fetched == in_window.keys()
     assert in_window
     assert len(in_window) < len(fetch_run.served)
     for activity_id, payload in in_window.items():
@@ -418,36 +471,36 @@ def stored_raw(fetch_run: FetchRun, data_dir: Path) -> None:
     "each activity shows its date, sport, duration, distance, elevation gain and average heart rate"
 )
 def shows_summary(fetch_run: FetchRun) -> None:
-    """Each activity of the window has one line with exactly its six values, in order.
+    """Each activity of the window comes with exactly its six values.
 
     Args:
         fetch_run: Run of the scenario.
     """
     for activity_id in fetch_run.in_window():
-        assert _summary_line(fetch_run, activity_id) == EXPECTED_SUMMARY[activity_id].as_line()
+        expected = EXPECTED_SUMMARY[activity_id].as_line()
+        assert _summary(fetch_run.activity(activity_id)) == expected
 
 
 @then("its average heart rate is empty")
 def heart_rate_empty(fetch_run: FetchRun) -> None:
-    """The heart rate column shows a dash, not a number.
+    """The heart rate is empty, not a number, and the other values are the recorded ones.
 
     Args:
         fetch_run: Run of the scenario.
     """
-    expected = EXPECTED_SUMMARY[WITHOUT_HEART_RATE]
-    assert _summary_line(fetch_run, WITHOUT_HEART_RATE) == expected.as_line()
+    activity = fetch_run.activity(WITHOUT_HEART_RATE)
+    assert activity[HEART_RATE_FIELD] is None
+    assert _summary(activity) == EXPECTED_SUMMARY[WITHOUT_HEART_RATE].as_line()
 
 
 @then("the missing heart rate is counted in the missing measurements summary")
 def counted_as_missing(fetch_run: FetchRun) -> None:
-    """The missing measurements summary has a line counting one heart rate gap.
+    """The missing measurements count one heart rate gap.
 
     Args:
         fetch_run: Run of the scenario.
     """
-    _, _, gaps = fetch_run.output.partition("Missing measurements")
-    lines = [line.strip() for line in gaps.splitlines()]
-    assert f"{HEART_RATE_FIELD}: 1" in lines
+    assert fetch_run.result()["missing"][HEART_RATE_FIELD] == 1
 
 
 @then("no password or one-time code is asked")
@@ -458,7 +511,7 @@ def nothing_asked(fetch_run: FetchRun, garmin: respx.MockRouter) -> None:
         fetch_run: Run of the scenario.
         garmin: Router replacing Garmin.
     """
-    assert fetch_run.exit_code == EXIT_OK
+    assert fetch_run.ended()["status"] == JobStatus.SUCCEEDED
     token_requests = [call.request for call in garmin.calls if call.request.url.path == TOKEN_PATH]
     assert [request.headers["Authorization"] for request in token_requests] == [
         f"{API_KEY_SCHEME} {API_KEY}"
@@ -467,25 +520,26 @@ def nothing_asked(fetch_run: FetchRun, garmin: respx.MockRouter) -> None:
 
 @then("the fetch stops with an error naming the activity source and the failed step")
 def stops_with_error(fetch_run: FetchRun) -> None:
-    """The command fails and names Garmin and the token exchange.
+    """The fetch fails, and what the athlete reads names Garmin and the token exchange.
 
     Args:
         fetch_run: Run of the scenario.
     """
-    assert fetch_run.exit_code == EXIT_ERROR
-    assert "Garmin" in fetch_run.errors
-    assert "token exchange" in fetch_run.errors
+    job = fetch_run.ended()
+    assert job["status"] == JobStatus.FAILED
+    assert "Garmin" in job["failure"]["detail"]
+    assert "token exchange" in job["failure"]["detail"]
 
 
 @then("no partial result is presented as complete")
 def no_partial_result(fetch_run: FetchRun, data_dir: Path) -> None:
-    """No summary is printed and nothing is stored.
+    """The failed fetch brings no result, and nothing is stored.
 
     Args:
         fetch_run: Run of the scenario.
         data_dir: Data directory of the product.
     """
-    assert fetch_run.output == ""
+    assert fetch_run.ended()["result"] is None
     assert not (data_dir / SOURCE_NAME).exists()
 
 
@@ -503,15 +557,15 @@ def stored_apart(data_dir: Path) -> None:
 
 @then("it is listed among the activities set aside")
 def listed_set_aside(fetch_run: FetchRun) -> None:
-    """The set-aside section has a line naming the activity and its reason.
+    """The fetch names the activity with its reason, and no other with a reason.
 
     Args:
         fetch_run: Run of the scenario.
     """
-    _, _, set_aside = fetch_run.output.partition("set aside")
-    lines = [line for line in set_aside.splitlines() if ELEVATION_SPIKE in line.split()]
-    assert len(lines) == 1
-    assert QualityIssue.ELEVATION_GAIN_TOO_STEEP in lines[0]
+    issues = fetch_run.result()["issues"]
+    set_aside = {activity_id for activity_id, reasons in issues.items() if reasons}
+    assert set_aside == {ELEVATION_SPIKE}
+    assert QualityIssue.ELEVATION_GAIN_TOO_STEEP in issues[ELEVATION_SPIKE]
 
 
 @then("its values are not corrected or guessed")
