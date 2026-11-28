@@ -1,0 +1,82 @@
+name: Bug
+description: Something the product does that it should not, or a regression.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This repository will become public. Describe the athlete generically and never paste personal data, health notes, activity data, credentials or tokens.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [Web app, API, Coaching, Activity source, Tooling]
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happens
+      description: The current behaviour, as the athlete or a developer sees it.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Specific enough for someone with no prior context. Shell commands on one line.
+      placeholder: |
+        1. Open the daily view
+        2. Click Fetch latest activities
+        3. See the error
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+      description: What should happen instead, and which acceptance criterion or document says so, if any.
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      description: Judged on the impact for the athlete.
+      options:
+        - "Critical: coaching advice that is wrong or unsafe, or data lost"
+        - "Major: the daily use is blocked"
+        - "Minor: unexpected or awkward behaviour, the daily use goes on"
+        - "Low: cosmetic, no notable impact"
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Logs, screenshots or recordings, anonymised.
+      render: text
+  - type: checkboxes
+    id: anonymised
+    attributes:
+      label: Personal data
+      options:
+        - label: The evidence above holds no personal data, credentials or secrets.
+          required: true
+  - type: textarea
+    id: analysis
+    attributes:
+      label: Technical analysis
+      description: Optional. Root cause, impacted modules or code, if already investigated.
+  - type: textarea
+    id: regression
+    attributes:
+      label: Acceptance criteria
+      description: The AC-xxx that should have caught it, or the scenario to add so it cannot come back.
+  - type: textarea
+    id: todo
+    attributes:
+      label: To do
+      description: Steps to fix it and ensure non-regression.
+      value: |
+        - [ ]

@@ -20,9 +20,11 @@ How MyCoach is built and documented, by humans and AI agents alike. Each rule ha
 | Working method | [working-method.md](working-method.md) | Decisions, delegation to agents |
 | Writing | [writing.md](writing.md) | Docs house style, typography, shell commands |
 
-## No tickets, no issues
+## Issues for deferred work
 
-This is a personal project. Work is not tracked in an issue tracker. Traceability relies on:
+This is a personal project: the work under way is not planned in a tracker. Work that is deferred, such as a review finding left past the third pass, a bug noticed during use or a capability planned for later, becomes a GitHub issue so it is not lost in a conversation or a private note. Each issue is opened from a template in `.github/ISSUE_TEMPLATE/`: Bug, Build, Documentation or Technical task. Their required fields ask for what a reader with no prior context needs, and the same rules as the repository apply: no personal data, needs and acceptance criteria named by their IDs. The pull request that does the work closes the issue.
+
+Traceability still relies on:
 - **needs** (`N-xx`), **journeys** (`J-xx`) and **acceptance criteria** (`AC-xxx`) in the repository;
 - **decision records** in `docs/decisions/`;
 - **commits and pull requests**, which name the acceptance criteria they implement or change.

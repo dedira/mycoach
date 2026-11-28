@@ -18,11 +18,11 @@ Hooks: formatting and linting, type checking, security linting, **secret detecti
 **Condensed:** Pinned tool versions and a committed lockfile. Local runs and CI install the same artefacts.
 
 ### AI review before merge
-**Condensed:** Non-trivial changes get an AI code review before merge. Iterate until there are zero blocker and zero major findings, ideally zero minor, three passes at most; past the third, stop and present what is left to the maintainer. Ask for every finding, then filter.
+**Condensed:** Non-trivial changes get an AI code review before merge. Iterate until there are zero blocker and zero major findings, ideally zero minor, three passes at most; past the third, stop and present what is left to the maintainer, who plans it as issues. Ask for every finding, then filter.
 
 Any capable agent can review. Give it this file and `AGENTS.md` in its prompt, since reviewers do not inherit the repository rules.
 
-At most three review passes per pull request. Each pass on a large change tends to find new edge cases, rarer each time, and the passes stop converging well before the findings run out; their cost then outweighs what they catch. After the third pass, the agent fixes nothing more on its own: it stops and presents what is left, each finding with its severity, so the maintainer decides whether to merge as is and plans the rest for later.
+At most three review passes per pull request. Each pass on a large change tends to find new edge cases, rarer each time, and the passes stop converging well before the findings run out; their cost then outweighs what they catch. After the third pass, the agent fixes nothing more on its own: it stops and presents what is left, each finding with its severity, so the maintainer decides whether to merge as is and plans the rest for later, each point as an issue.
 
 ### Merge when mergeable, then go on
 **Condensed:** An agent merges its pull request once the AI review is mergeable and CI is green, then starts the next step. It stops and asks the maintainer only for a decision that is theirs.
