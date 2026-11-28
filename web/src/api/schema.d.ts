@@ -905,7 +905,10 @@ export interface components {
          *         since: First day fetched.
          *         until: Last day fetched.
          *         activities: The activities fetched.
-         *         issues: The quality issues of each activity set aside, by its identifier.
+         *         issues: The quality issues of each activity, by its identifier: empty for a
+         *             plausible one.
+         *         missing: How many activities came without each measurement, by field name, for
+         *             the fields at least one lacks: a gap is reported, never guessed.
          */
         FetchReply: {
             /**
@@ -923,6 +926,10 @@ export interface components {
             /** Issues */
             issues: {
                 [key: string]: components["schemas"]["QualityIssue"][];
+            };
+            /** Missing */
+            missing: {
+                [key: string]: number;
             };
         };
         /**

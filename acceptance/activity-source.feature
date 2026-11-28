@@ -56,3 +56,10 @@ Feature: Reading activities from the activity source
     When the athlete asks for the latest activities from the daily view
     Then the daily view says the fetch failed, naming the activity source and the failed step
     And the athlete can ask for the latest activities again
+
+  @AC-708 @N-06 @poc @deterministic
+  Scenario: A refused key is said in the daily view
+    Given the activity source rejects the personal key
+    When the athlete asks for the latest activities from the daily view
+    Then the daily view says the activity source refused the key and that a new one is needed
+    And the athlete can ask for the latest activities again

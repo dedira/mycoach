@@ -19,7 +19,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validato
 
 from mycoach.activities import Activity
 from mycoach.api.errors import Problem, job_problem
-from mycoach.application.fetching import FetchedActivities, fetch_window
+from mycoach.application.fetching import FetchedActivities, fetch_window, missing_measurements
 from mycoach.application.jobs import (
     JobKind,
     JobRunner,
@@ -174,7 +174,10 @@ class FetchReply(BaseModel):
         since: First day fetched.
         until: Last day fetched.
         activities: The activities fetched.
-        issues: The quality issues of each activity set aside, by its identifier.
+        issues: The quality issues of each activity, by its identifier: empty for a
+            plausible one.
+        missing: How many activities came without each measurement, by field name, for
+            the fields at least one lacks: a gap is reported, never guessed.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -183,6 +186,7 @@ class FetchReply(BaseModel):
     until: dt.date
     activities: list[Activity]
     issues: dict[str, list[QualityIssue]]
+    missing: dict[str, int]
 
 
 class FetchJobAnswer(JobAnswer):
@@ -477,6 +481,7 @@ def _fetch(job: TypedJob[FetchedActivities]) -> FetchJobAnswer:
             until=job.result.until,
             activities=job.result.activities,
             issues=job.result.issues,
+            missing=missing_measurements(job.result.activities),
         )
     )
     return FetchJobAnswer(**_common(job), result=result)

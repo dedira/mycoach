@@ -2,9 +2,9 @@
 
 AC-200 is in `load-management.feature`, AC-907 and AC-908 in `understanding.feature`.
 
-The product is driven through the `mycoach-load` command and its JSON output. Activities
-are recorded and anonymised Garmin payloads, stored as `mycoach-fetch` stores them; the
-athlete's reports are facts as `mycoach-say` records them. The day is frozen with the
+The product is driven through its API: the load is read from its route. Activities are
+recorded and anonymised Garmin payloads, stored as a fetch stores them; the athlete's
+reports are facts as a processed message records them. The day is frozen with the
 `freeze_day` fixture of the understanding steps, in the athlete's time zone.
 """
 
@@ -17,8 +17,6 @@ import pytest
 from pytest_bdd import given, parsers, then, when
 
 from mycoach.application.settings import DATA_DIR_ENV, HEART_RATE_ENV, RULES_DIR_ENV
-from mycoach.cli.load import main
-from mycoach.cli.settings import EXIT_OK
 from mycoach.facts import Intensity, SessionFact, SessionStatus, Sport
 from mycoach.heart_rate import HeartRateProfile
 from mycoach.journal import LocalJournal
@@ -36,6 +34,7 @@ from mycoach.store import LocalActivityStore
 from mycoach.write_lock import WriteLock
 from tests.fixtures import load_garmin_payload
 from tests.fixtures.recorded_week import RECORDED_WEEK, VIRTUAL_RIDE
+from tests.functional.product import Product
 
 BUILT_SCENARIOS = frozenset({"AC-200", "AC-206", "AC-907", "AC-908"})
 """Load scenarios fully built and verified here."""
@@ -81,7 +80,7 @@ class LoadRun:
 
     Attributes:
         served: Recorded payloads stored, by fixture name.
-        summary: Summary printed by the command.
+        summary: Summary the API answered.
     """
 
     served: dict[str, dict[str, object]] = field(default_factory=dict)
@@ -128,7 +127,7 @@ def load_run() -> LoadRun:
 
 
 def _import(load_dir: Path, load_run: LoadRun, name: str) -> None:
-    """Store one recorded activity as the fetch command stores it.
+    """Store one recorded activity as a fetch stores it.
 
     Args:
         load_dir: Data directory.
@@ -144,7 +143,7 @@ def _import(load_dir: Path, load_run: LoadRun, name: str) -> None:
 
 
 def _report(load_dir: Path, fact: SessionFact) -> None:
-    """Record a session the athlete reported, as the say command records it.
+    """Record a session the athlete reported, as a processed message records it.
 
     Args:
         load_dir: Data directory.
@@ -353,35 +352,32 @@ def no_activity(load_dir: Path) -> None:
 
 
 @when(parsers.parse("a {minutes:d}-minute mountain-bike activity is imported for Friday"))
-def ride_imported(
-    load_dir: Path, load_run: LoadRun, capsys: pytest.CaptureFixture[str], minutes: int
-) -> None:
+def ride_imported(load_dir: Path, load_run: LoadRun, product: Product, minutes: int) -> None:
     """Store the recorded ride, checking it lasts what the scenario says, then look at the load.
 
     Args:
         load_dir: Data directory.
         load_run: Run of the scenario.
-        capsys: Pytest helper capturing the output.
+        product: The product's API.
         minutes: Duration named by the scenario.
     """
     _import(load_dir, load_run, MOUNTAIN_BIKE_RIDE)
     activity = parse_activity(load_run.served[MOUNTAIN_BIKE_RIDE])
     assert round(activity.duration_s / SECONDS_PER_MINUTE) == minutes
     assert activity.start_local.date() == SCENARIO_DAYS["Friday"]
-    compute(load_dir, load_run, capsys)
+    compute(load_dir, load_run, product)
 
 
 @when("the load is computed")
-def compute(load_dir: Path, load_run: LoadRun, capsys: pytest.CaptureFixture[str]) -> None:
-    """Run the load command and read its JSON output.
+def compute(load_dir: Path, load_run: LoadRun, product: Product) -> None:
+    """Read the load from the API.
 
     Args:
         load_dir: Data directory.
         load_run: Run of the scenario.
-        capsys: Pytest helper capturing the output.
+        product: The product's API.
     """
-    assert main(["--json"]) == EXIT_OK
-    load_run.summary = LoadSummary.model_validate_json(capsys.readouterr().out)
+    load_run.summary = LoadSummary.model_validate(product.get("/load"))
 
 
 @then("each activity and the match contribute to the weekly load")
