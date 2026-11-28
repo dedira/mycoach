@@ -5,7 +5,7 @@ Which files hold what, who writes them, and what is private. There is no databas
 > **TL;DR**
 > - `private/` holds what the athlete writes; `data/` holds what MyCoach records; both are ignored by git and never enter the image.
 > - Messages, outcomes, plans, usage and memory records are only appended: plans keep every version.
-> - Every write takes one lock, `data/.write.lock`, so the server and the commands do not interleave writes or lose an update; the two rewrites of the athlete's choices also check the file did not change, in case the lock did not exclude the other writer.
+> - Every write takes one lock, `data/.write.lock`, so the server's threads, and any other process writing the same data such as a test, do not interleave writes or lose an update; the two rewrites of the athlete's choices also check the file did not change, in case the lock did not exclude the other writer.
 > - Three things are rewritten: `facts.jsonl` when the athlete removes a fact (copied first to `removed_facts.jsonl`), an activity payload or its original file when it is fetched again, and the constraints file when a memory change is accepted (logged before and after).
 
 ## Files (Built)
@@ -14,24 +14,24 @@ Which files hold what, who writes them, and what is private. There is no databas
 | --- | --- | --- |
 | `private/identifiers.json` | Athlete | Identifiers to keep out of every model call |
 | `private/heart_rate.json` | Athlete | Maximum and resting heart rate, coefficient set |
-| `private/constraints.json` | Athlete, or `mycoach-memory accept` | Weekly and dated commitments, availability, facilities, preferences: the coach's memory |
+| `private/constraints.json` | Athlete, or an accepted proposal (`POST /memory/proposals/{proposal_id}/accept`) | Weekly and dated commitments, availability, facilities, preferences: the coach's memory |
 | `private/races.json` | Athlete | Target races |
 | `private/training-references.json` | Athlete | Free-form training references sent to the planner |
-| `data/garmin_connect/activities/<id>.json` | `mycoach-fetch` | Raw activity payloads |
-| `data/garmin_connect/quarantine/<id>.json` | `mycoach-fetch` | Payloads with an impossible measurement, with the reasons |
-| `data/garmin_connect/files/<id>.zip` | `mycoach-fetch --download-files` | Original FIT files |
-| `data/coach/messages.jsonl`, `outcomes.jsonl` | `mycoach-say` | The athlete's messages, and whether each was understood |
-| `data/coach/facts.jsonl` | `mycoach-say`, `mycoach-facts remove` | Facts recorded from messages |
-| `data/coach/removed_facts.jsonl` | `mycoach-facts remove` | Facts the athlete removed |
-| `data/coach/memory_proposals.jsonl`, `memory_decisions.jsonl`, `memory_changes.jsonl` | `mycoach-say`, `mycoach-memory` | Proposed changes, decisions, and each written change before and after |
-| `data/plans/<monday>.jsonl` | `mycoach-plan propose` | Every version of a week's plan, with its author |
+| `data/garmin_connect/activities/<id>.json` | A fetch (`POST /fetches`) | Raw activity payloads |
+| `data/garmin_connect/quarantine/<id>.json` | A fetch | Payloads with an impossible measurement, with the reasons |
+| `data/garmin_connect/files/<id>.zip` | Planned (AC-704): nothing writes it since the commands were removed | Original FIT files |
+| `data/coach/messages.jsonl`, `outcomes.jsonl` | A message (`POST /messages`) | The athlete's messages, and whether each was understood |
+| `data/coach/facts.jsonl` | A message, a removal (`POST /facts/removals`) | Facts recorded from messages |
+| `data/coach/removed_facts.jsonl` | A removal | Facts the athlete removed |
+| `data/coach/memory_proposals.jsonl`, `memory_decisions.jsonl`, `memory_changes.jsonl` | A message, a decision on a proposal | Proposed changes, decisions, and each written change before and after |
+| `data/plans/<monday>.jsonl` | A week proposal (`POST /week-proposals`) | Every version of a week's plan, with its author |
 | `data/usage/model_usage.jsonl` | Every model call | Tokens per call |
 | `data/jobs/<id>.json` | The API server | One slow operation run in the background (week proposal, fetch, message): its kind, status, when it was asked for and ended, and its result or why it failed; rewritten when it starts and ends. A file that cannot be read stops new jobs, its name in the server log: remove it to go on |
 | `knowledge/` and `knowledge/rules/*.toml` | Contributors, reviewed | Coaching knowledge and the numbers code applies; public |
 
 ## Concurrent writes (Built)
 
-The server and the commands may write at the same time, from several processes and threads ([ADR 0008](../decisions/0008-concurrent-writes.md)). Every store write goes through `mycoach.write_lock`:
+The server writes from several threads, and another process, such as a test or a script, may write the same data at the same time ([ADR 0008](../decisions/0008-concurrent-writes.md)). Every store write goes through `mycoach.write_lock`:
 - one lock file, `data/.write.lock`, locked with the operating system's own lock through filelock (`flock` on Linux and macOS, `LockFileEx` on Windows), and a lock between the threads of the process; it is never read as data;
 - held across a whole read and write: accepting or rejecting a memory proposal, removing facts, storing a new version of a week; never during a model call;
 - a write that waits more than 30 s stops with an error naming the lock file;

@@ -29,30 +29,41 @@ MyCoach should do what a good human coach does. It plans training toward a targe
 | [Glossary](docs/glossary.md) | Training and project terms |
 | [Decisions](docs/decisions/) | Architecture/Product Decision Records |
 
-## Run the commands
+## Run the app
 
-Every command needs Docker and mise, and runs in the project's Docker image, started by a [mise](https://mise.jdx.dev) task that rebuilds the image first when the code or the rules changed. The container reads the keys from `.env`, writes to `data/`, reads `private/` without writing to it, and uses the host's time zone, so "today" and "yesterday" are your days. Options go after `--`. `mise tasks` lists them all. The container runs as user id 1000: if yours differs (`id -u`, `id -g`), set `MYCOACH_UID` and `MYCOACH_GID` in your shell, or it cannot read `private/` nor write to `data/`.
+MyCoach is one server, the API, which also serves the web app. It needs Docker and [mise](https://mise.jdx.dev). Build the image (the API and the web app it serves) and start it in the background, on this computer only, then open `http://127.0.0.1:8000/`:
+
+```bash
+mise run start
+```
+
+It keeps running, restarted by Docker, until it is stopped:
+
+```bash
+mise run stop
+```
+
+The container reads the keys from `.env`, writes to `data/`, rewrites `private/constraints.json` only when you accept a change to remember, and uses the host's time zone, so "today" and "yesterday" are your days. It runs as user id 1000: if yours differs (`id -u`, `id -g`), set `MYCOACH_UID` and `MYCOACH_GID` in your shell, or it cannot read `private/` nor write to `data/`.
+
+Everything is done from the daily view. The API it calls lives at `http://127.0.0.1:8000/api/v1`, for a script or a need the view does not cover yet; its contract is `docs/api/openapi.json`, browsable at `http://127.0.0.1:8000/api/v1/docs` while the server runs, from files the API serves itself, so nothing loads from the internet.
 
 ## Fetch Garmin Connect activities
 
 Reads activities through the official, read-only [Garmin Connect Personal API](https://developer.garmin.com/gc-developer-program/personal/swagger-docs/) (choice in [ADR 0003](docs/decisions/0003-poc-technical-choices.md)) and stores them in `data/`, which git ignores.
 
-Create a personal API key in [Garmin Connect settings](https://connect.garmin.com/app/settings/personalApiToken) and put it in `.env` as `GARMIN_PERSONAL_API_KEY` (template: `.env.example`, never commit `.env`). Each run exchanges the key for a 24-hour token. The key itself expires after at most one year.
+Create a personal API key in [Garmin Connect settings](https://connect.garmin.com/app/settings/personalApiToken) and put it in `.env` as `GARMIN_PERSONAL_API_KEY` (template: `.env.example`, never commit `.env`), then restart the server. Each fetch exchanges the key for a 24-hour token. The key itself expires after at most one year; a refused key is said in the daily view, naming Garmin and the step that failed.
+
+The **Fetch latest activities** button of the daily view fetches the last 28 days. A longer window, such as a whole season, goes through the API, `until` being today when left out:
 
 ```bash
-mise run fetch
+curl -X POST http://127.0.0.1:8000/api/v1/fetches -H 'Content-Type: application/json' -d '{"since": "2026-09-01"}'
 ```
 
-Choose the window, and also download the original FIT files (zipped):
-
-```bash
-mise run fetch -- --since 2026-09-01 --until 2026-11-20 --download-files
-```
+`GET /api/v1/fetches/latest` then says how it went: the activities, those set aside and the measurements missing. Downloading the original FIT files is not available yet (AC-704, draft).
 
 Output layout:
 
 - `data/garmin_connect/activities/<id>.json`: raw payload of each activity, as Garmin returned it.
-- `data/garmin_connect/files/<id>.zip`: original FIT file, zipped, with `--download-files`.
 - `data/garmin_connect/quarantine/<id>.json`: activities set aside because a measurement cannot be true (for example elevation below -100 m, or an elevation gain impossible for the distance and speed), with the reasons. Nothing is corrected; the checks are in `src/mycoach/quality.py`.
 
 ## Language model
@@ -63,11 +74,7 @@ Before any call with real data, in the Mistral admin console: enable pay-as-you-
 
 ## Talk to the coach
 
-Send a message; the coach records what it states (sessions done or announced, check-in, days you cannot train) in `data/coach/` and prints it. The message is saved first, so a model failure never loses it, and the command says whether to send it again later or to rephrase it:
-
-```bash
-mise run say -- "Sortie VTT demain avec les copains, environ trois heures"
-```
+Write to the coach in the chat of the daily view, such as "Sortie VTT demain avec les copains, environ trois heures". The coach records what the message states (sessions done or announced, check-in, days you cannot train) in `data/coach/` and shows it. The message is saved first, so a model failure never loses it, and the chat says whether to send it again later or to rephrase it.
 
 Details you did not give stay unknown, and dates are computed by code from today's date, never by the model. Name a day as you say it ("hier", "samedi", "le 19 novembre"), and rate a session afterwards with a number ("RPE 6") or a level (facile, modéré, soutenu, à bloc): the load ties it to that day's activity of the same kind of sport. The coach does not answer yet.
 
@@ -85,13 +92,9 @@ set -a && . ./.env && set +a && PYTHONPATH=. pdm run python scripts/record_mistr
 
 ## Open the coach
 
-See what is due. For now, the debrief: the activities of the last 7 days whose effort you have not given yet, newest first, with a single question and an example answer:
+The daily view shows what is due. For now, the debrief: the activities of the last 7 days whose effort you have not given yet, newest first, with a single question and an example answer.
 
-```bash
-mise run coach
-```
-
-Answer with `mise run say`, in one message for several sessions. An activity with an effort, rated or from a level, is not asked again. Two activities of the same sport on the same day, an activity of a sport the coach does not group (yoga, for example), or one whose source gave no sport, are listed apart: an answer cannot be tied to one of them yet (Q-22).
+Answer in the chat, in one message for several sessions. An activity with an effort, rated or from a level, is not asked again. Two activities of the same sport on the same day, an activity of a sport the coach does not group (yoga, for example), or one whose source gave no sport, are listed apart: an answer cannot be tied to one of them yet (Q-22).
 
 ## What the coach remembers
 
@@ -103,36 +106,18 @@ The coach's memory of your routine is `private/constraints.json`. When a message
 
 A change for one week only ("cette semaine je ne peux pas mercredi") stays an unavailable day and does not touch the memory. A change that contradicts the rest, such as a long-run day that is a rest day, is not proposed, with the reason.
 
-```bash
-mise run memory
-mise run memory -- accept 1a2b3c4d
-mise run memory -- reject 1a2b3c4d
-```
-
-The first command shows what the coach remembers, what waits for your decision, and the fixed commitments it will place next week. Accepting rewrites the file at once; every change is kept, before and after, in `data/coach/memory_changes.jsonl`. A weekly commitment named only by its sport changes the only one of that sport you have; a new one is proposed as a practice, which you see before accepting. A change for a date already passed is not proposed.
+The Memory column of the daily view shows what the coach remembers and what waits for your decision, to accept or reject. Accepting rewrites the file at once; every change is kept, before and after, in `data/coach/memory_changes.jsonl`. A weekly commitment named only by its sport changes the only one of that sport you have; a new one is proposed as a practice, which you see before accepting. A change for a date already passed is not proposed.
 
 ## Correct what the coach recorded
 
-List what the coach recorded, under the message each fact comes from, with a reference for each fact:
-
-```bash
-mise run facts -- list
-```
-
-Remove what is wrong, one fact (`812bd20b/2`) or every fact of a message (`812bd20b`), then send the right message again:
-
-```bash
-mise run facts -- remove 812bd20b/2
-```
-
-Your message stays in the conversation as you wrote it. Removed facts move to `data/coach/removed_facts.jsonl`, so you can find them again. Positions change after a removal: take references from the latest list.
+The daily view lists the facts the coach recorded recently. Remove what is wrong, then send the right message again. Your message stays in the conversation as you wrote it. Removed facts move to `data/coach/removed_facts.jsonl`, so you can find them again.
 
 ## Training load
 
-Show the load of the last 7 and 28 days, computed by code from the fetched activities and what you reported to the coach (method and sources in `knowledge/load/`, numbers in `knowledge/rules/`):
+The load of the last 7 and 28 days is computed by code from the fetched activities and what you reported to the coach (method and sources in `knowledge/load/`, numbers in `knowledge/rules/`). The daily view does not show it yet; read it from the API:
 
 ```bash
-mise run load
+curl http://127.0.0.1:8000/api/v1/load
 ```
 
 - Systemic load, every sport: duration x the effort you rated (sRPE). A session you did not rate has an unknown load until you do; a level you gave after a session, with or without activity, counts at the middle of its band of `knowledge/rules/rpe-category-anchors.toml` (easy 1-3, moderate 4-6, high 7-8, maximal 9-10), marked as estimated with its range.
@@ -140,18 +125,11 @@ mise run load
 - Mechanical exposure, on foot only (running, trail, hiking): duration, distance, elevation gain and loss, with the number of sessions missing each. A run much longer than the longest run of the days before is flagged, with the ratio and window of `knowledge/rules/running-session-spike.toml`.
 - A report that fits several activities of its day ("RPE 7 yesterday" after two runs) counts nowhere and is listed, so you can say which session you meant.
 
-`mise run load -- --json` prints the same summary as JSON.
-
 ## Planned week
 
-Ask the coach to propose next week, then show it. Only next week can be proposed: what is already done in the current week would not count.
+Ask the coach to propose next week with **Plan next week** in the week of the daily view. Only next week can be proposed: what is already done in the current week would not count.
 
-```bash
-mise run plan:propose -- --week next
-mise run plan -- --week next
-```
-
-The coach (Mistral Large) receives what code computed: each day with its available minutes and slots, your fixed commitments already placed (kind, sport, time, duration, intensity, never their name), the days you said you cannot train, your sessions of the last 14 days, the day and distance of your recent runs, your races without their names, your training references, the rules with their numbers, and the decision rules of the knowledge cards. It proposes the coached sessions by weekday, never a date. Every proposal is checked by the guardrails; a rejected one goes back to the coach with the rules it breaks, at most 3 proposals, and is never shown. Only a week that passes is stored, in `data/plans/`, with every version kept. If you change your memory, your recorded facts or your activities while the coach works, the week is checked again against them when it ends: it is stored if it still passes, otherwise you see the rule it now breaks and nothing is stored (the command fails), so you can ask again; the coach is not asked again on its own. A proposal that ends after next week has started is not stored either (AC-1003). One proposal usually costs a few cents and takes one to two minutes; tokens are logged in `data/usage/`. In the worst case, 3 proposals each repaired once for their shape, it makes 6 calls of up to 5 minutes, still within the monthly token budget.
+The coach (Mistral Large) receives what code computed: each day with its available minutes and slots, your fixed commitments already placed (kind, sport, time, duration, intensity, never their name), the days you said you cannot train, your sessions of the last 14 days, the day and distance of your recent runs, your races without their names, your training references, the rules with their numbers, and the decision rules of the knowledge cards. It proposes the coached sessions by weekday, never a date. Every proposal is checked by the guardrails; a rejected one goes back to the coach with the rules it breaks, at most 3 proposals, and is never shown. Only a week that passes is stored, in `data/plans/`, with every version kept. If you change your memory, your recorded facts or your activities while the coach works, the week is checked again against them when it ends: it is stored if it still passes, otherwise you see the rule it now breaks and nothing is stored, so you can ask again; the coach is not asked again on its own. A proposal that ends after next week has started is not stored either (AC-1003). One proposal usually costs a few cents and takes one to two minutes; tokens are logged in `data/usage/`. In the worst case, 3 proposals each repaired once for their shape, it makes 6 calls of up to 5 minutes, still within the monthly token budget.
 
 Your fixed commitments are placed by code from `private/constraints.json`, at their declared time and intensity; the coach only plans the sessions around them, each in a slot of the day. The guardrails are code, not a model:
 - the commitments are exactly the declared ones;
@@ -162,7 +140,7 @@ Your fixed commitments are placed by code from `private/constraints.json`, at th
 - the running distance of the week stays within `rules/weekly-running-volume.toml`, 1.2 times the weekly mean of the 4 weeks before, over the days your activity history covers. With less than a week of history, or no run in it, no running is proposed: record runs first, a return-after-break rule is still to come;
 - at least one day without any session, `rules/rest-days.toml`, and one strength or mobility session as the injury prevention cards describe, `rules/injury-prevention-strength.toml`.
 
-A run or a week with nothing to compare with is shown as unchecked. Showing a week fails when it breaks a rule.
+A run or a week with nothing to compare with is shown as unchecked. A stored week that breaks a rule, after a rule changed, is shown with the rule it breaks.
 
 The functional tests replay real answers of the reasoning model to an invented athlete, with a frozen copy of the planning cards in `tests/fixtures/knowledge`. Record them again after any change of the planning instructions, the context, a rule or that copy:
 
@@ -204,21 +182,7 @@ A clone whose hooks were installed before the pre-push hook existed gets it with
 mise run ci
 ```
 
-The API server runs in the background on this computer only, at `http://127.0.0.1:8000/api/v1`. It reads what the commands show (`/today`, `/load`, `/weeks/current`, `/weeks/next`, `/memory`, `/facts`), accepts or rejects a memory proposal, removes facts, and runs the slow operations as jobs: `POST /week-proposals`, `POST /fetches` (the last 28 days, or the days given as `since` and `until`) and `POST /messages` answer at once, then `GET .../{job_id}` or `GET .../latest` polls them. Messages queue: each is saved as soon as it is sent, then processed in order. Its contract is `docs/api/openapi.json`, browsable at `http://127.0.0.1:8000/api/v1/docs` while the server runs: a Swagger UI page whose files are served by the API itself, so nothing loads from the internet.
-
-```bash
-mise run api
-```
-
-```bash
-curl http://127.0.0.1:8000/api/v1/today
-```
-
-It keeps running, restarted by Docker, until it is stopped:
-
-```bash
-mise run api:stop
-```
+The API reads what is due (`/today`), the load (`/load`), the weeks (`/weeks/current`, `/weeks/next`), the memory (`/memory`) and the recorded facts (`/facts`), accepts or rejects a memory proposal, removes facts, and runs the slow operations as jobs: `POST /week-proposals`, `POST /fetches` (the last 28 days, or the days given as `since` and `until`) and `POST /messages` answer at once, then `GET .../{job_id}` or `GET .../latest` polls them. Messages queue: each is saved as soon as it is sent, then processed in order.
 
 After a change to a route or to a record the API returns, write the OpenAPI document again (the git hook checks it is current):
 
@@ -226,7 +190,7 @@ After a change to a route or to a record the API returns, write the OpenAPI docu
 mise run api:openapi
 ```
 
-The API also serves the web app at `http://127.0.0.1:8000/`, built into the image. To work on the app with live reload, start the API, then the development server, which forwards `/api` to it, and open `http://127.0.0.1:5173`:
+To work on the web app with live reload, start the server with `mise run start`, then the development server, which forwards `/api` to it, and open `http://127.0.0.1:5173`:
 
 ```bash
 mise run web:dev

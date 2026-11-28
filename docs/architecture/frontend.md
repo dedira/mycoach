@@ -5,7 +5,7 @@ What the web app must offer, and what is left to decide. Its toolchain, its serv
 > **TL;DR**
 > - **Planned:** a web app served from the athlete's own computer: used in its browser during the POC, from the phone after it ([ADR 0009](../decisions/0009-phone-access.md)).
 > - Its technology is decided in [ADR 0006](../decisions/0006-web-app-technology.md): a single-page app in TypeScript with React, installable on the phone; its router and data fetching in [ADR 0010](../decisions/0010-web-routing-and-data-fetching.md): React Router and TanStack Query; its components and styling in [ADR 0011](../decisions/0011-web-ui-components.md): shadcn/ui with Tailwind CSS. The API it calls, a versioned JSON API built with FastAPI, is decided in [ADR 0007](../decisions/0007-back-end-api.md).
-> - It adds no coaching logic: it calls the API, over the same application layer as the commands.
+> - It adds no coaching logic: it calls the API, the product's only entry point ([ADR 0014](../decisions/0014-api-only-entry-point.md)).
 > - **Built:** the app's folder `web/` with its toolchain and typed API client, built into the image and served by the API at the root; the router, the query client, the components, and the daily view on the computer (week, today, chat, memory, recent facts, fetching the latest activities). The phone screens and onboarding are Planned.
 
 ## Needs it serves
@@ -53,7 +53,7 @@ Rating an effort in one tap is Planned (AC-308, draft). The brief and the weekly
 
 Chat (Built, the middle column of the daily view) opens on the last message sent, found again with `/messages/latest`, then adds each message sent from it. A message shows at once; the screen polls its job every second until it ends, then shows the facts recorded, the changes proposed to remember (accepted in the Memory column) and those not proposed with why, or what to do when the coach could not process the message. A message that could not be sent is sent again under the same identifier while its words are the same, so it is never processed twice; other words make a new message, and so does an identifier the server already gave to another job. A job is asked about again while the server is busy, away or answers without a problem, as a restarting proxy does; it stops being asked about once the API answers a problem that will not pass by itself, such as a job it does not know. A send refused because another job holds its identifier says so, and is sent next under a new one. When no answer came to a send, the message may already be with the coach: it is remembered for the browser tab's session until a send succeeds, even after leaving the chat or reloading, its words always go back under its identifier, and other words warn that they make a new message. A finished exchange is never read again. Following a link, even to the screen shown, reads again what failed to be read. Once a message is processed, what is due today, the memory, the recorded facts and the week are read again. The API keeps no list of past messages: the chat shows only the last one before the screen opened. Decided by the athlete on 2026-11-27: enough for the POC, the history of past messages comes after it.
 
-Each screen maps to a command that exists today: Today to `mycoach-open`, Chat to `mycoach-say`, Week to `mycoach-plan`, Memory to `mycoach-memory`, Recorded facts to `mycoach-facts`.
+Each screen maps to routes of the API: Today to `/today`, Chat to `/messages`, Week to `/weeks/{week}` and `/week-proposals`, Memory to `/memory` and its proposals, Recorded facts to `/facts`.
 
 ## Toolchain and serving (Built)
 
@@ -71,21 +71,21 @@ The app lives in `web/`: React and TypeScript in strict mode, built by Vite, lin
 
 ## Contract with the back end (partly Built)
 
-The app talks to the back end through the versioned JSON API of [ADR 0007](../decisions/0007-back-end-api.md), which a phone app could use too, with a client generated from its OpenAPI document. It needs, at least, the operations the commands offer today:
+The app talks to the back end through the versioned JSON API of [ADR 0007](../decisions/0007-back-end-api.md), which a phone app could use too, with a client generated from its OpenAPI document. It offers every operation of the product; the commands that offered them first were removed ([ADR 0014](../decisions/0014-api-only-entry-point.md)):
 
-| Operation | Today's command |
+| Operation | Routes |
 | --- | --- |
-| Send a message, get what was recorded and proposed | `mycoach-say` |
-| Get what is due today | `mycoach-open` |
-| Get a week and its checks; ask for next week | `mycoach-plan show`, `mycoach-plan propose` |
-| Get the memory; accept or reject a proposal | `mycoach-memory` |
-| List and remove recorded facts | `mycoach-facts` |
-| Get the load | `mycoach-load --json` |
-| Fetch new activities | `mycoach-fetch`, or the Fetch latest activities button of the daily view |
+| Send a message, get what was recorded and proposed | `POST /messages`, then its job |
+| Get what is due today | `GET /today` |
+| Get a week and its checks; ask for next week | `GET /weeks/{week}`, `POST /week-proposals` |
+| Get the memory; accept or reject a proposal | `GET /memory`, `POST /memory/proposals/{proposal_id}/accept` or `/reject` |
+| List and remove recorded facts | `GET /facts`, `POST /facts/removals` |
+| Get the load | `GET /load` |
+| Fetch new activities | `POST /fetches`, the last 28 days or the days given; the Fetch latest activities button of the daily view |
 | Accept or decline a new version of the week | none yet (AC-113, AC-114) |
 | Onboarding: confirm the profile, goals and constraints | none yet (AC-001 to AC-003) |
 
-The back end returns typed records, the ones the commands already build, so the app formats and never computes: what is due today carries the efforts each level covers, and a planned week the level of each zone, so the app can colour an effort or a session by its level as the coach counts it (Planned: no screen reads them yet). Built so far: the reads (what is due today, the load, a week and its checks, the memory, the recorded facts), accepting or rejecting a memory proposal by its whole identifier, removing facts sent back as listed (their `index` and `fact`), and the slow operations as jobs the app polls until they succeed or fail, and finds again with `.../latest` when the screen is reopened: proposing next week, fetching the activities of a window of days (the last 28 when none is given; asking again for the same days while they are fetched answers that fetch, other days are refused with a conflict until it ends; `/fetches/latest` answers the last fetch whatever its days, and the view names them), and sending a message, which is saved at once under an identifier the app gives it and processed after the ones before it; each write is safe to send twice, as a double tap or a retry does: a decision made again the same way changes nothing, and a fact no longer where it was listed stops the removal with a conflict; an error answers with a `kind` the app can act on (`not_found`, `conflict`, `busy`, `unavailable`, `budget_spent`, `upstream`, `invalid`, `configuration`, `internal`) and a `detail` to show; every error, a request the contract refuses and a bug included, has that shape, and a configuration problem or a bug keeps its message in the server log.
+The back end returns typed records, built by the application layer, so the app formats and never computes: what is due today carries the efforts each level covers, and a planned week the level of each zone, so the app can colour an effort or a session by its level as the coach counts it (Planned: no screen reads them yet). Built so far: the reads (what is due today, the load, a week and its checks, the memory, the recorded facts), accepting or rejecting a memory proposal by its whole identifier, removing facts sent back as listed (their `index` and `fact`), and the slow operations as jobs the app polls until they succeed or fail, and finds again with `.../latest` when the screen is reopened: proposing next week, fetching the activities of a window of days (the last 28 when none is given; asking again for the same days while they are fetched answers that fetch, other days are refused with a conflict until it ends; `/fetches/latest` answers the last fetch whatever its days, and the view names them), and sending a message, which is saved at once under an identifier the app gives it and processed after the ones before it; each write is safe to send twice, as a double tap or a retry does: a decision made again the same way changes nothing, and a fact no longer where it was listed stops the removal with a conflict; an error answers with a `kind` the app can act on (`not_found`, `conflict`, `busy`, `unavailable`, `budget_spent`, `upstream`, `invalid`, `configuration`, `internal`) and a `detail` to show; every error, a request the contract refuses and a bug included, has that shape, and a configuration problem or a bug keeps its message in the server log.
 
 ## Left to decide
 
