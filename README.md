@@ -51,7 +51,7 @@ Everything is done from the daily view. The API it calls lives at `http://127.0.
 
 Reads activities through the official, read-only [Garmin Connect Personal API](https://developer.garmin.com/gc-developer-program/personal/swagger-docs/) (choice in [ADR 0003](docs/decisions/0003-poc-technical-choices.md)) and stores them in `data/`, which git ignores.
 
-Create a personal API key in [Garmin Connect settings](https://connect.garmin.com/app/settings/personalApiToken) and put it in `.env` as `GARMIN_PERSONAL_API_KEY` (template: `.env.example`, never commit `.env`), then restart the server. Each fetch exchanges the key for a 24-hour token. The key itself expires after at most one year; a refused key is said in the daily view, naming Garmin and the step that failed.
+Create a personal API key in [Garmin Connect settings](https://connect.garmin.com/app/settings/personalApiToken) and put it in `.env` as `GARMIN_PERSONAL_API_KEY` (template: `.env.example`, never commit `.env`), then run `mise run stop` and `mise run start`, so the server reads `.env` again. Each fetch exchanges the key for a 24-hour token. The key itself expires after at most one year; a refused key is said in the daily view, naming Garmin and the step that failed.
 
 The **Fetch latest activities** button of the daily view fetches the last 28 days. A longer window, such as a whole season, goes through the API, `until` being today when left out:
 
