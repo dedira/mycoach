@@ -27,11 +27,12 @@ import uuid
 from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import partial
 from typing import Any
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, ValidationError
 
-from mycoach.application.fetching import FetchedActivities, fetch_recent_activities
+from mycoach.application.fetching import FetchedActivities, FetchWindow, fetch_activities
 from mycoach.application.messages import (
     MessageResult,
     is_processed,
@@ -412,11 +413,15 @@ def start_week_proposal(runner: JobRunner) -> TypedJob[WeekProposal]:
     return _typed(runner.start_once(JobKind.WEEK_PROPOSAL, propose_next_week), WeekProposal)
 
 
-def start_fetch(runner: JobRunner) -> TypedJob[FetchedActivities]:
-    """Ask for the activities of the default window, or return the fetch already asked for.
+def start_fetch(runner: JobRunner, window: FetchWindow) -> TypedJob[FetchedActivities]:
+    """Ask for the activities of a window, or return the fetch already queued or running.
+
+    A fetch already queued or running is returned whatever its window, so that two
+    fetches never write the same activities at once.
 
     Args:
         runner: The jobs of the server.
+        window: The days to fetch, without the original files.
 
     Returns:
         The job.
@@ -425,7 +430,8 @@ def start_fetch(runner: JobRunner) -> TypedJob[FetchedActivities]:
         ConfigurationError: A job file cannot be read or written.
         WriteLockTimeoutError: Another writer held the write lock too long.
     """
-    return _typed(runner.start_once(JobKind.FETCH, fetch_recent_activities), FetchedActivities)
+    operation = partial(fetch_activities, window.since, window.until, download_files=False)
+    return _typed(runner.start_once(JobKind.FETCH, operation), FetchedActivities)
 
 
 def send_message_job(runner: JobRunner, message_id: str, text: str) -> TypedJob[MessageResult]:

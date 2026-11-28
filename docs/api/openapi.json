@@ -582,8 +582,25 @@
     "/api/v1/fetches": {
       "post": {
         "summary": "Start Activity Fetch",
-        "description": "Ask for the activities of the last 28 days from the activity platform.\n\nArgs:\n    request: The request, for the application's jobs.\n\nReturns:\n    The job, or the one already queued or running.",
+        "description": "Ask for the activities of a window from the activity platform, 28 days by default.\n\nArgs:\n    request: The request, for the application's jobs.\n    asked: The days to fetch; none sent means the default window.\n\nReturns:\n    The job, or the one already queued or running, whatever its window.",
         "operationId": "start_activity_fetch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/FetchAsked"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Asked"
+              }
+            }
+          }
+        },
         "responses": {
           "202": {
             "description": "Successful Response",
@@ -611,6 +628,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -1733,6 +1760,38 @@
         "title": "FactRemoval",
         "description": "The facts the athlete removes, all or none, each as it was listed.\n\nAttributes:\n    facts: The facts, with their place in the journal."
       },
+      "FetchAsked": {
+        "properties": {
+          "since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "FetchAsked",
+        "description": "The days a fetch reads, both optional.\n\nAttributes:\n    since: First day; by default 28 days before the last one.\n    until: Last day included; by default today, on the server's clock."
+      },
       "FetchJobAnswer": {
         "properties": {
           "job_id": {
@@ -1790,7 +1849,7 @@
           "result"
         ],
         "title": "FetchJobAnswer",
-        "description": "A job fetching the activities of the default window.\n\nAttributes:\n    result: What was fetched, once it succeeded."
+        "description": "A job fetching the activities of a window.\n\nAttributes:\n    result: What was fetched, once it succeeded."
       },
       "FetchReply": {
         "properties": {
@@ -1887,6 +1946,19 @@
         ],
         "title": "GuardrailReport",
         "description": "The result of checking a plan.\n\nAttributes:\n    violations: What rejects the plan.\n    notices: What is shown without rejecting it."
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
       },
       "Health": {
         "properties": {
@@ -3333,6 +3405,46 @@
         ],
         "title": "UnavailabilityFact",
         "description": "A day the athlete cannot train.\n\nAttributes:\n    kind: Always `FactKind.UNAVAILABILITY`.\n    message_id: Message the fact came from.\n    day: The day."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
       },
       "Week": {
         "type": "string",

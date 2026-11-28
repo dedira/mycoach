@@ -15,11 +15,11 @@ from http import HTTPStatus
 from typing import Any
 
 from fastapi import APIRouter, Request
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from mycoach.activities import Activity
 from mycoach.api.errors import Problem, job_problem
-from mycoach.application.fetching import FetchedActivities
+from mycoach.application.fetching import FetchedActivities, FetchWindow, fetch_window
 from mycoach.application.jobs import (
     JobKind,
     JobRunner,
@@ -178,13 +178,45 @@ class FetchReply(BaseModel):
 
 
 class FetchJobAnswer(JobAnswer):
-    """A job fetching the activities of the default window.
+    """A job fetching the activities of a window.
 
     Attributes:
         result: What was fetched, once it succeeded.
     """
 
     result: FetchReply | None
+
+
+class FetchAsked(BaseModel):
+    """The days a fetch reads, both optional.
+
+    Attributes:
+        since: First day; by default 28 days before the last one.
+        until: Last day included; by default today, on the server's clock.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    since: dt.date | None = None
+    until: dt.date | None = None
+
+    @model_validator(mode="after")
+    def _ordered(self) -> FetchAsked:
+        """Refuse a first day after the last one.
+
+        Returns:
+            The days asked for.
+        """
+        self.window()
+        return self
+
+    def window(self) -> FetchWindow:
+        """Complete the days asked for with the default window.
+
+        Returns:
+            The window to fetch.
+        """
+        return fetch_window(self.since, self.until)
 
 
 class MessageSent(BaseModel):
@@ -313,16 +345,18 @@ def read_week_proposal(job_id: uuid.UUID, request: Request) -> WeekProposalJobAn
     return _week_proposal(job)
 
 
-def start_activity_fetch(request: Request) -> FetchJobAnswer:
-    """Ask for the activities of the last 28 days from the activity platform.
+def start_activity_fetch(request: Request, asked: FetchAsked | None = None) -> FetchJobAnswer:
+    """Ask for the activities of a window from the activity platform, 28 days by default.
 
     Args:
         request: The request, for the application's jobs.
+        asked: The days to fetch; none sent means the default window.
 
     Returns:
-        The job, or the one already queued or running.
+        The job, or the one already queued or running, whatever its window.
     """
-    return _fetch(start_fetch(runner_of(request)))
+    window = (asked or FetchAsked()).window()
+    return _fetch(start_fetch(runner_of(request), window))
 
 
 def read_latest_fetch(request: Request) -> FetchJobAnswer:

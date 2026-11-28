@@ -204,7 +204,7 @@ A clone whose hooks were installed before the pre-push hook existed gets it with
 mise run ci
 ```
 
-The API server runs in the background on this computer only, at `http://127.0.0.1:8000/api/v1`. It reads what the commands show (`/today`, `/load`, `/weeks/current`, `/weeks/next`, `/memory`, `/facts`), accepts or rejects a memory proposal, removes facts, and runs the slow operations as jobs: `POST /week-proposals`, `POST /fetches` (the last 28 days) and `POST /messages` answer at once, then `GET .../{job_id}` or `GET .../latest` polls them. Messages queue: each is saved as soon as it is sent, then processed in order. Its contract is `docs/api/openapi.json`, browsable at `http://127.0.0.1:8000/api/v1/docs` while the server runs: a Swagger UI page whose files are served by the API itself, so nothing loads from the internet.
+The API server runs in the background on this computer only, at `http://127.0.0.1:8000/api/v1`. It reads what the commands show (`/today`, `/load`, `/weeks/current`, `/weeks/next`, `/memory`, `/facts`), accepts or rejects a memory proposal, removes facts, and runs the slow operations as jobs: `POST /week-proposals`, `POST /fetches` (the last 28 days, or the days given as `since` and `until`) and `POST /messages` answer at once, then `GET .../{job_id}` or `GET .../latest` polls them. Messages queue: each is saved as soon as it is sent, then processed in order. Its contract is `docs/api/openapi.json`, browsable at `http://127.0.0.1:8000/api/v1/docs` while the server runs: a Swagger UI page whose files are served by the API itself, so nothing loads from the internet.
 
 ```bash
 mise run api

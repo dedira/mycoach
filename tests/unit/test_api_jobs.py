@@ -323,6 +323,17 @@ def test_a_fetch_without_a_key_fails_as_a_configuration_problem(
     }
 
 
+def test_a_fetch_whose_first_day_comes_after_its_last_is_refused(athlete: TestClient) -> None:
+    """Days in the wrong order are refused before any job is asked for."""
+    answer = athlete.post(
+        f"{API_PREFIX}/fetches", json={"since": "2026-03-10", "until": "2026-03-01"}
+    )
+
+    assert answer.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+    assert answer.json()["kind"] == ErrorKind.INVALID
+    assert athlete.get(f"{API_PREFIX}/fetches/latest").status_code == HTTPStatus.NOT_FOUND
+
+
 def test_a_message_already_processed_is_not_processed_again(
     athlete: TestClient, tmp_path: Path, mistral: SimulatedMistral
 ) -> None:
