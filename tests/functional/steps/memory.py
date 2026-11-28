@@ -23,7 +23,7 @@ from mycoach.journal import LocalJournal
 from mycoach.write_lock import WriteLock
 from tests.fixtures.planning import constraints_document
 from tests.fixtures.say_run import SayRun
-from tests.functional.product import Product
+from tests.functional.product import ACCEPT_PROPOSAL, FACT_REMOVALS, FACTS, MEMORY, Product
 
 BUILT_SCENARIOS = frozenset({"AC-500", "AC-501", "AC-503"})
 """Scenarios of the feature whose behaviour is fully built and verified here."""
@@ -41,7 +41,7 @@ def _sessions(product: Product) -> list[dict[str, Any]]:
     Returns:
         Each session with its place in the journal, as the list of facts gives it.
     """
-    listed: list[dict[str, Any]] = product.get("/facts")["facts"]
+    listed: list[dict[str, Any]] = product.get(FACTS)["facts"]
     return [item for item in listed if item["fact"]["kind"] == FactKind.SESSION]
 
 
@@ -57,7 +57,7 @@ def remove_session(coach_dir: Path, product: Product, sport: str) -> None:
     shown_sport = Sport(sport.replace("-", "_"))
     (listed,) = [item for item in _sessions(product) if item["fact"]["sport"] == shown_sport]
     removal = {"facts": [{"index": listed["index"], "fact": listed["fact"]}]}
-    product.post("/facts/removals", removal)
+    product.post(FACT_REMOVALS, removal)
 
 
 @then(parsers.parse("the coach lists only the {first} and {second} sessions of {day}"))
@@ -71,6 +71,7 @@ def listed_sessions(product: Product, first: str, second: str, day: str) -> None
         day: Their day, as the scenario writes it.
     """
     listed_day = f"{datetime.strptime(day, SCENARIO_DAY_FORMAT):%Y-%m-%d}"
+    assert len(product.get(FACTS)["facts"]) == len(_sessions(product))
     sessions = [item["fact"] for item in _sessions(product)]
     assert sorted(session["sport"] for session in sessions) == sorted((first, second))
     assert {session["day"] for session in sessions} == {listed_day}
@@ -127,7 +128,7 @@ def not_stored_yet(product: Product) -> None:
     """
     stored = json.loads(_constraints_file().read_text(encoding="utf-8"))
     assert stored == constraints_document()
-    pending = [proposal["description"] for proposal in product.get("/memory")["pending"]]
+    pending = [proposal["description"] for proposal in product.get(MEMORY)["pending"]]
     assert PREFERENCE_DESCRIPTION.format(preference="long run on saturday") in pending
 
 
@@ -158,7 +159,7 @@ def accept_change(say_run: SayRun, product: Product) -> None:
         product: The product's API.
     """
     (outcome,) = say_run.understood()["proposals"]
-    product.post(f"/memory/proposals/{outcome['proposal']['proposal_id']}/accept")
+    product.post(ACCEPT_PROPOSAL.format(proposal_id=outcome["proposal"]["proposal_id"]))
 
 
 @then(parsers.parse('the memory contains "water-polo on {first} and {second}"'))
@@ -170,7 +171,7 @@ def memory_shows_practice(product: Product, first: str, second: str) -> None:
         first: First weekday.
         second: Second weekday.
     """
-    commitments = product.get("/memory")["constraints"]["weekly_commitments"]
+    commitments = product.get(MEMORY)["constraints"]["weekly_commitments"]
     practices = [item for item in commitments if item["sport"] == Sport.WATER_POLO]
     assert [practice["weekdays"] for practice in practices] == [[first.lower(), second.lower()]]
 
@@ -182,6 +183,6 @@ def next_plan_corrected(product: Product) -> None:
     Args:
         product: The product's API.
     """
-    commitments = product.get("/memory")["next_week_commitments"]
+    commitments = product.get(MEMORY)["next_week_commitments"]
     days = [dt.date.fromisoformat(commitment["day"]) for commitment in commitments]
     assert [f"{day:%A}" for day in days] == ["Tuesday", "Thursday"]

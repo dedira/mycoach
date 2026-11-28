@@ -16,13 +16,10 @@ from mycoach.debrief import EFFORT_QUESTION
 from mycoach.sources.garmin_personal_api import parse_activity
 from tests.fixtures import load_garmin_payload
 from tests.fixtures.recorded_week import RECORDED_WEEK, VIRTUAL_RIDE
-from tests.functional.product import Product
+from tests.functional.product import TODAY, Product
 
 BUILT_SCENARIOS = frozenset({"AC-306", "AC-307"})
 """Scenarios of the feature whose behaviour is fully built and verified here."""
-
-TODAY = "/today"
-"""Route of what is due today."""
 
 
 @dataclass
@@ -81,11 +78,12 @@ def lists_unrated(open_run: OpenRun) -> None:
     newest_first = sorted(unrated, key=lambda activity: activity.start_local, reverse=True)
     expected = [(f"{activity.start_local:%Y-%m-%d}", activity.sport) for activity in newest_first]
     debrief = open_run.debrief()
-    listed = [
-        (session["day"], session["sport"])
-        for session in debrief["to_ask"] + debrief["cannot_reach"]
-    ]
-    assert listed == expected
+    every = debrief["to_ask"] + debrief["cannot_reach"]
+    waiting = sorted(every, key=lambda session: session["day"], reverse=True)
+    assert [(session["day"], session["sport"]) for session in waiting] == expected
+    for listed in (debrief["to_ask"], debrief["cannot_reach"]):
+        days = [session["day"] for session in listed]
+        assert days == sorted(days, reverse=True)
 
 
 @then("the coach asks for their perceived effort in a single question")
@@ -120,4 +118,5 @@ def nothing_due(open_run: OpenRun) -> None:
     """
     debrief = open_run.debrief()
     assert debrief["to_ask"] == []
+    assert debrief["cannot_reach"] == []
     assert debrief["ask"] is None

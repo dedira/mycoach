@@ -46,7 +46,13 @@ from tests.fixtures.planning_scenario import (
     prepare,
 )
 from tests.fixtures.simulated_mistral import SimulatedMistral
-from tests.functional.product import Product
+from tests.functional.product import (
+    ACCEPT_PROPOSAL,
+    CURRENT_WEEK,
+    NEXT_WEEK,
+    WEEK_PROPOSALS,
+    Product,
+)
 
 BUILT_SCENARIOS = frozenset({"AC-406", "AC-1000", "AC-1001", "AC-1002", "AC-1003"})
 """Scenarios fully built and verified here."""
@@ -56,9 +62,6 @@ RULES_DIR = Path(__file__).parents[3] / "knowledge" / "rules"
 
 STORED_AT = dt.datetime(2030, 1, 6, 18, tzinfo=dt.UTC)
 """When the invented plan is stored, the evening before its week."""
-
-WEEK_PROPOSALS = "/week-proposals"
-"""Route of the jobs proposing next week."""
 
 CHANGED_INPUTS = {
     "memory": ChangedInput.MEMORY,
@@ -175,7 +178,7 @@ def show_plan(plan_dir: Path, plan_run: PlanRun, product: Product) -> None:
         plan_run: Run of the scenario.
         product: The product's API.
     """
-    plan_run.week = product.get("/weeks/current")
+    plan_run.week = product.get(CURRENT_WEEK)
 
 
 @then(parsers.parse('the plan is shown as not passing the rules, naming "{rule}"'))
@@ -266,7 +269,7 @@ def accepts_monday_morning_only(mistral: SimulatedMistral, product: Product) -> 
 
     def accept() -> None:
         """Accept the proposal through its route, as the memory column does."""
-        product.post(f"/memory/proposals/{proposal_id}/accept")
+        product.post(ACCEPT_PROPOSAL.format(proposal_id=proposal_id))
 
     mistral.while_answering = accept
 
@@ -422,14 +425,16 @@ def told_to_ask_again(plan_run: PlanRun, inputs: str) -> None:
 
 @then("no week is stored")
 def nothing_stored(tmp_path: Path, plan_run: PlanRun) -> None:
-    """The proposal stored nothing, and no version of the week exists.
+    """The proposal was refused or ended in a conflict, and no version of the week exists.
 
     Args:
         tmp_path: Temporary directory of the test.
         plan_run: Run of the scenario.
     """
-    result = plan_run.ended()["result"]
-    assert result is None or result["checked"] is None
+    job = plan_run.ended()
+    is_refused = job["status"] == JobStatus.SUCCEEDED and job["result"]["refused"] is not None
+    is_conflict = job["status"] == JobStatus.FAILED and job["failure"]["kind"] == CONFLICT
+    assert is_refused or is_conflict, job
     assert _stored(tmp_path).versions(PROPOSED_WEEK_START) == []
 
 
@@ -488,7 +493,7 @@ def stored_and_passing(tmp_path: Path, plan_run: PlanRun, product: Product) -> N
     """
     assert plan_run.proposal()["changed_inputs"] == []
     assert [v.version for v in _stored(tmp_path).versions(PROPOSED_WEEK_START)] == [1]
-    plan_run.week = product.get("/weeks/next")
+    plan_run.week = product.get(NEXT_WEEK)
     assert plan_run.week["checked"]["report"]["violations"] == []
 
 

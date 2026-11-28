@@ -6,10 +6,7 @@ from typing import Any
 
 from mycoach.facts import ProcessingOutcome
 from mycoach.job_store import JobStatus
-from tests.functional.product import Product
-
-MESSAGES = "/messages"
-"""Route of the message jobs."""
+from tests.functional.product import MESSAGES, Product
 
 
 @dataclass
