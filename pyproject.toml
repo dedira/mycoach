@@ -17,13 +17,6 @@ dependencies = [
 ]
 
 [project.scripts]
-mycoach-fetch = "mycoach.cli.fetch:main"
-mycoach-say = "mycoach.cli.say:main"
-mycoach-load = "mycoach.cli.load:main"
-mycoach-facts = "mycoach.cli.facts:main"
-mycoach-open = "mycoach.cli.open:main"
-mycoach-plan = "mycoach.cli.plan:main"
-mycoach-memory = "mycoach.cli.memory:main"
 mycoach-api = "mycoach.api.server:main"
 
 [dependency-groups]
@@ -93,20 +86,15 @@ root_package = "mycoach"
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
-name = "Only the entry point wires the application"
+name = "Nothing imports the entry point"
 type = "protected"
-protected_modules = ["mycoach.cli", "mycoach.api"]
+protected_modules = ["mycoach.api"]
 allowed_importers = []
 
 [[tool.importlinter.contracts]]
-name = "The two entry points never import each other"
-type = "independence"
-modules = ["mycoach.cli", "mycoach.api"]
-
-[[tool.importlinter.contracts]]
-name = "The entry points reach stores, sources and providers only through the application layer"
+name = "The entry point reaches stores, sources and providers only through the application layer"
 type = "forbidden"
-source_modules = ["mycoach.cli", "mycoach.api"]
+source_modules = ["mycoach.api"]
 forbidden_modules = [
     "mycoach.job_store",
     "mycoach.journal",
@@ -121,10 +109,10 @@ forbidden_modules = [
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
-name = "Only an entry point runs an operation"
+name = "Only the entry point runs an operation"
 type = "protected"
 protected_modules = ["mycoach.application"]
-allowed_importers = ["mycoach.cli", "mycoach.api"]
+allowed_importers = ["mycoach.api"]
 
 [[tool.importlinter.contracts]]
 name = "The domain does not depend on input or output"
@@ -157,7 +145,6 @@ source_modules = [
 forbidden_modules = [
     "mycoach.api",
     "mycoach.application",
-    "mycoach.cli",
     "mycoach.job_store",
     "mycoach.journal",
     "mycoach.memory_store",

@@ -5,8 +5,8 @@ set -a && . ./.env && set +a && PYTHONPATH=. pdm run python scripts/record_plann
 
 Needs `MISTRAL_API_KEY`. Only invented data and the anonymised recorded activities are
 sent. The clock is set to the scenario's day. Response identifiers and timestamps are
-replaced by fixed values, and the model's thinking by a placeholder. Prints what the
-command printed, to check it before committing.
+replaced by fixed values, and the model's thinking by a placeholder. Prints whether the
+week was stored and passes, to check it before committing.
 """
 
 import json
@@ -19,7 +19,8 @@ from typing import Any
 import httpx2
 import time_machine
 
-from mycoach.cli.plan import main
+from mycoach.application.plans import propose_next_week
+from mycoach.errors import MyCoachError
 from tests.fixtures.extraction import canonical_request
 from tests.fixtures.planning_scenario import (
     ATHLETE_TIME_ZONE,
@@ -91,8 +92,13 @@ def main_record() -> None:
     with tempfile.TemporaryDirectory() as folder:
         os.environ.update(prepare(Path(folder)))
         with time_machine.travel(SCENARIO_NOON, tick=False):
-            exit_code = main(["propose", "--week", "next"])
-    print(f"exit code {exit_code}, {len(captured)} calls")
+            try:
+                outcome = propose_next_week()
+            except MyCoachError as error:
+                print(f"the proposal failed: {error}, {len(captured)} calls recorded")
+            else:
+                passes = outcome.checked is not None and outcome.checked.report.passes
+                print(f"stored and passing: {passes}, {len(captured)} calls")
     PLANNING_RECORDINGS_FILE.write_text(
         json.dumps(captured, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )

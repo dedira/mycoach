@@ -99,54 +99,6 @@ def show_memory(today: dt.date) -> MemoryView:
     )
 
 
-def accept_proposal(reference: str, now: dt.datetime) -> MemoryProposal:
-    """Apply an accepted proposal to the current constraints and write them.
-
-    Args:
-        reference: The proposal's reference.
-        now: The current time, with the time zone.
-
-    Returns:
-        The proposal accepted.
-
-    Raises:
-        MemoryReferenceError: The reference names no single pending proposal.
-        MemoryConflictError: The proposal no longer fits the current constraints.
-        ConstraintsChangedError: Another writer changed the constraints meanwhile.
-        ConfigurationError: A file cannot be read or written.
-        WriteLockTimeoutError: Another writer held the write lock too long.
-    """
-    lock = write_lock()
-    store = LocalMemoryStore(data_directory(), lock)
-    with lock.held():
-        proposal = store.find(reference)
-        _accept(store, proposal, now)
-    return proposal
-
-
-def reject_proposal(reference: str, now: dt.datetime) -> MemoryProposal:
-    """Record that the athlete rejected a proposal.
-
-    Args:
-        reference: The proposal's reference.
-        now: The current time, with the time zone.
-
-    Returns:
-        The proposal rejected.
-
-    Raises:
-        MemoryReferenceError: The reference names no single pending proposal.
-        ConfigurationError: A file cannot be read or written.
-        WriteLockTimeoutError: Another writer held the write lock too long.
-    """
-    lock = write_lock()
-    store = LocalMemoryStore(data_directory(), lock)
-    with lock.held():
-        proposal = store.find(reference)
-        store.decide(proposal, Decision.REJECTED, now)
-    return proposal
-
-
 def accept_proposal_by_id(proposal_id: str, now: dt.datetime) -> MemoryProposal:
     """Accept the proposal with this whole identifier; accepting it again changes nothing.
 

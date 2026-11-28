@@ -93,7 +93,7 @@ def data_directory() -> Path:
 
 
 def write_lock() -> WriteLock:
-    """Give the lock every write to the data takes, shared by the server and the commands.
+    """Give the lock every write to the data takes, shared by every writer.
 
     Returns:
         The write lock of the data directory.

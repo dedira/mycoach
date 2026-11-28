@@ -23,9 +23,6 @@ API_KEY_ENV = "GARMIN_PERSONAL_API_KEY"  # pragma: allowlist secret
 KEY_HINT = "create a key in Garmin Connect settings and put it in the .env file"
 """Where the athlete gets the key and puts it."""
 
-ORIGINAL_FILE_EXTENSION = "zip"
-"""Extension of downloaded original files: Garmin zips the FIT file."""
-
 DEFAULT_WINDOW_DAYS = 28
 """Days fetched when no window is given: the long load window, so a correction made on
 the activity platform within it is read again."""
@@ -51,13 +48,12 @@ class FetchedActivities(BaseModel):
     data_dir: Path
 
 
-def fetch_activities(since: date, until: date, *, download_files: bool) -> FetchedActivities:
+def fetch_activities(since: date, until: date) -> FetchedActivities:
     """Fetch the activities of a window, set aside the implausible ones, and store them.
 
     Args:
         since: First day.
         until: Last day included.
-        download_files: Also download the original file of each activity.
 
     Returns:
         What was fetched.
@@ -75,9 +71,6 @@ def fetch_activities(since: date, until: date, *, download_files: bool) -> Fetch
         issues = {activity.source_id: quality_issues(activity) for activity in activities}
         for payload, activity in zip(payloads, activities, strict=True):
             store.save_payload(activity.source_id, payload, issues[activity.source_id])
-            if download_files:
-                content = source.download_original(activity.source_id)
-                store.save_file(activity.source_id, ORIGINAL_FILE_EXTENSION, content)
     return FetchedActivities(
         activities=activities, issues=issues, since=since, until=until, data_dir=data_dir
     )

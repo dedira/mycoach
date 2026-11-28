@@ -1,9 +1,8 @@
 """What the training operations read: activities, recorded facts, rules and heart rate profile."""
 
 from datetime import datetime
-from pathlib import Path
 
-from pydantic import BaseModel, ConfigDict, JsonValue, TypeAdapter, ValidationError
+from pydantic import JsonValue, TypeAdapter, ValidationError
 
 from mycoach.activities import Activity
 from mycoach.application.settings import (
@@ -23,32 +22,6 @@ from mycoach.store import LocalActivityStore
 
 REFERENCES_ADAPTER: TypeAdapter[dict[str, JsonValue]] = TypeAdapter(dict[str, JsonValue])
 """Reads the training references as a JSON object, whatever its keys."""
-
-
-class LoadOverview(BaseModel):
-    """The load up to today, and where the heart rate profile is read from.
-
-    Attributes:
-        summary: The load.
-        heart_rate_profile: The profile file, named when the profile is missing.
-    """
-
-    model_config = ConfigDict(frozen=True)
-
-    summary: LoadSummary
-    heart_rate_profile: Path
-
-
-def load_overview() -> LoadOverview:
-    """Compute the load up to today.
-
-    Returns:
-        The load and the profile file.
-
-    Raises:
-        MyCoachError: A stored file, the rules or the profile cannot be read.
-    """
-    return LoadOverview(summary=current_summary(), heart_rate_profile=heart_rate_path())
 
 
 def training_references() -> dict[str, JsonValue] | None:

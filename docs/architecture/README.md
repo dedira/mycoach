@@ -3,9 +3,9 @@
 How MyCoach is built: what runs today, what is planned, who calls whom, where the data lives, and what is left to a language model. For contributors and agents who need the whole picture before changing code.
 
 > **TL;DR**
-> - Today MyCoach is a set of command line tools in Python, run in Docker on the athlete's own computer. They read Garmin, keep everything in files, and call Mistral in the EU for language tasks only.
+> - Today MyCoach is one Python server, the API, which also serves the web app, run in Docker on the athlete's own computer ([ADR 0014](../decisions/0014-api-only-entry-point.md)). It reads Garmin, keeps everything in files, and calls Mistral in the EU for language tasks only.
 > - Code computes, checks and schedules; models extract facts from messages and propose training weeks, and every proposal is checked by code before anyone sees it.
-> - The web app's toolchain and serving are built, its screens are planned: a React single-page app over a FastAPI JSON API ([ADR 0006](../decisions/0006-web-app-technology.md), [ADR 0007](../decisions/0007-back-end-api.md)).
+> - The web app is a React single-page app over a FastAPI JSON API; its daily view on the computer is built, the phone screens are planned ([ADR 0006](../decisions/0006-web-app-technology.md), [ADR 0007](../decisions/0007-back-end-api.md)).
 
 ## Status of what is described
 

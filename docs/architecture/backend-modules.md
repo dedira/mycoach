@@ -3,7 +3,7 @@
 How the Python package `mycoach` is split, and the rules on what may import what. Module level only; the docstrings carry the details.
 
 > **TL;DR**
-> - Five layers: entry points (`mycoach.cli` for the commands, `mycoach.api` for the HTTP API), an application layer (`mycoach.application`) with the wiring and one function per operation, a domain that imports no store, adapter or network client (it may read the athlete's private files and `knowledge/`), adapters to external services, and stores for the files under `data/`.
+> - Five layers: the entry point (`mycoach.api`, the HTTP API, which also serves the web app; [ADR 0014](../decisions/0014-api-only-entry-point.md)), an application layer (`mycoach.application`) with the wiring and one function per operation, a domain that imports no store, adapter or network client (it may read the athlete's private files and `knowledge/`), adapters to external services, and stores for the files under `data/`.
 > - The rules are checked by import-linter on commits that change Python code and in CI (`pyproject.toml`): a violation means the code is in the wrong place.
 > - Every model call goes through one gateway; only the application layer may reach a provider.
 
@@ -11,7 +11,7 @@ How the Python package `mycoach` is split, and the rules on what may import what
 
 ```mermaid
 flowchart TB
-    cli["Entry points<br/>mycoach.cli, mycoach.api"]
+    entry["Entry point<br/>mycoach.api"]
     application["Application layer<br/>mycoach.application"]
     subgraph domain["Domain: no store, adapter or network client"]
         understanding["understanding"]
@@ -36,8 +36,8 @@ flowchart TB
         lock["write_lock"]
     end
 
-    cli --> application
-    cli --> domain
+    entry --> application
+    entry --> domain
     application --> domain
     application --> adapters
     application --> stores
@@ -51,10 +51,9 @@ flowchart TB
 
 | Contract | What it means |
 | --- | --- |
-| Only the entry point wires the application | Nothing imports `mycoach.cli` or `mycoach.api`; they parse input and format output |
-| The two entry points never import each other | `mycoach.cli` and `mycoach.api` share only the application layer |
-| The entry points reach stores, sources and providers only through the application layer | `mycoach.cli` and `mycoach.api` import no store, source, provider or the write lock themselves |
-| Only an entry point runs an operation | `mycoach.application` is imported by `mycoach.cli` and `mycoach.api` only |
+| Nothing imports the entry point | Nothing imports `mycoach.api`; it validates requests and shapes answers |
+| The entry point reaches stores, sources and providers only through the application layer | `mycoach.api` imports no store, source, provider or the write lock itself |
+| Only the entry point runs an operation | `mycoach.application` is imported by `mycoach.api` only |
 | The domain does not depend on input or output | Domain modules import no store, write lock, adapter, application or entry point, `httpx`, `mistralai` or the web framework; some read files themselves (`constraints`, `races`, `heart_rate`, `rules`, `knowledge`, `privacy`) |
 | The gateway depends on the model boundary, never on a provider | `model_gateway` knows the `LanguageModel` protocol, not Mistral |
 | The application layer does not depend on the web framework | `mycoach.application` imports no `fastapi`, `starlette` or `uvicorn`, so changing the framework replaces only `mycoach.api` |
@@ -65,11 +64,9 @@ flowchart TB
 
 | Group | Modules | Role |
 | --- | --- | --- |
-| Entry points | `cli.fetch`, `cli.say`, `cli.load`, `cli.open`, `cli.plan`, `cli.memory`, `cli.facts` | One command each; parse arguments, call the application layer, print |
-| Entry point helpers | `cli.settings`, `cli.describe` | Exit codes, fact descriptions |
 | HTTP API | `api.app`, `api.reads`, `api.writes`, `api.jobs`, `api.errors`, `api.docs`, `api.web`, `api.server` | The FastAPI application under `/api/v1` and its OpenAPI document (committed in `docs/api/openapi.json`); the read routes (`/today`, `/load`, `/weeks/{week}`, `/memory`, `/facts`) and the quick writes (`POST /memory/proposals/{proposal_id}/accept` and `/reject`, `POST /facts/removals`), each calling one application function and safe to send twice; the jobs, `/week-proposals`, `/fetches` and `/messages` (`POST` answers 202 with a job, `GET .../{job_id}` polls it, `GET .../latest` finds it again, its failure said as a `Problem`); the one place that answers each error, domain error, invalid request or bug, with an HTTP status and a `Problem` body (`kind`, `detail`), keeping messages that name server files in the log; the documentation page at `/api/v1/docs`, Swagger UI served from a pinned package by the API itself, never from a CDN; the built web app at every path outside `/api`, a read of a path naming no file opening its entry page (never cached without a check), a missing file of the build not found, a write refused, and every request under `/api` routed by the API as without the app; the `mycoach-api` command that serves it with Uvicorn |
-| Operations | `application.fetching`, `application.messages`, `application.today`, `application.plans`, `application.memory`, `application.facts` | One function per operation, typed inputs, typed records returned; the load is `application.training.load_overview` |
-| Jobs | `application.jobs` | Runs the slow operations in a worker thread per kind, one at a time and in order, kinds side by side; a week proposal or a fetch asked again while pending returns the pending one, messages queue under the identifier the app gives them; records each job when asked for, started and ended; on first use, takes back what a stopped server left: an unprocessed message is queued again in order, any other pending job is failed |
+| Operations | `application.fetching`, `application.messages`, `application.today`, `application.plans`, `application.memory`, `application.facts` | One function per operation, typed inputs, typed records returned; the load is `application.training.current_summary` |
+| Jobs | `application.jobs` | Runs the slow operations in a worker thread per kind, one at a time and in order, kinds side by side; a week proposal asked again while pending returns the pending one, a fetch only when asked for the same days (other days are refused until it ends), messages queue under the identifier the app gives them; records each job when asked for, started and ended; on first use, takes back what a stopped server left: an unprocessed message is queued again in order, any other pending job is failed |
 | Wiring | `application.settings`, `application.training`, `application.model` | Paths from the environment, shared inputs, the gateway wired to the provider |
 | Activities | `activities`, `quality` | The source-independent activity record; plausibility checks that send impossible payloads to quarantine |
 | Understanding | `understanding`, `facts`, `days`, `fact_references` | Model extraction of a message into typed facts, days resolved by code, references to correct facts |

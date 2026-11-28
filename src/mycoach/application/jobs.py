@@ -451,7 +451,7 @@ def start_fetch(runner: JobRunner, window: FetchWindow) -> TypedJob[FetchedActiv
         ConfigurationError: A job file cannot be read or written.
         WriteLockTimeoutError: Another writer held the write lock too long.
     """
-    operation = partial(fetch_activities, window.since, window.until, download_files=False)
+    operation = partial(fetch_activities, window.since, window.until)
     job = runner.start_once(JobKind.FETCH, operation, window.model_dump(mode="json"))
     return _typed(job, FetchedActivities)
 

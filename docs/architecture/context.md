@@ -11,7 +11,7 @@ Who and what MyCoach talks to, and what crosses each boundary. The rest of the a
 
 ```mermaid
 flowchart LR
-    athlete(["Athlete<br/>terminal today, phone browser planned"])
+    athlete(["Athlete<br/>browser on the computer today, phone planned"])
     subgraph computer["Athlete's computer"]
         mycoach["MyCoach<br/>Python, in Docker"]
         private[("private/<br/>constraints, races, references,<br/>heart rate, identifiers")]
@@ -20,7 +20,7 @@ flowchart LR
     garmin["Garmin Connect<br/>Personal API"]
     mistral["Mistral API<br/>EU endpoint"]
 
-    athlete -- "commands and messages" --> mycoach
+    athlete -- "the daily view in a browser, messages" --> mycoach
     mycoach -- "answers, plans, debriefs" --> athlete
     mycoach -- "reads; rewrites constraints on an accepted memory change" --> private
     mycoach -- "reads and writes" --> data
@@ -32,9 +32,9 @@ flowchart LR
 
 | Boundary | Direction | What | Status |
 | --- | --- | --- | --- |
-| Athlete and MyCoach | Both | Commands run with mise in a terminal; messages in the athlete's words | **Built** |
-| Athlete and MyCoach | Both | The same through a web app on the phone, over the home network | **Planned**, see [Front end](frontend.md) |
-| MyCoach and Garmin | In | Activity payloads and original FIT files, read only; the key is exchanged for a 24-hour token | **Built**, `mycoach-fetch` |
+| Athlete and MyCoach | Both | The daily view in a browser on the computer, served by the API; messages in the athlete's words | **Built**, see [Front end](frontend.md) |
+| Athlete and MyCoach | Both | The same web app on the phone, over the home network | **Planned**, see [Front end](frontend.md) |
+| MyCoach and Garmin | In | Activity payloads, read only; the key is exchanged for a 24-hour token | **Built**, `POST /fetches`; original FIT files **Planned** (AC-704) |
 | MyCoach and Mistral | Out and in | Messages to extract facts from, after removing identifiers; the context of a week to plan; typed answers back | **Built**, see [Language model](language-model.md) |
 | MyCoach and the files | Local | Everything else | **Built**, see [Data](data.md) |
 

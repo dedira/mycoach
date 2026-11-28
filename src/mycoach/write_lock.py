@@ -1,12 +1,13 @@
 """The lock every write to the stores takes, so that two writers never interleave.
 
-The server and the commands may write the same files, from several processes and, in the
-server, from several threads. Every write holds one lock: a lock file in the data
-directory, locked with the operating system's own lock through filelock (`flock` on
-Linux and macOS, `LockFileEx` on Windows), and a lock between the threads of this process,
-since the lock of the operating system does not exclude threads of one process
-everywhere. Both are reentrant for the thread that holds them, so an operation can hold
-the lock across a read and a write while the stores it calls take it again.
+The server writes the files from several threads, and another process may write them at
+the same time, such as a second server started by mistake, a test or a script. Every
+write holds one lock: a lock file in the data directory, locked with the operating
+system's own lock through filelock (`flock` on Linux and macOS, `LockFileEx` on
+Windows), and a lock between the threads of this process, since the lock of the
+operating system does not exclude threads of one process everywhere. Both are reentrant
+for the thread that holds them, so an operation can hold the lock across a read and a
+write while the stores it calls take it again.
 
 Readers do not take the lock. The lock file is never read as data.
 """
@@ -141,7 +142,7 @@ class WriteLock:
             The error, naming the lock file.
         """
         return WriteLockTimeoutError(
-            f"Another MyCoach command or the server is still writing after "
+            f"Another MyCoach process or request is still writing after "
             f"{self._timeout_seconds:g} s (lock {LOCK_FILE} in the data folder): try again, "
             f"and stop it if it hangs"
         )

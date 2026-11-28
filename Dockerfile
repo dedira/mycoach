@@ -35,4 +35,4 @@ COPY --from=build /app/.venv /app/.venv
 COPY knowledge /app/knowledge
 COPY --from=web /web/dist /app/web
 USER coach
-ENTRYPOINT ["mycoach-fetch"]
+ENTRYPOINT ["mycoach-api"]

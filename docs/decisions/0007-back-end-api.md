@@ -1,6 +1,6 @@
 # 0007: Back-end API
 
-- **Status:** Accepted
+- **Status:** Accepted; the commands as a second entry point were removed by [ADR 0014](0014-api-only-entry-point.md)
 - **Date:** 2026-11-25, accepted 2026-11-26
 - **Related needs:** N-06, N-07, N-08, N-09, N-20
 - **Related:** ADR 0006 (its client), ADR 0003 (D-5, D-6), ADR 0004, ADR 0005, ADR 0002, [POC definition](../poc/poc-definition.md), [Back-end modules](../architecture/backend-modules.md), [Front end](../architecture/frontend.md), NFR-E1, NFR-E2, NFR-P1, NFR-P5, NFR-A1, NFR-C1

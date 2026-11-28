@@ -35,9 +35,6 @@ CHANGES_FILE = "memory_changes.jsonl"
 REWRITE_SUFFIX = ".rewrite"
 """Suffix of the copy written before it replaces the constraints file."""
 
-SHOWN_ID_LENGTH = 8
-"""Characters of a proposal identifier shown to the athlete, enough to tell them apart."""
-
 
 class Decision(StrEnum):
     """What the athlete decided about a proposal."""
@@ -64,15 +61,6 @@ class MemoryProposal(BaseModel):
     proposed_at: AwareDatetime
     update: MemoryUpdate
     description: str
-
-    @property
-    def reference(self) -> str:
-        """Give the short reference the athlete types.
-
-        Returns:
-            The start of the identifier.
-        """
-        return self.proposal_id[:SHOWN_ID_LENGTH]
 
 
 class MemoryDecision(BaseModel):
@@ -183,30 +171,6 @@ class LocalMemoryStore:
             if decision.proposal_id == proposal.proposal_id:
                 return decision.decision
         return None
-
-    def find(self, reference: str) -> MemoryProposal:
-        """Find the pending proposal a reference names.
-
-        Args:
-            reference: The start of its identifier, as shown.
-
-        Returns:
-            The proposal.
-
-        Raises:
-            MemoryReferenceError: No pending proposal, or several, start with it.
-            ConfigurationError: A stored line is not valid.
-        """
-        matches = [
-            p
-            for p in self.pending()
-            if reference.strip() and p.proposal_id.startswith(reference.strip())
-        ]
-        if len(matches) != 1:
-            raise MemoryReferenceError(
-                f"{reference!r} names {'no' if not matches else 'several'} pending proposals"
-            )
-        return matches[0]
 
     def decide(self, proposal: MemoryProposal, decision: Decision, decided_at: dt.datetime) -> None:
         """Record the athlete's decision.
