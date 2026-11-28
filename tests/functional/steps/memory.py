@@ -18,7 +18,7 @@ from typing import Any
 from pytest_bdd import given, parsers, then, when
 
 from mycoach.application.settings import CONSTRAINTS_ENV
-from mycoach.facts import SessionFact, Sport
+from mycoach.facts import FactKind, SessionFact, Sport
 from mycoach.journal import LocalJournal
 from mycoach.write_lock import WriteLock
 from tests.fixtures.planning import constraints_document
@@ -42,7 +42,7 @@ def _sessions(product: Product) -> list[dict[str, Any]]:
         Each session with its place in the journal, as the list of facts gives it.
     """
     listed: list[dict[str, Any]] = product.get("/facts")["facts"]
-    return [item for item in listed if item["fact"]["kind"] == "session"]
+    return [item for item in listed if item["fact"]["kind"] == FactKind.SESSION]
 
 
 @when(parsers.parse("the athlete removes the {sport} session the coach recorded from it"))

@@ -201,7 +201,7 @@ def model_unavailable(mistral: SimulatedMistral) -> None:
 
     A rate limit stands for any temporary failure of the provider. An answer that is never
     valid (AC-909) cannot be recorded on demand from the real model: the gateway and
-    command unit tests cover it, and its scenario stays not built.
+    application unit tests cover it, and its scenario stays not built.
 
     Args:
         mistral: The simulated Mistral.
