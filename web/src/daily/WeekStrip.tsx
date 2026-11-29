@@ -16,7 +16,9 @@ import {
   SUCCEEDED,
 } from "@/api/jobs";
 import type { components } from "@/api/schema";
+import { useKeepsFailing } from "@/api/useKeepsFailing";
 import { ProblemMessage } from "@/components/ProblemMessage";
+import { StillTrying } from "@/components/StillTrying";
 import { ReadProblem } from "@/components/ReadProblem";
 import { EffortBadge, REST, type Tone } from "@/components/EffortBadge";
 import { Button } from "@/components/ui/button";
@@ -204,6 +206,8 @@ function PlanNextWeek() {
   const isPreviousShown = !isRunning && !ask.isError;
   const isAskSent = ask.isPending || ask.isError;
   const shownJobError = isAskSent ? null : jobError;
+  const keepsFailing = useKeepsFailing(job);
+  const isStillTrying = keepsFailing && isRunning && !isAskSent;
   const hasSucceeded = job.data?.status === SUCCEEDED;
   const result = job.data?.result ?? null;
   const isStored =
@@ -219,6 +223,7 @@ function PlanNextWeek() {
       {isRunning && (
         <span className="text-xs text-muted-foreground">The coach is planning next week.</span>
       )}
+      {isStillTrying && <StillTrying />}
       {isPreviousShown && isStored && (
         <span className="text-xs text-moderate-ink">Next week is planned.</span>
       )}

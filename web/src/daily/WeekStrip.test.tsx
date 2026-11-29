@@ -20,6 +20,12 @@ const PLANNED = "Next week is planned.";
 /** Reads failing before the query gives up: a first attempt and its two retries. */
 const ATTEMPTS_OF_ONE_READ = 3;
 
+/** What the strip says once its job keeps failing for a passing reason. */
+const STILL_TRYING = "The coach cannot be reached for now; still trying.";
+
+/** Longest wait for a read asked again after a failure: one poll interval and margin. */
+const AFTER_ONE_POLL = { timeout: 4_000 };
+
 /**
  * Open the app on the daily view.
  */
@@ -63,6 +69,24 @@ describe("PlanNextWeek", () => {
     });
     expect(screen.getByText(PLANNING)).toBeInTheDocument();
     expect(screen.queryByText(away.detail)).toBeNull();
+    expect(screen.queryByText(STILL_TRYING)).toBeNull();
+    expect(await planButton()).toBeDisabled();
+  });
+
+  it("says the coach cannot be reached once its job keeps failing for a passing reason", async () => {
+    const away: Problem = { kind: "unavailable", detail: "A service is away." };
+    apiServer.use(
+      http.post("/api/v1/week-proposals", () =>
+        HttpResponse.json(weekProposalJob(), { status: 202 }),
+      ),
+      http.get("/api/v1/week-proposals/w-1", () => HttpResponse.json(away, { status: 503 })),
+    );
+
+    openDaily();
+    fireEvent.click(await planButton());
+
+    expect(await screen.findByText(STILL_TRYING, {}, AFTER_ONE_POLL)).toBeInTheDocument();
+    expect(screen.getByText(PLANNING)).toBeInTheDocument();
     expect(await planButton()).toBeDisabled();
   });
 
