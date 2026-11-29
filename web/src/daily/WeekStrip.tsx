@@ -201,7 +201,8 @@ function PlanNextWeek() {
   const hasLastingFailure = jobError !== null;
   const isRunning = ask.isPending || (hasJob && !hasLastingFailure && !isFinished(job.data));
   const isPreviousShown = !isRunning && !ask.isError;
-  const shownJobError = ask.isError ? null : jobError;
+  const isAskSent = ask.isPending || ask.isError;
+  const shownJobError = isAskSent ? null : jobError;
   const hasSucceeded = job.data?.status === SUCCEEDED;
   const result = job.data?.result ?? null;
   const isStored =

@@ -95,9 +95,10 @@ export function FetchActivities() {
   const result = data?.status === SUCCEEDED ? data.result : null;
   const isOver = !isRunning;
   const isPreviousShown = isOver && !start.isError;
-  const isLatestErrorShown = !isNeverFetched && !hasStarted && !start.isError;
+  const isStartAsked = start.isPending || start.isError;
+  const isLatestErrorShown = !isNeverFetched && !hasStarted && !isStartAsked;
   const shownLatestError = isLatestErrorShown ? lastingError(latest) : null;
-  const shownJobError = start.isError ? null : jobError;
+  const shownJobError = isStartAsked ? null : jobError;
   useEffect(() => {
     if (data === undefined) {
       return;
