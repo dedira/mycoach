@@ -208,6 +208,22 @@ describe("DailyScreen", () => {
     expect(sent).toMatchObject({ activity_id: "1", effort: 7 });
   });
 
+  it("shows the estimate of an activity no tap can reach", async () => {
+    const unreachable = unratedSession({
+      effort: 5,
+      effort_source: "heart_rate",
+      lowest_effort: 4,
+      highest_effort: 6,
+    });
+    apiServer.use(
+      http.get("/api/v1/today", () => HttpResponse.json(dueToday({ cannot_reach: [unreachable] }))),
+    );
+
+    openDaily();
+
+    expect(await screen.findByText(/estimated 5\/10 \(4-6\)/)).toBeInTheDocument();
+  });
+
   it("reads today again when a tap finds the activity already rated", async () => {
     const gone: Problem = { kind: "not_found", detail: "No activity waiting for an effort." };
     let todayReads = 0;

@@ -124,9 +124,16 @@ export function Debrief({ due }: { readonly due: DueToday }) {
             a sport the source did not give.
           </span>
           <ul className="m-0 list-none p-0 text-sm">
-            {debrief.cannot_reach.map((session, position) => (
-              <li key={session.activity_id ?? position}>{describe(session, {})}</li>
-            ))}
+            {debrief.cannot_reach.map((session, position) => {
+              const estimate = estimateOf(session, ranges);
+              return (
+                <li key={session.activity_id ?? position}>
+                  {describe(session, {})}
+                  {estimate !== null &&
+                    `, estimated ${String(estimate.effort)}/10 (${String(estimate.lowest)}-${String(estimate.highest)})`}
+                </li>
+              );
+            })}
           </ul>
         </div>
       )}
