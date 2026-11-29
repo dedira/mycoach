@@ -20,7 +20,7 @@ import { ProblemMessage } from "@/components/ProblemMessage";
 import { EffortBadge, type Tone } from "@/components/EffortBadge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { formatMinutes, parseDay } from "@/format";
+import { DISPLAY_LOCALE, formatMinutes, parseDay } from "@/format";
 import { cn } from "@/lib/utils";
 
 import { isoDay, weekDays } from "./days";
@@ -43,7 +43,7 @@ interface DayItem {
 }
 
 /** How a day is named in the strip, such as "Thu 26". */
-const DAY_LABEL = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric" });
+const DAY_LABEL = new Intl.DateTimeFormat(DISPLAY_LOCALE, { weekday: "short", day: "numeric" });
 
 /**
  * Show the current week.

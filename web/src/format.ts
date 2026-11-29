@@ -1,11 +1,11 @@
 /**
- * How the app writes the values the API returns: days, durations and distances. It only
- * formats, it never computes.
+ * How the app reads the days the API gives and writes the values it returns: days,
+ * durations and distances. It only reads and formats, it never computes.
  */
 import { UnreadableRecord } from "./api/errors";
 
 /** Language of the app's own words and dates. */
-const DISPLAY_LOCALE = "en-GB";
+export const DISPLAY_LOCALE = "en-GB";
 
 /** Shape of a day as the API gives it. */
 const ISO_DAY = /^(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})$/;

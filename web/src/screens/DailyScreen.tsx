@@ -21,11 +21,12 @@ import { FetchActivities } from "@/daily/FetchActivities";
 import { MemoryPanel } from "@/daily/MemoryPanel";
 import { TodayPanel } from "@/daily/TodayPanel";
 import { WeekStrip } from "@/daily/WeekStrip";
+import { DISPLAY_LOCALE } from "@/format";
 
 import { ChatScreen } from "./ChatScreen";
 
 /** How today is written in the header, such as "Thursday 26 November". */
-const TODAY_LABEL = new Intl.DateTimeFormat("en-GB", {
+const TODAY_LABEL = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
   weekday: "long",
   day: "numeric",
   month: "long",
