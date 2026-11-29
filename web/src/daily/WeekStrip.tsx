@@ -20,7 +20,7 @@ import { ProblemMessage } from "@/components/ProblemMessage";
 import { EffortBadge, type Tone } from "@/components/EffortBadge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { formatMinutes } from "@/format";
+import { DISPLAY_LOCALE, formatMinutes, parseDay } from "@/format";
 import { cn } from "@/lib/utils";
 
 import { isoDay, weekDays } from "./days";
@@ -43,7 +43,7 @@ interface DayItem {
 }
 
 /** How a day is named in the strip, such as "Thu 26". */
-const DAY_LABEL = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric" });
+const DAY_LABEL = new Intl.DateTimeFormat(DISPLAY_LOCALE, { weekday: "short", day: "numeric" });
 
 /**
  * Show the current week.
@@ -143,7 +143,7 @@ function Days({ week }: { readonly week: PlannedWeek }) {
         >
           <div className="flex items-baseline justify-between">
             <span className="text-xs font-semibold text-muted-foreground">
-              {DAY_LABEL.format(new Date(`${day}T00:00:00`))}
+              {DAY_LABEL.format(parseDay(day))}
             </span>
             {isToday && <span className="text-[11px] font-semibold">Today</span>}
           </div>

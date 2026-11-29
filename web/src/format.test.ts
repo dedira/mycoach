@@ -4,7 +4,20 @@
 import { describe, expect, it } from "vitest";
 
 import { UnreadableRecord } from "./api/errors";
-import { formatDay, formatKilometres, formatMinutes } from "./format";
+import { formatDay, formatKilometres, formatMinutes, parseDay } from "./format";
+
+describe("parseDay", () => {
+  it("reads a day at midnight in the athlete's calendar", () => {
+    const day = parseDay("2026-11-26");
+    expect([day.getFullYear(), day.getMonth(), day.getDate(), day.getHours()]).toEqual([
+      2026, 10, 26, 0,
+    ]);
+  });
+
+  it("refuses a day that is not in the calendar", () => {
+    expect(() => parseDay("2026-02-30")).toThrow(UnreadableRecord);
+  });
+});
 
 describe("formatDay", () => {
   it("writes the weekday and the date, in the athlete's calendar", () => {
