@@ -51,7 +51,7 @@ FETCH_BUTTON = "Fetch latest activities"
 """Name of the button of the daily view that fetches the latest activities."""
 
 FETCHED_SENTENCE = (
-    "Fetched 2 activities from Tuesday 1 January to Tuesday 29 January,"
+    "Fetched 2 activities from Wednesday 2 January to Tuesday 29 January,"
     " 1 set aside for impossible measurements."
 )
 """What the daily view says once the plausible run and the elevation spike are fetched."""

@@ -55,6 +55,31 @@ def recorded_activities() -> list[Activity]:
     return [parse_activity(payload) for payload in payloads]
 
 
+class LoadReading(LoadSummary):
+    """The load up to today, with where the heart rate profile is looked for.
+
+    Attributes:
+        heart_rate_profile_missing_at: The file the heart rate profile is read from, when
+            it does not exist and the cross-check is off; None when the profile was read.
+    """
+
+    heart_rate_profile_missing_at: str | None
+
+
+def current_load() -> LoadReading:
+    """Compute the load up to today, naming the heart rate profile file when it is missing.
+
+    Returns:
+        The load.
+
+    Raises:
+        MyCoachError: A stored file, the rules or the profile cannot be read.
+    """
+    summary = current_summary()
+    missing = None if summary.heart_rate_profile_known else str(heart_rate_path())
+    return LoadReading(**dict(summary), heart_rate_profile_missing_at=missing)
+
+
 def current_summary() -> LoadSummary:
     """Compute the load up to today from everything stored.
 

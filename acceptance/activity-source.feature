@@ -57,6 +57,17 @@ Feature: Reading activities from the activity source
     Then the daily view says the fetch failed, naming the activity source and the failed step
     And the athlete can ask for the latest activities again
 
+  @AC-709 @N-06 @poc @deterministic
+  Scenario Outline: A window that ends after today or spans more than a year is refused
+    Given the athlete is connected to the activity source
+    When on "<today>" the athlete asks for activities from "<since>" to "<until>"
+    Then the fetch is refused as a window the product cannot read, and no fetch runs
+
+    Examples:
+      | today      | since      | until      |
+      | 2030-01-04 | 2030-01-01 | 2030-01-05 |
+      | 2030-01-04 | 2029-01-03 | 2030-01-04 |
+
   @AC-708 @N-06 @poc @deterministic
   Scenario: A refused key is said in the daily view
     Given the activity source rejects the personal key

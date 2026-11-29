@@ -10,15 +10,19 @@ import getpass
 import json
 from collections.abc import Iterator
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import UTC, date, datetime, time
+from http import HTTPStatus
 from pathlib import Path
 from typing import Any, NamedTuple
 
 import httpx
 import pytest
 import respx
+import time_machine
 from pytest_bdd import given, parsers, then, when
 
+from mycoach.api.app import API_PREFIX
+from mycoach.api.errors import ErrorKind
 from mycoach.application.fetching import API_KEY_ENV
 from mycoach.application.settings import DATA_DIR_ENV
 from mycoach.job_store import JobStatus
@@ -33,8 +37,12 @@ from mycoach.store import ACTIVITIES_DIR, QUARANTINE_DIR
 from tests.fixtures import load_garmin_payload
 from tests.functional.product import FETCHES, Product
 
-BUILT_SCENARIOS = frozenset({"AC-700", "AC-701", "AC-702", "AC-703", "AC-705"})
+BUILT_SCENARIOS = frozenset({"AC-700", "AC-701", "AC-702", "AC-703", "AC-705", "AC-709"})
 """Scenarios of the feature whose behaviour is fully built and verified here."""
+
+FETCH_HOUR = time(12)
+"""Hour of the last day a scenario fetches on, in UTC: on the server's clock that day or
+the next one, never the day before, in every time zone."""
 
 API_KEY = "functional-test-key"  # pragma: allowlist secret
 """Personal key configured for every scenario."""
@@ -133,10 +141,14 @@ class FetchRun:
         job: The fetch job once it ended.
         since: First day fetched.
         until: Last day fetched.
+        refusal_status: HTTP status of a fetch the API refused.
+        refusal: Body of that answer.
     """
 
     served: dict[str, dict[str, Any]] = field(default_factory=dict)
     job: dict[str, Any] | None = None
+    refusal_status: int | None = None
+    refusal: dict[str, Any] | None = None
     since: date | None = None
     until: date | None = None
 
@@ -288,7 +300,10 @@ def _serve(garmin: respx.MockRouter, fetch_run: FetchRun, names: tuple[str, ...]
 
 
 def _fetch(fetch_run: FetchRun, product: Product, since: str, until: str) -> None:
-    """Fetch a window through the API and keep the ended job.
+    """Fetch a window through the API on its last day, and keep the ended job.
+
+    The recorded activities are dated in the future, which the API refuses, so the clock
+    is set to the last day, as on the day the athlete would fetch it.
 
     Args:
         fetch_run: Run to fill.
@@ -297,7 +312,9 @@ def _fetch(fetch_run: FetchRun, product: Product, since: str, until: str) -> Non
         until: Last day.
     """
     fetch_run.since, fetch_run.until = date.fromisoformat(since), date.fromisoformat(until)
-    fetch_run.job = product.run_job(FETCHES, {"since": since, "until": until})
+    on_last_day = datetime.combine(fetch_run.until, FETCH_HOUR, tzinfo=UTC)
+    with time_machine.travel(on_last_day, tick=True):
+        fetch_run.job = product.run_job(FETCHES, {"since": since, "until": until})
 
 
 def _summary(activity: dict[str, Any]) -> str:
@@ -578,3 +595,38 @@ def values_untouched(fetch_run: FetchRun, data_dir: Path) -> None:
     """
     document = _stored(data_dir, QUARANTINE_DIR, ELEVATION_SPIKE)
     assert document["payload"] == fetch_run.served[ELEVATION_SPIKE]
+
+
+@when(parsers.parse('on "{today}" the athlete asks for activities from "{since}" to "{until}"'))
+def ask_window(fetch_run: FetchRun, product: Product, today: str, since: str, until: str) -> None:
+    """Ask the API for a window on a given day, keeping its answer.
+
+    Args:
+        fetch_run: Run to fill.
+        product: The product's API.
+        today: Day the athlete asks on.
+        since: First day.
+        until: Last day.
+    """
+    on_day = datetime.combine(date.fromisoformat(today), FETCH_HOUR, tzinfo=UTC)
+    with time_machine.travel(on_day, tick=True):
+        answer = product.client.post(
+            f"{API_PREFIX}{FETCHES}", json={"since": since, "until": until}
+        )
+    fetch_run.refusal_status = answer.status_code
+    fetch_run.refusal = answer.json()
+
+
+@then("the fetch is refused as a window the product cannot read, and no fetch runs")
+def window_refused(fetch_run: FetchRun, product: Product) -> None:
+    """The API answers an invalid window, and no fetch was started.
+
+    Args:
+        fetch_run: Run of the scenario.
+        product: The product's API.
+    """
+    assert fetch_run.refusal_status == HTTPStatus.UNPROCESSABLE_CONTENT
+    assert fetch_run.refusal is not None
+    assert fetch_run.refusal["kind"] == ErrorKind.INVALID
+    latest = product.client.get(f"{API_PREFIX}{FETCHES}/latest")
+    assert latest.status_code == HTTPStatus.NOT_FOUND

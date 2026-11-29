@@ -36,8 +36,11 @@ from tests.fixtures import load_garmin_payload
 from tests.fixtures.recorded_week import RECORDED_WEEK, VIRTUAL_RIDE
 from tests.functional.product import LOAD, Product
 
-BUILT_SCENARIOS = frozenset({"AC-200", "AC-206", "AC-907", "AC-908"})
+BUILT_SCENARIOS = frozenset({"AC-200", "AC-206", "AC-207", "AC-907", "AC-908"})
 """Load scenarios fully built and verified here."""
+
+MISSING_PROFILE = "no-heart-rate.json"
+"""Name of a heart rate profile file the athlete never wrote."""
 
 RULES_DIR = Path(__file__).parents[3] / "knowledge" / "rules"
 """The real coaching rules of the repository."""
@@ -368,6 +371,18 @@ def ride_imported(load_dir: Path, load_run: LoadRun, product: Product, minutes: 
     compute(load_dir, load_run, product)
 
 
+@given("the athlete wrote no heart rate profile")
+def no_profile(load_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Point the product at a heart rate profile file that does not exist.
+
+    Args:
+        load_dir: Data directory, set up first so this file replaces its profile.
+        tmp_path: Temporary directory of the test.
+        monkeypatch: Pytest helper to change the environment.
+    """
+    monkeypatch.setenv(HEART_RATE_ENV, str(tmp_path / MISSING_PROFILE))
+
+
 @when("the load is computed")
 def compute(load_dir: Path, load_run: LoadRun, product: Product) -> None:
     """Read the load from the API.
@@ -378,6 +393,19 @@ def compute(load_dir: Path, load_run: LoadRun, product: Product) -> None:
         product: The product's API.
     """
     load_run.summary = LoadSummary.model_validate(product.get(LOAD))
+
+
+@then("the load says the heart rate cross-check is off and names the file it looks for")
+def names_missing_profile(tmp_path: Path, product: Product) -> None:
+    """The load answer says the profile is unknown and where it is read from.
+
+    Args:
+        tmp_path: Temporary directory of the test.
+        product: The product's API.
+    """
+    answer = product.get(LOAD)
+    assert answer["heart_rate_profile_known"] is False
+    assert answer["heart_rate_profile_missing_at"] == str(tmp_path / MISSING_PROFILE)
 
 
 @then("each activity and the match contribute to the weekly load")

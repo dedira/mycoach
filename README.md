@@ -53,7 +53,7 @@ Reads activities through the official, read-only [Garmin Connect Personal API](h
 
 Create a personal API key in [Garmin Connect settings](https://connect.garmin.com/app/settings/personalApiToken) and put it in `.env` as `GARMIN_PERSONAL_API_KEY` (template: `.env.example`, never commit `.env`), then run `mise run stop` and `mise run start`, so the server reads `.env` again. Each fetch exchanges the key for a 24-hour token. The key itself expires after at most one year; a refused key is said in the daily view, naming Garmin and the step that failed.
 
-The **Fetch latest activities** button of the daily view fetches the last 28 days. A longer window, such as a whole season, goes through the API, `until` being today when left out:
+The **Fetch latest activities** button of the daily view fetches the last 28 days. A longer window, such as a whole season, goes through the API, `until` being today when left out; the window ends today at the latest and spans a year at most:
 
 ```bash
 curl -X POST http://127.0.0.1:8000/api/v1/fetches -H 'Content-Type: application/json' -d '{"since": "2026-09-01"}'
@@ -121,7 +121,7 @@ curl http://127.0.0.1:8000/api/v1/load
 ```
 
 - Systemic load, every sport: duration x the effort you rated (sRPE). A session you did not rate has an unknown load until you do; a level you gave after a session, with or without activity, counts at the middle of its band of `knowledge/rules/rpe-category-anchors.toml` (easy 1-3, moderate 4-6, high 7-8, maximal 9-10), marked as estimated with its range.
-- Heart rate cross-check (Banister TRIMP), never added to sRPE: on once you write `private/heart_rate.json`, shaped like `{"max_bpm": 0, "resting_bpm": 0, "coefficient_set": "male"}` (or `"female"`).
+- Heart rate cross-check (Banister TRIMP), never added to sRPE: on once you write `private/heart_rate.json`, shaped like `{"max_bpm": 0, "resting_bpm": 0, "coefficient_set": "male"}` (or `"female"`). While it is missing, `GET /load` names the file the server reads it from in `heart_rate_profile_missing_at`: under Docker Compose, `/private/heart_rate.json` is your `private/heart_rate.json`.
 - Mechanical exposure, on foot only (running, trail, hiking): duration, distance, elevation gain and loss, with the number of sessions missing each. A run much longer than the longest run of the days before is flagged, with the ratio and window of `knowledge/rules/running-session-spike.toml`.
 - A report that fits several activities of its day ("RPE 7 yesterday" after two runs) counts nowhere and is listed, so you can say which session you meant.
 

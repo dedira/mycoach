@@ -11,8 +11,7 @@ from mycoach.application.facts import RecordedFacts, recorded_facts
 from mycoach.application.memory import MemoryView, show_memory
 from mycoach.application.plans import PlannedWeek, Week, planned_week
 from mycoach.application.today import DueToday, due_today
-from mycoach.application.training import current_summary
-from mycoach.load import LoadSummary
+from mycoach.application.training import LoadReading, current_load
 
 READ_ERRORS: dict[int | str, dict[str, Any]] = {
     HTTPStatus.INTERNAL_SERVER_ERROR.value: {
@@ -39,7 +38,7 @@ def read_routes() -> APIRouter:
     """
     router = APIRouter(responses=READ_ERRORS)
     router.add_api_route("/today", read_today, methods=["GET"], response_model=DueToday)
-    router.add_api_route("/load", read_load, methods=["GET"], response_model=LoadSummary)
+    router.add_api_route("/load", read_load, methods=["GET"], response_model=LoadReading)
     router.add_api_route(
         "/weeks/{week}",
         read_week,
@@ -61,13 +60,13 @@ def read_today() -> DueToday:
     return due_today()
 
 
-def read_load() -> LoadSummary:
-    """Give the training load up to today.
+def read_load() -> LoadReading:
+    """Give the training load up to today, and where a missing heart rate profile goes.
 
     Returns:
         The load.
     """
-    return current_summary()
+    return current_load()
 
 
 def read_week(week: Week) -> PlannedWeek:
