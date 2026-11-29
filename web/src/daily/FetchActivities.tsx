@@ -93,7 +93,9 @@ export function FetchActivities() {
   const hasLastingFailure = jobError !== null;
   const isReadRunning = data !== undefined && !isFinished(data) && !hasLastingFailure;
   const isStartedUnread = hasStarted && data === undefined && !hasLastingFailure;
-  const isRunning = start.isPending || isStartedUnread || isReadRunning;
+  const isFoundRunning = found !== undefined && !isFinished(found);
+  const isFoundUnread = !hasStarted && isFoundRunning && data === undefined && !hasLastingFailure;
+  const isRunning = start.isPending || isStartedUnread || isFoundUnread || isReadRunning;
   const result = data?.status === SUCCEEDED ? data.result : null;
   const isOver = !isRunning;
   const isPreviousShown = isOver && !start.isError;

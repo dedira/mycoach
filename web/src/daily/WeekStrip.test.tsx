@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import { App } from "../App";
 import type { Problem } from "../api/errors";
 import { apiServer } from "../test/setup";
+import { AFTER_ONE_POLL, STILL_TRYING } from "../test/waits";
 import { storedWeekProposalJob, weekProposalJob } from "../test/records";
 
 /** What the strip says while the coach plans. */
@@ -19,12 +20,6 @@ const PLANNED = "Next week is planned.";
 
 /** Reads failing before the query gives up: a first attempt and its two retries. */
 const ATTEMPTS_OF_ONE_READ = 3;
-
-/** What the strip says once its job keeps failing for a passing reason. */
-const STILL_TRYING = "The coach cannot be reached for now; still trying.";
-
-/** Longest wait for a read asked again after a failure: one poll interval and margin. */
-const AFTER_ONE_POLL = { timeout: 4_000 };
 
 /**
  * Open the app on the daily view.
