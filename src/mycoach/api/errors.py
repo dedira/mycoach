@@ -20,6 +20,7 @@ from mycoach.errors import (
     ActivitySourceRateLimitError,
     ConfigurationError,
     ConstraintsChangedError,
+    DebriefActivityError,
     FactReferenceError,
     FetchWindowError,
     JobIdentifierTakenError,
@@ -39,6 +40,7 @@ from mycoach.errors import (
     MyCoachError,
     PersonalDataLeakError,
     ProposalDecidedError,
+    TapReusedError,
     WeekStartedError,
     WriteLockTimeoutError,
 )
@@ -101,6 +103,8 @@ class _Answer(BaseModel):
 
 ANSWERS: dict[type[MyCoachError], _Answer] = {
     FactReferenceError: _Answer(status=HTTPStatus.NOT_FOUND, kind=ErrorKind.NOT_FOUND),
+    DebriefActivityError: _Answer(status=HTTPStatus.NOT_FOUND, kind=ErrorKind.NOT_FOUND),
+    TapReusedError: _Answer(status=HTTPStatus.CONFLICT, kind=ErrorKind.CONFLICT),
     JobNotFoundError: _Answer(status=HTTPStatus.NOT_FOUND, kind=ErrorKind.NOT_FOUND),
     JobIdentifierTakenError: _Answer(status=HTTPStatus.CONFLICT, kind=ErrorKind.CONFLICT),
     JobInterruptedError: _Answer(status=HTTPStatus.SERVICE_UNAVAILABLE, kind=ErrorKind.UNAVAILABLE),

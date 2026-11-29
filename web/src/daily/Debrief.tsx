@@ -1,19 +1,44 @@
 /**
  * The debrief: the activities whose effort is unknown, each with the ten efforts of the
- * scale coloured by their band, and the single question with its example answer.
- * Rating in one tap has no route yet: a tap is kept on screen only and marked mock.
+ * scale coloured by their band, and the single question with its example answer. A tap
+ * records the effort at once, without a model; what is due today, the facts and the
+ * week are then read again, so the rated activity leaves the debrief.
  */
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { api, EFFORTS_PATH, FACTS_PATH, TODAY_PATH, WEEK_PATH } from "@/api/client";
+import { newClientId } from "@/api/clientId";
+import { isConflict, isNotFound } from "@/api/errors";
+import { isLasting } from "@/api/jobs";
 import type { components } from "@/api/schema";
-import { MockTag } from "@/components/MockTag";
 import { EffortBadge, SOLIDS, TINTS, TONE_LABELS } from "@/components/EffortBadge";
+import { ProblemMessage } from "@/components/ProblemMessage";
 import { formatDay, formatKilometres, formatMinutes } from "@/format";
 import { cn } from "@/lib/utils";
 
 type DueToday = components["schemas"]["DueToday"];
 type SessionLoad = components["schemas"]["SessionLoad"];
 type EffortRange = components["schemas"]["EffortRange"];
+type RatedEffort = components["schemas"]["RatedEffort"];
+
+/** An effort saved, said once its activity left the debrief. */
+interface Saved {
+  /** The activity, as the debrief described it. */
+  readonly activity: string;
+  /** The effort saved. */
+  readonly effort: number;
+  /** Its band. */
+  readonly band: EffortRange["band"];
+}
+
+/** An effort tapped, with the identifier it is sent under. */
+interface Tap {
+  /** Identifier drawn for the tap, kept to send the same tap again. */
+  readonly tapId: string;
+  /** The effort tapped. */
+  readonly effort: number;
+}
 
 /** Said for an activity whose sport the source did not give. */
 const SPORT_UNKNOWN = "sport unknown";
@@ -31,8 +56,14 @@ export function Debrief({ due }: { readonly due: DueToday }) {
   const { ask } = debrief;
   const hasUnreachable = debrief.cannot_reach.length > 0;
   const hasNothing = ask === null && !hasUnreachable;
+  const [saved, setSaved] = useState<Saved | null>(null);
   return (
     <>
+      {saved !== null && (
+        <span role="status" className="flex items-center gap-2 text-xs font-medium text-zinc-700">
+          Saved for {saved.activity}: {saved.effort}/10 <EffortBadge tone={saved.band} />
+        </span>
+      )}
       {hasNothing && (
         <p className="m-0 text-sm">
           Nothing to debrief: no activity of the last {days} days to ask about.
@@ -42,7 +73,6 @@ export function Debrief({ due }: { readonly due: DueToday }) {
         <>
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm text-zinc-700">{ask.question}.</span>
-            <MockTag missing="no route records an effort tapped from the debrief yet" />
           </div>
           <Legend ranges={ranges} />
           {debrief.to_ask.map((session, position) => (
@@ -53,6 +83,7 @@ export function Debrief({ due }: { readonly due: DueToday }) {
               session={session}
               ranges={ranges}
               words={debrief.answer_words}
+              onSaved={setSaved}
             />
           ))}
           <p className="m-0 text-xs text-muted-foreground">
@@ -108,26 +139,85 @@ function Legend({ ranges }: { readonly ranges: readonly EffortRange[] }) {
  * @param props.session - Its load.
  * @param props.ranges - The efforts each band covers.
  * @param props.words - The athlete's word for each sport family.
+ * @param props.onSaved - Told what was saved, so the debrief still says it once the
+ * rated activity left it.
  * @returns The rating.
  */
 function Rating({
   session,
   ranges,
   words,
+  onSaved,
 }: {
   readonly session: SessionLoad;
   readonly ranges: readonly EffortRange[];
   readonly words: DueToday["debrief"]["answer_words"];
+  readonly onSaved: (saved: Saved) => void;
 }) {
-  const [effort, setEffort] = useState<number | null>(null);
+  const queryClient = useQueryClient();
+  const [tap, setTap] = useState<Tap | null>(null);
+  const rate = api.useMutation("post", EFFORTS_PATH, {
+    onSuccess: readAgain,
+    onError: readDueAgain,
+  });
+
+  /**
+   * Read what is due again when the tap no longer fits it: the activity was rated
+   * meanwhile, by a send whose answer was lost for instance, so its row leaves.
+   *
+   * @param error - Why the tap was refused.
+   */
+  function readDueAgain(error: unknown): void {
+    const isOutdated = isNotFound(error) || isConflict(error);
+    if (isOutdated) {
+      void queryClient.invalidateQueries({ queryKey: ["get", TODAY_PATH] });
+    }
+  }
+
+  /**
+   * Say what was saved, then read again what the recorded effort changes: what is due,
+   * the facts and the week, whose checks read the facts.
+   *
+   * @param answer - The fact recorded, holding the effort saved.
+   */
+  function readAgain(answer: RatedEffort): void {
+    const value = answer.fact.effort;
+    const band = efforts.find((item) => item.value === value)?.band;
+    if (value !== null && band !== undefined) {
+      onSaved({ activity: describe(session, words), effort: value, band });
+    }
+    void queryClient.invalidateQueries({ queryKey: ["get", TODAY_PATH] });
+    void queryClient.invalidateQueries({ queryKey: ["get", FACTS_PATH] });
+    void queryClient.invalidateQueries({ queryKey: ["get", WEEK_PATH] });
+  }
+
+  /**
+   * Record an effort tapped. The same effort tapped again after a failure that may pass
+   * is sent under the same identifier, so a first send whose answer was lost is not
+   * recorded twice; after a refusal, a new tap is drawn.
+   *
+   * @param value - The effort tapped.
+   */
+  function send(value: number): void {
+    if (session.activity_id === null) {
+      return;
+    }
+    const isRetry = rate.isError && !isLasting(rate.error) && tap?.effort === value;
+    const sent: Tap = isRetry ? tap : { tapId: newClientId(), effort: value };
+    setTap(sent);
+    rate.mutate({
+      body: { tap_id: sent.tapId, activity_id: session.activity_id, effort: sent.effort },
+    });
+  }
+  const effort = tap?.effort ?? null;
   const isRated = effort !== null;
+  const isLocked = rate.isPending || rate.isSuccess || session.activity_id === null;
   const efforts = ranges.flatMap((range) =>
     Array.from({ length: range.highest - range.lowest + 1 }, (_, offset) => ({
       value: range.lowest + offset,
       band: range.band,
     })),
   );
-  const picked = efforts.find((item) => item.value === effort);
   return (
     <div className="flex flex-col gap-2">
       <span className="text-sm font-semibold">{describe(session, words)}</span>
@@ -144,8 +234,9 @@ function Rating({
               type="button"
               aria-pressed={isPicked}
               aria-label={`Effort ${String(item.value)} of 10, ${item.band}`}
+              disabled={isLocked}
               onClick={() => {
-                setEffort(item.value);
+                send(item.value);
               }}
               className={cn(
                 "h-9 rounded-md text-[13px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring",
@@ -158,11 +249,7 @@ function Rating({
           );
         })}
       </div>
-      {picked !== undefined && (
-        <span className="flex items-center gap-2 text-xs font-medium text-zinc-700">
-          Tapped: {picked.value}/10 <EffortBadge tone={picked.band} /> not saved
-        </span>
-      )}
+      {rate.isError && <ProblemMessage error={rate.error} />}
     </div>
   );
 }

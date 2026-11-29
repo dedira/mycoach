@@ -33,7 +33,7 @@ from mycoach.sources.garmin_personal_api import SOURCE_NAME, parse_activity
 from mycoach.store import LocalActivityStore
 from mycoach.write_lock import WriteLock
 from tests.fixtures import load_garmin_payload
-from tests.fixtures.recorded_week import RECORDED_WEEK, VIRTUAL_RIDE
+from tests.fixtures.recorded_week import RECORDED_WEEK, VIRTUAL_RIDE, VIRTUAL_RIDE_DAY
 from tests.functional.product import LOAD, Product
 
 BUILT_SCENARIOS = frozenset({"AC-200", "AC-206", "AC-207", "AC-907", "AC-908"})
@@ -66,9 +66,6 @@ SCENARIO_DAYS = {"Tuesday": date(2030, 1, 8), "Friday": date(2030, 1, 11)}
 
 MOUNTAIN_BIKE_RIDE = "mountain_bike_ride"
 """Recorded ride of Friday 11 January 2030 (shifted date)."""
-
-VIRTUAL_RIDE_DAY = date(2030, 1, 4)
-"""Day of that ride."""
 
 DAY_AFTER_VIRTUAL_RIDE = date(2030, 1, 5)
 """Day the athlete rates the ride, afterwards."""

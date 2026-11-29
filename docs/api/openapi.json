@@ -351,6 +351,85 @@
         }
       }
     },
+    "/api/v1/efforts": {
+      "post": {
+        "summary": "Rate Tapped Effort",
+        "description": "Record the effort the athlete tapped on an activity of the debrief, without a model.\n\nArgs:\n    tap: The tap.\n\nReturns:\n    The reported session recorded, or the one the same tap recorded before.",
+        "operationId": "rate_tapped_effort",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EffortTap"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RatedEffort"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No activity waiting for an effort that a rating can reach has this identifier",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The tap identifier already recorded another effort",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The body holds no tap identifier, activity or effort",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Another write held the lock too long: try again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server cannot read or write its files, or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/facts/removals": {
       "post": {
         "summary": "Remove Recorded Facts",
@@ -1672,6 +1751,35 @@
         "title": "EffortSource",
         "description": "Where the effort of a session comes from."
       },
+      "EffortTap": {
+        "properties": {
+          "tap_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tap Id"
+          },
+          "activity_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Activity Id"
+          },
+          "effort": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Effort"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tap_id",
+          "activity_id",
+          "effort"
+        ],
+        "title": "EffortTap",
+        "description": "An effort the athlete tapped on an activity of the debrief.\n\nAttributes:\n    tap_id: Identifier the client draws for the tap, the same when it sends it again.\n    activity_id: The activity, as the debrief lists it.\n    effort: The effort tapped."
+      },
       "ErrorKind": {
         "type": "string",
         "enum": [
@@ -2892,6 +3000,24 @@
         "title": "QualityIssue",
         "description": "Reasons for setting an activity aside."
       },
+      "RatedEffort": {
+        "properties": {
+          "fact": {
+            "$ref": "#/components/schemas/SessionFact"
+          },
+          "recorded": {
+            "type": "boolean",
+            "title": "Recorded"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fact",
+          "recorded"
+        ],
+        "title": "RatedEffort",
+        "description": "An effort recorded from a tap.\n\nAttributes:\n    fact: The reported session recorded for the activity.\n    recorded: False when the same tap had already recorded it."
+      },
       "RecordedFacts": {
         "properties": {
           "facts": {
@@ -3070,7 +3196,7 @@
           "in_group"
         ],
         "title": "SessionFact",
-        "description": "A session the athlete announced or reported.\n\nAttributes:\n    kind: Always `FactKind.SESSION`.\n    message_id: Message the fact came from.\n    status: Announced or already done.\n    day: Date of the session, None when the athlete did not say.\n    sport: Sport, None when the athlete did not say.\n    label: The athlete's own short name for the session, such as \"intervals\".\n    duration_minutes: Duration given by the athlete.\n    intensity: Intensity given by the athlete.\n    effort: Rating of perceived exertion, from 1 to 10.\n    in_group: True with friends, a club or a group; False when alone."
+        "description": "A session the athlete announced or reported.\n\nAttributes:\n    kind: Always `FactKind.SESSION`.\n    message_id: Message the fact came from, or the tap, for an effort tapped in the\n        debrief.\n    status: Announced or already done.\n    day: Date of the session, None when the athlete did not say.\n    sport: Sport, None when the athlete did not say.\n    label: The athlete's own short name for the session, such as \"intervals\".\n    duration_minutes: Duration given by the athlete.\n    intensity: Intensity given by the athlete.\n    effort: Rating of perceived exertion, from 1 to 10.\n    in_group: True with friends, a club or a group; False when alone."
       },
       "SessionLoad": {
         "properties": {

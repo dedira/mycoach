@@ -1,0 +1,229 @@
+"""Steps of `acceptance/daily-loop.feature` about an effort tapped in the debrief.
+
+The athlete's browser opens the daily view served by the API and taps an effort, or the
+same tap is sent twice to the API, as a double tap or a retry does. The model is
+replaced at its real address, to show that no request reaches it.
+"""
+
+import uuid
+from collections.abc import Iterator
+from http import HTTPStatus
+from pathlib import Path
+
+import pytest
+from playwright.sync_api import Page, expect
+from pytest_bdd import parsers, then, when
+
+from mycoach.activities import SportFamily
+from mycoach.api.app import API_PREFIX
+from mycoach.api.errors import ErrorKind
+from mycoach.application.settings import DEFAULT_WEB_DIR, WEB_DIR_ENV, write_lock
+from mycoach.facts import SessionFact, SessionStatus
+from mycoach.journal import LocalJournal
+from mycoach.load import FACT_SPORT_FAMILIES
+from mycoach.sources.garmin_personal_api import parse_activity
+from tests.fixtures import load_garmin_payload
+from tests.fixtures.recorded_week import VIRTUAL_RIDE, VIRTUAL_RIDE_DAY
+from tests.fixtures.simulated_mistral import SimulatedMistral
+from tests.functional.daily_view import served_daily_view
+from tests.functional.product import FACT_REMOVALS, FACTS, Product
+
+BUILT_SCENARIOS = frozenset({"AC-308", "AC-309", "AC-310", "AC-311"})
+"""Scenarios of the feature whose behaviour is fully built and verified here."""
+
+EFFORTS = "/efforts"
+"""Route recording an effort tapped in the debrief."""
+
+SCALE = range(1, 11)
+"""Efforts the debrief offers on each activity."""
+
+RIDE_ID = parse_activity(load_garmin_payload(VIRTUAL_RIDE)).source_id
+"""Identifier of the recorded indoor ride, as the debrief lists it."""
+
+SAVED_TIMEOUT_MS = 10_000
+"""Longest wait for the daily view to say a tapped effort is saved."""
+
+
+@pytest.fixture
+def app_view(load_dir: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
+    """Serve the daily view over the data the load steps stored.
+
+    Args:
+        load_dir: Data directory, with the rules and profile of the load steps.
+        monkeypatch: Pytest helper to change the environment.
+
+    Yields:
+        The address of the daily view, served from the app `mise run test:functional`
+        just built.
+    """
+    monkeypatch.setenv(WEB_DIR_ENV, str(DEFAULT_WEB_DIR.resolve()))
+    with served_daily_view() as address:
+        yield address
+
+
+@when("the athlete opens the app")
+def opens_app(page: Page, app_view: str, mistral: SimulatedMistral) -> None:
+    """Open the daily view in the athlete's browser.
+
+    Args:
+        page: The athlete's browser tab.
+        app_view: Address of the daily view.
+        mistral: The simulated model, which no step of the scenario may call.
+    """
+    page.goto(app_view)
+
+
+@then("each activity of the debrief offers an effort from 1 to 10 in one tap")
+def offers_scale(page: Page) -> None:
+    """The debrief shows the ten efforts of the scale for the ride.
+
+    Args:
+        page: The athlete's browser tab.
+    """
+    debrief = page.get_by_role("region", name="Debrief")
+    for effort in SCALE:
+        expect(debrief.get_by_role("button", name=f"Effort {effort} of 10,")).to_be_visible()
+
+
+@when(parsers.parse("the athlete taps {effort:d} for Friday's indoor ride"))
+def taps(page: Page, effort: int) -> None:
+    """Tap an effort on the ride and wait until the view says it is saved.
+
+    Args:
+        page: The athlete's browser tab.
+        effort: The effort tapped.
+    """
+    debrief = page.get_by_role("region", name="Debrief")
+    debrief.get_by_role("button", name=f"Effort {effort} of 10,").click()
+    saved = page.get_by_role("status").filter(has_text=f": {effort}/10")
+    expect(saved).to_contain_text("Saved for", timeout=SAVED_TIMEOUT_MS)
+
+
+@when(parsers.parse("the same tap of {effort:d} for Friday's indoor ride is sent twice"))
+def taps_twice(product: Product, mistral: SimulatedMistral, effort: int) -> None:
+    """Send one tap twice to the API, as a double tap or a retry after a lost answer.
+
+    Args:
+        product: The product's API.
+        mistral: The simulated model, which no step of the scenario may call.
+        effort: The effort tapped.
+    """
+    tap = {"tap_id": str(uuid.uuid4()), "activity_id": RIDE_ID, "effort": effort}
+    first = product.post(EFFORTS, tap)
+    again = product.post(EFFORTS, tap)
+    assert first["recorded"] is True
+    assert again["recorded"] is False
+    assert again["fact"] == first["fact"]
+
+
+@then(parsers.parse("the ride is recorded with an effort of {effort:d}, without a call to a model"))
+def recorded(load_dir: Path, mistral: SimulatedMistral, effort: int) -> None:
+    """The journal holds one reported cycling session of the ride's day, and no message.
+
+    Args:
+        load_dir: Data directory.
+        mistral: The simulated model.
+        effort: The effort tapped.
+    """
+    journal = LocalJournal(load_dir, write_lock())
+    facts = journal.facts()
+    assert len(facts) == 1
+    fact = facts[0]
+    assert isinstance(fact, SessionFact)
+    assert fact.status is SessionStatus.REPORTED
+    assert fact.day == VIRTUAL_RIDE_DAY
+    assert fact.sport is not None
+    assert FACT_SPORT_FAMILIES[fact.sport] is SportFamily.CYCLING
+    assert fact.effort == effort
+    assert journal.messages() == []
+    assert mistral.requests == 0
+
+
+@pytest.fixture
+def refusals() -> list[dict[str, object]]:
+    """Keep the answers the API refused in a scenario.
+
+    Returns:
+        An empty list, filled by the steps.
+    """
+    return []
+
+
+@when(
+    parsers.parse(
+        "the athlete taps {first:d} for Friday's indoor ride, then taps {second:d} on it again"
+    )
+)
+def taps_then_again(
+    product: Product,
+    mistral: SimulatedMistral,
+    refusals: list[dict[str, object]],
+    first: int,
+    second: int,
+) -> None:
+    """Rate the ride, then tap it again as a new tap, keeping the answer to the second.
+
+    Args:
+        product: The product's API.
+        mistral: The simulated model, which no step of the scenario may call.
+        refusals: Answers the API refused.
+        first: The first effort tapped.
+        second: The effort tapped again.
+    """
+    product.post(EFFORTS, {"tap_id": str(uuid.uuid4()), "activity_id": RIDE_ID, "effort": first})
+    again = {"tap_id": str(uuid.uuid4()), "activity_id": RIDE_ID, "effort": second}
+    answer = product.client.post(f"{API_PREFIX}{EFFORTS}", json=again)
+    refusals.append({"status": answer.status_code, **answer.json()})
+
+
+@then("the second tap is refused, the ride no longer waiting for an effort")
+def second_refused(refusals: list[dict[str, object]]) -> None:
+    """The API answered that no activity waiting for an effort has that identifier.
+
+    Args:
+        refusals: Answers the API refused.
+    """
+    assert len(refusals) == 1
+    assert refusals[0]["status"] == HTTPStatus.NOT_FOUND
+    assert refusals[0]["kind"] == ErrorKind.NOT_FOUND
+
+
+@when(
+    parsers.parse(
+        "the athlete taps {effort:d} for Friday's indoor ride, removes that effort,"
+        " then the same tap arrives again"
+    )
+)
+def taps_removes_then_again(
+    product: Product, refusals: list[dict[str, object]], effort: int
+) -> None:
+    """Rate the ride, remove the fact as the facts list shows it, then resend the tap.
+
+    Args:
+        product: The product's API.
+        refusals: Answers the API refused.
+        effort: The effort tapped.
+    """
+    tap = {"tap_id": str(uuid.uuid4()), "activity_id": RIDE_ID, "effort": effort}
+    product.post(EFFORTS, tap)
+    listed = product.get(FACTS)["facts"]
+    product.post(
+        FACT_REMOVALS,
+        {"facts": [{"index": item["index"], "fact": item["fact"]} for item in listed]},
+    )
+    answer = product.client.post(f"{API_PREFIX}{EFFORTS}", json=tap)
+    refusals.append({"status": answer.status_code, **answer.json()})
+
+
+@then("the late tap is refused as removed, and no effort is recorded for the ride")
+def late_tap_refused(load_dir: Path, refusals: list[dict[str, object]]) -> None:
+    """The API answered a conflict, and the journal holds no fact.
+
+    Args:
+        load_dir: Data directory.
+        refusals: Answers the API refused.
+    """
+    assert len(refusals) == 1
+    assert refusals[0]["status"] == HTTPStatus.CONFLICT
+    assert refusals[0]["kind"] == ErrorKind.CONFLICT
+    assert LocalJournal(load_dir, write_lock()).facts() == []

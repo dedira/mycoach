@@ -23,6 +23,16 @@ export function isConflict(error: unknown): boolean {
   return isProblem(error) && error.kind === CONFLICT;
 }
 
+/**
+ * Tell whether a call named something the API does not have.
+ *
+ * @param error - What the call failed with, `null` when it did not.
+ * @returns Whether the API answered that it found nothing.
+ */
+export function isNotFound(error: unknown): boolean {
+  return isProblem(error) && error.kind === NOT_FOUND;
+}
+
 /** Base of every error the app raises itself, with a message for the athlete. */
 export class AppError extends Error {
   /**

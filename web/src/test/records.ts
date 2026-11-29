@@ -15,6 +15,7 @@ type SessionLoad = components["schemas"]["SessionLoad"];
 type WindowTotals = components["schemas"]["WindowTotals"];
 type FetchJob = components["schemas"]["FetchJobAnswer"];
 type WeekProposalJob = components["schemas"]["WeekProposalJobAnswer"];
+type RatedEffort = components["schemas"]["RatedEffort"];
 type Activity = components["schemas"]["Activity"];
 
 /**
@@ -336,4 +337,28 @@ export function storedWeekProposalJob(): WeekProposalJob {
       refused: null,
     },
   });
+}
+
+/**
+ * Build the answer to an effort tapped on the indoor ride of 26 November.
+ *
+ * @param effort - The effort tapped.
+ * @returns The reported session recorded for it.
+ */
+export function ratedEffort(effort: number): RatedEffort {
+  return {
+    fact: {
+      kind: "session",
+      message_id: "0b4c3c2e-1d6f-4f7a-9c3e-2a5b8d9e1f00",
+      status: "reported",
+      day: "2026-11-26",
+      sport: "indoor_cycling",
+      label: null,
+      duration_minutes: null,
+      intensity: null,
+      effort,
+      in_group: null,
+    },
+    recorded: true,
+  };
 }

@@ -60,7 +60,7 @@ Feature: Daily coaching loop
     When the athlete uploads a FIT or GPX file
     Then the activity is imported with the same content as through the activity source
 
-  @AC-308 @N-06 @N-07 @J-04 @draft @deterministic
+  @AC-308 @N-06 @N-07 @J-04 @poc @deterministic
   Scenario: An effort is rated in one tap from the debrief
     Given a 45-minute indoor ride was imported for Friday
     When the athlete opens the app
@@ -68,3 +68,23 @@ Feature: Daily coaching loop
     When the athlete taps 5 for Friday's indoor ride
     Then the ride is recorded with an effort of 5, without a call to a model
     And the coach has nothing to debrief
+
+  @AC-309 @N-06 @N-07 @poc @deterministic
+  Scenario: An effort tapped twice is recorded once
+    Given a 45-minute indoor ride was imported for Friday
+    When the same tap of 5 for Friday's indoor ride is sent twice
+    Then the ride is recorded with an effort of 5, without a call to a model
+    And the coach has nothing to debrief
+
+  @AC-310 @N-06 @N-07 @poc @deterministic
+  Scenario: A new tap on an activity already rated is refused
+    Given a 45-minute indoor ride was imported for Friday
+    When the athlete taps 5 for Friday's indoor ride, then taps 7 on it again
+    Then the second tap is refused, the ride no longer waiting for an effort
+    And the ride is recorded with an effort of 5, without a call to a model
+
+  @AC-311 @N-06 @N-07 @poc @deterministic
+  Scenario: A tap sent again after its effort was removed is refused
+    Given a 45-minute indoor ride was imported for Friday
+    When the athlete taps 5 for Friday's indoor ride, removes that effort, then the same tap arrives again
+    Then the late tap is refused as removed, and no effort is recorded for the ride

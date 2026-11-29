@@ -110,12 +110,14 @@ def example_given(open_run: OpenRun, answer: str) -> None:
 
 
 @then("the coach has nothing to debrief")
-def nothing_due(open_run: OpenRun) -> None:
-    """No activity waits for an effort, and no question is asked.
+def nothing_due(open_run: OpenRun, product: Product) -> None:
+    """No activity waits for an effort, and no question is asked, as the coach says now.
 
     Args:
         open_run: Run of the scenario.
+        product: The product's API.
     """
+    open_run.due = product.get(TODAY)
     debrief = open_run.debrief()
     assert debrief["to_ask"] == []
     assert debrief["cannot_reach"] == []

@@ -92,7 +92,7 @@ set -a && . ./.env && set +a && PYTHONPATH=. pdm run python scripts/record_mistr
 
 ## Open the coach
 
-The daily view shows what is due. For now, the debrief: the activities of the last 7 days whose effort you have not given yet, newest first, with a single question and an example answer.
+The daily view shows what is due. For now, the debrief: the activities of the last 7 days whose effort you have not given yet, newest first, with a single question and an example answer. Tap an effort from 1 to 10 on an activity to record it at once, without a model, or answer the question in the chat.
 
 Answer in the chat, in one message for several sessions. An activity with an effort, rated or from a level, is not asked again. Two activities of the same sport on the same day, an activity of a sport the coach does not group (yoga, for example), or one whose source gave no sport, are listed apart: an answer cannot be tied to one of them yet (Q-22).
 
@@ -184,7 +184,7 @@ mise run ci
 
 A clone whose hooks were installed before the pre-push hook existed gets it with `mise run install` again.
 
-The API reads what is due (`/today`), the load (`/load`), the weeks (`/weeks/current`, `/weeks/next`), the memory (`/memory`) and the recorded facts (`/facts`), accepts or rejects a memory proposal, removes facts, and runs the slow operations as jobs: `POST /week-proposals`, `POST /fetches` (the last 28 days, or the days given as `since` and `until`) and `POST /messages` answer at once, then `GET .../{job_id}` or `GET .../latest` polls them. Messages queue: each is saved as soon as it is sent, then processed in order.
+The API reads what is due (`/today`), the load (`/load`), the weeks (`/weeks/current`, `/weeks/next`), the memory (`/memory`) and the recorded facts (`/facts`), accepts or rejects a memory proposal, records an effort tapped in the debrief (`POST /efforts`), removes facts, and runs the slow operations as jobs: `POST /week-proposals`, `POST /fetches` (the last 28 days, or the days given as `since` and `until`) and `POST /messages` answer at once, then `GET .../{job_id}` or `GET .../latest` polls them. Messages queue: each is saved as soon as it is sent, then processed in order.
 
 After a change to a route or to a record the API returns, write the OpenAPI document again (the git hook checks it is current):
 

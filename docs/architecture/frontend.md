@@ -42,14 +42,14 @@ The daily view (Built, at `/`) holds the daily use in one view on the computer, 
 | --- | --- | --- |
 | Week | Each day's planned sessions and fixed commitments with the effort band of their zone, whether the week passes every rule, and Plan next week, followed until the proposal ends | Built: `/weeks/current`, `/week-proposals` |
 | Today's brief | The sessions planned today, with their band, length and description | Built: today's sessions of `/weeks/current` |
-| Debrief | The activities without effort, each with the ten efforts coloured by band, the single question and its example answer, and apart the activities an answer cannot reach | Built: `/today`; **mock**: a tapped effort stays on screen and is not saved (AC-308, draft) |
+| Debrief | The activities without effort, each with the ten efforts coloured by band, the single question and its example answer, and apart the activities an answer cannot reach | Built: `/today`, `POST /efforts`: a tapped effort is recorded at once, without a model, and the debrief says it is saved (AC-308, ADR 0015) |
 | Chat | As below | Built |
 | Memory | The proposals waiting, to accept or reject; what is remembered of the week | Built: `/memory`, `/memory/proposals/.../accept` and `/reject` |
 | Recorded lately | The six most recent facts, each removable as listed | Built: `/facts`, `/facts/removals` |
 | Header | The weeks before the race and the build phase | **mock**: no route gives the season outline yet |
 | Fetch latest activities | A button in the header that fetches the last 28 days from the activity platform, says while it runs, then how many activities came, over which days, and how many were set aside for impossible measurements, or why it failed in the API's words; a fetch still running when the view opens is found again with `/fetches/latest` and followed, the button disabled until it ends; once it succeeds, what is due today and the week are read again | Built: `/fetches`, `/fetches/latest`, `/fetches/{job_id}`; verified in a browser by AC-706, AC-707 and AC-708 (a refused key is said, naming the activity source and the step) |
 
-Rating an effort in one tap is Planned (AC-308, draft). The brief and the weekly review of the coach join the view when they are built. An unknown address shows a way back.
+The brief and the weekly review of the coach join the view when they are built. An unknown address shows a way back.
 
 Chat (Built, the middle column of the daily view) opens on the last message sent, found again with `/messages/latest`, then adds each message sent from it. A message shows at once; the screen polls its job every second until it ends, then shows the facts recorded, the changes proposed to remember (accepted in the Memory column) and those not proposed with why, or what to do when the coach could not process the message. A message that could not be sent is sent again under the same identifier while its words are the same, so it is never processed twice; other words make a new message, and so does an identifier the server already gave to another job. A job is asked about again while the server is busy, away or answers without a problem, as a restarting proxy does; it stops being asked about once the API answers a problem that will not pass by itself, such as a job it does not know. A send refused because another job holds its identifier says so, and is sent next under a new one. When no answer came to a send, the message may already be with the coach: it is remembered for the browser tab's session until a send succeeds, even after leaving the chat or reloading, its words always go back under its identifier, and other words warn that they make a new message. A finished exchange is never read again. Following a link, even to the screen shown, reads again what failed to be read. Once a message is processed, what is due today, the memory, the recorded facts and the week are read again. The API keeps no list of past messages: the chat shows only the last one before the screen opened. Decided by the athlete on 2026-11-27: enough for the POC, the history of past messages comes after it.
 
@@ -79,6 +79,7 @@ The app talks to the back end through the versioned JSON API of [ADR 0007](../de
 | Get what is due today | `GET /today` |
 | Get a week and its checks; ask for next week | `GET /weeks/{week}`, `POST /week-proposals` |
 | Get the memory; accept or reject a proposal | `GET /memory`, `POST /memory/proposals/{proposal_id}/accept` or `/reject` |
+| Rate an effort tapped in the debrief | `POST /efforts`, safe to send twice under one tap identifier |
 | List and remove recorded facts | `GET /facts`, `POST /facts/removals` |
 | Get the load | `GET /load`, which names the heart rate profile file while it is missing |
 | Fetch new activities | `POST /fetches`, the last 28 days or the days given; the Fetch latest activities button of the daily view |

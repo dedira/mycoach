@@ -57,6 +57,14 @@ class JournalChangedError(MyCoachError):
     """The journal changed between reading facts and removing them."""
 
 
+class DebriefActivityError(MyCoachError):
+    """No activity waiting for an effort that a rating can reach has the identifier given."""
+
+
+class TapReusedError(MyCoachError):
+    """A tap identifier already recorded another effort."""
+
+
 class MemoryConflictError(MyCoachError):
     """A change to the memory contradicts the rest of it, or cannot be placed."""
 
