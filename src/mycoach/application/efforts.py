@@ -65,7 +65,9 @@ def rate_effort(tap_id: uuid.UUID, activity_id: str, effort: int) -> RatedEffort
         if earlier:
             rated = [s for s in summary.sessions if s.activity_id == activity_id]
             return sent_again(earlier, effort, rated[0] if rated else None)
-        waiting = [s for s in pending_debriefs(summary).to_ask if s.activity_id == activity_id]
+        debrief = pending_debriefs(summary)
+        correctable = [*debrief.to_ask, *debrief.estimated]
+        waiting = [s for s in correctable if s.activity_id == activity_id]
         if not waiting:
             raise DebriefActivityError(
                 f"no activity waiting for an effort has the identifier {activity_id}"

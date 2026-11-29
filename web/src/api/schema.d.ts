@@ -783,7 +783,10 @@ export interface components {
          *
          *     Attributes:
          *         to_ask: Activities an answer can reach, newest day first.
-         *         cannot_reach: Activities no answer can reach yet, newest day first.
+         *         estimated: Activities whose effort was estimated from heart rate, which an
+         *             answer or a tap can still correct, newest day first; they are not asked.
+         *         cannot_reach: Activities without the athlete's effort that no answer or tap can
+         *             reach yet, whether their effort is unknown or estimated, newest day first.
          *         ask: The question asking their efforts, with an example; `None` when there is
          *             no activity to ask about.
          *         answer_words: The athlete's word for the sport family of each activity to ask
@@ -792,6 +795,8 @@ export interface components {
         Debrief: {
             /** To Ask */
             to_ask: components["schemas"]["SessionLoad"][];
+            /** Estimated */
+            estimated: components["schemas"]["SessionLoad"][];
             /** Cannot Reach */
             cannot_reach: components["schemas"]["SessionLoad"][];
             ask: components["schemas"]["EffortQuestion"] | null;
@@ -851,7 +856,7 @@ export interface components {
          * @description Where the effort of a session comes from.
          * @enum {string}
          */
-        EffortSource: "rated" | "level" | "unknown";
+        EffortSource: "rated" | "level" | "heart_rate" | "unknown";
         /**
          * EffortTap
          * @description An effort the athlete tapped on an activity of the debrief.
@@ -1581,9 +1586,12 @@ export interface components {
          *         activity_id: Identifier of the recorded activity, if any.
          *         duration_minutes: Duration, None when the athlete did not give it.
          *         effort: Effort on the 0 to 10 scale, None when unknown.
-         *         effort_source: Rated by the athlete, taken from a verbal level, or unknown.
-         *         lowest_effort: Lowest effort a verbal level may mean, None otherwise.
-         *         highest_effort: Highest effort a verbal level may mean, None otherwise.
+         *         effort_source: Rated by the athlete, taken from a verbal level, estimated from
+         *             the average heart rate, or unknown.
+         *         lowest_effort: Lowest effort a verbal level or the estimated band may mean,
+         *             None otherwise.
+         *         highest_effort: Highest effort a verbal level or the estimated band may mean,
+         *             None otherwise.
          *         systemic_load: Duration x effort (sRPE), None when either is unknown.
          *         trimp: Banister heart rate impulse of this session alone, never summed across
          *             sports. None without heart rate or profile.
@@ -1931,6 +1939,9 @@ export interface components {
          *         rated_load: Systemic load of sessions with a rated effort.
          *         level_load: Systemic load of sessions whose effort comes from a verbal level.
          *         level_load_highest: Same, at the highest effort each level may mean.
+         *         heart_rate_load: Systemic load of sessions whose effort was estimated from their
+         *             average heart rate.
+         *         heart_rate_load_highest: Same, at the highest effort each estimated band may mean.
          *         sessions_without_load: Sessions whose systemic load is unknown.
          *         sessions_without_sport: Reported sessions whose sport is unknown, so they cannot
          *             count on foot even if they were.
@@ -1959,6 +1970,10 @@ export interface components {
             level_load: number;
             /** Level Load Highest */
             level_load_highest: number;
+            /** Heart Rate Load */
+            heart_rate_load: number;
+            /** Heart Rate Load Highest */
+            heart_rate_load_highest: number;
             /** Sessions Without Load */
             sessions_without_load: number;
             /** Sessions Without Sport */

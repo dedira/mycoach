@@ -19,6 +19,7 @@ Feature: Daily coaching loop
   @AC-306 @N-06 @N-07 @J-04 @poc @deterministic
   Scenario: Opening the coach debriefs the recent activities without effort
     Given running, cycling and swimming activities were imported this week
+    And the athlete wrote no heart rate profile
     And the athlete reported afterwards a moderate effort for Friday's indoor ride
     When the athlete opens the coach
     Then the coach lists the other activities of the last 7 days, newest day first
@@ -27,6 +28,7 @@ Feature: Daily coaching loop
   @AC-307 @N-06 @N-07 @J-04 @poc @deterministic
   Scenario: An effort given in answer to the debrief closes it
     Given a 45-minute indoor ride was imported for Friday
+    And the athlete wrote no heart rate profile
     When the athlete opens the coach
     Then the coach gives the example answer "RPE 5 pour le vélo d'hier"
     When the athlete writes "RPE 5 pour le vélo d'hier"
@@ -63,6 +65,7 @@ Feature: Daily coaching loop
   @AC-308 @N-06 @N-07 @J-04 @poc @deterministic
   Scenario: An effort is rated in one tap from the debrief
     Given a 45-minute indoor ride was imported for Friday
+    And the athlete wrote no heart rate profile
     When the athlete opens the app
     Then each activity of the debrief offers an effort from 1 to 10 in one tap
     When the athlete taps 5 for Friday's indoor ride
@@ -72,6 +75,7 @@ Feature: Daily coaching loop
   @AC-309 @N-06 @N-07 @poc @deterministic
   Scenario: An effort tapped twice is recorded once
     Given a 45-minute indoor ride was imported for Friday
+    And the athlete wrote no heart rate profile
     When the same tap of 5 for Friday's indoor ride is sent twice
     Then the ride is recorded with an effort of 5, without a call to a model
     And the coach has nothing to debrief
@@ -79,6 +83,7 @@ Feature: Daily coaching loop
   @AC-310 @N-06 @N-07 @poc @deterministic
   Scenario: A new tap on an activity already rated is refused
     Given a 45-minute indoor ride was imported for Friday
+    And the athlete wrote no heart rate profile
     When the athlete taps 5 for Friday's indoor ride, then taps 7 on it again
     Then the second tap is refused, the ride no longer waiting for an effort
     And the ride is recorded with an effort of 5, without a call to a model
@@ -86,5 +91,15 @@ Feature: Daily coaching loop
   @AC-311 @N-06 @N-07 @poc @deterministic
   Scenario: A tap sent again after its effort was removed is refused
     Given a 45-minute indoor ride was imported for Friday
+    And the athlete wrote no heart rate profile
     When the athlete taps 5 for Friday's indoor ride, removes that effort, then the same tap arrives again
     Then the late tap is refused as removed, and no effort is recorded for the ride
+
+  @AC-312 @N-02 @N-06 @N-07 @J-04 @poc @deterministic
+  Scenario: An activity whose effort was estimated from heart rate is shown apart and can be corrected
+    Given a 45-minute indoor ride was imported for Friday
+    When the athlete opens the app
+    Then the debrief shows Friday's indoor ride apart, with a moderate effort estimated from its heart rate
+    When the athlete taps 7 for Friday's indoor ride
+    Then the ride is recorded with an effort of 7, without a call to a model
+    And the coach has nothing to debrief

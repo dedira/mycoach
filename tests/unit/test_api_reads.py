@@ -43,7 +43,8 @@ def test_today_gives_the_load_and_the_debrief(client: TestClient) -> None:
         "high",
         "maximal",
     ]
-    assert set(response.json()["debrief"]) == {"to_ask", "cannot_reach", "ask", "answer_words"}
+    debrief = set(response.json()["debrief"])
+    assert debrief == {"to_ask", "estimated", "cannot_reach", "ask", "answer_words"}
 
 
 def test_load_gives_the_summary_up_to_today(client: TestClient) -> None:

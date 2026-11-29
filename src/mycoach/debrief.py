@@ -4,7 +4,9 @@ Without the athlete's effort, a session adds an unknown systemic load. The coach
 only about the sessions of the short load window, the one an unknown value hurts first.
 An answer reaches an activity through the load matching, by day and sport family: an
 activity that shares its day and family with another, or whose family mixes sports,
-cannot be reached yet, so it is shown apart instead of being asked about forever.
+cannot be reached yet, so it is shown apart instead of being asked about forever. An
+activity whose effort was estimated from its heart rate is not asked about either: it is
+listed apart, so the athlete can still correct the estimate.
 
 The coach asks for the efforts in a single question, with an example answer the
 extraction understands: the athlete's word for the sport and a day that can only be past.
@@ -46,6 +48,9 @@ ANSWER_WORDS = MappingProxyType(
 )
 """Word the athlete can use for each sport family that an answer can reach, one the
 extraction instructions map to a sport of that family."""
+
+UNSETTLED_SOURCES = frozenset({EffortSource.UNKNOWN, EffortSource.HEART_RATE})
+"""Sources of an effort the athlete did not give: unknown, or estimated from heart rate."""
 
 TAPPED_SPORTS = MappingProxyType(
     {
@@ -105,7 +110,10 @@ class Debrief(BaseModel):
 
     Attributes:
         to_ask: Activities an answer can reach, newest day first.
-        cannot_reach: Activities no answer can reach yet, newest day first.
+        estimated: Activities whose effort was estimated from heart rate, which an
+            answer or a tap can still correct, newest day first; they are not asked.
+        cannot_reach: Activities without the athlete's effort that no answer or tap can
+            reach yet, whether their effort is unknown or estimated, newest day first.
         ask: The question asking their efforts, with an example; `None` when there is
             no activity to ask about.
         answer_words: The athlete's word for the sport family of each activity to ask
@@ -115,6 +123,7 @@ class Debrief(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     to_ask: list[SessionLoad]
+    estimated: list[SessionLoad]
     cannot_reach: list[SessionLoad]
     ask: EffortQuestion | None
     answer_words: dict[SportFamily, str]
@@ -127,8 +136,9 @@ def pending_debriefs(summary: LoadSummary) -> Debrief:
         summary: The load up to today.
 
     Returns:
-        The activities to ask about, those an answer cannot reach yet, and the
-        question asking the efforts with an example answer for the newest one.
+        The activities to ask about, those whose effort was estimated, those an answer
+        cannot reach yet, and the question asking the efforts with an example answer for
+        the newest one.
     """
     window = [s for s in summary.sessions if s.day >= summary.short.first_day]
     recorded = [s for s in window if s.origin is LoadOrigin.RECORDED]
@@ -139,6 +149,15 @@ def pending_debriefs(summary: LoadSummary) -> Debrief:
         reverse=True,
     )
     to_ask = [s for s in unrated if _reachable(s, same_kind)]
+    estimated = sorted(
+        (
+            s
+            for s in recorded
+            if s.effort_source is EffortSource.HEART_RATE and _reachable(s, same_kind)
+        ),
+        key=lambda session: session.day,
+        reverse=True,
+    )
     has_activity_to_ask = bool(to_ask)
     ask = (
         EffortQuestion(
@@ -149,9 +168,20 @@ def pending_debriefs(summary: LoadSummary) -> Debrief:
     )
     return Debrief(
         to_ask=to_ask,
-        cannot_reach=[s for s in unrated if not _reachable(s, same_kind)],
+        estimated=estimated,
+        cannot_reach=sorted(
+            (
+                s
+                for s in recorded
+                if s.effort_source in UNSETTLED_SOURCES and not _reachable(s, same_kind)
+            ),
+            key=lambda session: session.day,
+            reverse=True,
+        ),
         ask=ask,
-        answer_words={SportFamily(str(s.sport_family)): answer_word(s) for s in to_ask},
+        answer_words={
+            SportFamily(str(s.sport_family)): answer_word(s) for s in [*to_ask, *estimated]
+        },
     )
 
 

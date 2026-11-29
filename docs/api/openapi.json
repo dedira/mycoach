@@ -1632,6 +1632,13 @@
             "type": "array",
             "title": "To Ask"
           },
+          "estimated": {
+            "items": {
+              "$ref": "#/components/schemas/SessionLoad"
+            },
+            "type": "array",
+            "title": "Estimated"
+          },
           "cannot_reach": {
             "items": {
               "$ref": "#/components/schemas/SessionLoad"
@@ -1663,12 +1670,13 @@
         "type": "object",
         "required": [
           "to_ask",
+          "estimated",
           "cannot_reach",
           "ask",
           "answer_words"
         ],
         "title": "Debrief",
-        "description": "Activities of the short window that wait for the athlete's effort.\n\nAttributes:\n    to_ask: Activities an answer can reach, newest day first.\n    cannot_reach: Activities no answer can reach yet, newest day first.\n    ask: The question asking their efforts, with an example; `None` when there is\n        no activity to ask about.\n    answer_words: The athlete's word for the sport family of each activity to ask\n        about, the one an answer uses to reach it."
+        "description": "Activities of the short window that wait for the athlete's effort.\n\nAttributes:\n    to_ask: Activities an answer can reach, newest day first.\n    estimated: Activities whose effort was estimated from heart rate, which an\n        answer or a tap can still correct, newest day first; they are not asked.\n    cannot_reach: Activities without the athlete's effort that no answer or tap can\n        reach yet, whether their effort is unknown or estimated, newest day first.\n    ask: The question asking their efforts, with an example; `None` when there is\n        no activity to ask about.\n    answer_words: The athlete's word for the sport family of each activity to ask\n        about, the one an answer uses to reach it."
       },
       "DueToday": {
         "properties": {
@@ -1746,6 +1754,7 @@
         "enum": [
           "rated",
           "level",
+          "heart_rate",
           "unknown"
         ],
         "title": "EffortSource",
@@ -3377,7 +3386,7 @@
           "elevation_loss_m"
         ],
         "title": "SessionLoad",
-        "description": "The load of one session.\n\nAttributes:\n    day: Day of the session.\n    sport: Sport key of the activity, or the sport the athlete named; None when the\n        athlete named none.\n    sport_family: Broad sport group of that sport, None when the athlete named none.\n    on_foot: True for running, trail or hiking.\n    is_run: True for running or trail, the only activities the spike flag compares.\n    origin: Recorded by a device, or only reported by the athlete.\n    activity_id: Identifier of the recorded activity, if any.\n    duration_minutes: Duration, None when the athlete did not give it.\n    effort: Effort on the 0 to 10 scale, None when unknown.\n    effort_source: Rated by the athlete, taken from a verbal level, or unknown.\n    lowest_effort: Lowest effort a verbal level may mean, None otherwise.\n    highest_effort: Highest effort a verbal level may mean, None otherwise.\n    systemic_load: Duration x effort (sRPE), None when either is unknown.\n    trimp: Banister heart rate impulse of this session alone, never summed across\n        sports. None without heart rate or profile.\n    heart_rate_outside_profile: True when the average heart rate lies outside the\n        profile's reserve, which points to a wrong profile.\n    distance_km: Distance on foot.\n    elevation_gain_m: Elevation gain on foot.\n    elevation_loss_m: Elevation loss on foot."
+        "description": "The load of one session.\n\nAttributes:\n    day: Day of the session.\n    sport: Sport key of the activity, or the sport the athlete named; None when the\n        athlete named none.\n    sport_family: Broad sport group of that sport, None when the athlete named none.\n    on_foot: True for running, trail or hiking.\n    is_run: True for running or trail, the only activities the spike flag compares.\n    origin: Recorded by a device, or only reported by the athlete.\n    activity_id: Identifier of the recorded activity, if any.\n    duration_minutes: Duration, None when the athlete did not give it.\n    effort: Effort on the 0 to 10 scale, None when unknown.\n    effort_source: Rated by the athlete, taken from a verbal level, estimated from\n        the average heart rate, or unknown.\n    lowest_effort: Lowest effort a verbal level or the estimated band may mean,\n        None otherwise.\n    highest_effort: Highest effort a verbal level or the estimated band may mean,\n        None otherwise.\n    systemic_load: Duration x effort (sRPE), None when either is unknown.\n    trimp: Banister heart rate impulse of this session alone, never summed across\n        sports. None without heart rate or profile.\n    heart_rate_outside_profile: True when the average heart rate lies outside the\n        profile's reserve, which points to a wrong profile.\n    distance_km: Distance on foot.\n    elevation_gain_m: Elevation gain on foot.\n    elevation_loss_m: Elevation loss on foot."
       },
       "SessionStatus": {
         "type": "string",
@@ -3958,6 +3967,14 @@
             "type": "number",
             "title": "Level Load Highest"
           },
+          "heart_rate_load": {
+            "type": "number",
+            "title": "Heart Rate Load"
+          },
+          "heart_rate_load_highest": {
+            "type": "number",
+            "title": "Heart Rate Load Highest"
+          },
           "sessions_without_load": {
             "type": "integer",
             "title": "Sessions Without Load"
@@ -4007,6 +4024,8 @@
           "rated_load",
           "level_load",
           "level_load_highest",
+          "heart_rate_load",
+          "heart_rate_load_highest",
           "sessions_without_load",
           "sessions_without_sport",
           "foot_sessions",
@@ -4019,7 +4038,7 @@
           "foot_sessions_without_elevation"
         ],
         "title": "WindowTotals",
-        "description": "Load of one window, channel by channel, with what is unknown.\n\nSums cover the sessions whose value is known; the counts say how many are not.\n\nAttributes:\n    days: Length of the window, ending on the day of the summary.\n    first_day: First day of the window.\n    sessions: Sessions in the window.\n    rated_load: Systemic load of sessions with a rated effort.\n    level_load: Systemic load of sessions whose effort comes from a verbal level.\n    level_load_highest: Same, at the highest effort each level may mean.\n    sessions_without_load: Sessions whose systemic load is unknown.\n    sessions_without_sport: Reported sessions whose sport is unknown, so they cannot\n        count on foot even if they were.\n    foot_sessions: Sessions on foot.\n    foot_minutes: Duration on foot.\n    foot_sessions_without_duration: Sessions on foot without duration.\n    foot_distance_km: Distance on foot.\n    foot_sessions_without_distance: Sessions on foot without distance.\n    foot_elevation_gain_m: Elevation gain on foot.\n    foot_elevation_loss_m: Elevation loss on foot.\n    foot_sessions_without_elevation: Sessions on foot without elevation gain or loss."
+        "description": "Load of one window, channel by channel, with what is unknown.\n\nSums cover the sessions whose value is known; the counts say how many are not.\n\nAttributes:\n    days: Length of the window, ending on the day of the summary.\n    first_day: First day of the window.\n    sessions: Sessions in the window.\n    rated_load: Systemic load of sessions with a rated effort.\n    level_load: Systemic load of sessions whose effort comes from a verbal level.\n    level_load_highest: Same, at the highest effort each level may mean.\n    heart_rate_load: Systemic load of sessions whose effort was estimated from their\n        average heart rate.\n    heart_rate_load_highest: Same, at the highest effort each estimated band may mean.\n    sessions_without_load: Sessions whose systemic load is unknown.\n    sessions_without_sport: Reported sessions whose sport is unknown, so they cannot\n        count on foot even if they were.\n    foot_sessions: Sessions on foot.\n    foot_minutes: Duration on foot.\n    foot_sessions_without_duration: Sessions on foot without duration.\n    foot_distance_km: Distance on foot.\n    foot_sessions_without_distance: Sessions on foot without distance.\n    foot_elevation_gain_m: Elevation gain on foot.\n    foot_elevation_loss_m: Elevation loss on foot.\n    foot_sessions_without_elevation: Sessions on foot without elevation gain or loss."
       },
       "ZoneBand": {
         "properties": {

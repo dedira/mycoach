@@ -28,7 +28,7 @@ from tests.fixtures.simulated_mistral import SimulatedMistral
 from tests.functional.daily_view import served_daily_view
 from tests.functional.product import FACT_REMOVALS, FACTS, Product
 
-BUILT_SCENARIOS = frozenset({"AC-308", "AC-309", "AC-310", "AC-311"})
+BUILT_SCENARIOS = frozenset({"AC-308", "AC-309", "AC-310", "AC-311", "AC-312"})
 """Scenarios of the feature whose behaviour is fully built and verified here."""
 
 EFFORTS = "/efforts"
@@ -39,6 +39,9 @@ SCALE = range(1, 11)
 
 RIDE_ID = parse_activity(load_garmin_payload(VIRTUAL_RIDE)).source_id
 """Identifier of the recorded indoor ride, as the debrief lists it."""
+
+ESTIMATED_GROUP = "Estimated from heart rate"
+"""Name of the debrief's group of activities whose effort was estimated."""
 
 SAVED_TIMEOUT_MS = 10_000
 """Longest wait for the daily view to say a tapped effort is saved."""
@@ -227,3 +230,19 @@ def late_tap_refused(load_dir: Path, refusals: list[dict[str, object]]) -> None:
     assert refusals[0]["status"] == HTTPStatus.CONFLICT
     assert refusals[0]["kind"] == ErrorKind.CONFLICT
     assert LocalJournal(load_dir, write_lock()).facts() == []
+
+
+@then(
+    "the debrief shows Friday's indoor ride apart, with a moderate effort estimated from its"
+    " heart rate"
+)
+def shows_estimated(page: Page) -> None:
+    """The ride is listed among the estimated activities, with the moderate band's middle.
+
+    Args:
+        page: The athlete's browser tab.
+    """
+    group = page.get_by_role("region", name="Debrief").get_by_role("group", name=ESTIMATED_GROUP)
+    expect(group).to_contain_text("Estimated: 5/10")
+    expect(group).to_contain_text("Moderate")
+    expect(group.get_by_role("button", name="Effort 7 of 10,")).to_be_enabled()

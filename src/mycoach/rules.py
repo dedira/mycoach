@@ -261,6 +261,35 @@ class BanisterTrimp(Rule):
         return self.male if coefficient_set is CoefficientSet.MALE else self.female
 
 
+class HeartRateReserveEffortBands(Rule):
+    """Fractions of heart rate reserve placing an average heart rate in an effort band."""
+
+    FILE_NAME = "heart-rate-reserve-effort-bands"
+
+    moderate_from_reserve_fraction: float = Field(gt=0, lt=1)
+    unknown_without_threshold_from_reserve_fraction: float = Field(gt=0, lt=1)
+    maximal_from_reserve_fraction: float = Field(gt=0, le=1)
+
+    @model_validator(mode="after")
+    def _in_order(self) -> Self:
+        """Require the bounds from the lightest band to the hardest.
+
+        Returns:
+            The rule, unchanged.
+
+        Raises:
+            ValueError: A bound is not above the one before it.
+        """
+        bounds = (
+            self.moderate_from_reserve_fraction,
+            self.unknown_without_threshold_from_reserve_fraction,
+            self.maximal_from_reserve_fraction,
+        )
+        if list(bounds) != sorted(set(bounds)):
+            raise ValueError("the heart rate reserve bounds must increase")
+        return self
+
+
 class LoadRules(BaseModel):
     """Every rule the load engine applies.
 
@@ -269,6 +298,7 @@ class LoadRules(BaseModel):
         spike: Flag on runs.
         windows: Summing windows.
         trimp: Banister coefficients.
+        heart_rate_bands: Effort bands of an average heart rate.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -277,6 +307,7 @@ class LoadRules(BaseModel):
     spike: RunningSessionSpike
     windows: LoadWindows
     trimp: BanisterTrimp
+    heart_rate_bands: HeartRateReserveEffortBands
 
     @classmethod
     def load(cls, rules_dir: Path) -> LoadRules:
@@ -296,4 +327,5 @@ class LoadRules(BaseModel):
             spike=RunningSessionSpike.load(rules_dir),
             windows=LoadWindows.load(rules_dir),
             trimp=BanisterTrimp.load(rules_dir),
+            heart_rate_bands=HeartRateReserveEffortBands.load(rules_dir),
         )

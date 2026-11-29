@@ -25,6 +25,31 @@ Feature: Global load management across sports
     When the load is computed
     Then the load says the heart rate cross-check is off and names the file it looks for
 
+  @AC-208 @N-02 @N-06 @poc @deterministic
+  Scenario: An activity with heart rate counts with an effort estimated from it
+    Given a 45-minute indoor ride was imported for Friday
+    When the load is computed
+    Then the ride counts with a moderate effort estimated from its heart rate, with its range
+
+  @AC-209 @N-02 @N-06 @poc @deterministic
+  Scenario Outline: A hard average heart rate is placed by the athlete's lactate threshold
+    Given the athlete's lactate threshold heart rate is <threshold>
+    And a run with heart rate was imported for Wednesday
+    When the load is computed
+    Then the run counts with <effort>
+
+    Examples:
+      | threshold | effort                                          |
+      | 130       | a high effort estimated from its heart rate     |
+      | 160       | a moderate effort estimated from its heart rate |
+      | unknown   | an unknown effort                               |
+
+  @AC-210 @N-02 @N-06 @poc @deterministic
+  Scenario: An activity without heart rate keeps an unknown effort
+    Given a run without heart rate was imported for Thursday
+    When the load is computed
+    Then the run counts with an unknown effort
+
   @AC-201 @N-02 @N-04 @J-03 @poc @deterministic
   Scenario: A hard water-polo match softens the next day's intervals
     Given a water-polo match took place on Tuesday evening
