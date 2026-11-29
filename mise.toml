@@ -68,8 +68,9 @@ description = "Hooks on the whole tree, unit and functional tests, then the web 
 run = [{ task = "hooks:run" }, { task = "test:unit" }, { task = "test:functional" }, { task = "web:check" }]
 
 [tasks."image:check"]
-description = "Build the image, check the Compose file, start the server's command and read the web app and the knowledge inside the image"
+description = "Remove the image of the last check, build the image, check the Compose file, start the server's command and read the web app and the knowledge inside the image"
 run = [
+  "if docker image inspect mycoach:check > /dev/null 2>&1; then docker image rm mycoach:check > /dev/null; fi",
   "docker build --quiet --tag mycoach:check .",
   "docker compose config --quiet",
   "docker run --rm mycoach:check --help > /dev/null",
@@ -83,4 +84,4 @@ run = [{ task = "check" }, { task = "image:check" }]
 
 [tasks."check:pushed"]
 description = "Run everything CI runs on a clean copy of the last commit, as the pre-push hook does"
-run = "python3 scripts/check_pushed.py"
+run = "pdm run python scripts/check_pushed.py"

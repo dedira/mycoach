@@ -99,7 +99,7 @@ repos:
       - id: check-pushed
         name: everything CI runs, on a clean copy of the pushed commit
         language: system
-        entry: python3 scripts/check_pushed.py
+        entry: pdm run python scripts/check_pushed.py
         stages: [pre-push]
         always_run: true
         pass_filenames: false
