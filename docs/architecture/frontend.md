@@ -42,7 +42,7 @@ The daily view (Built, at `/`) holds the daily use in one view on the computer, 
 | --- | --- | --- |
 | Week | Each day's planned sessions and fixed commitments with the effort band of their zone, whether the week passes every rule, and Plan next week, followed until the proposal ends | Built: `/weeks/current`, `/week-proposals` |
 | Today's brief | The sessions planned today, with their band, length and description | Built: today's sessions of `/weeks/current` |
-| Debrief | The activities without effort, each with the ten efforts coloured by band, the single question and its example answer, and apart the activities an answer cannot reach | Built: `/today`, `POST /efforts`: a tapped effort is recorded at once, without a model, and the debrief says it is saved (AC-308, ADR 0015) |
+| Debrief | The activities without effort, each with the ten efforts coloured by band, the single question and its example answer, and apart the activities an answer cannot reach | Built: `/today`, `POST /efforts`: a tapped effort is recorded at once, without a model, and the debrief says it is saved (AC-308, ADR 0015); the activities whose effort was estimated from heart rate are listed apart with their estimate, correctable in one tap (AC-312, ADR 0016) |
 | Chat | As below | Built |
 | Memory | The proposals waiting, to accept or reject; what is remembered of the week | Built: `/memory`, `/memory/proposals/.../accept` and `/reject` |
 | Recorded lately | The six most recent facts, each removable as listed | Built: `/facts`, `/facts/removals` |

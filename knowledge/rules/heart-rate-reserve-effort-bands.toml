@@ -1,0 +1,8 @@
+id = "heart-rate-reserve-effort-bands"
+card = "load/heart-rate-effort-estimate"
+evidence = "practice"
+summary = "Fractions of heart rate reserve placing a session's average heart rate in an effort band when the athlete gave no effort: easy below the first, moderate from it, high from the athlete's lactate threshold, maximal from the last; without a known threshold, no estimate between the unknown bound and the maximal one."
+
+moderate_from_reserve_fraction = 0.40
+unknown_without_threshold_from_reserve_fraction = 0.60
+maximal_from_reserve_fraction = 0.90

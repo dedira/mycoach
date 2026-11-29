@@ -179,6 +179,35 @@ describe("DailyScreen", () => {
     });
   });
 
+  it("shows an effort estimated from heart rate apart, and corrects it in one tap", async () => {
+    let sent: unknown;
+    const estimated = unratedSession({
+      effort: 5,
+      effort_source: "heart_rate",
+      lowest_effort: 4,
+      highest_effort: 6,
+    });
+    apiServer.use(
+      http.get("/api/v1/today", () =>
+        HttpResponse.json(dueToday({ estimated: [estimated], answer_words: { cycling: "vélo" } })),
+      ),
+      http.post("/api/v1/efforts", async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json(ratedEffort(7));
+      }),
+    );
+
+    openDaily();
+
+    const group = await screen.findByRole("group", { name: "Estimated from heart rate" });
+    expect(within(group).getByText(/Estimated: 5\/10/)).toBeInTheDocument();
+    expect(screen.queryByText(/Nothing to debrief/)).toBeNull();
+    fireEvent.click(within(group).getByRole("button", { name: "Effort 7 of 10, high" }));
+
+    expect(await screen.findByText(/Saved for .*: 7\/10/)).toBeInTheDocument();
+    expect(sent).toMatchObject({ activity_id: "1", effort: 7 });
+  });
+
   it("reads today again when a tap finds the activity already rated", async () => {
     const gone: Problem = { kind: "not_found", detail: "No activity waiting for an effort." };
     let todayReads = 0;

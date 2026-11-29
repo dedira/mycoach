@@ -40,6 +40,9 @@ interface Tap {
   readonly effort: number;
 }
 
+/** Source of an effort the coach estimated from the average heart rate. */
+const HEART_RATE: SessionLoad["effort_source"] = "heart_rate";
+
 /** Said for an activity whose sport the source did not give. */
 const SPORT_UNKNOWN = "sport unknown";
 
@@ -55,7 +58,8 @@ export function Debrief({ due }: { readonly due: DueToday }) {
   const days = due.summary.short.days;
   const { ask } = debrief;
   const hasUnreachable = debrief.cannot_reach.length > 0;
-  const hasNothing = ask === null && !hasUnreachable;
+  const hasEstimated = debrief.estimated.length > 0;
+  const hasNothing = ask === null && !hasUnreachable && !hasEstimated;
   const [saved, setSaved] = useState<Saved | null>(null);
   return (
     <>
@@ -90,6 +94,27 @@ export function Debrief({ due }: { readonly due: DueToday }) {
             Or answer in the chat, for example: <q>{ask.example_answer}</q>
           </p>
         </>
+      )}
+      {hasEstimated && (
+        <div role="group" aria-labelledby="estimated-title" className="flex flex-col gap-2">
+          <span id="estimated-title" className="text-sm font-semibold">
+            Estimated from heart rate
+          </span>
+          <span className="text-xs text-muted-foreground">
+            Not asked: the coach estimated these from the average heart rate. Tap an effort to
+            correct one.
+          </span>
+          {ask === null && <Legend ranges={ranges} />}
+          {debrief.estimated.map((session, position) => (
+            <Rating
+              key={session.activity_id ?? `estimated-${String(position)}`}
+              session={session}
+              ranges={ranges}
+              words={debrief.answer_words}
+              onSaved={setSaved}
+            />
+          ))}
+        </div>
       )}
       {hasUnreachable && (
         <div className="flex flex-col gap-1.5">
@@ -210,6 +235,7 @@ function Rating({
     });
   }
   const effort = tap?.effort ?? null;
+  const estimate = estimateOf(session, ranges);
   const isRated = effort !== null;
   const isLocked = rate.isPending || rate.isSuccess || session.activity_id === null;
   const efforts = ranges.flatMap((range) =>
@@ -221,6 +247,12 @@ function Rating({
   return (
     <div className="flex flex-col gap-2">
       <span className="text-sm font-semibold">{describe(session, words)}</span>
+      {estimate !== null && (
+        <span className="flex items-center gap-2 text-xs text-zinc-700">
+          Estimated: {estimate.effort}/10 <EffortBadge tone={estimate.band} /> ({estimate.lowest}-
+          {estimate.highest})
+        </span>
+      )}
       <div
         className="grid gap-1"
         style={{ gridTemplateColumns: `repeat(${String(efforts.length)}, minmax(0, 1fr))` }}
@@ -252,6 +284,35 @@ function Rating({
       {rate.isError && <ProblemMessage error={rate.error} />}
     </div>
   );
+}
+
+/** An effort the coach estimated from heart rate, as shown. */
+interface Estimate {
+  /** The effort counted, the middle of its band. */
+  readonly effort: number;
+  /** Its band. */
+  readonly band: EffortRange["band"];
+  /** Lowest effort of the band. */
+  readonly lowest: number;
+  /** Highest effort of the band. */
+  readonly highest: number;
+}
+
+/**
+ * Find the effort the coach estimated for an activity from its heart rate.
+ *
+ * @param session - The activity's load.
+ * @param ranges - The efforts each band covers.
+ * @returns The estimate, or `null` when the effort was not estimated from heart rate.
+ */
+function estimateOf(session: SessionLoad, ranges: readonly EffortRange[]): Estimate | null {
+  const { effort, lowest_effort: lowest, highest_effort: highest } = session;
+  const isEstimated = session.effort_source === HEART_RATE;
+  if (!isEstimated || effort === null || lowest === null || highest === null) {
+    return null;
+  }
+  const band = ranges.find((range) => range.lowest <= effort && effort <= range.highest)?.band;
+  return band === undefined ? null : { effort, band, lowest, highest };
 }
 
 /**

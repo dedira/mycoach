@@ -11,7 +11,7 @@ from mycoach.debrief import (
 )
 from mycoach.facts import Fact
 from mycoach.load import load_summary
-from tests.unit.test_load import RATED_EFFORT, RULES, TODAY, _activity, _fact
+from tests.unit.test_load import PROFILE, RATED_EFFORT, RULES, TODAY, _activity, _fact
 
 SHORT_DAYS = RULES.windows.short_days
 """Days of the short load window, the debrief's horizon."""
@@ -89,3 +89,17 @@ def test_nothing_to_ask_gives_no_question_and_no_example() -> None:
 
     assert debrief.ask is None
     assert debrief.answer_words == {}
+
+
+def test_activities_with_an_estimated_effort_are_listed_apart_not_asked() -> None:
+    """An effort estimated from heart rate needs no question, but stays correctable."""
+    activities = [
+        _activity(TODAY, identifier="with-heart-rate"),
+        _activity(TODAY - timedelta(days=1), average_hr=None, identifier="without"),
+    ]
+
+    debrief = pending_debriefs(load_summary(activities, [], PROFILE, RULES, TODAY))
+
+    assert [session.activity_id for session in debrief.to_ask] == ["without"]
+    assert [session.activity_id for session in debrief.estimated] == ["with-heart-rate"]
+    assert set(debrief.answer_words) == {SportFamily.RUNNING}

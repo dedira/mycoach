@@ -92,7 +92,7 @@ set -a && . ./.env && set +a && PYTHONPATH=. pdm run python scripts/record_mistr
 
 ## Open the coach
 
-The daily view shows what is due. For now, the debrief: the activities of the last 7 days whose effort you have not given yet, newest first, with a single question and an example answer. Tap an effort from 1 to 10 on an activity to record it at once, without a model, or answer the question in the chat.
+The daily view shows what is due. For now, the debrief: the activities of the last 7 days whose effort you have not given yet, newest first, with a single question and an example answer. Tap an effort from 1 to 10 on an activity to record it at once, without a model, or answer the question in the chat. An activity whose effort was estimated from its heart rate is not asked about: it is listed apart with its estimate, and a tap corrects it.
 
 Answer in the chat, in one message for several sessions. An activity with an effort, rated or from a level, is not asked again. Two activities of the same sport on the same day, an activity of a sport the coach does not group (yoga, for example), or one whose source gave no sport, are listed apart: an answer cannot be tied to one of them yet (Q-22).
 
@@ -120,8 +120,8 @@ The load of the last 7 and 28 days is computed by code from the fetched activiti
 curl http://127.0.0.1:8000/api/v1/load
 ```
 
-- Systemic load, every sport: duration x the effort you rated (sRPE). A session you did not rate has an unknown load until you do; a level you gave after a session, with or without activity, counts at the middle of its band of `knowledge/rules/rpe-category-anchors.toml` (easy 1-3, moderate 4-6, high 7-8, maximal 9-10), marked as estimated with its range.
-- Heart rate cross-check (Banister TRIMP), never added to sRPE: on once you write `private/heart_rate.json`, shaped like `{"max_bpm": 0, "resting_bpm": 0, "coefficient_set": "male"}` (or `"female"`). While it is missing, `GET /load` names the file the server reads it from in `heart_rate_profile_missing_at`: under Docker Compose, `/private/heart_rate.json` is your `private/heart_rate.json`.
+- Systemic load, every sport: duration x the effort you rated (sRPE). A session you did not rate has an unknown load until you do; a level you gave after a session, with or without activity, counts at the middle of its band of `knowledge/rules/rpe-category-anchors.toml` (easy 1-3, moderate 4-6, high 7-8, maximal 9-10), marked as estimated with its range. An activity with an average heart rate that you did not rate counts with an effort estimated from it, the same way: its average placed in your heart rate reserve, easy below 40 %, moderate from 40 %, high from your lactate threshold, maximal from 90 % (`knowledge/rules/heart-rate-reserve-effort-bands.toml`). Without a lactate threshold, an average from 60 to 90 % is not estimated. Your rating or level always replaces the estimate.
+- Heart rate cross-check (Banister TRIMP), never added to sRPE: on once you write `private/heart_rate.json`, shaped like `{"max_bpm": 0, "resting_bpm": 0, "coefficient_set": "male"}` (or `"female"`), with an optional `"lactate_threshold_bpm": 0` for the effort estimate. While it is missing, `GET /load` names the file the server reads it from in `heart_rate_profile_missing_at`: under Docker Compose, `/private/heart_rate.json` is your `private/heart_rate.json`.
 - Mechanical exposure, on foot only (running, trail, hiking): duration, distance, elevation gain and loss, with the number of sessions missing each. A run much longer than the longest run of the days before is flagged, with the ratio and window of `knowledge/rules/running-session-spike.toml`.
 - A report that fits several activities of its day ("RPE 7 yesterday" after two runs) counts nowhere and is listed, so you can say which session you meant.
 

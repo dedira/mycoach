@@ -128,6 +128,7 @@ source_modules = [
     "mycoach.facts",
     "mycoach.guardrails",
     "mycoach.heart_rate",
+    "mycoach.heart_rate_effort",
     "mycoach.language_model",
     "mycoach.knowledge",
     "mycoach.load",

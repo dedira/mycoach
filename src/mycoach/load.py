@@ -19,6 +19,7 @@ from pydantic import BaseModel, ConfigDict
 from mycoach.activities import ON_FOOT, Activity, SportFamily
 from mycoach.facts import Fact, SessionFact, SessionStatus, Sport
 from mycoach.heart_rate import HeartRateProfile
+from mycoach.heart_rate_effort import estimated_band
 from mycoach.rules import LoadRules
 from mycoach.run_spikes import DatedRun, check_runs
 
@@ -61,6 +62,7 @@ class EffortSource(StrEnum):
 
     RATED = "rated"
     LEVEL = "level"
+    HEART_RATE = "heart_rate"
     UNKNOWN = "unknown"
 
 
@@ -78,9 +80,12 @@ class SessionLoad(BaseModel):
         activity_id: Identifier of the recorded activity, if any.
         duration_minutes: Duration, None when the athlete did not give it.
         effort: Effort on the 0 to 10 scale, None when unknown.
-        effort_source: Rated by the athlete, taken from a verbal level, or unknown.
-        lowest_effort: Lowest effort a verbal level may mean, None otherwise.
-        highest_effort: Highest effort a verbal level may mean, None otherwise.
+        effort_source: Rated by the athlete, taken from a verbal level, estimated from
+            the average heart rate, or unknown.
+        lowest_effort: Lowest effort a verbal level or the estimated band may mean,
+            None otherwise.
+        highest_effort: Highest effort a verbal level or the estimated band may mean,
+            None otherwise.
         systemic_load: Duration x effort (sRPE), None when either is unknown.
         trimp: Banister heart rate impulse of this session alone, never summed across
             sports. None without heart rate or profile.
@@ -319,9 +324,7 @@ def _heart_rate(
     """
     if profile is None or activity.average_hr_bpm is None:
         return _HeartRate(trimp=None, outside_profile=False)
-    reserve = (activity.average_hr_bpm - profile.resting_bpm) / (
-        profile.max_bpm - profile.resting_bpm
-    )
+    reserve = profile.reserve_fraction(activity.average_hr_bpm)
     if not 0 <= reserve <= 1:
         return _HeartRate(trimp=None, outside_profile=True)
     coefficients = rules.trimp.coefficients(profile.coefficient_set)
@@ -362,6 +365,30 @@ def _effort(reports: Sequence[SessionFact], rules: LoadRules) -> _Effort:
     return _Effort(value=None, source=EffortSource.UNKNOWN, lowest=None, highest=None)
 
 
+def _estimated(activity: Activity, profile: HeartRateProfile | None, rules: LoadRules) -> _Effort:
+    """Estimate the effort of an activity the athlete did not rate, from its heart rate.
+
+    Args:
+        activity: The activity.
+        profile: The athlete's heart rate parameters, None when unknown.
+        rules: Coaching rules, for the heart rate bands and the band anchors.
+
+    Returns:
+        The middle of the band its average heart rate falls in, with the band's range;
+        an unknown effort when none can be estimated.
+    """
+    band = estimated_band(activity.average_hr_bpm, profile, rules.heart_rate_bands)
+    if band is None:
+        return _Effort(value=None, source=EffortSource.UNKNOWN, lowest=None, highest=None)
+    anchor = rules.anchors.for_intensity(band)
+    return _Effort(
+        value=anchor.rpe,
+        source=EffortSource.HEART_RATE,
+        lowest=anchor.lowest_rpe,
+        highest=anchor.highest_rpe,
+    )
+
+
 def _systemic(minutes: float | None, effort: int | None) -> float | None:
     """Compute the sRPE load.
 
@@ -394,6 +421,8 @@ def _recorded(
     """
     minutes = activity.duration_s / SECONDS_PER_MINUTE
     effort = _effort(reports, rules)
+    if effort.source is EffortSource.UNKNOWN:
+        effort = _estimated(activity, profile, rules)
     heart_rate = _heart_rate(activity, profile, rules)
     on_foot = activity.sport_family in ON_FOOT
     distance = activity.distance_m
