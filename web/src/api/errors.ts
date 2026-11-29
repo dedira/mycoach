@@ -10,6 +10,9 @@ export type Problem = components["schemas"]["Problem"];
 /** Kind of the problem answered for what the API does not have, such as no job yet. */
 export const NOT_FOUND: components["schemas"]["ErrorKind"] = "not_found";
 
+/** Kind of the problem answered for a request that clashes with one under way. */
+export const CONFLICT: components["schemas"]["ErrorKind"] = "conflict";
+
 /** Base of every error the app raises itself, with a message for the athlete. */
 export class AppError extends Error {
   /**

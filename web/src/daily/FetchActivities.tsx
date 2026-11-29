@@ -15,7 +15,7 @@ import {
   TODAY_PATH,
   WEEK_PATH,
 } from "@/api/client";
-import { isProblem, NOT_FOUND } from "@/api/errors";
+import { CONFLICT, isProblem, NOT_FOUND } from "@/api/errors";
 import {
   freshUntilFinished,
   isFinished,
@@ -55,7 +55,10 @@ export function FetchActivities() {
     refetchInterval: retryLatest,
     refetchOnWindowFocus: false,
   });
-  const start = api.useMutation("post", FETCHES_PATH, { onSuccess: follow });
+  const start = api.useMutation("post", FETCHES_PATH, {
+    onSuccess: follow,
+    onError: followRunning,
+  });
 
   /**
    * Follow the fetch just asked for, and await its end to read again what it changed.
@@ -66,6 +69,21 @@ export function FetchActivities() {
   function follow(job: { job_id: string }): void {
     awaitedId.current = job.job_id;
     setStartedId(job.job_id);
+  }
+
+  /**
+   * Follow the fetch running on the server when a new one is refused for clashing with
+   * it: the last fetch is read again and followed as if asked for here. A fetch started
+   * here is never replaced, since the button is only enabled once it ended.
+   *
+   * @param error - Why the new fetch was refused.
+   */
+  function followRunning(error: unknown): void {
+    const isClash = isProblem(error) && error.kind === CONFLICT;
+    if (isClash) {
+      setStartedId(null);
+      void queryClient.invalidateQueries({ queryKey: ["get", FETCHES_LATEST_PATH] });
+    }
   }
   const found = latest.data;
   useEffect(() => {
@@ -98,8 +116,10 @@ export function FetchActivities() {
   const isRunning = start.isPending || isStartedUnread || isFoundUnread || isReadRunning;
   const result = data?.status === SUCCEEDED ? data.result : null;
   const isOver = !isRunning;
-  const isPreviousShown = isOver && !start.isError;
-  const isStartAsked = start.isPending || start.isError;
+  const isClashFollowed = isProblem(start.error) && start.error.kind === CONFLICT;
+  const hasStartFailed = start.isError && !isClashFollowed;
+  const isStartAsked = start.isPending || hasStartFailed;
+  const isPreviousShown = isOver && !hasStartFailed;
   const isLatestErrorShown = !isNeverFetched && !hasStarted && !isStartAsked;
   const shownLatestError = isLatestErrorShown ? lastingError(latest) : null;
   const shownJobError = isStartAsked ? null : jobError;
@@ -131,7 +151,7 @@ export function FetchActivities() {
       {isPreviousShown && result !== null && <Fetched reply={result} />}
       {isPreviousShown && data?.failure != null && <ProblemMessage error={data.failure} />}
       {shownLatestError !== null && <ProblemMessage error={shownLatestError} />}
-      {start.isError && <ProblemMessage error={start.error} />}
+      {hasStartFailed && <ProblemMessage error={start.error} />}
       {shownJobError !== null && <ProblemMessage error={shownJobError} />}
       <Button
         variant="outline"
