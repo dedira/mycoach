@@ -2,7 +2,7 @@
  * Today's side of the daily view: the session planned today, and the debrief of the
  * recent activities whose effort is unknown.
  */
-import { api, TODAY_PATH, WEEK_PATH } from "@/api/client";
+import { api, CURRENT_WEEK, TODAY_PATH, WEEK_PATH } from "@/api/client";
 import type { components } from "@/api/schema";
 import { ReadProblem } from "@/components/ReadProblem";
 import { EffortBadge } from "@/components/EffortBadge";
@@ -44,7 +44,7 @@ export function TodayPanel() {
  */
 function PlannedToday() {
   const week = api.useQuery("get", WEEK_PATH, {
-    params: { path: { week: "current" } },
+    params: { path: { week: CURRENT_WEEK } },
   });
   const day = isoDay(new Date());
   const plan = week.data?.checked?.stored.plan;

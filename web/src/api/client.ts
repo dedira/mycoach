@@ -8,7 +8,7 @@ import createClient from "openapi-fetch";
 import createQueryHooks from "openapi-react-query";
 
 import { fetchOrUnreachable, requireProblemOnError } from "./errors";
-import type { paths } from "./schema";
+import type { components, paths } from "./schema";
 
 /**
  * Create a client of the API.
@@ -44,6 +44,9 @@ async function sendRequest(request: Request, init?: RequestInit): Promise<Respon
 export function createApiHooks(baseUrl: string) {
   return createQueryHooks(createApiClient(baseUrl));
 }
+
+/** The week of today, as the week routes name it. */
+export const CURRENT_WEEK: components["schemas"]["Week"] = "current";
 
 /** Address of what is due today, read by Today and read again once a message is processed. */
 export const TODAY_PATH = "/api/v1/today";
