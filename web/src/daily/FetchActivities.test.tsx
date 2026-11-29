@@ -20,6 +20,12 @@ const FETCHED = {
   missing: {},
 };
 
+/** Reads failing before the query gives up: a first attempt and its two retries. */
+const ATTEMPTS_OF_ONE_READ = 3;
+
+/** Longest wait for a read asked again after a failure: one poll interval and margin. */
+const AFTER_ONE_POLL = { timeout: 4_000 };
+
 /**
  * Open the app on the daily view.
  */
@@ -92,9 +98,7 @@ describe("FetchActivities", () => {
 
     expect(await screen.findByText("Fetching the latest activities.")).toBeInTheDocument();
     expect(await fetchButton()).toBeDisabled();
-    expect(
-      await screen.findByText(/Fetched 2 activities/, {}, { timeout: 4_000 }),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/Fetched 2 activities/, {}, AFTER_ONE_POLL)).toBeInTheDocument();
     expect(await fetchButton()).toBeEnabled();
   });
 
@@ -168,7 +172,7 @@ describe("FetchActivities", () => {
     apiServer.use(
       http.get("/api/v1/fetches/latest", () => {
         latestReads += 1;
-        const isBusy = latestReads <= 3;
+        const isBusy = latestReads <= ATTEMPTS_OF_ONE_READ;
         return isBusy
           ? HttpResponse.json(busy, { status: 503 })
           : HttpResponse.json(fetchJob({ status: "running" }));
@@ -179,11 +183,45 @@ describe("FetchActivities", () => {
     openDaily();
 
     expect(
-      await screen.findByText("Fetching the latest activities.", {}, { timeout: 4_000 }),
+      await screen.findByText("Fetching the latest activities.", {}, AFTER_ONE_POLL),
     ).toBeInTheDocument();
-    expect(latestReads).toBeGreaterThan(3);
+    expect(latestReads).toBeGreaterThan(ATTEMPTS_OF_ONE_READ);
     expect(screen.queryByText(busy.detail)).toBeNull();
     expect(await fetchButton()).toBeDisabled();
+  });
+
+  it("reads the last fetch again, saying nothing, when the server answered no problem", async () => {
+    let latestReads = 0;
+    apiServer.use(
+      http.get("/api/v1/fetches/latest", () => {
+        latestReads += 1;
+        return new HttpResponse(null, { status: 502 });
+      }),
+    );
+
+    openDaily();
+
+    await waitFor(() => {
+      expect(latestReads).toBeGreaterThan(1);
+    }, AFTER_ONE_POLL);
+    expect(screen.queryByText(/The server failed/)).toBeNull();
+    expect(await fetchButton()).toBeEnabled();
+  });
+
+  it("shows only why a new fetch could not start once the last one could not be read", async () => {
+    const broken: Problem = { kind: "internal", detail: "The server failed." };
+    const conflict: Problem = { kind: "conflict", detail: "Other days are being fetched." };
+    apiServer.use(
+      http.get("/api/v1/fetches/latest", () => HttpResponse.json(broken, { status: 500 })),
+      http.post("/api/v1/fetches", () => HttpResponse.json(conflict, { status: 409 })),
+    );
+
+    openDaily();
+    expect(await screen.findByText(broken.detail)).toBeInTheDocument();
+    fireEvent.click(await fetchButton());
+
+    expect(await screen.findByText(conflict.detail)).toBeInTheDocument();
+    expect(screen.queryByText(broken.detail)).toBeNull();
   });
 
   it("says why the last fetch cannot be read when it will not pass by itself", async () => {

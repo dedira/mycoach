@@ -86,15 +86,18 @@ export function FetchActivities() {
   );
   const { data } = job;
   const isNeverFetched = isProblem(latest.error) && latest.error.kind === NOT_FOUND;
-  const latestError = isNeverFetched || startedId !== null ? null : lastingError(latest);
+  const hasStarted = startedId !== null;
   const jobError = lastingError(job);
   const hasLastingFailure = jobError !== null;
   const isReadRunning = data !== undefined && !isFinished(data) && !hasLastingFailure;
-  const isStartedUnread = startedId !== null && data === undefined && !hasLastingFailure;
+  const isStartedUnread = hasStarted && data === undefined && !hasLastingFailure;
   const isRunning = start.isPending || isStartedUnread || isReadRunning;
   const result = data?.status === SUCCEEDED ? data.result : null;
   const isOver = !isRunning;
   const isPreviousShown = isOver && !start.isError;
+  const isLatestErrorShown = !isNeverFetched && !hasStarted && !start.isError;
+  const shownLatestError = isLatestErrorShown ? lastingError(latest) : null;
+  const shownJobError = start.isError ? null : jobError;
   useEffect(() => {
     if (data === undefined) {
       return;
@@ -117,9 +120,9 @@ export function FetchActivities() {
       )}
       {isPreviousShown && result !== null && <Fetched reply={result} />}
       {isPreviousShown && data?.failure != null && <ProblemMessage error={data.failure} />}
-      {latestError !== null && <ProblemMessage error={latestError} />}
+      {shownLatestError !== null && <ProblemMessage error={shownLatestError} />}
       {start.isError && <ProblemMessage error={start.error} />}
-      {jobError !== null && <ProblemMessage error={jobError} />}
+      {shownJobError !== null && <ProblemMessage error={shownJobError} />}
       <Button
         variant="outline"
         size="sm"

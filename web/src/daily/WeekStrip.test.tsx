@@ -2,7 +2,7 @@
  * Tests of the button asking the coach for next week, against a simulated API answering
  * with the contract's records.
  */
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
@@ -16,6 +16,9 @@ const PLANNING = "The coach is planning next week.";
 
 /** What the strip says once next week is stored. */
 const PLANNED = "Next week is planned.";
+
+/** Reads failing before the query gives up: a first attempt and its two retries. */
+const ATTEMPTS_OF_ONE_READ = 3;
 
 /**
  * Open the app on the daily view.
@@ -44,7 +47,7 @@ describe("PlanNextWeek", () => {
       ),
       http.get("/api/v1/week-proposals/w-1", () => {
         reads += 1;
-        const isAway = reads <= 3;
+        const isAway = reads <= ATTEMPTS_OF_ONE_READ;
         return isAway
           ? HttpResponse.json(away, { status: 503 })
           : HttpResponse.json(weekProposalJob({ status: "running" }));
@@ -55,8 +58,9 @@ describe("PlanNextWeek", () => {
     fireEvent.click(await planButton());
 
     expect(await screen.findByText(PLANNING)).toBeInTheDocument();
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    expect(reads).toBeGreaterThanOrEqual(3);
+    await waitFor(() => {
+      expect(reads).toBe(ATTEMPTS_OF_ONE_READ);
+    });
     expect(screen.getByText(PLANNING)).toBeInTheDocument();
     expect(screen.queryByText(away.detail)).toBeNull();
     expect(await planButton()).toBeDisabled();
@@ -77,6 +81,30 @@ describe("PlanNextWeek", () => {
     expect(await screen.findByText(gone.detail)).toBeInTheDocument();
     expect(screen.queryByText(PLANNING)).toBeNull();
     expect(await planButton()).toBeEnabled();
+  });
+
+  it("shows only why a new proposal could not start once its job could not be read", async () => {
+    const gone: Problem = { kind: "not_found", detail: "No job w-1." };
+    const busy: Problem = { kind: "busy", detail: "The coach is already planning." };
+    let asked = 0;
+    apiServer.use(
+      http.post("/api/v1/week-proposals", () => {
+        asked += 1;
+        const isFirst = asked === 1;
+        return isFirst
+          ? HttpResponse.json(weekProposalJob(), { status: 202 })
+          : HttpResponse.json(busy, { status: 503 });
+      }),
+      http.get("/api/v1/week-proposals/w-1", () => HttpResponse.json(gone, { status: 404 })),
+    );
+
+    openDaily();
+    fireEvent.click(await planButton());
+    expect(await screen.findByText(gone.detail)).toBeInTheDocument();
+    fireEvent.click(await planButton());
+
+    expect(await screen.findByText(busy.detail)).toBeInTheDocument();
+    expect(screen.queryByText(gone.detail)).toBeNull();
   });
 
   it("shows only why a new proposal could not start, not that the last week was planned", async () => {

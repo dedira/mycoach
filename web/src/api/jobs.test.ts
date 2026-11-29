@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { Unreachable, type Problem } from "./errors";
+import { ServerFailure, Unreachable, type Problem } from "./errors";
 import { lastingError, retryWhilePassing } from "./jobs";
 
 /** A failure that passes by itself. */
@@ -35,6 +35,11 @@ describe("retryWhilePassing", () => {
 
   it("reads again after a failure that passes by itself", () => {
     expect(wait({ state: { error: BUSY } })).toBe(INTERVAL_MS);
+  });
+
+  it("reads again when no answer came or the answer held no problem", () => {
+    expect(wait({ state: { error: new Unreachable(new TypeError()) } })).toBe(INTERVAL_MS);
+    expect(wait({ state: { error: new ServerFailure(502) } })).toBe(INTERVAL_MS);
   });
 
   it("stops after a success or a failure for good", () => {
