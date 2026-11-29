@@ -33,6 +33,8 @@ function emptyWindow(days: number, firstDay: string): WindowTotals {
     rated_load: 0,
     level_load: 0,
     level_load_highest: 0,
+    heart_rate_load: 0,
+    heart_rate_load_highest: 0,
     sessions_without_load: 0,
     sessions_without_sport: 0,
     foot_sessions: 0,

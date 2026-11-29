@@ -49,6 +49,9 @@ ANSWER_WORDS = MappingProxyType(
 """Word the athlete can use for each sport family that an answer can reach, one the
 extraction instructions map to a sport of that family."""
 
+UNSETTLED_SOURCES = frozenset({EffortSource.UNKNOWN, EffortSource.HEART_RATE})
+"""Sources of an effort the athlete did not give: unknown, or estimated from heart rate."""
+
 TAPPED_SPORTS = MappingProxyType(
     {
         SportFamily.RUNNING: Sport.RUNNING,
@@ -109,7 +112,8 @@ class Debrief(BaseModel):
         to_ask: Activities an answer can reach, newest day first.
         estimated: Activities whose effort was estimated from heart rate, which an
             answer or a tap can still correct, newest day first; they are not asked.
-        cannot_reach: Activities no answer can reach yet, newest day first.
+        cannot_reach: Activities without the athlete's effort that no answer or tap can
+            reach yet, whether their effort is unknown or estimated, newest day first.
         ask: The question asking their efforts, with an example; `None` when there is
             no activity to ask about.
         answer_words: The athlete's word for the sport family of each activity to ask
@@ -165,7 +169,15 @@ def pending_debriefs(summary: LoadSummary) -> Debrief:
     return Debrief(
         to_ask=to_ask,
         estimated=estimated,
-        cannot_reach=[s for s in unrated if not _reachable(s, same_kind)],
+        cannot_reach=sorted(
+            (
+                s
+                for s in recorded
+                if s.effort_source in UNSETTLED_SOURCES and not _reachable(s, same_kind)
+            ),
+            key=lambda session: session.day,
+            reverse=True,
+        ),
         ask=ask,
         answer_words={
             SportFamily(str(s.sport_family)): answer_word(s) for s in [*to_ask, *estimated]

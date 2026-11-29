@@ -68,7 +68,7 @@ class HeartRateProfile(BaseModel):
 
         Returns:
             The profile, or None when the file does not exist: the cross-check is then
-            reported as off, never computed from guessed values.
+            reported as off and no effort is estimated, never from guessed values.
 
         Raises:
             ConfigurationError: The file exists but cannot be read or is invalid. Its values

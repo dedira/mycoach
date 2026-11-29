@@ -103,3 +103,16 @@ def test_activities_with_an_estimated_effort_are_listed_apart_not_asked() -> Non
     assert [session.activity_id for session in debrief.to_ask] == ["without"]
     assert [session.activity_id for session in debrief.estimated] == ["with-heart-rate"]
     assert set(debrief.answer_words) == {SportFamily.RUNNING}
+
+
+def test_an_estimated_activity_no_tap_can_reach_is_listed_as_unreachable() -> None:
+    """Two runs on one day: their estimates count, and the debrief says they cannot be reached."""
+    activities = [
+        _activity(TODAY, identifier="morning"),
+        _activity(TODAY, identifier="evening"),
+    ]
+
+    debrief = pending_debriefs(load_summary(activities, [], PROFILE, RULES, TODAY))
+
+    assert debrief.estimated == []
+    assert {session.activity_id for session in debrief.cannot_reach} == {"morning", "evening"}

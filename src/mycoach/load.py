@@ -174,6 +174,9 @@ class WindowTotals(BaseModel):
         rated_load: Systemic load of sessions with a rated effort.
         level_load: Systemic load of sessions whose effort comes from a verbal level.
         level_load_highest: Same, at the highest effort each level may mean.
+        heart_rate_load: Systemic load of sessions whose effort was estimated from their
+            average heart rate.
+        heart_rate_load_highest: Same, at the highest effort each estimated band may mean.
         sessions_without_load: Sessions whose systemic load is unknown.
         sessions_without_sport: Reported sessions whose sport is unknown, so they cannot
             count on foot even if they were.
@@ -195,6 +198,8 @@ class WindowTotals(BaseModel):
     rated_load: float
     level_load: float
     level_load_highest: float
+    heart_rate_load: float
+    heart_rate_load_highest: float
     sessions_without_load: int
     sessions_without_sport: int
     foot_sessions: int
@@ -675,6 +680,7 @@ def _totals(sessions: Sequence[SessionLoad], days: int, first_day: date) -> Wind
     on_foot = [s for s in sessions if s.on_foot]
     level = [s for s in sessions if s.effort_source is EffortSource.LEVEL]
     rated = [s for s in sessions if s.effort_source is EffortSource.RATED]
+    estimated = [s for s in sessions if s.effort_source is EffortSource.HEART_RATE]
     return WindowTotals(
         days=days,
         first_day=first_day,
@@ -683,6 +689,10 @@ def _totals(sessions: Sequence[SessionLoad], days: int, first_day: date) -> Wind
         level_load=_known_sum(s.systemic_load for s in level),
         level_load_highest=_known_sum(
             _systemic(s.duration_minutes, s.highest_effort) for s in level
+        ),
+        heart_rate_load=_known_sum(s.systemic_load for s in estimated),
+        heart_rate_load_highest=_known_sum(
+            _systemic(s.duration_minutes, s.highest_effort) for s in estimated
         ),
         sessions_without_load=sum(1 for s in sessions if s.systemic_load is None),
         sessions_without_sport=sum(1 for s in sessions if s.sport is None),

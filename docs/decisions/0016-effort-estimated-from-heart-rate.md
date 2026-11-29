@@ -34,5 +34,8 @@ The athlete chose among options at each step, on 2026-11-29.
 
 - Fewer questions: an activity with heart rate no longer waits for the athlete to count.
 - An estimate can be off, by a band for an interval session or a water sport. It is always shown as estimated, with its range, and the athlete's word replaces it.
-- The estimate depends on a correct profile: an outdated maximum, resting or threshold heart rate shifts every band.
+- The estimate depends on a correct profile: an outdated maximum, resting or threshold heart rate shifts every band. A threshold outside the moderate band's bounds, such as a mistyped one, is treated as unknown.
+- The window totals count estimated loads apart (`heart_rate_load`, with its highest value), as they count loads from a level.
+- Planning reads an estimated effort as the session's effort, and the cap on hard days counts an estimated high or maximal band as a hard day: the safer reading, since an estimate can be low but rarely invents a hard session.
+- An estimated activity that a tap cannot reach, because it shares its day and family with another, is listed with the activities no answer can reach.
 - The card and the rule are `draft` and `practice` until the athlete reviews them.

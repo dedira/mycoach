@@ -25,7 +25,7 @@ def estimated_band(
 
     Returns:
         The band, or None when no effort can be estimated: no average heart rate, no
-        profile, an average outside the athlete's reserve, or, without a known lactate
+        profile, an average outside the athlete's reserve, or, without a usable lactate
         threshold, an average in the range where the band depends on it.
     """
     if average_bpm is None or profile is None:
@@ -36,14 +36,36 @@ def estimated_band(
         return None
     if reserve >= bands.maximal_from_reserve_fraction:
         return Intensity.MAXIMAL
-    threshold_bpm = profile.lactate_threshold_bpm
-    if threshold_bpm is not None and reserve >= profile.reserve_fraction(threshold_bpm):
+    threshold = _usable_threshold(profile, bands)
+    if threshold is not None and reserve >= threshold:
         return Intensity.HIGH
     is_threshold_dependent = (
-        threshold_bpm is None and reserve >= bands.unknown_without_threshold_from_reserve_fraction
+        threshold is None and reserve >= bands.unknown_without_threshold_from_reserve_fraction
     )
     if is_threshold_dependent:
         return None
     if reserve >= bands.moderate_from_reserve_fraction:
         return Intensity.MODERATE
     return Intensity.EASY
+
+
+def _usable_threshold(
+    profile: HeartRateProfile, bands: HeartRateReserveEffortBands
+) -> float | None:
+    """Place the athlete's lactate threshold in the reserve, when it can bound the high band.
+
+    Args:
+        profile: The athlete's heart rate parameters.
+        bands: Bounds of each band.
+
+    Returns:
+        The threshold's fraction of heart rate reserve, or None when it is unknown or lies
+        outside the moderate band's bounds, as a mistyped value would: it is then treated
+        as unknown rather than turning every hard average into a high one.
+    """
+    if profile.lactate_threshold_bpm is None:
+        return None
+    fraction = profile.reserve_fraction(profile.lactate_threshold_bpm)
+    lowest, highest = bands.moderate_from_reserve_fraction, bands.maximal_from_reserve_fraction
+    is_usable = lowest < fraction < highest
+    return fraction if is_usable else None

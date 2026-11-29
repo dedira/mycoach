@@ -129,7 +129,11 @@ def ride_estimated(load_run: LoadRun) -> None:
     Args:
         load_run: Run of the scenario.
     """
-    _is_estimated(_only(load_run.result()), Intensity.MODERATE)
+    summary = load_run.result()
+    session = _only(summary)
+    _is_estimated(session, Intensity.MODERATE)
+    assert summary.short.heart_rate_load == session.systemic_load
+    assert summary.short.sessions_without_load == 0
 
 
 @then(parsers.parse("the run counts with {effort}"))

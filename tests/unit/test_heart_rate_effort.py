@@ -125,3 +125,25 @@ def test_a_level_given_by_the_athlete_replaces_the_estimate() -> None:
     session = load_summary([activity], reports, PROFILE, RULES, TODAY).sessions[0]
 
     assert session.effort_source is EffortSource.LEVEL
+
+
+def test_a_threshold_outside_the_moderate_bounds_counts_as_unknown() -> None:
+    """A threshold below the moderate bound, as a typo would give, never makes all high."""
+    low_threshold = PROFILE.model_copy(update={"lactate_threshold_bpm": int(_bpm(0.3))})
+
+    assert estimated_band(_bpm(0.5), low_threshold, BANDS) is Intensity.MODERATE
+    assert estimated_band(_bpm(0.7), low_threshold, BANDS) is None
+
+
+def test_the_window_totals_count_the_estimated_loads_apart() -> None:
+    """Estimated loads are summed with their highest value, never lost nor mixed with ratings."""
+    activity = _activity(RIDE_DAY, average_hr=_bpm(0.5))
+    summary = load_summary([activity], [], PROFILE, RULES, TODAY)
+    session = summary.sessions[0]
+    moderate = RULES.anchors.moderate
+    assert session.duration_minutes is not None
+
+    assert summary.short.heart_rate_load == session.systemic_load
+    assert summary.short.heart_rate_load_highest == session.duration_minutes * moderate.highest_rpe
+    assert summary.short.rated_load == 0
+    assert summary.short.sessions_without_load == 0

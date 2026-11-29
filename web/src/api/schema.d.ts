@@ -785,7 +785,8 @@ export interface components {
          *         to_ask: Activities an answer can reach, newest day first.
          *         estimated: Activities whose effort was estimated from heart rate, which an
          *             answer or a tap can still correct, newest day first; they are not asked.
-         *         cannot_reach: Activities no answer can reach yet, newest day first.
+         *         cannot_reach: Activities without the athlete's effort that no answer or tap can
+         *             reach yet, whether their effort is unknown or estimated, newest day first.
          *         ask: The question asking their efforts, with an example; `None` when there is
          *             no activity to ask about.
          *         answer_words: The athlete's word for the sport family of each activity to ask
@@ -1938,6 +1939,9 @@ export interface components {
          *         rated_load: Systemic load of sessions with a rated effort.
          *         level_load: Systemic load of sessions whose effort comes from a verbal level.
          *         level_load_highest: Same, at the highest effort each level may mean.
+         *         heart_rate_load: Systemic load of sessions whose effort was estimated from their
+         *             average heart rate.
+         *         heart_rate_load_highest: Same, at the highest effort each estimated band may mean.
          *         sessions_without_load: Sessions whose systemic load is unknown.
          *         sessions_without_sport: Reported sessions whose sport is unknown, so they cannot
          *             count on foot even if they were.
@@ -1966,6 +1970,10 @@ export interface components {
             level_load: number;
             /** Level Load Highest */
             level_load_highest: number;
+            /** Heart Rate Load */
+            heart_rate_load: number;
+            /** Heart Rate Load Highest */
+            heart_rate_load_highest: number;
             /** Sessions Without Load */
             sessions_without_load: number;
             /** Sessions Without Sport */
