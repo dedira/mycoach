@@ -42,7 +42,7 @@ export function Debrief({ due }: { readonly due: DueToday }) {
         <>
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm text-zinc-700">{ask.question}.</span>
-            <MockTag missing="no route records an effort tapped from the debrief yet (AC-308)" />
+            <MockTag missing="no route records an effort tapped from the debrief yet" />
           </div>
           <Legend ranges={ranges} />
           {debrief.to_ask.map((session, position) => (
