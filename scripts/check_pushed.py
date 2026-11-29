@@ -6,10 +6,10 @@ environment: a check run there could pass where a clean checkout fails. So the c
 checked out in a worktree of its own, kept between pushes so its installed dependencies
 are reused, cleaned of every file git does not track but those, and checked with an
 environment holding only what the tools need. pre-commit hands the hook one pushed
-commit: a push of several branches checks the first one only.
+commit: a push of several branches checks the first one only. The check runs on Linux
+and macOS; on Windows it stops and says to push from WSL.
 """
 
-import fcntl
 import os
 import shutil
 import subprocess  # nosec B404
@@ -40,8 +40,6 @@ KEPT_VARIABLES = frozenset(
         "LOGNAME",
         "SHELL",
         "TERM",
-        "LANG",
-        "LC_ALL",
         "TMPDIR",
         "XDG_CACHE_HOME",
         "XDG_CONFIG_HOME",
@@ -60,6 +58,13 @@ KEPT_VARIABLES = frozenset(
     }
 )
 """Variables the tools need to run, download and trust certificates."""
+
+RUNNER_VARIABLES = {"TZ": "UTC", "LANG": "C.UTF-8", "CI": "true"}
+"""Time zone, locale and CI flag of the GitHub runners, so a test that depends on them
+fails here as it would in CI."""
+
+UNSUPPORTED_PLATFORM = "win32"
+"""Platform whose file locks the check cannot take."""
 
 KEPT_PREFIXES = ("DOCKER_", "PLAYWRIGHT_", "PNPM_")
 """Prefixes of the tools' own settings; the product's settings and its keys have none."""
@@ -163,6 +168,7 @@ def _clean_environment(repository: Path) -> dict[str, str]:
         if Path(folder).is_absolute()
         and not Path(folder).resolve().is_relative_to(repository.resolve())
     ]
+    env.update(RUNNER_VARIABLES)
     env["PATH"] = os.pathsep.join(outside)
     trusted = [path for path in os.environ.get(MISE_TRUSTED_ENV, "").split(os.pathsep) if path]
     env[MISE_TRUSTED_ENV] = os.pathsep.join([*trusted, str(CHECKOUT)])
@@ -176,9 +182,15 @@ def _checkout_locked() -> Iterator[None]:
     Yields:
         Nothing; the worktree is released on exit.
     """
+    import fcntl  # noqa: PLC0415
+
     CHECKOUT_LOCK.parent.mkdir(parents=True, exist_ok=True)
     with CHECKOUT_LOCK.open("w", encoding="utf-8") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            print("Waiting for the check of another push to end", file=sys.stderr)
+            fcntl.flock(lock, fcntl.LOCK_EX)
         try:
             yield
         finally:
@@ -238,12 +250,38 @@ def _resolve(revision: str, env: dict[str, str]) -> str:
     return _read([GIT, "rev-parse", "--verify", f"{revision}^{{commit}}"], REPOSITORY, env)
 
 
+def _setup_failed(error: Exception, said: str | None) -> int:
+    """Say why the worktree of the check could not be set up.
+
+    Args:
+        error: What failed.
+        said: What the failed command wrote on its error output, when it was read.
+
+    Returns:
+        The exit code of a failed check.
+    """
+    if said:
+        print(said.strip(), file=sys.stderr)
+    print(
+        f"The check could not be set up in {CHECKOUT}: {error}."
+        " Remove that folder if it is left broken, then push again.",
+        file=sys.stderr,
+    )
+    return 1
+
+
 def main() -> int:
     """Check the pushed commit as CI would.
 
     Returns:
         Process exit code: an error when a step of the check fails.
     """
+    if sys.platform == UNSUPPORTED_PLATFORM:
+        print(
+            "The pre-push check runs on Linux and macOS only: push from WSL on Windows.",
+            file=sys.stderr,
+        )
+        return 1
     git_env = _git_environment()
     with _checkout_locked():
         try:
@@ -252,13 +290,10 @@ def main() -> int:
             _check_out(REPOSITORY, commit, git_env)
             env = _clean_environment(REPOSITORY)
             _run(["mise", "run", INSTALL_TASK], CHECKOUT, env)
-        except (subprocess.CalledProcessError, OSError) as error:
-            print(
-                f"The check could not be set up in {CHECKOUT}: {error}."
-                " Remove that folder if it is left broken, then push again.",
-                file=sys.stderr,
-            )
-            return 1
+        except subprocess.CalledProcessError as error:
+            return _setup_failed(error, error.stderr)
+        except OSError as error:
+            return _setup_failed(error, None)
         try:
             _run(["mise", "run", CHECK_TASK], CHECKOUT, env)
         except subprocess.CalledProcessError as error:

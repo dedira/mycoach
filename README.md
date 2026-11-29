@@ -170,17 +170,19 @@ Python 3.14 and PDM for the back end, Node 26 and pnpm for the web app in `web/`
 mise install && mise run install
 ```
 
-The hooks check staged files at each commit. Before each push, a hook runs everything CI runs (every hook on the whole tree, the tests, the image) on a clean copy of the pushed commit. To run it by hand, or only in the working tree:
+`mise run install` installs exactly what the lockfiles list: a package added by hand to `.venv` is removed.
+
+The hooks check staged files at each commit. Before each push, a hook runs everything CI runs (every hook on the whole tree, the tests, the image) on a clean copy of the pushed commit, on Linux or macOS (from WSL on Windows). To run it by hand on the last commit, then only in the working tree:
 
 ```bash
 mise run check:pushed
 ```
 
-A clone whose hooks were installed before the pre-push hook existed gets it with `mise run install` again.
-
 ```bash
 mise run ci
 ```
+
+A clone whose hooks were installed before the pre-push hook existed gets it with `mise run install` again.
 
 The API reads what is due (`/today`), the load (`/load`), the weeks (`/weeks/current`, `/weeks/next`), the memory (`/memory`) and the recorded facts (`/facts`), accepts or rejects a memory proposal, removes facts, and runs the slow operations as jobs: `POST /week-proposals`, `POST /fetches` (the last 28 days, or the days given as `since` and `until`) and `POST /messages` answer at once, then `GET .../{job_id}` or `GET .../latest` polls them. Messages queue: each is saved as soon as it is sent, then processed in order.
 

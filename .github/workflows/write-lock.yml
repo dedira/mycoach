@@ -8,7 +8,7 @@ on:
       - mise.toml
       - tests/unit/test_write_lock.py
       - tests/unit/conftest.py
-      - .python-version
+      - pyproject.toml
       - pdm.lock
       - .github/workflows/write-lock.yml
   workflow_dispatch:

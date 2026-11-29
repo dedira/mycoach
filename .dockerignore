@@ -11,3 +11,8 @@ data
 private
 web/node_modules
 web/dist
+web/*.tsbuildinfo
+.coverage
+.coverage.*
+htmlcov
+.pdm-python

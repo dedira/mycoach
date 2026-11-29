@@ -68,8 +68,9 @@ description = "Hooks on the whole tree, unit and functional tests, then the web 
 run = [{ task = "hooks:run" }, { task = "test:unit" }, { task = "test:functional" }, { task = "web:check" }]
 
 [tasks."image:check"]
-description = "Build the image, check the Compose file, start the server's command and read the web app and the knowledge inside the image"
+description = "Remove the image of the last check, build the image, check the Compose file, start the server's command and read the web app and the knowledge inside the image"
 run = [
+  "docker image ls --quiet mycoach:check | xargs --no-run-if-empty docker image rm --force > /dev/null",
   "docker build --quiet --tag mycoach:check .",
   "docker compose config --quiet",
   "docker run --rm mycoach:check --help > /dev/null",

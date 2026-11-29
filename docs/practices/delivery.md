@@ -40,7 +40,7 @@ The architecture pages are read before changing code, by people and by agents. A
 ### Check before pushing, then watch the pipeline
 **Condensed:** A push is unfinished until its pre-push check passes, and a pull request until its CI run has a verdict. Watch it, fix what it says, then report.
 
-The pre-push hook (`scripts/check_pushed.py`, or `mise run check:pushed` by hand) checks the pushed commit out in a worktree outside the repository, removes every file git does not track but the installed dependencies, and runs `mise run ci` with an environment holding only what the tools need. So it fails where a clean checkout in CI would, and never reads the athlete's `private/` or `data/`.
+The pre-push hook (`scripts/check_pushed.py`, or `mise run check:pushed` by hand) checks the pushed commit out in a worktree outside the repository, removes every file git does not track but the installed dependencies, and runs `mise run ci` with an environment holding only what the tools need, set to the runners' time zone, locale and `CI=true`. So it fails where a clean checkout in CI would, and never reads the athlete's `private/` or `data/`.
 
 ### Spend runner minutes only where the computer cannot check
 **Condensed:** CI runs on pull requests only, in one Linux job running `mise run ci`. The lock tests on macOS and Windows run only when a pull request changes the lock, its tests or the lockfile, or by hand.
