@@ -9,6 +9,16 @@ import { formatDay, formatMinutes } from "../format";
 type Fact = components["schemas"]["MessageReply"]["facts"][number];
 type SessionFact = components["schemas"]["SessionFact"];
 type CheckInFact = components["schemas"]["CheckInFact"];
+type UnavailabilityFact = components["schemas"]["UnavailabilityFact"];
+
+/** Kind of a session the athlete announced or reported. */
+export const SESSION_FACT: SessionFact["kind"] = "session";
+
+/** Kind of a check-in: how the athlete slept and how their legs feel. */
+export const CHECK_IN_FACT: CheckInFact["kind"] = "check_in";
+
+/** Kind of a day the athlete cannot train. */
+export const UNAVAILABILITY_FACT: UnavailabilityFact["kind"] = "unavailability";
 
 /** Shown for a detail the athlete did not give. */
 const UNKNOWN = "unknown";
@@ -22,11 +32,11 @@ const UNKNOWN = "unknown";
  */
 export function describeFact(fact: Fact): string {
   switch (fact.kind) {
-    case "session":
+    case SESSION_FACT:
       return describeSession(fact);
-    case "check_in":
+    case CHECK_IN_FACT:
       return describeCheckIn(fact);
-    case "unavailability":
+    case UNAVAILABILITY_FACT:
       return `unavailable, ${dayText(fact.day)}`;
     default:
       throw new UnreadableRecord(

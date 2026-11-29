@@ -9,8 +9,11 @@ import { cn } from "@/lib/utils";
 /** An effort band, as the API names it. */
 export type Band = components["schemas"]["Intensity"];
 
+/** The tone of a day without training. */
+export const REST = "rest";
+
 /** What a badge or a button shows: a band, or a day without training. */
-export type Tone = Band | "rest";
+export type Tone = Band | typeof REST;
 
 /** The athlete's word for each band. */
 export const TONE_LABELS: Readonly<Record<Tone, string>> = {

@@ -6,7 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import { api, FACTS_PATH, MEMORY_PATH, TODAY_PATH, WEEK_PATH } from "@/api/client";
 import type { components } from "@/api/schema";
-import { describeFact } from "@/chat/describeFact";
+import { describeFact, SESSION_FACT } from "@/chat/describeFact";
 import { ProblemMessage } from "@/components/ProblemMessage";
 import { ReadProblem } from "@/components/ReadProblem";
 import { EffortBadge } from "@/components/EffortBadge";
@@ -187,7 +187,7 @@ function RecentFacts() {
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {recent.map((listed) => {
           const { fact } = listed;
-          const intensity = fact.kind === "session" ? fact.intensity : null;
+          const intensity = fact.kind === SESSION_FACT ? fact.intensity : null;
           return (
             <li key={listed.reference} className="flex items-center justify-between gap-2">
               <div className="flex min-w-0 flex-col gap-1">

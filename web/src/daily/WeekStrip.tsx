@@ -6,7 +6,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
-import { api, WEEK_PATH } from "@/api/client";
+import { api, CURRENT_WEEK, WEEK_PATH } from "@/api/client";
 import {
   freshUntilFinished,
   isFinished,
@@ -18,7 +18,7 @@ import {
 import type { components } from "@/api/schema";
 import { ProblemMessage } from "@/components/ProblemMessage";
 import { ReadProblem } from "@/components/ReadProblem";
-import { EffortBadge, type Tone } from "@/components/EffortBadge";
+import { EffortBadge, REST, type Tone } from "@/components/EffortBadge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { DISPLAY_LOCALE, formatMinutes, parseDay } from "@/format";
@@ -53,7 +53,7 @@ const DAY_LABEL = new Intl.DateTimeFormat(DISPLAY_LOCALE, { weekday: "short", da
  */
 export function WeekStrip() {
   const week = api.useQuery("get", WEEK_PATH, {
-    params: { path: { week: "current" } },
+    params: { path: { week: CURRENT_WEEK } },
   });
   return (
     <Card aria-labelledby="week-title">
@@ -148,7 +148,7 @@ function Days({ week }: { readonly week: PlannedWeek }) {
             </span>
             {isToday && <span className="text-[11px] font-semibold">Today</span>}
           </div>
-          {items.length === 0 && <EffortBadge tone="rest" />}
+          {items.length === 0 && <EffortBadge tone={REST} />}
           {items.map((item, position) => (
             <div key={position} className="flex flex-col gap-1">
               <span className="text-[13px] font-semibold">{item.name}</span>
