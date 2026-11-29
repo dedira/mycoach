@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import { App } from "../App";
 import type { Problem } from "../api/errors";
 import { apiServer } from "../test/setup";
+import { AFTER_ONE_POLL, STILL_TRYING } from "../test/waits";
 import { storedWeekProposalJob, weekProposalJob } from "../test/records";
 
 /** What the strip says while the coach plans. */
@@ -63,6 +64,24 @@ describe("PlanNextWeek", () => {
     });
     expect(screen.getByText(PLANNING)).toBeInTheDocument();
     expect(screen.queryByText(away.detail)).toBeNull();
+    expect(screen.queryByText(STILL_TRYING)).toBeNull();
+    expect(await planButton()).toBeDisabled();
+  });
+
+  it("says the coach cannot be reached once its job keeps failing for a passing reason", async () => {
+    const away: Problem = { kind: "unavailable", detail: "A service is away." };
+    apiServer.use(
+      http.post("/api/v1/week-proposals", () =>
+        HttpResponse.json(weekProposalJob(), { status: 202 }),
+      ),
+      http.get("/api/v1/week-proposals/w-1", () => HttpResponse.json(away, { status: 503 })),
+    );
+
+    openDaily();
+    fireEvent.click(await planButton());
+
+    expect(await screen.findByText(STILL_TRYING, {}, AFTER_ONE_POLL)).toBeInTheDocument();
+    expect(screen.getByText(PLANNING)).toBeInTheDocument();
     expect(await planButton()).toBeDisabled();
   });
 

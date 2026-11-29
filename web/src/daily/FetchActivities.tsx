@@ -26,7 +26,9 @@ import {
   SUCCEEDED,
 } from "@/api/jobs";
 import type { components } from "@/api/schema";
+import { useKeepsFailing } from "@/api/useKeepsFailing";
 import { ProblemMessage } from "@/components/ProblemMessage";
+import { StillTrying } from "@/components/StillTrying";
 import { Button } from "@/components/ui/button";
 import { formatDay } from "@/format";
 
@@ -91,7 +93,9 @@ export function FetchActivities() {
   const hasLastingFailure = jobError !== null;
   const isReadRunning = data !== undefined && !isFinished(data) && !hasLastingFailure;
   const isStartedUnread = hasStarted && data === undefined && !hasLastingFailure;
-  const isRunning = start.isPending || isStartedUnread || isReadRunning;
+  const isFoundRunning = found !== undefined && !isFinished(found);
+  const isFoundUnread = !hasStarted && isFoundRunning && data === undefined && !hasLastingFailure;
+  const isRunning = start.isPending || isStartedUnread || isFoundUnread || isReadRunning;
   const result = data?.status === SUCCEEDED ? data.result : null;
   const isOver = !isRunning;
   const isPreviousShown = isOver && !start.isError;
@@ -99,6 +103,10 @@ export function FetchActivities() {
   const isLatestErrorShown = !isNeverFetched && !hasStarted && !isStartAsked;
   const shownLatestError = isLatestErrorShown ? lastingError(latest) : null;
   const shownJobError = isStartAsked ? null : jobError;
+  const jobKeepsFailing = useKeepsFailing(job);
+  const latestKeepsFailing = useKeepsFailing(latest);
+  const isStillTrying =
+    !isStartAsked && ((isRunning && jobKeepsFailing) || (!hasStarted && latestKeepsFailing));
   useEffect(() => {
     if (data === undefined) {
       return;
@@ -119,6 +127,7 @@ export function FetchActivities() {
       {isRunning && (
         <span className="text-xs text-muted-foreground">Fetching the latest activities.</span>
       )}
+      {isStillTrying && <StillTrying />}
       {isPreviousShown && result !== null && <Fetched reply={result} />}
       {isPreviousShown && data?.failure != null && <ProblemMessage error={data.failure} />}
       {shownLatestError !== null && <ProblemMessage error={shownLatestError} />}
