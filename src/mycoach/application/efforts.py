@@ -16,6 +16,7 @@ from mycoach.debrief import pending_debriefs, tapped_sport
 from mycoach.errors import DebriefActivityError, TapReusedError
 from mycoach.facts import Fact, SessionFact, SessionStatus
 from mycoach.journal import LocalJournal
+from mycoach.load import FACT_SPORT_FAMILIES, SessionLoad
 
 
 class RatedEffort(BaseModel):
@@ -47,7 +48,8 @@ def rate_effort(tap_id: uuid.UUID, activity_id: str, effort: int) -> RatedEffort
         The fact recorded, or the one the same tap recorded before.
 
     Raises:
-        TapReusedError: The tap identifier already recorded another fact or effort.
+        TapReusedError: The tap identifier already recorded another fact, effort or
+            activity, or its effort was removed since.
         DebriefActivityError: No activity waiting for an effort that a rating can reach
             has this identifier.
         MyCoachError: A stored file, the rules or the profile cannot be read.
@@ -56,13 +58,14 @@ def rate_effort(tap_id: uuid.UUID, activity_id: str, effort: int) -> RatedEffort
     journal = LocalJournal(data_directory(), write_lock())
     with write_lock().held():
         earlier = [fact for fact in journal.facts() if fact.message_id == source]
+        removed = [kept.fact for kept in journal.removed_facts() if kept.fact.message_id == source]
+        if removed and not earlier:
+            raise TapReusedError(f"the effort of the tap {source} was removed: tap again")
+        summary = current_summary()
         if earlier:
-            return _sent_again(earlier, effort)
-        waiting = [
-            session
-            for session in pending_debriefs(current_summary()).to_ask
-            if session.activity_id == activity_id
-        ]
+            rated = [s for s in summary.sessions if s.activity_id == activity_id]
+            return sent_again(earlier, effort, rated[0] if rated else None)
+        waiting = [s for s in pending_debriefs(summary).to_ask if s.activity_id == activity_id]
         if not waiting:
             raise DebriefActivityError(
                 f"no activity waiting for an effort has the identifier {activity_id}"
@@ -83,21 +86,29 @@ def rate_effort(tap_id: uuid.UUID, activity_id: str, effort: int) -> RatedEffort
     return RatedEffort(fact=fact, recorded=True)
 
 
-def _sent_again(earlier: list[Fact], effort: int) -> RatedEffort:
+def sent_again(earlier: list[Fact], effort: int, activity: SessionLoad | None) -> RatedEffort:
     """Answer a tap sent again with the fact it recorded the first time.
+
+    It is the same tap only when it recorded one session, of the same effort, on the
+    day and sport family of the activity named again.
 
     Args:
         earlier: The facts the tap's identifier already names.
         effort: The effort sent again.
+        activity: The activity named again, None when no recorded activity has its
+            identifier.
 
     Returns:
         The fact recorded before.
 
     Raises:
-        TapReusedError: The identifier names another fact, or another effort.
+        TapReusedError: The identifier names another fact, effort or activity.
     """
     first = earlier[0]
-    is_same_tap = len(earlier) == 1 and isinstance(first, SessionFact) and first.effort == effort
-    if not is_same_tap or not isinstance(first, SessionFact):
+    if len(earlier) != 1 or not isinstance(first, SessionFact) or activity is None:
         raise TapReusedError(f"the tap {first.message_id} already recorded another fact")
+    family = None if first.sport is None else FACT_SPORT_FAMILIES[first.sport]
+    is_same_activity = first.day == activity.day and family is activity.sport_family
+    if first.effort != effort or not is_same_activity:
+        raise TapReusedError(f"the tap {first.message_id} already recorded another effort")
     return RatedEffort(fact=first, recorded=False)

@@ -179,6 +179,24 @@ describe("DailyScreen", () => {
     });
   });
 
+  it("reads today again when a tap finds the activity already rated", async () => {
+    const gone: Problem = { kind: "not_found", detail: "No activity waiting for an effort." };
+    let todayReads = 0;
+    apiServer.use(
+      http.get("/api/v1/today", () => {
+        todayReads += 1;
+        return HttpResponse.json(todayReads === 1 ? todayWithRide() : dueToday());
+      }),
+      http.post("/api/v1/efforts", () => HttpResponse.json(gone, { status: 404 })),
+    );
+
+    openDaily();
+    fireEvent.click(await screen.findByRole("button", { name: "Effort 5 of 10, moderate" }));
+
+    expect(await screen.findByText(/Nothing to debrief/)).toBeInTheDocument();
+    expect(todayReads).toBeGreaterThan(1);
+  });
+
   it("sends the same tap again under the same identifier after a failed send", async () => {
     const busy: Problem = { kind: "busy", detail: "Another write held the lock too long." };
     const tapIds: string[] = [];

@@ -1,6 +1,7 @@
 /**
- * The identifier the app draws for each message: a version 4 UUID, drawn with the
- * browser's random source, which works on any address, secure or not.
+ * The identifier the app draws for what it sends more than once if need be, such as a
+ * message or a tapped effort: a version 4 UUID, drawn with the browser's random source,
+ * which works on any address, secure or not.
  */
 
 /** Bytes of a UUID. */
@@ -28,11 +29,11 @@ const VARIANT_RFC_4122 = 0x80;
 const GROUP_LENGTHS = [8, 4, 4, 4, 12] as const;
 
 /**
- * Draw a new message identifier.
+ * Draw a new identifier for a message or a tap.
  *
  * @returns A version 4 UUID, such as "8f14e45f-ceea-467f-a1f0-7a9e5c1b2d3e".
  */
-export function newMessageId(): string {
+export function newClientId(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(UUID_BYTES));
   bytes[VERSION_BYTE] = ((bytes[VERSION_BYTE] ?? 0) & VERSION_KEPT_BITS) | VERSION_4;
   bytes[VARIANT_BYTE] = ((bytes[VARIANT_BYTE] ?? 0) & VARIANT_KEPT_BITS) | VARIANT_RFC_4122;

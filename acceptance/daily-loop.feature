@@ -75,3 +75,10 @@ Feature: Daily coaching loop
     When the same tap of 5 for Friday's indoor ride is sent twice
     Then the ride is recorded with an effort of 5, without a call to a model
     And the coach has nothing to debrief
+
+  @AC-310 @N-06 @N-07 @poc @deterministic
+  Scenario: A new tap on an activity already rated is refused
+    Given a 45-minute indoor ride was imported for Friday
+    When the athlete taps 5 for Friday's indoor ride, then taps 7 on it again
+    Then the second tap is refused, the ride no longer waiting for an effort
+    And the ride is recorded with an effort of 5, without a call to a model

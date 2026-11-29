@@ -7,6 +7,7 @@ replaced at its real address, to show that no request reaches it.
 
 import uuid
 from collections.abc import Iterator
+from http import HTTPStatus
 from pathlib import Path
 
 import pytest
@@ -14,6 +15,8 @@ from playwright.sync_api import Page, expect
 from pytest_bdd import parsers, then, when
 
 from mycoach.activities import SportFamily
+from mycoach.api.app import API_PREFIX
+from mycoach.api.errors import ErrorKind
 from mycoach.application.settings import DEFAULT_WEB_DIR, WEB_DIR_ENV, write_lock
 from mycoach.facts import SessionFact, SessionStatus
 from mycoach.journal import LocalJournal
@@ -25,7 +28,7 @@ from tests.fixtures.simulated_mistral import SimulatedMistral
 from tests.functional.daily_view import served_daily_view
 from tests.functional.product import Product
 
-BUILT_SCENARIOS = frozenset({"AC-308", "AC-309"})
+BUILT_SCENARIOS = frozenset({"AC-308", "AC-309", "AC-310"})
 """Scenarios of the feature whose behaviour is fully built and verified here."""
 
 EFFORTS = "/efforts"
@@ -134,3 +137,52 @@ def recorded(load_dir: Path, mistral: SimulatedMistral, effort: int) -> None:
     assert fact.effort == effort
     assert journal.messages() == []
     assert mistral.requests == 0
+
+
+@pytest.fixture
+def refusals() -> list[dict[str, object]]:
+    """Keep the answers the API refused in a scenario.
+
+    Returns:
+        An empty list, filled by the steps.
+    """
+    return []
+
+
+@when(
+    parsers.parse(
+        "the athlete taps {first:d} for Friday's indoor ride, then taps {second:d} on it again"
+    )
+)
+def taps_then_again(
+    product: Product,
+    mistral: SimulatedMistral,
+    refusals: list[dict[str, object]],
+    first: int,
+    second: int,
+) -> None:
+    """Rate the ride, then tap it again as a new tap, keeping the answer to the second.
+
+    Args:
+        product: The product's API.
+        mistral: The simulated model, which no step of the scenario may call.
+        refusals: Answers the API refused.
+        first: The first effort tapped.
+        second: The effort tapped again.
+    """
+    product.post(EFFORTS, {"tap_id": str(uuid.uuid4()), "activity_id": RIDE_ID, "effort": first})
+    again = {"tap_id": str(uuid.uuid4()), "activity_id": RIDE_ID, "effort": second}
+    answer = product.client.post(f"{API_PREFIX}{EFFORTS}", json=again)
+    refusals.append({"status": answer.status_code, **answer.json()})
+
+
+@then("the second tap is refused, the ride no longer waiting for an effort")
+def second_refused(refusals: list[dict[str, object]]) -> None:
+    """The API answered that no activity waiting for an effort has that identifier.
+
+    Args:
+        refusals: Answers the API refused.
+    """
+    assert len(refusals) == 1
+    assert refusals[0]["status"] == HTTPStatus.NOT_FOUND
+    assert refusals[0]["kind"] == ErrorKind.NOT_FOUND

@@ -26,8 +26,8 @@ Every fact so far comes from a message, and holds that message's identifier. A t
 Option 1, chosen by the athlete on 2026-11-29.
 
 - `POST /efforts` takes `tap_id`, `activity_id` and `effort` (1 to 10). It only rates an activity the debrief asks about (404 otherwise), and records a reported session of its day, with its own sport when the athlete can name it, otherwise the sport recorded for its family (`TAPPED_SPORTS`), so the load matching reaches it as an answer would.
-- The write lock is held from reading the journal to recording the fact. A tap whose identifier already recorded the same effort answers that fact again (`recorded: false`); one that recorded another effort or fact answers a conflict.
-- The web app draws a new identifier for each tap, and keeps it when the same effort is tapped again after a failed send.
+- The write lock is held from reading the journal to recording the fact. A tap whose identifier already recorded the same effort on the same activity's day and family answers that fact again (`recorded: false`); one that recorded another effort, activity or fact answers a conflict, and so does one whose effort the athlete removed since, so a late retry never records it again.
+- The web app draws a new identifier for each tap, and keeps it when the same effort is tapped again after a failed send. When a tap is refused because the activity was rated meanwhile, it reads what is due again, so the row leaves.
 
 ## Consequences
 

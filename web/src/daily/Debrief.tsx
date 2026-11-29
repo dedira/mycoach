@@ -8,8 +8,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { api, EFFORTS_PATH, FACTS_PATH, TODAY_PATH, WEEK_PATH } from "@/api/client";
+import { newClientId } from "@/api/clientId";
+import { isConflict, isProblem, NOT_FOUND } from "@/api/errors";
 import type { components } from "@/api/schema";
-import { newMessageId } from "@/chat/messageId";
 import { EffortBadge, SOLIDS, TINTS, TONE_LABELS } from "@/components/EffortBadge";
 import { ProblemMessage } from "@/components/ProblemMessage";
 import { formatDay, formatKilometres, formatMinutes } from "@/format";
@@ -18,6 +19,7 @@ import { cn } from "@/lib/utils";
 type DueToday = components["schemas"]["DueToday"];
 type SessionLoad = components["schemas"]["SessionLoad"];
 type EffortRange = components["schemas"]["EffortRange"];
+type RatedEffort = components["schemas"]["RatedEffort"];
 
 /** An effort saved, said once its activity left the debrief. */
 interface Saved {
@@ -153,17 +155,31 @@ function Rating({
 }) {
   const queryClient = useQueryClient();
   const [tap, setTap] = useState<Tap | null>(null);
-  const rate = api.useMutation("post", EFFORTS_PATH, { onSuccess: readAgain });
+  const rate = api.useMutation("post", EFFORTS_PATH, {
+    onSuccess: readAgain,
+    onError: readDueAgain,
+  });
+
+  /**
+   * Read what is due again when the tap no longer fits it: the activity was rated
+   * meanwhile, by a send whose answer was lost for instance, so its row leaves.
+   *
+   * @param error - Why the tap was refused.
+   */
+  function readDueAgain(error: unknown): void {
+    const isOutdated = (isProblem(error) && error.kind === NOT_FOUND) || isConflict(error);
+    if (isOutdated) {
+      void queryClient.invalidateQueries({ queryKey: ["get", TODAY_PATH] });
+    }
+  }
 
   /**
    * Say what was saved, then read again what the recorded effort changes: what is due,
    * the facts and the week, whose checks read the facts.
    *
-   * @param answer - The fact recorded.
-   * @param answer.fact - The reported session.
-   * @param answer.fact.effort - The effort saved.
+   * @param answer - The fact recorded, holding the effort saved.
    */
-  function readAgain(answer: { fact: { effort: number | null } }): void {
+  function readAgain(answer: RatedEffort): void {
     const value = answer.fact.effort;
     const band = efforts.find((item) => item.value === value)?.band;
     if (value !== null && band !== undefined) {
@@ -185,7 +201,7 @@ function Rating({
       return;
     }
     const isRetry = rate.isError && tap?.effort === value;
-    const sent: Tap = isRetry ? tap : { tapId: newMessageId(), effort: value };
+    const sent: Tap = isRetry ? tap : { tapId: newClientId(), effort: value };
     setTap(sent);
     rate.mutate({
       body: { tap_id: sent.tapId, activity_id: session.activity_id, effort: sent.effort },

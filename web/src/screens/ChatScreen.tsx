@@ -9,7 +9,7 @@ import { isProblem, NOT_FOUND } from "../api/errors";
 import type { components } from "../api/schema";
 import { FAILED_KEY, MAY_HAVE_ARRIVED_KEY, useKeptAttempt } from "../chat/attempts";
 import { Exchange } from "../chat/Exchange";
-import { newMessageId } from "../chat/messageId";
+import { newClientId } from "../api/clientId";
 import { ProblemMessage } from "../components/ProblemMessage";
 import { ScreenBoundary } from "../components/ScreenBoundary";
 import { Button } from "../components/ui/button";
@@ -147,7 +147,7 @@ function Composer({ onSent }: { readonly onSent: (message: SentMessage) => void 
       ? mayHaveArrived.messageId
       : isSameAsLastFailure
         ? failed.messageId
-        : newMessageId();
+        : newClientId();
     const attempt = { messageId, words };
     send.mutate(
       { body: { message_id: attempt.messageId, text: attempt.words } },
