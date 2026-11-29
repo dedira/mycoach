@@ -511,7 +511,8 @@ describe("DailyScreen", () => {
     openDaily();
     fireEvent.click(await screen.findByRole("button", { name: "Plan next week" }));
 
-    expect(await screen.findByText(/Busy/)).toBeInTheDocument();
+    expect(await screen.findByText("The coach is planning next week.")).toBeInTheDocument();
+    expect(screen.queryByText(/Busy/)).toBeNull();
     expect(screen.getByRole("button", { name: "Plan next week" })).toBeDisabled();
   });
 });

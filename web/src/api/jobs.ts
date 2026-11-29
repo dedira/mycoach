@@ -48,6 +48,33 @@ export function isLasting(error: unknown): boolean {
 }
 
 /**
+ * Give the error of a read to show: only one that will not pass by itself, since a read
+ * failing for a passing reason is asked again and what it showed still holds.
+ *
+ * @param read - The read.
+ * @param read.isError - Whether its last attempt failed.
+ * @param read.error - What it failed with.
+ * @returns The error to show, or `null` when there is none to show.
+ */
+export function lastingError(read: { isError: boolean; error: unknown }): unknown {
+  return read.isError && isLasting(read.error) ? read.error : null;
+}
+
+/**
+ * Make the wait before a read that never goes stale is asked again, for a query's
+ * `refetchInterval`: only while its last failure may pass by itself.
+ *
+ * @param intervalMs - How long to wait after a failure that may pass.
+ * @returns The function giving the wait, or `false` once the read succeeded or failed
+ * for good.
+ */
+export function retryWhilePassing(
+  intervalMs: number,
+): (query: { state: { error: unknown } }) => number | false {
+  return ({ state }) => (state.error == null || isLasting(state.error) ? false : intervalMs);
+}
+
+/**
  * Make the wait between two reads of a job, for a query's `refetchInterval`: a busy
  * server, a server away or an answer without a problem, as from a restarting proxy, is
  * asked about again.
