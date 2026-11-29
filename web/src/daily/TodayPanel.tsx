@@ -4,7 +4,7 @@
  */
 import { api, TODAY_PATH, WEEK_PATH } from "@/api/client";
 import type { components } from "@/api/schema";
-import { ProblemMessage } from "@/components/ProblemMessage";
+import { ReadProblem } from "@/components/ReadProblem";
 import { EffortBadge } from "@/components/EffortBadge";
 import { Card, CardTitle } from "@/components/ui/card";
 import { formatKilometres, formatMinutes } from "@/format";
@@ -29,12 +29,7 @@ export function TodayPanel() {
         {today.isPending && (
           <p className="m-0 text-sm text-muted-foreground">Loading what is due.</p>
         )}
-        {today.isError && today.data === undefined && <ProblemMessage error={today.error} />}
-        {today.isRefetchError && (
-          <p role="status" className="m-0 text-xs text-high-ink">
-            Could not refresh: this may be out of date.
-          </p>
-        )}
+        <ReadProblem read={today} />
         {today.data !== undefined && <Debrief due={today.data} />}
       </Card>
     </div>
@@ -42,7 +37,8 @@ export function TodayPanel() {
 }
 
 /**
- * Show the sessions planned today, from the current week's plan.
+ * Show the sessions planned today, from the current week's plan. Why the week could not
+ * be read is told once, by the week strip; the brief only says it is not available.
  *
  * @returns The brief.
  */
@@ -64,7 +60,11 @@ function PlannedToday() {
       {week.isPending && (
         <p className="m-0 text-sm text-muted-foreground">Loading today's session.</p>
       )}
-      {week.isError && <ProblemMessage error={week.error} />}
+      {week.isLoadingError && (
+        <p className="m-0 text-sm text-muted-foreground">
+          Not available: the week could not be read.
+        </p>
+      )}
       {hasNoPlan && <p className="m-0 text-sm text-muted-foreground">No plan for this week yet.</p>}
       {plan !== undefined && !hasSessions && (
         <p className="m-0 text-sm text-muted-foreground">Nothing planned today: rest.</p>
