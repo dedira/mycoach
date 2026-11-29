@@ -19,6 +19,12 @@ Feature: Global load management across sports
     When the load is computed
     Then the ride counts with its imported duration and an effort estimated from the moderate level, with its range
 
+  @AC-207 @N-02 @poc @deterministic
+  Scenario: The load names the heart rate profile it lacks
+    Given the athlete wrote no heart rate profile
+    When the load is computed
+    Then the load says the heart rate cross-check is off and names the file it looks for
+
   @AC-201 @N-02 @N-04 @J-03 @poc @deterministic
   Scenario: A hard water-polo match softens the next day's intervals
     Given a water-polo match took place on Tuesday evening
