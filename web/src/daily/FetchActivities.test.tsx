@@ -162,22 +162,68 @@ describe("FetchActivities", () => {
     });
   });
 
-  it("drops the failed read of the last fetch once a new fetch is asked for", async () => {
+  it("follows a fetch found running once the last fetch can be read again", async () => {
     const busy: Problem = { kind: "busy", detail: "The server is busy." };
+    let latestReads = 0;
     apiServer.use(
-      http.get("/api/v1/fetches/latest", () => HttpResponse.json(busy, { status: 503 })),
-      http.post("/api/v1/fetches", () => HttpResponse.json(fetchJob(), { status: 202 })),
+      http.get("/api/v1/fetches/latest", () => {
+        latestReads += 1;
+        const isBusy = latestReads <= 3;
+        return isBusy
+          ? HttpResponse.json(busy, { status: 503 })
+          : HttpResponse.json(fetchJob({ status: "running" }));
+      }),
+      http.get("/api/v1/fetches/f-1", () => HttpResponse.json(fetchJob({ status: "running" }))),
+    );
+
+    openDaily();
+
+    expect(
+      await screen.findByText("Fetching the latest activities.", {}, { timeout: 4_000 }),
+    ).toBeInTheDocument();
+    expect(latestReads).toBeGreaterThan(3);
+    expect(screen.queryByText(busy.detail)).toBeNull();
+    expect(await fetchButton()).toBeDisabled();
+  });
+
+  it("says why the last fetch cannot be read when it will not pass by itself", async () => {
+    const broken: Problem = { kind: "internal", detail: "The server failed." };
+    apiServer.use(
+      http.get("/api/v1/fetches/latest", () => HttpResponse.json(broken, { status: 500 })),
+    );
+
+    openDaily();
+
+    expect(await screen.findByText(broken.detail)).toBeInTheDocument();
+    expect(await fetchButton()).toBeEnabled();
+  });
+
+  it("shows only why a new fetch could not start, not what the last one brought", async () => {
+    const conflict: Problem = {
+      kind: "conflict",
+      detail: "Other days are being fetched; ask again once that fetch ends.",
+    };
+    let started = 0;
+    apiServer.use(
+      http.get("/api/v1/fetches/latest", () =>
+        HttpResponse.json(fetchJob({ status: "succeeded", result: FETCHED })),
+      ),
+      http.post("/api/v1/fetches", () => {
+        started += 1;
+        return HttpResponse.json(conflict, { status: 409 });
+      }),
       http.get("/api/v1/fetches/f-1", () =>
         HttpResponse.json(fetchJob({ status: "succeeded", result: FETCHED })),
       ),
     );
 
     openDaily();
-    expect(await screen.findByText(busy.detail)).toBeInTheDocument();
+    expect(await screen.findByText(/Fetched 2 activities/)).toBeInTheDocument();
     fireEvent.click(await fetchButton());
 
-    expect(await screen.findByText(/Fetched 2 activities/)).toBeInTheDocument();
-    expect(screen.queryByText(busy.detail)).toBeNull();
+    expect(await screen.findByText(conflict.detail)).toBeInTheDocument();
+    expect(started).toBe(1);
+    expect(screen.queryByText(/Fetched 2 activities/)).toBeNull();
   });
 
   it("still says the fetch runs while its job cannot be read for a passing reason", async () => {

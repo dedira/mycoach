@@ -19,8 +19,9 @@ import { isProblem, NOT_FOUND } from "@/api/errors";
 import {
   freshUntilFinished,
   isFinished,
-  isLasting,
+  lastingError,
   pollUntilFinished,
+  retryWhilePassing,
   SLOW_JOB_POLL_MS,
   SUCCEEDED,
 } from "@/api/jobs";
@@ -34,6 +35,9 @@ type FetchReply = components["schemas"]["FetchReply"];
 /** The wait between two reads of a fetch. */
 const pollWhileRunning = pollUntilFinished(SLOW_JOB_POLL_MS);
 
+/** The wait before the last fetch is read again after a failure that may pass. */
+const retryLatest = retryWhilePassing(SLOW_JOB_POLL_MS);
+
 /**
  * Show the button and where the latest fetch is.
  *
@@ -46,6 +50,7 @@ export function FetchActivities() {
   const latest = api.useQuery("get", FETCHES_LATEST_PATH, undefined, {
     staleTime: Infinity,
     gcTime: 0,
+    refetchInterval: retryLatest,
     refetchOnWindowFocus: false,
   });
   const start = api.useMutation("post", FETCHES_PATH, { onSuccess: follow });
@@ -81,13 +86,15 @@ export function FetchActivities() {
   );
   const { data } = job;
   const isNeverFetched = isProblem(latest.error) && latest.error.kind === NOT_FOUND;
-  const hasLatestFailure = latest.isError && !isNeverFetched && startedId === null;
-  const hasLastingFailure = job.isError && isLasting(job.error);
+  const latestError = isNeverFetched || startedId !== null ? null : lastingError(latest);
+  const jobError = lastingError(job);
+  const hasLastingFailure = jobError !== null;
   const isReadRunning = data !== undefined && !isFinished(data) && !hasLastingFailure;
   const isStartedUnread = startedId !== null && data === undefined && !hasLastingFailure;
   const isRunning = start.isPending || isStartedUnread || isReadRunning;
   const result = data?.status === SUCCEEDED ? data.result : null;
   const isOver = !isRunning;
+  const isPreviousShown = isOver && !start.isError;
   useEffect(() => {
     if (data === undefined) {
       return;
@@ -108,11 +115,11 @@ export function FetchActivities() {
       {isRunning && (
         <span className="text-xs text-muted-foreground">Fetching the latest activities.</span>
       )}
-      {isOver && result !== null && <Fetched reply={result} />}
-      {isOver && data?.failure != null && <ProblemMessage error={data.failure} />}
-      {hasLatestFailure && <ProblemMessage error={latest.error} />}
+      {isPreviousShown && result !== null && <Fetched reply={result} />}
+      {isPreviousShown && data?.failure != null && <ProblemMessage error={data.failure} />}
+      {latestError !== null && <ProblemMessage error={latestError} />}
       {start.isError && <ProblemMessage error={start.error} />}
-      {hasLastingFailure && <ProblemMessage error={job.error} />}
+      {jobError !== null && <ProblemMessage error={jobError} />}
       <Button
         variant="outline"
         size="sm"

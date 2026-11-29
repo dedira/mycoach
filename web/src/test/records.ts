@@ -14,6 +14,7 @@ type MessageReply = components["schemas"]["MessageReply"];
 type SessionLoad = components["schemas"]["SessionLoad"];
 type WindowTotals = components["schemas"]["WindowTotals"];
 type FetchJob = components["schemas"]["FetchJobAnswer"];
+type WeekProposalJob = components["schemas"]["WeekProposalJobAnswer"];
 type Activity = components["schemas"]["Activity"];
 
 /**
@@ -293,4 +294,46 @@ export function fetchJob(changes: Partial<FetchJob> = {}): FetchJob {
     result: null,
     ...changes,
   };
+}
+
+/**
+ * Build a job proposing next week.
+ *
+ * @param changes - Fields that differ from a job still queued.
+ * @returns The job.
+ */
+export function weekProposalJob(changes: Partial<WeekProposalJob> = {}): WeekProposalJob {
+  return {
+    job_id: "w-1",
+    status: "queued",
+    asked_at: "2026-11-27T08:00:00+01:00",
+    finished_at: null,
+    failure: null,
+    result: null,
+    ...changes,
+  };
+}
+
+/**
+ * Build a job that proposed next week and stored it.
+ *
+ * @returns The job, succeeded.
+ */
+export function storedWeekProposalJob(): WeekProposalJob {
+  const { checked } = plannedWeek([plannedSession({ day: "2026-12-01" })]);
+  return weekProposalJob({
+    status: "succeeded",
+    finished_at: "2026-11-27T08:01:00+01:00",
+    result: {
+      proposal: {
+        plan: checked?.stored.plan ?? null,
+        report: { violations: [], notices: [] },
+        attempts: [],
+        usages: [],
+      },
+      checked,
+      changed_inputs: [],
+      refused: null,
+    },
+  });
 }

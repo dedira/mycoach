@@ -10,7 +10,7 @@ import { api, WEEK_PATH } from "@/api/client";
 import {
   freshUntilFinished,
   isFinished,
-  isLasting,
+  lastingError,
   pollUntilFinished,
   SLOW_JOB_POLL_MS,
   SUCCEEDED,
@@ -197,8 +197,10 @@ function PlanNextWeek() {
       refetchOnWindowFocus: false,
     },
   );
-  const hasLastingFailure = job.isError && isLasting(job.error);
+  const jobError = lastingError(job);
+  const hasLastingFailure = jobError !== null;
   const isRunning = ask.isPending || (hasJob && !hasLastingFailure && !isFinished(job.data));
+  const isPreviousShown = !isRunning && !ask.isError;
   const hasSucceeded = job.data?.status === SUCCEEDED;
   const result = job.data?.result ?? null;
   const isStored =
@@ -214,16 +216,18 @@ function PlanNextWeek() {
       {isRunning && (
         <span className="text-xs text-muted-foreground">The coach is planning next week.</span>
       )}
-      {isStored && <span className="text-xs text-moderate-ink">Next week is planned.</span>}
-      {isNotStored && (
+      {isPreviousShown && isStored && (
+        <span className="text-xs text-moderate-ink">Next week is planned.</span>
+      )}
+      {isPreviousShown && isNotStored && (
         <span role="alert" className="text-xs text-maximal-ink">
           The coach proposed a week that breaks the rules or your inputs changed meanwhile: nothing
           was stored. Ask again.
         </span>
       )}
       {ask.isError && <ProblemMessage error={ask.error} />}
-      {job.isError && <ProblemMessage error={job.error} />}
-      {job.data?.failure != null && <ProblemMessage error={job.data.failure} />}
+      {jobError !== null && <ProblemMessage error={jobError} />}
+      {isPreviousShown && job.data?.failure != null && <ProblemMessage error={job.data.failure} />}
       <Button
         variant="outline"
         size="sm"
