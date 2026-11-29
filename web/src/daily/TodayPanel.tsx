@@ -37,8 +37,8 @@ export function TodayPanel() {
 }
 
 /**
- * Show the sessions planned today, from the current week's plan. A failed read of the
- * week is told once, by the week strip.
+ * Show the sessions planned today, from the current week's plan. Why the week could not
+ * be read is told once, by the week strip; the brief only says it is not available.
  *
  * @returns The brief.
  */
@@ -59,6 +59,11 @@ function PlannedToday() {
       <CardTitle id="brief-title">Today's brief</CardTitle>
       {week.isPending && (
         <p className="m-0 text-sm text-muted-foreground">Loading today's session.</p>
+      )}
+      {week.isLoadingError && (
+        <p className="m-0 text-sm text-muted-foreground">
+          Not available: the week could not be read.
+        </p>
       )}
       {hasNoPlan && <p className="m-0 text-sm text-muted-foreground">No plan for this week yet.</p>}
       {plan !== undefined && !hasSessions && (

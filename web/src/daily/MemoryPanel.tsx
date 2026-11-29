@@ -38,6 +38,11 @@ export function MemoryPanel() {
         {memory.isPending && (
           <span className="text-sm text-muted-foreground">Loading the memory.</span>
         )}
+        {memory.isLoadingError && (
+          <span className="text-sm text-muted-foreground">
+            Not available: the memory could not be read.
+          </span>
+        )}
         {memory.data !== undefined && <Remembered memory={memory.data} />}
       </Card>
       <RecentFacts />
