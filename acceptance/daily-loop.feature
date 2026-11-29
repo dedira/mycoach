@@ -82,3 +82,9 @@ Feature: Daily coaching loop
     When the athlete taps 5 for Friday's indoor ride, then taps 7 on it again
     Then the second tap is refused, the ride no longer waiting for an effort
     And the ride is recorded with an effort of 5, without a call to a model
+
+  @AC-311 @N-06 @N-07 @poc @deterministic
+  Scenario: A tap sent again after its effort was removed is refused
+    Given a 45-minute indoor ride was imported for Friday
+    When the athlete taps 5 for Friday's indoor ride, removes that effort, then the same tap arrives again
+    Then the late tap is refused as removed, and no effort is recorded for the ride

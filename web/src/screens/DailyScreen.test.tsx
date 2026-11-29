@@ -197,6 +197,31 @@ describe("DailyScreen", () => {
     expect(todayReads).toBeGreaterThan(1);
   });
 
+  it("draws a new tap after a refused one, even for the same effort", async () => {
+    const removed: Problem = { kind: "conflict", detail: "The effort of this tap was removed." };
+    const tapIds: string[] = [];
+    apiServer.use(
+      http.get("/api/v1/today", () => HttpResponse.json(todayWithRide())),
+      http.post("/api/v1/efforts", async ({ request }) => {
+        const body = (await request.json()) as { tap_id: string };
+        tapIds.push(body.tap_id);
+        const isFirst = tapIds.length === 1;
+        return isFirst
+          ? HttpResponse.json(removed, { status: 409 })
+          : HttpResponse.json(ratedEffort(5));
+      }),
+    );
+
+    openDaily();
+    fireEvent.click(await screen.findByRole("button", { name: "Effort 5 of 10, moderate" }));
+    expect(await screen.findByText(removed.detail)).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "Effort 5 of 10, moderate" }));
+
+    expect(await screen.findByText(/Saved for .*: 5\/10/)).toBeInTheDocument();
+    expect(tapIds).toHaveLength(2);
+    expect(tapIds[1]).not.toBe(tapIds[0]);
+  });
+
   it("sends the same tap again under the same identifier after a failed send", async () => {
     const busy: Problem = { kind: "busy", detail: "Another write held the lock too long." };
     const tapIds: string[] = [];

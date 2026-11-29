@@ -9,7 +9,8 @@ import { useState } from "react";
 
 import { api, EFFORTS_PATH, FACTS_PATH, TODAY_PATH, WEEK_PATH } from "@/api/client";
 import { newClientId } from "@/api/clientId";
-import { isConflict, isProblem, NOT_FOUND } from "@/api/errors";
+import { isConflict, isNotFound } from "@/api/errors";
+import { isLasting } from "@/api/jobs";
 import type { components } from "@/api/schema";
 import { EffortBadge, SOLIDS, TINTS, TONE_LABELS } from "@/components/EffortBadge";
 import { ProblemMessage } from "@/components/ProblemMessage";
@@ -167,7 +168,7 @@ function Rating({
    * @param error - Why the tap was refused.
    */
   function readDueAgain(error: unknown): void {
-    const isOutdated = (isProblem(error) && error.kind === NOT_FOUND) || isConflict(error);
+    const isOutdated = isNotFound(error) || isConflict(error);
     if (isOutdated) {
       void queryClient.invalidateQueries({ queryKey: ["get", TODAY_PATH] });
     }
@@ -191,8 +192,9 @@ function Rating({
   }
 
   /**
-   * Record an effort tapped. The same effort tapped again after a failure is sent under
-   * the same identifier, so a first send whose answer was lost is not recorded twice.
+   * Record an effort tapped. The same effort tapped again after a failure that may pass
+   * is sent under the same identifier, so a first send whose answer was lost is not
+   * recorded twice; after a refusal, a new tap is drawn.
    *
    * @param value - The effort tapped.
    */
@@ -200,7 +202,7 @@ function Rating({
     if (session.activity_id === null) {
       return;
     }
-    const isRetry = rate.isError && tap?.effort === value;
+    const isRetry = rate.isError && !isLasting(rate.error) && tap?.effort === value;
     const sent: Tap = isRetry ? tap : { tapId: newClientId(), effort: value };
     setTap(sent);
     rate.mutate({

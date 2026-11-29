@@ -26,9 +26,9 @@ from tests.fixtures import load_garmin_payload
 from tests.fixtures.recorded_week import VIRTUAL_RIDE, VIRTUAL_RIDE_DAY
 from tests.fixtures.simulated_mistral import SimulatedMistral
 from tests.functional.daily_view import served_daily_view
-from tests.functional.product import Product
+from tests.functional.product import FACT_REMOVALS, FACTS, Product
 
-BUILT_SCENARIOS = frozenset({"AC-308", "AC-309", "AC-310"})
+BUILT_SCENARIOS = frozenset({"AC-308", "AC-309", "AC-310", "AC-311"})
 """Scenarios of the feature whose behaviour is fully built and verified here."""
 
 EFFORTS = "/efforts"
@@ -186,3 +186,44 @@ def second_refused(refusals: list[dict[str, object]]) -> None:
     assert len(refusals) == 1
     assert refusals[0]["status"] == HTTPStatus.NOT_FOUND
     assert refusals[0]["kind"] == ErrorKind.NOT_FOUND
+
+
+@when(
+    parsers.parse(
+        "the athlete taps {effort:d} for Friday's indoor ride, removes that effort,"
+        " then the same tap arrives again"
+    )
+)
+def taps_removes_then_again(
+    product: Product, refusals: list[dict[str, object]], effort: int
+) -> None:
+    """Rate the ride, remove the fact as the facts list shows it, then resend the tap.
+
+    Args:
+        product: The product's API.
+        refusals: Answers the API refused.
+        effort: The effort tapped.
+    """
+    tap = {"tap_id": str(uuid.uuid4()), "activity_id": RIDE_ID, "effort": effort}
+    product.post(EFFORTS, tap)
+    listed = product.get(FACTS)["facts"]
+    product.post(
+        FACT_REMOVALS,
+        {"facts": [{"index": item["index"], "fact": item["fact"]} for item in listed]},
+    )
+    answer = product.client.post(f"{API_PREFIX}{EFFORTS}", json=tap)
+    refusals.append({"status": answer.status_code, **answer.json()})
+
+
+@then("the late tap is refused as removed, and no effort is recorded for the ride")
+def late_tap_refused(load_dir: Path, refusals: list[dict[str, object]]) -> None:
+    """The API answered a conflict, and the journal holds no fact.
+
+    Args:
+        load_dir: Data directory.
+        refusals: Answers the API refused.
+    """
+    assert len(refusals) == 1
+    assert refusals[0]["status"] == HTTPStatus.CONFLICT
+    assert refusals[0]["kind"] == ErrorKind.CONFLICT
+    assert LocalJournal(load_dir, write_lock()).facts() == []

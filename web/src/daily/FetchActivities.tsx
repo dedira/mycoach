@@ -15,7 +15,7 @@ import {
   TODAY_PATH,
   WEEK_PATH,
 } from "@/api/client";
-import { isConflict, isProblem, NOT_FOUND } from "@/api/errors";
+import { isConflict, isNotFound } from "@/api/errors";
 import {
   freshUntilFinished,
   isFinished,
@@ -116,7 +116,7 @@ export function FetchActivities() {
     },
   );
   const { data } = job;
-  const isNeverFetched = isProblem(latest.error) && latest.error.kind === NOT_FOUND;
+  const isNeverFetched = isNotFound(latest.error);
   const hasStarted = startedId !== null;
   const jobError = lastingError(job);
   const hasLastingFailure = jobError !== null;
