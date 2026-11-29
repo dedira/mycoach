@@ -89,7 +89,7 @@ export function FetchActivities() {
   const found = latest.data;
   const isClash = isConflict(start.error);
   const isFoundAfterClash =
-    isClash && found !== undefined && latest.dataUpdatedAt > start.submittedAt;
+    isClash && found !== undefined && latest.dataUpdatedAt >= start.submittedAt;
   useEffect(() => {
     if (found === undefined) {
       return;
@@ -124,7 +124,9 @@ export function FetchActivities() {
   const isStartedUnread = hasStarted && data === undefined && !hasLastingFailure;
   const isFoundRunning = found !== undefined && !isFinished(found);
   const isFoundUnread = !hasStarted && isFoundRunning && data === undefined && !hasLastingFailure;
-  const isClashRead = isClash && latest.isFetching;
+  const lastAnswerAt = Math.max(latest.dataUpdatedAt, latest.errorUpdatedAt);
+  const hasLatestAnsweredSince = lastAnswerAt >= start.submittedAt;
+  const isClashRead = isClash && !hasLatestAnsweredSince;
   const isRunning =
     start.isPending || isClashRead || isStartedUnread || isFoundUnread || isReadRunning;
   const result = data?.status === SUCCEEDED ? data.result : null;
