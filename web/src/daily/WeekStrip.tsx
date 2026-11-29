@@ -17,6 +17,7 @@ import {
 } from "@/api/jobs";
 import type { components } from "@/api/schema";
 import { ProblemMessage } from "@/components/ProblemMessage";
+import { ReadProblem } from "@/components/ReadProblem";
 import { EffortBadge, type Tone } from "@/components/EffortBadge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -66,7 +67,7 @@ export function WeekStrip() {
         </div>
       </div>
       {week.isPending && <p className="m-0 text-sm text-muted-foreground">Loading the week.</p>}
-      {week.isError && <ProblemMessage error={week.error} />}
+      <ReadProblem read={week} />
       {week.data !== undefined && <Days week={week.data} />}
     </Card>
   );

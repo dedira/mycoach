@@ -8,6 +8,7 @@ import { api, FACTS_PATH, MEMORY_PATH, TODAY_PATH, WEEK_PATH } from "@/api/clien
 import type { components } from "@/api/schema";
 import { describeFact } from "@/chat/describeFact";
 import { ProblemMessage } from "@/components/ProblemMessage";
+import { ReadProblem } from "@/components/ReadProblem";
 import { EffortBadge } from "@/components/EffortBadge";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -29,7 +30,7 @@ export function MemoryPanel() {
     <div className="flex min-w-0 flex-col gap-4">
       <Card aria-labelledby="waiting-title">
         <CardTitle id="waiting-title">Waiting for you</CardTitle>
-        {memory.isError && <ProblemMessage error={memory.error} />}
+        <ReadProblem read={memory} />
         {memory.data !== undefined && <Pending memory={memory.data} />}
       </Card>
       <Card aria-labelledby="remembered-title">
@@ -37,7 +38,6 @@ export function MemoryPanel() {
         {memory.isPending && (
           <span className="text-sm text-muted-foreground">Loading the memory.</span>
         )}
-        {memory.isError && <ProblemMessage error={memory.error} />}
         {memory.data !== undefined && <Remembered memory={memory.data} />}
       </Card>
       <RecentFacts />
@@ -176,7 +176,7 @@ function RecentFacts() {
   return (
     <Card aria-labelledby="facts-title">
       <CardTitle id="facts-title">Recorded lately</CardTitle>
-      {facts.isError && <ProblemMessage error={facts.error} />}
+      <ReadProblem read={facts} />
       {remove.isError && <ProblemMessage error={remove.error} />}
       {hasNone && <span className="text-sm text-muted-foreground">Nothing recorded yet.</span>}
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
