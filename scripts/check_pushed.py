@@ -61,7 +61,8 @@ KEPT_VARIABLES = frozenset(
 
 RUNNER_VARIABLES = {"TZ": "UTC", "LANG": "C.UTF-8", "CI": "true"}
 """Time zone, locale and CI flag of the GitHub runners, so a test that depends on them
-fails here as it would in CI."""
+fails here as it would in CI. The locale matches the runners on Linux only: macOS has no
+`C.UTF-8` and falls back to `C`, still reading and writing UTF-8."""
 
 UNSUPPORTED_PLATFORM = "win32"
 """Platform whose file locks the check cannot take."""
