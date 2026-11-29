@@ -3,10 +3,7 @@
  * days the API gives.
  */
 
-import { UnreadableRecord } from "@/api/errors";
-
-/** Shape of a day as the API gives it. */
-const ISO_DAY = /^(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})$/;
+import { parseDay } from "@/format";
 
 /** Days in a week. */
 const DAYS_IN_WEEK = 7;
@@ -28,14 +25,10 @@ export function isoDay(date: Date): string {
  *
  * @param weekStart - Its Monday, as the API gives it.
  * @returns Its days, Monday first.
- * @throws {UnreadableRecord} When it is not a day.
+ * @throws {UnreadableRecord} When it is not a day of the calendar.
  */
 export function weekDays(weekStart: string): string[] {
-  const groups = ISO_DAY.exec(weekStart)?.groups;
-  if (groups === undefined) {
-    throw new UnreadableRecord(`The coach sent a week the app cannot read: ${weekStart}`);
-  }
-  const monday = new Date(Number(groups.year), Number(groups.month) - 1, Number(groups.day));
+  const monday = parseDay(weekStart);
   return Array.from({ length: DAYS_IN_WEEK }, (_, offset) => {
     const date = new Date(monday);
     date.setDate(monday.getDate() + offset);

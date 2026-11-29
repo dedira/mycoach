@@ -18,13 +18,13 @@ const DAY_FORMAT = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
 });
 
 /**
- * Write a day the API gives as `YYYY-MM-DD`, in the athlete's calendar.
+ * Read a day the API gives as `YYYY-MM-DD`, at midnight in the athlete's calendar.
  *
  * @param isoDay - The day.
- * @returns The day in words.
- * @throws {UnreadableRecord} When it is not a day of the calendar.
+ * @returns The day.
+ * @throws {UnreadableRecord} When it is not a day of the calendar, such as 30 February.
  */
-export function formatDay(isoDay: string): string {
+export function parseDay(isoDay: string): Date {
   const groups = ISO_DAY.exec(isoDay)?.groups;
   const year = Number(groups?.year);
   const month = Number(groups?.month);
@@ -37,7 +37,18 @@ export function formatDay(isoDay: string): string {
   if (!isCalendarDay) {
     throw new UnreadableRecord(`The coach sent a day the app cannot read: ${isoDay}`);
   }
-  return DAY_FORMAT.format(date);
+  return date;
+}
+
+/**
+ * Write a day the API gives as `YYYY-MM-DD`, in the athlete's calendar.
+ *
+ * @param isoDay - The day.
+ * @returns The day in words.
+ * @throws {UnreadableRecord} When it is not a day of the calendar.
+ */
+export function formatDay(isoDay: string): string {
+  return DAY_FORMAT.format(parseDay(isoDay));
 }
 
 /**
