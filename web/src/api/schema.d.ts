@@ -59,7 +59,7 @@ export interface paths {
         };
         /**
          * Read Load
-         * @description Give the training load up to today.
+         * @description Give the training load up to today, and where a missing heart rate profile goes.
          *
          *     Returns:
          *         The load.
@@ -1024,6 +1024,37 @@ export interface components {
          */
         LoadOrigin: "recorded" | "reported";
         /**
+         * LoadReading
+         * @description The load up to today, with where the heart rate profile is looked for.
+         *
+         *     Attributes:
+         *         heart_rate_profile_missing_at: The file the heart rate profile is read from, when
+         *             it does not exist and the cross-check is off; None when the profile was read.
+         */
+        LoadReading: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Sessions */
+            sessions: components["schemas"]["SessionLoad"][];
+            short: components["schemas"]["WindowTotals"];
+            long: components["schemas"]["WindowTotals"];
+            /** Spikes */
+            spikes: components["schemas"]["Spike"][];
+            /** Runs Without Reference */
+            runs_without_reference: string[];
+            /** Unassigned Reports */
+            unassigned_reports: components["schemas"]["UnassignedReport"][];
+            /** Undated Reports */
+            undated_reports: number;
+            /** Heart Rate Profile Known */
+            heart_rate_profile_known: boolean;
+            /** Heart Rate Profile Missing At */
+            heart_rate_profile_missing_at: string | null;
+        };
+        /**
          * LoadSummary
          * @description Load up to one day.
          *
@@ -1978,7 +2009,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LoadSummary"];
+                    "application/json": components["schemas"]["LoadReading"];
                 };
             };
             /** @description The server cannot read its files or settings, or failed */

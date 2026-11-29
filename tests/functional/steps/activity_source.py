@@ -10,13 +10,14 @@ import getpass
 import json
 from collections.abc import Iterator
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import UTC, date, datetime, time
 from pathlib import Path
 from typing import Any, NamedTuple
 
 import httpx
 import pytest
 import respx
+import time_machine
 from pytest_bdd import given, parsers, then, when
 
 from mycoach.application.fetching import API_KEY_ENV
@@ -35,6 +36,10 @@ from tests.functional.product import FETCHES, Product
 
 BUILT_SCENARIOS = frozenset({"AC-700", "AC-701", "AC-702", "AC-703", "AC-705"})
 """Scenarios of the feature whose behaviour is fully built and verified here."""
+
+FETCH_HOUR = time(12)
+"""Hour of the last day a scenario fetches on, in UTC: on the server's clock that day or
+the next one, never the day before, in every time zone."""
 
 API_KEY = "functional-test-key"  # pragma: allowlist secret
 """Personal key configured for every scenario."""
@@ -288,7 +293,10 @@ def _serve(garmin: respx.MockRouter, fetch_run: FetchRun, names: tuple[str, ...]
 
 
 def _fetch(fetch_run: FetchRun, product: Product, since: str, until: str) -> None:
-    """Fetch a window through the API and keep the ended job.
+    """Fetch a window through the API on its last day, and keep the ended job.
+
+    The recorded activities are dated in the future, which the API refuses, so the clock
+    is set to the last day, as on the day the athlete would fetch it.
 
     Args:
         fetch_run: Run to fill.
@@ -297,7 +305,9 @@ def _fetch(fetch_run: FetchRun, product: Product, since: str, until: str) -> Non
         until: Last day.
     """
     fetch_run.since, fetch_run.until = date.fromisoformat(since), date.fromisoformat(until)
-    fetch_run.job = product.run_job(FETCHES, {"since": since, "until": until})
+    on_last_day = datetime.combine(fetch_run.until, FETCH_HOUR, tzinfo=UTC)
+    with time_machine.travel(on_last_day, tick=True):
+        fetch_run.job = product.run_job(FETCHES, {"since": since, "until": until})
 
 
 def _summary(activity: dict[str, Any]) -> str:

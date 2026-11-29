@@ -11,6 +11,7 @@ week was stored and passes, to check it before committing.
 
 import json
 import os
+import sys
 import tempfile
 import time
 from pathlib import Path
@@ -95,10 +96,13 @@ def main_record() -> None:
             try:
                 outcome = propose_next_week()
             except MyCoachError as error:
-                print(f"the proposal failed: {error}, {len(captured)} calls recorded")
-            else:
-                passes = outcome.checked is not None and outcome.checked.report.passes
-                print(f"stored and passing: {passes}, {len(captured)} calls")
+                print(f"the proposal failed: {error}; nothing written", file=sys.stderr)
+                sys.exit(1)
+    passes = outcome.checked is not None and outcome.checked.report.passes
+    if not passes:
+        print("the week was not stored or does not pass; nothing written", file=sys.stderr)
+        sys.exit(1)
+    print(f"stored and passing, {len(captured)} calls recorded")
     PLANNING_RECORDINGS_FILE.write_text(
         json.dumps(captured, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )

@@ -56,7 +56,7 @@
     "/api/v1/load": {
       "get": {
         "summary": "Read Load",
-        "description": "Give the training load up to today.\n\nReturns:\n    The load.",
+        "description": "Give the training load up to today, and where a missing heart rate profile goes.\n\nReturns:\n    The load.",
         "operationId": "read_load",
         "responses": {
           "200": {
@@ -64,7 +64,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LoadSummary"
+                  "$ref": "#/components/schemas/LoadReading"
                 }
               }
             }
@@ -2072,6 +2072,83 @@
         ],
         "title": "LoadOrigin",
         "description": "Where the duration and measurements of a session come from."
+      },
+      "LoadReading": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/SessionLoad"
+            },
+            "type": "array",
+            "title": "Sessions"
+          },
+          "short": {
+            "$ref": "#/components/schemas/WindowTotals"
+          },
+          "long": {
+            "$ref": "#/components/schemas/WindowTotals"
+          },
+          "spikes": {
+            "items": {
+              "$ref": "#/components/schemas/Spike"
+            },
+            "type": "array",
+            "title": "Spikes"
+          },
+          "runs_without_reference": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Runs Without Reference"
+          },
+          "unassigned_reports": {
+            "items": {
+              "$ref": "#/components/schemas/UnassignedReport"
+            },
+            "type": "array",
+            "title": "Unassigned Reports"
+          },
+          "undated_reports": {
+            "type": "integer",
+            "title": "Undated Reports"
+          },
+          "heart_rate_profile_known": {
+            "type": "boolean",
+            "title": "Heart Rate Profile Known"
+          },
+          "heart_rate_profile_missing_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heart Rate Profile Missing At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "sessions",
+          "short",
+          "long",
+          "spikes",
+          "runs_without_reference",
+          "unassigned_reports",
+          "undated_reports",
+          "heart_rate_profile_known",
+          "heart_rate_profile_missing_at"
+        ],
+        "title": "LoadReading",
+        "description": "The load up to today, with where the heart rate profile is looked for.\n\nAttributes:\n    heart_rate_profile_missing_at: The file the heart rate profile is read from, when\n        it does not exist and the cross-check is off; None when the profile was read."
       },
       "LoadSummary": {
         "properties": {

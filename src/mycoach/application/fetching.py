@@ -24,8 +24,12 @@ KEY_HINT = "create a key in Garmin Connect settings and put it in the .env file"
 """Where the athlete gets the key and puts it."""
 
 DEFAULT_WINDOW_DAYS = 28
-"""Days fetched when no window is given: the long load window, so a correction made on
-the activity platform within it is read again."""
+"""Days fetched when no window is given, the last day included: the long load window, so
+a correction made on the activity platform within it is read again."""
+
+LONGEST_WINDOW_DAYS = 366
+"""Most days one fetch reads, both ends included: a year, leap day too. The coach reads
+far less, and a longer window would only load the activity platform."""
 
 
 class FetchedActivities(BaseModel):
@@ -101,13 +105,23 @@ def fetch_window(since: date | None, until: date | None) -> FetchWindow:
         The window.
 
     Raises:
-        FetchWindowError: The first day comes after the last one.
+        FetchWindowError: The last day is after today, the first day comes after the last
+            one, or the window is longer than `LONGEST_WINDOW_DAYS`.
     """
-    last = until or datetime.now().astimezone().date()
-    first = since or last - timedelta(days=DEFAULT_WINDOW_DAYS)
+    today = datetime.now().astimezone().date()
+    last = until or today
+    first = since or last - timedelta(days=DEFAULT_WINDOW_DAYS - 1)
+    if last > today:
+        raise FetchWindowError(f"The last day {last} is after today {today}: no activity yet")
     if first > last:
         raise FetchWindowError(
             f"The first day {first} comes after the last day {last}: swap or change them"
+        )
+    days = (last - first).days + 1
+    if days > LONGEST_WINDOW_DAYS:
+        raise FetchWindowError(
+            f"The window from {first} to {last} spans {days} days, more than"
+            f" {LONGEST_WINDOW_DAYS}: fetch it in parts"
         )
     return FetchWindow(since=first, until=last)
 
