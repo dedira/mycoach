@@ -15,7 +15,7 @@ import {
   TODAY_PATH,
   WEEK_PATH,
 } from "@/api/client";
-import { CONFLICT, isProblem, NOT_FOUND } from "@/api/errors";
+import { isConflict, isProblem, NOT_FOUND } from "@/api/errors";
 import {
   freshUntilFinished,
   isFinished,
@@ -73,25 +73,36 @@ export function FetchActivities() {
 
   /**
    * Follow the fetch running on the server when a new one is refused for clashing with
-   * it: the last fetch is read again and followed as if asked for here. A fetch started
-   * here is never replaced, since the button is only enabled once it ended.
+   * it: the last fetch is read again and followed as if asked for here, today and the
+   * week read again once it succeeds, even if it ended meanwhile. A fetch started here is
+   * never replaced, since the button is only enabled once it ended. When no fetch can be
+   * found again, the clash is told.
    *
    * @param error - Why the new fetch was refused.
    */
   function followRunning(error: unknown): void {
-    const isClash = isProblem(error) && error.kind === CONFLICT;
-    if (isClash) {
+    if (isConflict(error)) {
       setStartedId(null);
       void queryClient.invalidateQueries({ queryKey: ["get", FETCHES_LATEST_PATH] });
     }
   }
   const found = latest.data;
+  const isClash = isConflict(start.error);
+  const isFoundAfterClash =
+    isClash && found !== undefined && latest.dataUpdatedAt > start.submittedAt;
   useEffect(() => {
-    const isFoundRunning = found !== undefined && !isFinished(found);
+    if (found === undefined) {
+      return;
+    }
+    if (isFoundAfterClash) {
+      awaitedId.current = found.job_id;
+      return;
+    }
+    const isFoundRunning = !isFinished(found);
     if (isFoundRunning) {
       awaitedId.current ??= found.job_id;
     }
-  }, [found]);
+  }, [found, isFoundAfterClash]);
   const followedId = startedId ?? found?.job_id ?? null;
   const job = api.useQuery(
     "get",
@@ -113,10 +124,12 @@ export function FetchActivities() {
   const isStartedUnread = hasStarted && data === undefined && !hasLastingFailure;
   const isFoundRunning = found !== undefined && !isFinished(found);
   const isFoundUnread = !hasStarted && isFoundRunning && data === undefined && !hasLastingFailure;
-  const isRunning = start.isPending || isStartedUnread || isFoundUnread || isReadRunning;
+  const isClashRead = isClash && latest.isFetching;
+  const isRunning =
+    start.isPending || isClashRead || isStartedUnread || isFoundUnread || isReadRunning;
   const result = data?.status === SUCCEEDED ? data.result : null;
   const isOver = !isRunning;
-  const isClashFollowed = isProblem(start.error) && start.error.kind === CONFLICT;
+  const isClashFollowed = isClashRead || isFoundAfterClash;
   const hasStartFailed = start.isError && !isClashFollowed;
   const isStartAsked = start.isPending || hasStartFailed;
   const isPreviousShown = isOver && !hasStartFailed;

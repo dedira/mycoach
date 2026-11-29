@@ -13,6 +13,16 @@ export const NOT_FOUND: components["schemas"]["ErrorKind"] = "not_found";
 /** Kind of the problem answered for a request that clashes with one under way. */
 export const CONFLICT: components["schemas"]["ErrorKind"] = "conflict";
 
+/**
+ * Tell whether a call was refused for clashing with one under way.
+ *
+ * @param error - What the call failed with, `null` when it did not.
+ * @returns Whether the API answered a conflict.
+ */
+export function isConflict(error: unknown): boolean {
+  return isProblem(error) && error.kind === CONFLICT;
+}
+
 /** Base of every error the app raises itself, with a message for the athlete. */
 export class AppError extends Error {
   /**

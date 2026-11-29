@@ -24,8 +24,11 @@ const FETCHED = {
 /** Reads failing before the query gives up: a first attempt and its two retries. */
 const ATTEMPTS_OF_ONE_READ = 3;
 
-/** What a start answers when the activity platform key is missing. */
-const NO_KEY: Problem = { kind: "configuration", detail: "The activity platform key is missing." };
+/** What a start answers when the server is busy: it is not asked again by itself. */
+const BUSY_START: Problem = { kind: "busy", detail: "The server is busy." };
+
+/** What a fetch of one activity brought. */
+const FETCHED_ONE = { ...FETCHED, activities: [fetchedActivity()], issues: { "1": [] } };
 
 /** What a start answers when other days are being fetched. */
 const CLASH: Problem = {
@@ -222,14 +225,14 @@ describe("FetchActivities", () => {
     const broken: Problem = { kind: "internal", detail: "The server failed." };
     apiServer.use(
       http.get("/api/v1/fetches/latest", () => HttpResponse.json(broken, { status: 500 })),
-      http.post("/api/v1/fetches", () => HttpResponse.json(NO_KEY, { status: 500 })),
+      http.post("/api/v1/fetches", () => HttpResponse.json(BUSY_START, { status: 503 })),
     );
 
     openDaily();
     expect(await screen.findByText(broken.detail)).toBeInTheDocument();
     fireEvent.click(await fetchButton());
 
-    expect(await screen.findByText(NO_KEY.detail)).toBeInTheDocument();
+    expect(await screen.findByText(BUSY_START.detail)).toBeInTheDocument();
     expect(screen.queryByText(broken.detail)).toBeNull();
   });
 
@@ -253,7 +256,7 @@ describe("FetchActivities", () => {
       ),
       http.post("/api/v1/fetches", () => {
         started += 1;
-        return HttpResponse.json(NO_KEY, { status: 500 });
+        return HttpResponse.json(BUSY_START, { status: 503 });
       }),
       http.get("/api/v1/fetches/f-1", () =>
         HttpResponse.json(fetchJob({ status: "succeeded", result: FETCHED })),
@@ -264,7 +267,7 @@ describe("FetchActivities", () => {
     expect(await screen.findByText(/Fetched 2 activities/)).toBeInTheDocument();
     fireEvent.click(await fetchButton());
 
-    expect(await screen.findByText(NO_KEY.detail)).toBeInTheDocument();
+    expect(await screen.findByText(BUSY_START.detail)).toBeInTheDocument();
     expect(started).toBe(1);
     expect(screen.queryByText(/Fetched 2 activities/)).toBeNull();
   });
@@ -315,6 +318,7 @@ describe("FetchActivities", () => {
 
   it("follows the clashing fetch once a fetch started here ended", async () => {
     let started = 0;
+    let clashReads = 0;
     let latestReads = 0;
     apiServer.use(
       http.get("/api/v1/fetches/latest", () => {
@@ -334,9 +338,16 @@ describe("FetchActivities", () => {
       http.get("/api/v1/fetches/f-1", () =>
         HttpResponse.json(fetchJob({ status: "succeeded", result: FETCHED })),
       ),
-      http.get("/api/v1/fetches/f-2", () =>
-        HttpResponse.json(fetchJob({ job_id: "f-2", status: "running" })),
-      ),
+      http.get("/api/v1/fetches/f-2", () => {
+        clashReads += 1;
+        const isDone = clashReads > 1;
+        return HttpResponse.json(
+          fetchJob({
+            job_id: "f-2",
+            ...(isDone ? { status: "succeeded", result: FETCHED_ONE } : { status: "running" }),
+          }),
+        );
+      }),
     );
 
     openDaily();
@@ -348,6 +359,63 @@ describe("FetchActivities", () => {
     expect(screen.queryByText(/Fetched 2 activities/)).toBeNull();
     expect(screen.queryByText(CLASH.detail)).toBeNull();
     expect(await fetchButton()).toBeDisabled();
+    expect(await screen.findByText(/Fetched 1 activity/, {}, AFTER_ONE_POLL)).toBeInTheDocument();
+  });
+
+  it("reads today again when the clashing fetch already ended once it is found", async () => {
+    let todayReads = 0;
+    let latestReads = 0;
+    apiServer.use(
+      http.get("/api/v1/today", () => {
+        todayReads += 1;
+        return HttpResponse.json(dueToday());
+      }),
+      http.get("/api/v1/fetches/latest", () => {
+        latestReads += 1;
+        const isFirst = latestReads === 1;
+        return isFirst
+          ? HttpResponse.json(NEVER_FETCHED, { status: 404 })
+          : HttpResponse.json(fetchJob({ job_id: "f-2", status: "succeeded", result: FETCHED }));
+      }),
+      http.post("/api/v1/fetches", () => HttpResponse.json(CLASH, { status: 409 })),
+      http.get("/api/v1/fetches/f-2", () =>
+        HttpResponse.json(fetchJob({ job_id: "f-2", status: "succeeded", result: FETCHED })),
+      ),
+    );
+
+    openDaily();
+    const button = await fetchButton();
+    await waitFor(() => {
+      expect(todayReads).toBe(1);
+    });
+    fireEvent.click(button);
+
+    expect(await screen.findByText(/Fetched 2 activities/)).toBeInTheDocument();
+    expect(screen.queryByText(CLASH.detail)).toBeNull();
+    await waitFor(() => {
+      expect(todayReads).toBeGreaterThan(1);
+    });
+  });
+
+  it("says why a new fetch clashed when no running fetch can be found", async () => {
+    const broken: Problem = { kind: "internal", detail: "The server failed." };
+    let latestReads = 0;
+    apiServer.use(
+      http.get("/api/v1/fetches/latest", () => {
+        latestReads += 1;
+        const isFirst = latestReads === 1;
+        return isFirst
+          ? HttpResponse.json(NEVER_FETCHED, { status: 404 })
+          : HttpResponse.json(broken, { status: 500 });
+      }),
+      http.post("/api/v1/fetches", () => HttpResponse.json(CLASH, { status: 409 })),
+    );
+
+    openDaily();
+    fireEvent.click(await fetchButton());
+
+    expect(await screen.findByText(CLASH.detail)).toBeInTheDocument();
+    expect(await fetchButton()).toBeEnabled();
   });
 
   it("still says the fetch runs while its job cannot be read for a passing reason", async () => {
