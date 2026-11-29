@@ -114,7 +114,8 @@ class SessionFact(BaseModel):
 
     Attributes:
         kind: Always `FactKind.SESSION`.
-        message_id: Message the fact came from.
+        message_id: Message the fact came from, or the tap, for an effort tapped in the
+            debrief.
         status: Announced or already done.
         day: Date of the session, None when the athlete did not say.
         sport: Sport, None when the athlete did not say.

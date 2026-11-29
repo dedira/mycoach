@@ -54,6 +54,9 @@ export const TODAY_PATH = "/api/v1/today";
 /** Address of the memory, read again once a message or a decision may have changed it. */
 export const MEMORY_PATH = "/api/v1/memory";
 
+/** Address that records an effort tapped on an activity of the debrief. */
+export const EFFORTS_PATH = "/api/v1/efforts";
+
 /** Address of the recorded facts, read again once a message or a removal changed them. */
 export const FACTS_PATH = "/api/v1/facts";
 

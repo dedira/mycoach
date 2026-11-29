@@ -197,6 +197,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/efforts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rate Tapped Effort
+         * @description Record the effort the athlete tapped on an activity of the debrief, without a model.
+         *
+         *     Args:
+         *         tap: The tap.
+         *
+         *     Returns:
+         *         The reported session recorded, or the one the same tap recorded before.
+         */
+        post: operations["rate_tapped_effort"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/facts/removals": {
         parameters: {
             query?: never;
@@ -827,6 +853,26 @@ export interface components {
          */
         EffortSource: "rated" | "level" | "unknown";
         /**
+         * EffortTap
+         * @description An effort the athlete tapped on an activity of the debrief.
+         *
+         *     Attributes:
+         *         tap_id: Identifier the client draws for the tap, the same when it sends it again.
+         *         activity_id: The activity, as the debrief lists it.
+         *         effort: The effort tapped.
+         */
+        EffortTap: {
+            /**
+             * Tap Id
+             * Format: uuid
+             */
+            tap_id: string;
+            /** Activity Id */
+            activity_id: string;
+            /** Effort */
+            effort: number;
+        };
+        /**
          * ErrorKind
          * @description What went wrong, so a client knows what the athlete can do about it.
          * @enum {string}
@@ -1423,6 +1469,19 @@ export interface components {
          */
         QualityIssue: "elevation_below_ground" | "elevation_gain_too_steep" | "effort_speed_impossible";
         /**
+         * RatedEffort
+         * @description An effort recorded from a tap.
+         *
+         *     Attributes:
+         *         fact: The reported session recorded for the activity.
+         *         recorded: False when the same tap had already recorded it.
+         */
+        RatedEffort: {
+            fact: components["schemas"]["SessionFact"];
+            /** Recorded */
+            recorded: boolean;
+        };
+        /**
          * RecordedFacts
          * @description Every recorded fact with its reference, and the messages they come from.
          *
@@ -1474,7 +1533,8 @@ export interface components {
          *
          *     Attributes:
          *         kind: Always `FactKind.SESSION`.
-         *         message_id: Message the fact came from.
+         *         message_id: Message the fact came from, or the tap, for an effort tapped in the
+         *             debrief.
          *         status: Announced or already done.
          *         day: Date of the session, None when the athlete did not say.
          *         sport: Sport, None when the athlete did not say.
@@ -2227,6 +2287,75 @@ export interface operations {
                 };
             };
             /** @description The path does not hold a whole identifier */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The server cannot read or write its files, or failed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Another write held the lock too long: try again */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    rate_tapped_effort: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EffortTap"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RatedEffort"];
+                };
+            };
+            /** @description No activity waiting for an effort that a rating can reach has this identifier */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The tap identifier already recorded another effort */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body holds no tap identifier, activity or effort */
             422: {
                 headers: {
                     [name: string]: unknown;

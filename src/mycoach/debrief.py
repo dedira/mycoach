@@ -18,8 +18,14 @@ from pydantic import BaseModel, ConfigDict
 
 from mycoach.activities import SportFamily
 from mycoach.days import WEEKDAY_ORDER, Weekday
-from mycoach.facts import MAX_EFFORT, MIN_EFFORT
-from mycoach.load import EffortSource, LoadOrigin, LoadSummary, SessionLoad
+from mycoach.facts import MAX_EFFORT, MIN_EFFORT, Sport
+from mycoach.load import (
+    FACT_SPORT_FAMILIES,
+    EffortSource,
+    LoadOrigin,
+    LoadSummary,
+    SessionLoad,
+)
 
 EFFORT_QUESTION = (
     f"How hard did each one feel, from {MIN_EFFORT} to {MAX_EFFORT}? Answer in one message"
@@ -40,6 +46,18 @@ ANSWER_WORDS = MappingProxyType(
 )
 """Word the athlete can use for each sport family that an answer can reach, one the
 extraction instructions map to a sport of that family."""
+
+TAPPED_SPORTS = MappingProxyType(
+    {
+        SportFamily.RUNNING: Sport.RUNNING,
+        SportFamily.HIKING: Sport.HIKING,
+        SportFamily.CYCLING: Sport.ROAD_CYCLING,
+        SportFamily.STRENGTH: Sport.STRENGTH,
+        SportFamily.SWIMMING: Sport.SWIMMING,
+    }
+)
+"""Sport recorded for an effort tapped on an activity whose own sport key names none the
+athlete can: one of its family, so the rating reaches it as an answer would."""
 
 EXAMPLE_ANSWER = "RPE {effort} pour le {sport} {day}"
 """Shape of the example answer, in the athlete's language: the effort, the sport word,
@@ -184,3 +202,21 @@ def _reachable(session: SessionLoad, same_kind: Counter[tuple[date, SportFamily 
     is_mixed = session.sport_family in (SportFamily.OTHER, None)
     is_alone = same_kind[(session.day, session.sport_family)] == 1
     return is_alone and not is_mixed
+
+
+def tapped_sport(session: SessionLoad) -> Sport:
+    """Name the sport of an effort tapped on an activity, so it reaches that activity.
+
+    Args:
+        session: The activity, one the debrief asks about.
+
+    Returns:
+        The activity's own sport when the athlete can name it, otherwise the sport
+        recorded for its family.
+    """
+    names_sport = session.sport is not None and session.sport in Sport
+    own = Sport(session.sport) if names_sport and session.sport is not None else None
+    is_own_of_family = own is not None and FACT_SPORT_FAMILIES[own] is session.sport_family
+    if own is not None and is_own_of_family:
+        return own
+    return TAPPED_SPORTS[SportFamily(str(session.sport_family))]

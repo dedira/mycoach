@@ -16,11 +16,28 @@ import {
   memoryView,
   plannedSession,
   plannedWeek,
+  ratedEffort,
   recordedFacts,
   unratedSession,
 } from "../test/records";
 
 type FactRemoval = components["schemas"]["FactRemoval"];
+
+/**
+ * Build what is due today: the indoor ride of 26 November waits for its effort.
+ *
+ * @returns What is due.
+ */
+function todayWithRide() {
+  return dueToday({
+    to_ask: [unratedSession()],
+    ask: {
+      question: "How hard did each one feel, from 1 to 10? Answer in one message",
+      example_answer: "RPE 5 pour le vélo d'hier",
+    },
+    answer_words: { cycling: "vélo" },
+  });
+}
 
 /**
  * Open the app on the daily view.
@@ -132,30 +149,59 @@ describe("DailyScreen", () => {
     expect(screen.getAllByText("Easy · zone 2").length).toBeGreaterThan(0);
   });
 
-  it("colours the ten efforts by the bands the API gives, and marks the tap as a mock", async () => {
+  it("records a tapped effort through the API, says it is saved, and reads today again", async () => {
+    let todayReads = 0;
+    let sent: unknown;
     apiServer.use(
-      http.get("/api/v1/today", () =>
-        HttpResponse.json(
-          dueToday({
-            to_ask: [unratedSession()],
-            ask: {
-              question: "How hard did each one feel, from 1 to 10? Answer in one message",
-              example_answer: "RPE 5 pour le vélo d'hier",
-            },
-            answer_words: { cycling: "vélo" },
-          }),
-        ),
-      ),
+      http.get("/api/v1/today", () => {
+        todayReads += 1;
+        return HttpResponse.json(todayWithRide());
+      }),
+      http.post("/api/v1/efforts", async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json(ratedEffort(5));
+      }),
     );
 
     openDaily();
 
     const five = await screen.findByRole("button", { name: "Effort 5 of 10, moderate" });
     expect(screen.getByRole("button", { name: "Effort 9 of 10, maximal" })).toBeInTheDocument();
-    expect(screen.getAllByText("mock").length).toBeGreaterThan(0);
+    const debrief = screen.getByRole("region", { name: "Debrief" });
+    expect(within(debrief).queryByText("mock")).toBeNull();
     fireEvent.click(five);
+
+    expect(await screen.findByText(/Saved for .*: 5\/10/)).toBeInTheDocument();
     expect(five).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByText(/not saved/)).toBeInTheDocument();
+    expect(sent).toMatchObject({ activity_id: "1", effort: 5 });
+    await waitFor(() => {
+      expect(todayReads).toBeGreaterThan(1);
+    });
+  });
+
+  it("sends the same tap again under the same identifier after a failed send", async () => {
+    const busy: Problem = { kind: "busy", detail: "Another write held the lock too long." };
+    const tapIds: string[] = [];
+    apiServer.use(
+      http.get("/api/v1/today", () => HttpResponse.json(todayWithRide())),
+      http.post("/api/v1/efforts", async ({ request }) => {
+        const body = (await request.json()) as { tap_id: string };
+        tapIds.push(body.tap_id);
+        const isFirst = tapIds.length === 1;
+        return isFirst
+          ? HttpResponse.json(busy, { status: 503 })
+          : HttpResponse.json(ratedEffort(5));
+      }),
+    );
+
+    openDaily();
+    fireEvent.click(await screen.findByRole("button", { name: "Effort 5 of 10, moderate" }));
+    expect(await screen.findByText(busy.detail)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, moderate" }));
+
+    expect(await screen.findByText(/Saved for .*: 5\/10/)).toBeInTheDocument();
+    expect(tapIds).toHaveLength(2);
+    expect(tapIds[1]).toBe(tapIds[0]);
   });
 
   it("accepts a proposal through the API and reads the memory again", async () => {

@@ -2,9 +2,9 @@
 
 Each is quick: no model call, one write under the write lock. Each is safe to send
 twice, as a double tap or a retry after a lost answer does: deciding a proposal again
-the same way changes nothing, and removing facts checks they are still where they were
-listed. The slow operations, which call a model or the activity platform, are jobs and
-live elsewhere.
+the same way changes nothing, removing facts checks they are still where they were
+listed, and an effort tapped twice under one identifier is recorded once. The slow
+operations, which call a model or the activity platform, are jobs and live elsewhere.
 """
 
 import datetime as dt
@@ -16,13 +16,14 @@ from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict, Field, NonNegativeInt
 
 from mycoach.api.errors import Problem
+from mycoach.application.efforts import RatedEffort, rate_effort
 from mycoach.application.facts import remove_listed_facts
 from mycoach.application.memory import (
     MemoryProposal,
     accept_proposal_by_id,
     reject_proposal_by_id,
 )
-from mycoach.facts import Fact
+from mycoach.facts import MAX_EFFORT, MIN_EFFORT, Fact
 
 
 def _problems(*answers: tuple[HTTPStatus, str]) -> dict[int | str, dict[str, Any]]:
@@ -81,6 +82,35 @@ REMOVAL_ERRORS = _problems(
     FAILED,
 )
 """Error answers of removing facts."""
+
+
+EFFORT_ERRORS = _problems(
+    (
+        HTTPStatus.NOT_FOUND,
+        "No activity waiting for an effort that a rating can reach has this identifier",
+    ),
+    (HTTPStatus.CONFLICT, "The tap identifier already recorded another effort"),
+    (HTTPStatus.UNPROCESSABLE_ENTITY, "The body holds no tap identifier, activity or effort"),
+    BUSY,
+    FAILED,
+)
+"""Error answers of rating an effort."""
+
+
+class EffortTap(BaseModel):
+    """An effort the athlete tapped on an activity of the debrief.
+
+    Attributes:
+        tap_id: Identifier the client draws for the tap, the same when it sends it again.
+        activity_id: The activity, as the debrief lists it.
+        effort: The effort tapped.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    tap_id: uuid.UUID
+    activity_id: str = Field(min_length=1)
+    effort: int = Field(ge=MIN_EFFORT, le=MAX_EFFORT)
 
 
 class ListedFact(BaseModel):
@@ -143,6 +173,13 @@ def write_routes() -> APIRouter:
         responses=REJECT_ERRORS,
     )
     router.add_api_route(
+        "/efforts",
+        rate_tapped_effort,
+        methods=["POST"],
+        response_model=RatedEffort,
+        responses=EFFORT_ERRORS,
+    )
+    router.add_api_route(
         "/facts/removals",
         remove_recorded_facts,
         methods=["POST"],
@@ -187,3 +224,15 @@ def remove_recorded_facts(removal: FactRemoval) -> RemovedFactsAnswer:
     """
     listed = {item.index: item.fact for item in removal.facts}
     return RemovedFactsAnswer(facts=remove_listed_facts(listed).facts)
+
+
+def rate_tapped_effort(tap: EffortTap) -> RatedEffort:
+    """Record the effort the athlete tapped on an activity of the debrief, without a model.
+
+    Args:
+        tap: The tap.
+
+    Returns:
+        The reported session recorded, or the one the same tap recorded before.
+    """
+    return rate_effort(tap.tap_id, tap.activity_id, tap.effort)
