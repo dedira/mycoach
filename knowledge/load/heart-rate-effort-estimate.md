@@ -2,11 +2,11 @@
 id: load/heart-rate-effort-estimate
 title: Estimating the effort of a session from its average heart rate
 domain: load
-status: draft
+status: reviewed
 evidence: limited
 applies_to: [running, trail, cycling, swimming, water-polo, strength]
 related: [load/session-load-methods, principles/intensity-zones-and-session-types]
-last_reviewed: null
+last_reviewed: 2026-11-30
 ---
 
 # Estimating the effort of a session from its average heart rate
