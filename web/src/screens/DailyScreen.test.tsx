@@ -146,6 +146,7 @@ describe("DailyScreen", () => {
     expect(screen.getByText("Hill repeats")).toBeInTheDocument();
     expect(screen.queryByText("Hills.")).toBeNull();
     expect(screen.getByText("50 min · 8.0 km")).toBeInTheDocument();
+    expect(screen.getAllByText("Easy · zone 2").length).toBeGreaterThan(0);
   });
 
   it("lists the activities with their effort, and rates one in one tap through the API", async () => {

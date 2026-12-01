@@ -133,10 +133,7 @@ function Days({
       .filter((session) => session.day === day)
       .map((session) => ({
         name: session.title,
-        detail:
-          session.distance_km === null
-            ? formatMinutes(session.duration_minutes)
-            : `${formatMinutes(session.duration_minutes)} · ${formatKilometres(session.distance_km)}`,
+        detail: lengthOf(session),
         tone: bands.get(session.zone) ?? null,
         zone: `zone ${String(session.zone)}`,
         brief: isComing ? session.description : null,
@@ -201,4 +198,20 @@ function Days({
       ))}
     </ul>
   );
+}
+
+/**
+ * Write the length of a planned session: its duration, and its distance when planned.
+ *
+ * @param session - The session.
+ * @returns The length, such as "50 min · 8.0 km".
+ */
+function lengthOf(session: components["schemas"]["PlannedSession"]): string {
+  const { distance_km: kilometres } = session;
+  const hasDistance = kilometres !== null;
+  const parts = [formatMinutes(session.duration_minutes)];
+  if (hasDistance) {
+    parts.push(formatKilometres(kilometres));
+  }
+  return parts.join(" · ");
 }

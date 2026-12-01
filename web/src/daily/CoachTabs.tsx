@@ -59,7 +59,10 @@ export function CoachTabs({
       return;
     }
     event.preventDefault();
-    const tab = TABS[place] ?? shown;
+    const tab = TABS[place];
+    if (tab === undefined) {
+      throw new RangeError(`No tab at place ${String(place)}`);
+    }
     setShown(tab);
     document.getElementById(`coach-tab-${tab}`)?.focus();
   }
