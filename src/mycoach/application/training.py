@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from pydantic import JsonValue, TypeAdapter, ValidationError
+from pydantic import BaseModel, ConfigDict, JsonValue, TypeAdapter, ValidationError
 
 from mycoach.activities import Activity
 from mycoach.application.settings import (
@@ -13,9 +13,10 @@ from mycoach.application.settings import (
     write_lock,
 )
 from mycoach.errors import ConfigurationError
+from mycoach.facts import Fact
 from mycoach.heart_rate import HeartRateProfile
 from mycoach.journal import LocalJournal
-from mycoach.load import LoadSummary, load_summary
+from mycoach.load import LoadSummary, SessionLoad, load_summary, session_loads
 from mycoach.performance_references import PerformanceReferences
 from mycoach.rules import LoadRules
 from mycoach.sources.garmin_personal_api import SOURCE_NAME, parse_activity
@@ -90,11 +91,67 @@ def current_summary() -> LoadSummary:
     Raises:
         MyCoachError: A stored file, the rules or the profile cannot be read.
     """
+    stored = _stored_inputs()
     return load_summary(
-        recorded_activities(),
-        LocalJournal(data_directory(), write_lock()).facts(),
-        HeartRateProfile.load(heart_rate_path()),
-        PerformanceReferences.load(references_path()),
-        LoadRules.load(rules_directory()),
+        stored.activities,
+        stored.facts,
+        stored.profile,
+        stored.references,
+        stored.rules,
         datetime.now().astimezone().date(),
+    )
+
+
+def every_session() -> list[SessionLoad]:
+    """Compute the load of every session stored up to today, recorded or only reported.
+
+    Returns:
+        The loads, oldest first, none after today on the server's clock.
+
+    Raises:
+        MyCoachError: A stored file, the rules or the profile cannot be read.
+    """
+    stored = _stored_inputs()
+    today = datetime.now().astimezone().date()
+    loads = session_loads(
+        stored.activities, stored.facts, stored.profile, stored.references, stored.rules
+    )
+    return [load for load in loads if load.day <= today]
+
+
+class _StoredInputs(BaseModel):
+    """What the load is computed from, as stored.
+
+    Attributes:
+        activities: The plausible recorded activities.
+        facts: The facts recorded from the athlete, oldest first.
+        profile: The heart rate profile, None when the athlete wrote none.
+        references: The performance references, None when the athlete wrote none.
+        rules: The coaching rules.
+    """
+
+    model_config = ConfigDict(frozen=True, arbitrary_types_allowed=True)
+
+    activities: list[Activity]
+    facts: list[Fact]
+    profile: HeartRateProfile | None
+    references: PerformanceReferences | None
+    rules: LoadRules
+
+
+def _stored_inputs() -> _StoredInputs:
+    """Read what the load is computed from.
+
+    Returns:
+        The inputs.
+
+    Raises:
+        MyCoachError: A stored file, the rules or the profile cannot be read.
+    """
+    return _StoredInputs(
+        activities=recorded_activities(),
+        facts=LocalJournal(data_directory(), write_lock()).facts(),
+        profile=HeartRateProfile.load(heart_rate_path()),
+        references=PerformanceReferences.load(references_path()),
+        rules=LoadRules.load(rules_directory()),
     )

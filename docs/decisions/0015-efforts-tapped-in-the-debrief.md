@@ -1,6 +1,6 @@
 # 0015: An effort tapped in the debrief is a fact of its own, recorded without a model
 
-- **Status:** Accepted
+- **Status:** Accepted; which activities a tap reaches, and the refusal of a second rating, superseded by ADR 0020
 - **Date:** 2026-11-29
 - **Related needs:** N-06, N-07
 - **Related:** AC-308, AC-309; ADR 0007 (the back-end API), ADR 0008 (concurrent writes), ADR 0014 (the API as the only entry point)

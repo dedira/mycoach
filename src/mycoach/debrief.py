@@ -13,6 +13,7 @@ extraction understands: the athlete's word for the sport and a day that can only
 """
 
 from collections import Counter
+from collections.abc import Sequence
 from datetime import date
 from types import MappingProxyType
 
@@ -144,18 +145,10 @@ def pending_debriefs(summary: LoadSummary) -> Debrief:
     """
     window = [s for s in summary.sessions if s.day >= summary.short.first_day]
     recorded = [s for s in window if s.origin is LoadOrigin.RECORDED]
-    same_kind = Counter((s.day, s.sport_family) for s in recorded)
-    unrated = sorted(
-        (s for s in recorded if s.effort_source is EffortSource.UNKNOWN),
-        key=lambda session: session.day,
-        reverse=True,
-    )
-    to_ask = [s for s in unrated if _reachable(s, same_kind)]
-    estimated = sorted(
-        (s for s in recorded if s.effort_source in ESTIMATED and _reachable(s, same_kind)),
-        key=lambda session: session.day,
-        reverse=True,
-    )
+    reachable = sorted(rateable_activities(window), key=lambda session: session.day, reverse=True)
+    reachable_ids = {s.activity_id for s in reachable}
+    to_ask = [s for s in reachable if s.effort_source is EffortSource.UNKNOWN]
+    estimated = [s for s in reachable if s.effort_source in ESTIMATED]
     has_activity_to_ask = bool(to_ask)
     ask = (
         EffortQuestion(
@@ -171,7 +164,7 @@ def pending_debriefs(summary: LoadSummary) -> Debrief:
             (
                 s
                 for s in recorded
-                if s.effort_source in UNSETTLED_SOURCES and not _reachable(s, same_kind)
+                if s.effort_source in UNSETTLED_SOURCES and s.activity_id not in reachable_ids
             ),
             key=lambda session: session.day,
             reverse=True,
@@ -232,11 +225,28 @@ def _reachable(session: SessionLoad, same_kind: Counter[tuple[date, SportFamily 
     return is_alone and not is_mixed
 
 
+def rateable_activities(sessions: Sequence[SessionLoad]) -> list[SessionLoad]:
+    """Find the recorded activities a rating can reach, whatever their effort source.
+
+    A rating reaches an activity by its day and sport family, so the athlete can rate,
+    or rate again, any activity alone of its family that day, in a family of one kind.
+
+    Args:
+        sessions: The loads of every session.
+
+    Returns:
+        The activities a rating can reach, in the order given.
+    """
+    recorded = [s for s in sessions if s.origin is LoadOrigin.RECORDED]
+    same_kind = Counter((s.day, s.sport_family) for s in recorded)
+    return [s for s in recorded if _reachable(s, same_kind)]
+
+
 def tapped_sport(session: SessionLoad) -> Sport:
     """Name the sport of an effort tapped on an activity, so it reaches that activity.
 
     Args:
-        session: The activity, one the debrief asks about.
+        session: The activity, one a rating can reach.
 
     Returns:
         The activity's own sport when the athlete can name it, otherwise the sport

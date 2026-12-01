@@ -8,9 +8,10 @@ from mycoach.debrief import (
     YESTERDAY_WORDS,
     example_answer,
     pending_debriefs,
+    rateable_activities,
 )
 from mycoach.facts import Fact
-from mycoach.load import load_summary
+from mycoach.load import load_summary, session_loads
 from tests.unit.test_load import PROFILE, RATED_EFFORT, RULES, TODAY, _activity, _fact
 
 SHORT_DAYS = RULES.windows.short_days
@@ -116,3 +117,20 @@ def test_an_estimated_activity_no_tap_can_reach_is_listed_as_unreachable() -> No
 
     assert debrief.estimated == []
     assert {session.activity_id for session in debrief.cannot_reach} == {"morning", "evening"}
+
+
+def test_any_recorded_activity_alone_of_its_kind_can_be_rated_even_rated_or_old() -> None:
+    """A rating reaches an activity rated before or far back, never an ambiguous one."""
+    long_ago = TODAY - timedelta(days=SHORT_DAYS * 10)
+    activities = [
+        _activity(long_ago, identifier="old-run"),
+        _activity(TODAY - timedelta(days=1), identifier="rated-run"),
+        _activity(TODAY, identifier="morning-run"),
+        _activity(TODAY, identifier="evening-run"),
+        _activity(TODAY, family=SportFamily.OTHER, identifier="yoga"),
+    ]
+    facts: list[Fact] = [_fact(TODAY - timedelta(days=1), effort=RATED_EFFORT)]
+
+    sessions = session_loads(activities, facts, None, None, RULES)
+
+    assert [s.activity_id for s in rateable_activities(sessions)] == ["old-run", "rated-run"]

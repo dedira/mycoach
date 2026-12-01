@@ -1,7 +1,8 @@
-"""Effort operation: an effort the athlete taps on an activity of the debrief.
+"""Effort operation: an effort the athlete taps on a recorded activity.
 
 The rating is recorded by code, as a reported session of the activity's day and sport
 family, so it reaches that activity as an answer to the debrief would, without a model.
+A new rating of an activity already rated replaces its effort: the latest report wins.
 It comes from no message: the tap's identifier, drawn by the client, names its source,
 so sending the same tap twice records it once.
 """
@@ -11,8 +12,8 @@ import uuid
 from pydantic import BaseModel, ConfigDict
 
 from mycoach.application.settings import data_directory, write_lock
-from mycoach.application.training import current_summary
-from mycoach.debrief import pending_debriefs, tapped_sport
+from mycoach.application.training import every_session
+from mycoach.debrief import rateable_activities, tapped_sport
 from mycoach.errors import DebriefActivityError, TapReusedError
 from mycoach.facts import Fact, SessionFact, SessionStatus
 from mycoach.journal import LocalJournal
@@ -34,14 +35,14 @@ class RatedEffort(BaseModel):
 
 
 def rate_effort(tap_id: uuid.UUID, activity_id: str, effort: int) -> RatedEffort:
-    """Record the effort the athlete tapped on an activity of the debrief.
+    """Record the effort the athlete tapped on a recorded activity, or rate it again.
 
     The write lock is held from reading the journal to recording the fact, so a tap sent
-    twice is recorded once, and the activity still waits for an effort when it is rated.
+    twice is recorded once.
 
     Args:
         tap_id: Identifier of the tap, the same when it is sent again.
-        activity_id: The activity, as the debrief lists it.
+        activity_id: The activity, as the activities list gives it.
         effort: The effort tapped, from 1 to 10.
 
     Returns:
@@ -50,8 +51,8 @@ def rate_effort(tap_id: uuid.UUID, activity_id: str, effort: int) -> RatedEffort
     Raises:
         TapReusedError: The tap identifier already recorded another fact, effort or
             activity, or its effort was removed since.
-        DebriefActivityError: No activity waiting for an effort that a rating can reach
-            has this identifier.
+        DebriefActivityError: No recorded activity that a rating can reach has this
+            identifier.
         MyCoachError: A stored file, the rules or the profile cannot be read.
     """
     source = str(tap_id)
@@ -61,18 +62,16 @@ def rate_effort(tap_id: uuid.UUID, activity_id: str, effort: int) -> RatedEffort
         removed = [kept.fact for kept in journal.removed_facts() if kept.fact.message_id == source]
         if removed and not earlier:
             raise TapReusedError(f"the effort of the tap {source} was removed: tap again")
-        summary = current_summary()
+        sessions = every_session()
         if earlier:
-            rated = [s for s in summary.sessions if s.activity_id == activity_id]
+            rated = [s for s in sessions if s.activity_id == activity_id]
             return sent_again(earlier, effort, rated[0] if rated else None)
-        debrief = pending_debriefs(summary)
-        correctable = [*debrief.to_ask, *debrief.estimated]
-        waiting = [s for s in correctable if s.activity_id == activity_id]
-        if not waiting:
+        reachable = [s for s in rateable_activities(sessions) if s.activity_id == activity_id]
+        if not reachable:
             raise DebriefActivityError(
-                f"no activity waiting for an effort has the identifier {activity_id}"
+                f"no recorded activity a rating can reach has the identifier {activity_id}"
             )
-        session = waiting[0]
+        session = reachable[0]
         fact = SessionFact(
             message_id=source,
             status=SessionStatus.REPORTED,

@@ -208,7 +208,7 @@ export interface paths {
         put?: never;
         /**
          * Rate Tapped Effort
-         * @description Record the effort the athlete tapped on an activity of the debrief, without a model.
+         * @description Record the effort the athlete tapped on a recorded activity, without a model.
          *
          *     Args:
          *         tap: The tap.
@@ -942,11 +942,11 @@ export interface components {
         EffortSource: "rated" | "level" | "heart_rate" | "power" | "pace" | "unknown";
         /**
          * EffortTap
-         * @description An effort the athlete tapped on an activity of the debrief.
+         * @description An effort the athlete tapped on a recorded activity.
          *
          *     Attributes:
          *         tap_id: Identifier the client draws for the tap, the same when it sends it again.
-         *         activity_id: The activity, as the debrief lists it.
+         *         activity_id: The activity, as the app lists it.
          *         effort: The effort tapped.
          */
         EffortTap: {
@@ -2487,7 +2487,7 @@ export interface operations {
                     "application/json": components["schemas"]["RatedEffort"];
                 };
             };
-            /** @description No activity waiting for an effort that a rating can reach has this identifier */
+            /** @description No recorded activity that a rating can reach has this identifier */
             404: {
                 headers: {
                     [name: string]: unknown;

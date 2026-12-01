@@ -224,8 +224,8 @@ describe("DailyScreen", () => {
     expect(await screen.findByText(/estimated from power 5\/10 \(4-6\)/)).toBeInTheDocument();
   });
 
-  it("reads today again when a tap finds the activity already rated", async () => {
-    const gone: Problem = { kind: "not_found", detail: "No activity waiting for an effort." };
+  it("reads today again when a tap finds the activity out of reach", async () => {
+    const gone: Problem = { kind: "not_found", detail: "No recorded activity a rating can reach." };
     let todayReads = 0;
     apiServer.use(
       http.get("/api/v1/today", () => {
