@@ -9,9 +9,10 @@ from pydantic import BaseModel, ConfigDict
 
 from mycoach.api.docs import add_docs
 from mycoach.api.errors import handle_errors
-from mycoach.api.jobs import job_routes
+from mycoach.api.jobs import JOB_ROUTES, job_routes
 from mycoach.api.reads import read_routes
 from mycoach.api.web import add_web_app
+from mycoach.api.week_jobs import WEEK_JOB_ROUTES
 from mycoach.api.writes import write_routes
 from mycoach.application.jobs import JobRunner
 
@@ -69,7 +70,7 @@ def create_app(web_app: Path | None = None) -> FastAPI:
     router.add_api_route("/health", health, methods=["GET"], response_model=Health)
     router.include_router(read_routes())
     router.include_router(write_routes())
-    router.include_router(job_routes())
+    router.include_router(job_routes((*WEEK_JOB_ROUTES, *JOB_ROUTES)))
     app.include_router(router)
     add_docs(app, API_PREFIX)
     if web_app is not None:

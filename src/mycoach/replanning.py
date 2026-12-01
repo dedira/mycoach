@@ -106,7 +106,8 @@ class ReplanningContext(PlanningContext):
 
 def build_replanning_context(
     context: PlanningContext,
-    so_far: WeekSoFar,
+    plans_from: dt.date,
+    so_far: WeekSoFar | None,
     facts: Sequence[Fact],
     previous: WeekPlan | None,
 ) -> ReplanningContext:
@@ -114,7 +115,8 @@ def build_replanning_context(
 
     Args:
         context: The context of the whole week.
-        so_far: What was done in the days past.
+        plans_from: First day planned.
+        so_far: What was done in the days past, None when none is past.
         facts: Every fact recorded from the athlete's messages.
         previous: The current version of the week, None when it has none.
 
@@ -122,7 +124,10 @@ def build_replanning_context(
         The replanning context.
     """
     days = week_days(context.week_start)
-    to_plan_days = [day for day in days if day >= so_far.plans_from]
+    to_plan_days = [day for day in days if day >= plans_from]
+    active_days = [] if so_far is None else so_far.active_days
+    running_km = 0.0 if so_far is None else so_far.running_km
+    strength_sessions = 0 if so_far is None else so_far.strength_sessions
     past_days = len(days) - len(to_plan_days)
     announced = [
         f
@@ -131,17 +136,17 @@ def build_replanning_context(
         and f.status is SessionStatus.ANNOUNCED
         and f.day in to_plan_days
     ]
-    kept = [] if previous is None else previous.from_day(so_far.plans_from).sessions
-    left = max(0.0, context.rules.max_running_km_this_week - so_far.running_km)
+    kept = [] if previous is None else previous.from_day(plans_from).sessions
+    left = max(0.0, context.rules.max_running_km_this_week - running_km)
     return ReplanningContext(
         **context.model_dump(),
-        plans_from=_weekday(so_far.plans_from),
+        plans_from=_weekday(plans_from),
         done_this_week=DoneThisWeek(
-            days_with_a_session=[_weekday(day) for day in so_far.active_days],
-            rest_days=past_days - len(so_far.active_days),
-            running_km=round(so_far.running_km, 1),
+            days_with_a_session=[_weekday(day) for day in active_days],
+            rest_days=past_days - len(active_days),
+            running_km=round(running_km, 1),
             running_km_left_this_week=round(left, 1),
-            strength_sessions=so_far.strength_sessions,
+            strength_sessions=strength_sessions,
         ),
         announced_sessions=[
             AnnouncedSession(

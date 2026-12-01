@@ -9,7 +9,7 @@ one runner, created with it.
 
 import datetime as dt
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from http import HTTPStatus
 from typing import Any
@@ -29,17 +29,15 @@ from mycoach.application.jobs import (
     latest_job_of,
     send_message_job,
     start_fetch,
-    start_week_proposal,
 )
 from mycoach.application.memory import ProposalOutcome
 from mycoach.application.messages import MessageResult
-from mycoach.application.plans import WeekProposal
 from mycoach.facts import AthleteMessage, Fact, ProcessingOutcome
 from mycoach.memory import MemoryUpdate
 from mycoach.quality import QualityIssue
 
 
-def _problems(*answers: tuple[HTTPStatus, str]) -> dict[int | str, dict[str, Any]]:
+def problems(*answers: tuple[HTTPStatus, str]) -> dict[int | str, dict[str, Any]]:
     """Describe error answers for the OpenAPI document.
 
     Args:
@@ -60,10 +58,10 @@ FAILED = (HTTPStatus.INTERNAL_SERVER_ERROR, "The server cannot read or write its
 NOT_AN_IDENTIFIER = (HTTPStatus.UNPROCESSABLE_ENTITY, "The identifier is not a whole UUID")
 """Answer when a job or message identifier is not a UUID."""
 
-START_ERRORS = _problems(BUSY, FAILED)
-"""Error answers of asking for a week proposal."""
+START_ERRORS = problems(BUSY, FAILED)
+"""Error answers of asking for a week proposal or a new version of this week."""
 
-FETCH_ERRORS = _problems(
+FETCH_ERRORS = problems(
     (HTTPStatus.CONFLICT, "A fetch of other days is queued or running: ask again once it ends"),
     (HTTPStatus.UNPROCESSABLE_ENTITY, "The days are not dates, or the first comes after the last"),
     BUSY,
@@ -71,7 +69,7 @@ FETCH_ERRORS = _problems(
 )
 """Error answers of asking for a fetch."""
 
-SEND_ERRORS = _problems(
+SEND_ERRORS = problems(
     (HTTPStatus.CONFLICT, "A job of another kind has this identifier: draw another one"),
     (
         HTTPStatus.UNPROCESSABLE_ENTITY,
@@ -88,7 +86,7 @@ MAX_MESSAGE_CHARACTERS = 4000
 RANDOM_UUID_VERSION = 4
 """Version of a random UUID, the only kind a message identifier may be."""
 
-POLL_ERRORS = _problems(
+POLL_ERRORS = problems(
     (HTTPStatus.NOT_FOUND, "No job of this kind has this identifier"),
     NOT_AN_IDENTIFIER,
     BUSY,
@@ -96,7 +94,7 @@ POLL_ERRORS = _problems(
 )
 """Error answers of polling a job."""
 
-LATEST_ERRORS = _problems(
+LATEST_ERRORS = problems(
     (HTTPStatus.NOT_FOUND, "No job of this kind was asked for yet"),
     BUSY,
     FAILED,
@@ -122,17 +120,6 @@ class JobAnswer(BaseModel):
     asked_at: AwareDatetime
     finished_at: AwareDatetime | None
     failure: Problem | None
-
-
-class WeekProposalJobAnswer(JobAnswer):
-    """A job proposing next week.
-
-    Attributes:
-        result: The proposal and the week stored, once it succeeded; a week may still
-            be refused when an input changed meanwhile, as `result.refused` says.
-    """
-
-    result: WeekProposal | None
 
 
 class MessageReply(BaseModel):
@@ -268,14 +255,17 @@ class JobRoutes:
     start_errors: dict[int | str, dict[str, Any]]
 
 
-def job_routes() -> APIRouter:
+def job_routes(kinds: Sequence[JobRoutes]) -> APIRouter:
     """Build the routes of the jobs.
+
+    Args:
+        kinds: The routes of each kind of job.
 
     Returns:
         A router holding them, without the version prefix.
     """
     router = APIRouter()
-    for routes in JOB_ROUTES:
+    for routes in kinds:
         router.add_api_route(
             routes.path,
             routes.start,
@@ -299,44 +289,6 @@ def job_routes() -> APIRouter:
             responses=POLL_ERRORS,
         )
     return router
-
-
-def start_next_week_proposal(request: Request) -> WeekProposalJobAnswer:
-    """Ask for next week; the model may work for minutes.
-
-    Args:
-        request: The request, for the application's jobs.
-
-    Returns:
-        The job, or the one already queued or running.
-    """
-    return _week_proposal(start_week_proposal(runner_of(request)))
-
-
-def read_latest_week_proposal(request: Request) -> WeekProposalJobAnswer:
-    """Read the week proposal asked for last, to resume a screen closed meanwhile.
-
-    Args:
-        request: The request, for the application's jobs.
-
-    Returns:
-        The job.
-    """
-    return _week_proposal(latest_job_of(runner_of(request), JobKind.WEEK_PROPOSAL, WeekProposal))
-
-
-def read_week_proposal(job_id: uuid.UUID, request: Request) -> WeekProposalJobAnswer:
-    """Poll a job proposing next week.
-
-    Args:
-        job_id: The job's identifier.
-        request: The request, for the application's jobs.
-
-    Returns:
-        The job.
-    """
-    job = job_of(runner_of(request), JobKind.WEEK_PROPOSAL, str(job_id), WeekProposal)
-    return _week_proposal(job)
 
 
 def start_activity_fetch(request: Request, asked: FetchAsked | None = None) -> FetchJobAnswer:
@@ -431,7 +383,7 @@ def runner_of(request: Request) -> JobRunner:
     return runner
 
 
-def _common(job: TypedJob[Any]) -> dict[str, Any]:
+def common_fields(job: TypedJob[Any]) -> dict[str, Any]:
     """Give what every job answer holds, saying why it failed as any error answer does.
 
     Args:
@@ -450,18 +402,6 @@ def _common(job: TypedJob[Any]) -> dict[str, Any]:
         "finished_at": job.finished_at,
         "failure": failure,
     }
-
-
-def _week_proposal(job: TypedJob[WeekProposal]) -> WeekProposalJobAnswer:
-    """Answer a week proposal job.
-
-    Args:
-        job: The job.
-
-    Returns:
-        The answer.
-    """
-    return WeekProposalJobAnswer(**_common(job), result=job.result)
 
 
 def _fetch(job: TypedJob[FetchedActivities]) -> FetchJobAnswer:
@@ -484,7 +424,7 @@ def _fetch(job: TypedJob[FetchedActivities]) -> FetchJobAnswer:
             missing=missing_measurements(job.result.activities),
         )
     )
-    return FetchJobAnswer(**_common(job), result=result)
+    return FetchJobAnswer(**common_fields(job), result=result)
 
 
 def _message(job: TypedJob[MessageResult]) -> MessageJobAnswer:
@@ -508,18 +448,10 @@ def _message(job: TypedJob[MessageResult]) -> MessageJobAnswer:
             proposals_failed=job.result.proposals_failure is not None,
         )
     )
-    return MessageJobAnswer(**_common(job), result=result)
+    return MessageJobAnswer(**common_fields(job), result=result)
 
 
 JOB_ROUTES = (
-    JobRoutes(
-        path="/week-proposals",
-        start=start_next_week_proposal,
-        latest=read_latest_week_proposal,
-        read=read_week_proposal,
-        answer=WeekProposalJobAnswer,
-        start_errors=START_ERRORS,
-    ),
     JobRoutes(
         path="/fetches",
         start=start_activity_fetch,
@@ -537,4 +469,4 @@ JOB_ROUTES = (
         start_errors=SEND_ERRORS,
     ),
 )
-"""The routes of each kind of job."""
+"""The routes of the jobs on activities and messages."""

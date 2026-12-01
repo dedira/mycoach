@@ -145,9 +145,11 @@ def propose_next_week() -> WeekProposal:
     proposal = propose_week(context, commitments, model_gateway(), inputs.check)
     if proposal.plan is None:
         return WeekProposal(proposal=proposal, checked=None, changed_inputs=(), refused=None)
-    outcome = store_if_still_passing(
-        inputs, proposal.plan, proposal.report, ask_again="ask again for next week"
+    moved = (
+        f"the week of {inputs.week_start:%A %Y-%m-%d} started while it was proposed: "
+        "ask again for next week"
     )
+    outcome = store_if_still_passing(inputs, proposal.plan, proposal.report, moved)
     return WeekProposal(
         proposal=proposal,
         checked=outcome.checked,

@@ -185,7 +185,7 @@ class WeekInputs:
 
 
 def store_if_still_passing(
-    inputs: WeekInputs, plan: WeekPlan, report: GuardrailReport, ask_again: str
+    inputs: WeekInputs, plan: WeekPlan, report: GuardrailReport, moved: str
 ) -> StoreOutcome:
     """Check a new version again against the inputs as they are now, and store it if it passes.
 
@@ -193,7 +193,7 @@ def store_if_still_passing(
         inputs: The inputs the version was asked on.
         plan: The version, which passed the guardrails on those inputs.
         report: Its report on those inputs.
-        ask_again: What the athlete should ask for when the days to plan moved meanwhile.
+        moved: What the athlete is told when the first day to plan moved meanwhile.
 
     Returns:
         The plan stored, or the report that refuses it, and the inputs that changed.
@@ -206,10 +206,7 @@ def store_if_still_passing(
     with lock.held():
         current = WeekInputs(inputs.week)
         if current.plans_from != inputs.plans_from:
-            raise WeekStartedError(
-                f"the week of {inputs.week_start:%A %Y-%m-%d} started while it was proposed: "
-                f"{ask_again}"
-            )
+            raise WeekStartedError(moved)
         changed = current.changes_since(inputs)
         checked_report = current.check(plan) if changed else report
         if not checked_report.passes:

@@ -40,6 +40,7 @@ class JobKind(StrEnum):
     """Which operation a job runs."""
 
     WEEK_PROPOSAL = "week_proposal"
+    WEEK_REPLAN = "week_replan"
     MESSAGE = "message"
     FETCH = "fetch"
 

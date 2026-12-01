@@ -124,7 +124,7 @@ def _context() -> ReplanningContext:
         HISTORY,
         [],
     )
-    return build_replanning_context(whole, SO_FAR, [ANNOUNCED, EARLIER], PREVIOUS)
+    return build_replanning_context(whole, WEDNESDAY, SO_FAR, [ANNOUNCED, EARLIER], PREVIOUS)
 
 
 def _ride(weekday: str, sport: str = "indoor_cycling") -> dict[str, Any]:
