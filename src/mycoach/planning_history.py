@@ -1,8 +1,10 @@
-"""What comes before a planned week, for guardrail windows that reach back.
+"""What comes before the days a plan decides, for guardrail windows that reach back.
 
 Sessions done up to today count with their effort; for a week after the current one,
 the sessions still planned this week count too. A session planned today counts unless a
 session of the same sport family is already recorded today, so it is never counted twice.
+When the current week is planned again, its days already past count with what was done
+on them, never with what was planned.
 """
 
 import datetime as dt
@@ -10,7 +12,7 @@ from collections.abc import Sequence
 
 from mycoach.activities import METRES_PER_KILOMETRE, Activity, SportFamily
 from mycoach.facts import Sport
-from mycoach.guardrail_report import History
+from mycoach.guardrail_report import History, WeekSoFar
 from mycoach.guardrails import commitment_is_hard, session_is_hard
 from mycoach.load import FACT_SPORT_FAMILIES, SessionLoad
 from mycoach.planning_rules import PlanningRules, at_least
@@ -19,8 +21,27 @@ from mycoach.run_spikes import DatedRun
 from mycoach.week_plan import WeekPlan, week_days
 
 
+def first_day_to_plan(week_start: dt.date, today: dt.date, done: Sequence[SessionLoad]) -> dt.date:
+    """Find the first day of a week a new plan may decide.
+
+    Args:
+        week_start: Monday of the week.
+        today: The athlete's current date.
+        done: Sessions recorded or reported.
+
+    Returns:
+        The Monday for a week not started; otherwise today, or tomorrow once a session
+        is done today, so a day already trained is never planned again.
+    """
+    if week_start > today:
+        return week_start
+    is_trained_today = any(s.day == today for s in done)
+    return today + dt.timedelta(days=1) if is_trained_today else today
+
+
 def history_before(
     week_start: dt.date,
+    plans_from: dt.date,
     today: dt.date,
     done: Sequence[SessionLoad],
     activities: Sequence[Activity],
@@ -34,6 +55,8 @@ def history_before(
 
     Args:
         week_start: Monday of the planned week.
+        plans_from: First day the plan decides: the Monday, or a later day of the
+            current week when its days before are past.
         today: The athlete's current date.
         done: Sessions recorded or reported, with their efforts.
         activities: Recorded activities, for the runs of the spike look-back.
@@ -46,7 +69,8 @@ def history_before(
     Returns:
         Hard days and unrated sessions before the week, the runs that may serve as
         reference, recorded up to today or planned after it, the day the recorded
-        history starts, and the unavailable days.
+        history starts, the unavailable days, and what was done in the week before the
+        first day planned.
     """
     hard_from = week_start - dt.timedelta(days=rules.hard_cap.window_days - 1)
     runs_from = week_start - max(
@@ -54,7 +78,7 @@ def history_before(
         dt.timedelta(weeks=rules.weekly_volume.baseline_weeks),
     )
     week_end = week_days(week_start)[-1]
-    recent = [s for s in done if hard_from <= s.day < week_start and s.day <= today]
+    recent = [s for s in done if hard_from <= s.day < plans_from and s.day <= today]
     hard_days: list[dt.date] = []
     unrated = 0
     for session in recent:
@@ -115,4 +139,30 @@ def history_before(
         runs=runs,
         data_since=min(first_days) if first_days else None,
         unavailable_days=list(unavailable_days),
+        week_so_far=_week_so_far(week_start, plans_from, done),
+    )
+
+
+def _week_so_far(
+    week_start: dt.date, plans_from: dt.date, done: Sequence[SessionLoad]
+) -> WeekSoFar | None:
+    """Sum what was done in the week before its first day planned.
+
+    Args:
+        week_start: Monday of the week.
+        plans_from: First day planned.
+        done: Sessions recorded or reported.
+
+    Returns:
+        The days with a session, the running distance and the strength sessions, or
+        None when the whole week is planned.
+    """
+    if plans_from <= week_start:
+        return None
+    past = [s for s in done if week_start <= s.day < plans_from]
+    return WeekSoFar(
+        plans_from=plans_from,
+        active_days=sorted({s.day for s in past}),
+        running_km=sum(s.distance_km or 0.0 for s in past if s.is_run),
+        strength_sessions=sum(1 for s in past if s.sport_family is SportFamily.STRENGTH),
     )

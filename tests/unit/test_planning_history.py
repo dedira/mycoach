@@ -5,8 +5,9 @@ from pathlib import Path
 
 from mycoach.activities import Activity, SportFamily
 from mycoach.constraints import AthleteConstraints, Slot
+from mycoach.guardrail_report import WeekSoFar
 from mycoach.load import EffortSource, LoadOrigin, SessionLoad
-from mycoach.planning_history import history_before
+from mycoach.planning_history import first_day_to_plan, history_before
 from mycoach.planning_rules import PlanningRules
 from mycoach.rules import RpeCategoryAnchors, RunningSessionSpike
 from tests.fixtures.planning import MONDAY, constraints_document, session, week
@@ -100,7 +101,7 @@ def test_hard_and_unrated_sessions_inside_the_window_only() -> None:
         _done(MONDAY - dt.timedelta(days=2), 0),
     ]
 
-    history = history_before(MONDAY, MONDAY, done, [], None, RULES, ANCHORS, SPIKE, [])
+    history = history_before(MONDAY, MONDAY, MONDAY, done, [], None, RULES, ANCHORS, SPIKE, [])
 
     assert history.hard_days == [MONDAY - dt.timedelta(days=6)]
     assert history.unrated_sessions == 1
@@ -114,7 +115,9 @@ def test_runs_of_the_look_back_are_references_but_not_rides_or_old_runs() -> Non
         _activity(MONDAY - dt.timedelta(days=2), 60, SportFamily.CYCLING),
     ]
 
-    history = history_before(MONDAY, MONDAY, [], activities, None, RULES, ANCHORS, SPIKE, [])
+    history = history_before(
+        MONDAY, MONDAY, MONDAY, [], activities, None, RULES, ANCHORS, SPIKE, []
+    )
 
     assert [r.distance_km for r in history.runs] == [20]
 
@@ -127,7 +130,9 @@ def test_runs_already_done_this_week_count_for_the_current_week() -> None:
         _activity(thursday + dt.timedelta(days=1), 99),
     ]
 
-    history = history_before(MONDAY, thursday, [], activities, None, RULES, ANCHORS, SPIKE, [])
+    history = history_before(
+        MONDAY, MONDAY, thursday, [], activities, None, RULES, ANCHORS, SPIKE, []
+    )
 
     assert [r.distance_km for r in history.runs] == [18]
 
@@ -138,7 +143,9 @@ def test_the_rest_of_this_week_counts_for_next_week() -> None:
     this_week = week(constraints, [session(5, zone=4, km=10), session(6, km=20, minutes=90)])
     thursday = MONDAY + dt.timedelta(days=3)
 
-    history = history_before(NEXT_MONDAY, thursday, [], [], this_week, RULES, ANCHORS, SPIKE, [])
+    history = history_before(
+        NEXT_MONDAY, NEXT_MONDAY, thursday, [], [], this_week, RULES, ANCHORS, SPIKE, []
+    )
 
     assert history.hard_days == [thursday, MONDAY + dt.timedelta(days=5)]
     assert [r.distance_km for r in history.runs] == [10, 20]
@@ -150,9 +157,20 @@ def test_a_session_planned_today_counts_beside_what_is_recorded() -> None:
     this_week = week(constraints, [])
     sunday = MONDAY + dt.timedelta(days=6)
 
-    planned = history_before(NEXT_MONDAY, sunday, [], [], this_week, RULES, ANCHORS, SPIKE, [])
+    planned = history_before(
+        NEXT_MONDAY, NEXT_MONDAY, sunday, [], [], this_week, RULES, ANCHORS, SPIKE, []
+    )
     recorded = history_before(
-        NEXT_MONDAY, sunday, [_done(sunday, 8)], [], this_week, RULES, ANCHORS, SPIKE, []
+        NEXT_MONDAY,
+        NEXT_MONDAY,
+        sunday,
+        [_done(sunday, 8)],
+        [],
+        this_week,
+        RULES,
+        ANCHORS,
+        SPIKE,
+        [],
     )
 
     assert planned.hard_days == [sunday]
@@ -167,7 +185,7 @@ def test_a_recorded_easy_run_does_not_hide_the_match_planned_tonight() -> None:
     easy_run = _done(sunday, 2)
 
     history = history_before(
-        NEXT_MONDAY, sunday, [easy_run], [], this_week, RULES, ANCHORS, SPIKE, []
+        NEXT_MONDAY, NEXT_MONDAY, sunday, [easy_run], [], this_week, RULES, ANCHORS, SPIKE, []
     )
 
     assert history.hard_days == [sunday]
@@ -181,8 +199,53 @@ def test_history_starts_at_the_first_activity_up_to_today() -> None:
         _activity(MONDAY + dt.timedelta(days=2), 5),
     ]
 
-    history = history_before(MONDAY, MONDAY, [], activities, None, RULES, ANCHORS, SPIKE, [])
-    empty = history_before(MONDAY, MONDAY, [], [], None, RULES, ANCHORS, SPIKE, [])
+    history = history_before(
+        MONDAY, MONDAY, MONDAY, [], activities, None, RULES, ANCHORS, SPIKE, []
+    )
+    empty = history_before(MONDAY, MONDAY, MONDAY, [], [], None, RULES, ANCHORS, SPIKE, [])
 
     assert history.data_since == MONDAY - dt.timedelta(days=9)
     assert empty.data_since is None
+
+
+def test_a_week_not_started_is_planned_from_its_monday() -> None:
+    """Next week is planned whole, whatever is done today."""
+    sunday = MONDAY + dt.timedelta(days=6)
+
+    assert first_day_to_plan(NEXT_MONDAY, sunday, [_done(sunday, 3)]) == NEXT_MONDAY
+
+
+def test_the_current_week_is_planned_from_today_until_a_session_is_done() -> None:
+    """Wednesday is planned again until a session is done on it, then Thursday is first."""
+    wednesday = MONDAY + dt.timedelta(days=2)
+    tuesday_only = [_done(MONDAY + dt.timedelta(days=1), 3)]
+
+    assert first_day_to_plan(MONDAY, wednesday, tuesday_only) == wednesday
+    assert first_day_to_plan(MONDAY, wednesday, [_done(wednesday, 3)]) == wednesday + dt.timedelta(
+        days=1
+    )
+
+
+def test_the_week_so_far_counts_what_was_done_before_the_first_day_planned() -> None:
+    """Runs of Monday and Tuesday count in the week so far, with their days and hard ones."""
+    tuesday = MONDAY + dt.timedelta(days=1)
+    wednesday = MONDAY + dt.timedelta(days=2)
+    done = [_done(MONDAY, 7), _done(tuesday, 3), _done(wednesday, 3)]
+
+    history = history_before(
+        MONDAY, wednesday, wednesday, done, [], None, RULES, ANCHORS, SPIKE, []
+    )
+
+    assert history.week_so_far == WeekSoFar(
+        plans_from=wednesday, active_days=[MONDAY, tuesday], running_km=16, strength_sessions=0
+    )
+    assert history.hard_days == [MONDAY]
+
+
+def test_a_whole_week_planned_has_no_week_so_far() -> None:
+    """Next week starts on its Monday: nothing of it is past."""
+    history = history_before(
+        NEXT_MONDAY, NEXT_MONDAY, MONDAY, [], [], None, RULES, ANCHORS, SPIKE, []
+    )
+
+    assert history.week_so_far is None

@@ -648,7 +648,7 @@ export interface components {
         };
         /**
          * ChangedInput
-         * @description An input of the week that changed while the week was proposed.
+         * @description An input of the week that changed while a version of it was asked for.
          * @enum {string}
          */
         ChangedInput: "memory" | "facts" | "activities";

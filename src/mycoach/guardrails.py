@@ -10,6 +10,7 @@ match of the day before, count.
 """
 
 import datetime as dt
+from collections.abc import Sequence
 
 from mycoach.activities import SportFamily
 from mycoach.constraints import AthleteConstraints, CommitmentKind
@@ -62,6 +63,9 @@ def check_week(
 ) -> GuardrailReport:
     """Check a planned week against the athlete's constraints and the coaching rules.
 
+    When the history holds the week so far, only the days from its first day planned are
+    checked, and what was done on the days before counts in place of what was planned.
+
     Args:
         plan: The week.
         constraints: The athlete's constraints.
@@ -72,23 +76,26 @@ def check_week(
     Returns:
         The violations and the notices, by day.
     """
+    first = history.plans_from(plan.week_start)
+    days = [day for day in plan.days() if day >= first]
+    planned = plan.from_day(first)
     violations: list[Finding] = []
     notices: list[Finding] = []
-    violations.extend(_commitments_changed(plan, constraints))
-    violations.extend(_over_availability(plan, constraints))
-    violations.extend(_on_unavailable_days(plan, history))
-    hard = _hard_sessions(plan, rules, history)
+    violations.extend(_commitments_changed(planned, constraints, days))
+    violations.extend(_over_availability(planned, constraints))
+    violations.extend(_on_unavailable_days(planned, history))
+    hard = _hard_sessions(planned, rules, history, days)
     violations.extend(hard.violations)
     notices.extend(hard.notices)
-    violations.extend(_runs_after_matches(plan, constraints, rules))
-    runs = run_spikes(plan, spike, history)
+    violations.extend(_runs_after_matches(planned, constraints, rules))
+    runs = run_spikes(planned, spike, history)
     violations.extend(runs.violations)
     notices.extend(runs.notices)
-    volume = weekly_volume(plan, rules, history)
+    volume = weekly_volume(planned, rules, history)
     violations.extend(volume.violations)
     notices.extend(volume.notices)
-    violations.extend(_rest_days(plan, rules))
-    violations.extend(_strength(plan, rules))
+    violations.extend(_rest_days(planned, rules, history))
+    violations.extend(_strength(planned, rules, history))
     return GuardrailReport(
         violations=sorted(violations, key=_order),
         notices=sorted(notices, key=_order),
@@ -107,18 +114,21 @@ def _order(finding: Finding) -> tuple[dt.date, str]:
     return (finding.day or dt.date.min, finding.check)
 
 
-def _commitments_changed(plan: WeekPlan, constraints: AthleteConstraints) -> list[Finding]:
+def _commitments_changed(
+    plan: WeekPlan, constraints: AthleteConstraints, days: Sequence[dt.date]
+) -> list[Finding]:
     """Refuse a plan whose commitments are not exactly the declared ones.
 
     Args:
-        plan: The week.
+        plan: The week, from its first day planned.
         constraints: The athlete's constraints.
+        days: The days planned.
 
     Returns:
         One violation per declared commitment missing or changed, and per commitment of
         the plan that is not declared, as after an edit of the constraints.
     """
-    declared = commitments_on(constraints, plan.days())
+    declared = commitments_on(constraints, days)
     missing = [c for c in declared if c not in plan.commitments]
     extra = [c for c in plan.commitments if c not in declared]
     return [
@@ -199,7 +209,9 @@ def _on_unavailable_days(plan: WeekPlan, history: History) -> list[Finding]:
     ]
 
 
-def _hard_sessions(plan: WeekPlan, rules: PlanningRules, history: History) -> GuardrailReport:
+def _hard_sessions(
+    plan: WeekPlan, rules: PlanningRules, history: History, days: Sequence[dt.date]
+) -> GuardrailReport:
     """Count hard sessions in every window that ends in the week.
 
     Commitments and the days before the week are fixed: when they alone exceed the cap
@@ -210,6 +222,7 @@ def _hard_sessions(plan: WeekPlan, rules: PlanningRules, history: History) -> Gu
         plan: The week.
         rules: The planning rules.
         history: Hard sessions of the days before.
+        days: The days planned, the windows ending on them are counted.
 
     Returns:
         The violations and the notices.
@@ -219,7 +232,7 @@ def _hard_sessions(plan: WeekPlan, rules: PlanningRules, history: History) -> Gu
     coached = [i for i, s in enumerate(plan.sessions) if session_is_hard(s, rules)]
     worst: dict[int, int] = {}
     notices: list[Finding] = []
-    for day in plan.days():
+    for day in days:
         start = day - dt.timedelta(days=cap.window_days - 1)
         fixed_count = sum(1 for d in fixed if start <= d <= day)
         in_window = [i for i in coached if start <= plan.sessions[i].day <= day]
@@ -315,17 +328,19 @@ def _runs_after_matches(
     return findings
 
 
-def _rest_days(plan: WeekPlan, rules: PlanningRules) -> list[Finding]:
+def _rest_days(plan: WeekPlan, rules: PlanningRules, history: History) -> list[Finding]:
     """Require days without any session, coached or fixed.
 
     Args:
-        plan: The week.
+        plan: The week, from its first day planned.
         rules: The planning rules.
+        history: The days of the week already past with a session done.
 
     Returns:
         A violation when the week has too few of them.
     """
-    busy = {s.day for s in plan.sessions} | {c.day for c in plan.commitments}
+    done = [] if history.week_so_far is None else history.week_so_far.active_days
+    busy = {s.day for s in plan.sessions} | {c.day for c in plan.commitments} | set(done)
     rest = [day for day in plan.days() if day not in busy]
     needed = rules.rest_days.min_rest_days
     if len(rest) >= needed:
@@ -334,17 +349,19 @@ def _rest_days(plan: WeekPlan, rules: PlanningRules) -> list[Finding]:
     return [Finding(check=Check.REST_DAYS, day=None, reason=reason)]
 
 
-def _strength(plan: WeekPlan, rules: PlanningRules) -> list[Finding]:
+def _strength(plan: WeekPlan, rules: PlanningRules, history: History) -> list[Finding]:
     """Require strength or mobility sessions for the injury areas.
 
     Args:
-        plan: The week.
+        plan: The week, from its first day planned.
         rules: The planning rules.
+        history: The strength sessions already done in the week.
 
     Returns:
         A violation when the week has too few of them.
     """
-    sessions = sum(1 for s in plan.sessions if s.sport is Sport.STRENGTH)
+    done = 0 if history.week_so_far is None else history.week_so_far.strength_sessions
+    sessions = done + sum(1 for s in plan.sessions if s.sport is Sport.STRENGTH)
     needed = rules.strength.min_sessions
     if sessions >= needed:
         return []

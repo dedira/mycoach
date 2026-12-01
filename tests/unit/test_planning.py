@@ -49,7 +49,12 @@ COMMITMENTS = commitments_on(CONSTRAINTS, week_days(MONDAY))
 """Commitments of the invented week."""
 
 HISTORY = History(
-    hard_days=[], unrated_sessions=0, runs=[], data_since=None, unavailable_days=[MONDAY]
+    hard_days=[],
+    unrated_sessions=0,
+    runs=[],
+    data_since=None,
+    unavailable_days=[MONDAY],
+    week_so_far=None,
 )
 """Nothing before the week; Monday said unavailable."""
 

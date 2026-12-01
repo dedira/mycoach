@@ -7,7 +7,7 @@ import pytest
 
 from mycoach.constraints import AthleteConstraints, Slot
 from mycoach.facts import Sport
-from mycoach.guardrail_report import Check, GuardrailReport, History
+from mycoach.guardrail_report import Check, GuardrailReport, History, WeekSoFar
 from mycoach.guardrails import check_week
 from mycoach.planning_rules import PlanningRules
 from mycoach.rules import RunningSessionSpike
@@ -37,6 +37,7 @@ QUIET_HISTORY = History(
     runs=EARLIER_RUNS,
     data_since=day_of_week(-28),
     unavailable_days=[],
+    week_so_far=None,
 )
 """Days before the week without hard session, with 40 km of running a week."""
 
@@ -382,3 +383,56 @@ def test_no_run_in_the_weeks_before_is_refused_with_its_own_reason() -> None:
 
     assert finding.check is Check.WEEKLY_VOLUME
     assert "no run in the weeks before" in finding.reason
+
+
+def _replanned_from_wednesday(**done: object) -> History:
+    """Build the history of the invented week replanned on its Wednesday.
+
+    Args:
+        **done: What was done on Monday and Tuesday, among the fields of `WeekSoFar`.
+
+    Returns:
+        The quiet history, with the week so far.
+    """
+    so_far = WeekSoFar(plans_from=day_of_week(2), active_days=[], running_km=0, strength_sessions=0)
+    return QUIET_HISTORY.model_copy(update={"week_so_far": so_far.model_copy(update=done)})
+
+
+def test_the_days_already_past_are_not_checked() -> None:
+    """A past Monday session on a day said unavailable, a past practice undeclared: passes."""
+    constraints = _constraints()
+    plan = week(constraints, [session(0), STRENGTH])
+    without_tuesday = plan.model_copy(
+        update={"commitments": [c for c in plan.commitments if c.day != day_of_week(1)]}
+    )
+    history = _replanned_from_wednesday().model_copy(update={"unavailable_days": [day_of_week(0)]})
+
+    assert check_week(without_tuesday, constraints, RULES, SPIKE, history).passes
+
+
+@pytest.mark.parametrize(("km_done", "passes"), [(38.0, True), (40.0, False)])
+def test_running_done_earlier_in_the_week_counts_in_the_weekly_cap(
+    km_done: float, passes: bool
+) -> None:
+    """With a 48 km cap, 10 km planned pass after 38 km done, not after 40 km."""
+    history = _replanned_from_wednesday(running_km=km_done)
+
+    assert _report([session(5, km=10, minutes=60)], history=history).passes is passes
+
+
+def test_a_past_day_with_a_session_done_is_not_a_rest_day() -> None:
+    """Sessions every day from Wednesday leave Monday and Tuesday as rest, unless trained."""
+    sessions = [session(n, km=5, minutes=30) for n in (2, 5, 6)]
+    trained = _replanned_from_wednesday(active_days=[day_of_week(0), day_of_week(1)])
+
+    assert _report(sessions, history=_replanned_from_wednesday()).passes
+    assert _violations(_report(sessions, history=trained)) == [Check.REST_DAYS]
+
+
+def test_a_strength_session_done_earlier_in_the_week_counts() -> None:
+    """The weekly strength session done on Monday leaves none to plan."""
+    constraints = _constraints()
+    plan = week(constraints, [session(2)])
+    history = _replanned_from_wednesday(strength_sessions=1)
+
+    assert check_week(plan, constraints, RULES, SPIKE, history).passes

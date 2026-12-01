@@ -120,7 +120,8 @@ def weekly_volume(plan: WeekPlan, rules: PlanningRules, history: History) -> Gua
     Args:
         plan: The week.
         rules: The planning rules.
-        history: Runs of the weeks before and how far the history goes.
+        history: Runs of the weeks before, how far the history goes, and the running
+            already done in the week.
 
     Returns:
         A violation over the cap, including any running without a week of history,
@@ -135,7 +136,8 @@ def weekly_volume(plan: WeekPlan, rules: PlanningRules, history: History) -> Gua
         for c in plan.commitments
         if FACT_SPORT_FAMILIES[c.sport] is SportFamily.RUNNING
     ]
-    planned = running_distance(plan)
+    done = 0.0 if history.week_so_far is None else history.week_so_far.running_km
+    planned = done + running_distance(plan)
     baseline = weekly_baseline_km(plan.week_start, rules, history.runs, history.data_since)
     cap = weekly_cap_km(baseline, rules)
     if planned <= cap:

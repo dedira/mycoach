@@ -8,7 +8,7 @@ the athlete can see why.
 import datetime as dt
 from enum import StrEnum
 
-from pydantic import BaseModel, ConfigDict, NonNegativeInt
+from pydantic import BaseModel, ConfigDict, NonNegativeFloat, NonNegativeInt
 
 from mycoach.run_spikes import DatedRun
 
@@ -69,16 +69,39 @@ class GuardrailReport(BaseModel):
         return not self.violations
 
 
+class WeekSoFar(BaseModel):
+    """What was done in a week before the days a new version of it plans.
+
+    Those days are past: what was done on them counts, not what was planned.
+
+    Attributes:
+        plans_from: First day the new version plans.
+        active_days: Days of the week before it with a session done or reported.
+        running_km: Running distance done in the week before it, trail included.
+        strength_sessions: Strength or mobility sessions done in the week before it.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    plans_from: dt.date
+    active_days: list[dt.date]
+    running_km: NonNegativeFloat
+    strength_sessions: NonNegativeInt
+
+
 class History(BaseModel):
     """What happened, is planned or was said, for windows that reach beyond the week.
 
     Attributes:
-        hard_days: Day of each hard session, done or planned, in the days before.
+        hard_days: Day of each hard session, done or planned, in the days before the
+            first day planned, the days of the week already past included.
         unrated_sessions: Sessions of those days whose effort is unknown, not counted.
-        runs: Runs, done or planned, in the days before.
+        runs: Runs, done or planned, in the days before, the week's included.
         data_since: Day of the first recorded activity, None without any: the weekly
             mean only covers the days the history covers.
         unavailable_days: Days the athlete said they cannot train.
+        week_so_far: What was done in the week before the days planned, None when the
+            whole week is planned.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -88,6 +111,18 @@ class History(BaseModel):
     runs: list[DatedRun]
     data_since: dt.date | None
     unavailable_days: list[dt.date]
+    week_so_far: WeekSoFar | None
+
+    def plans_from(self, week_start: dt.date) -> dt.date:
+        """Find the first day of the week a plan decides.
+
+        Args:
+            week_start: Monday of the week.
+
+        Returns:
+            The first day not past, or the Monday when the whole week is planned.
+        """
+        return week_start if self.week_so_far is None else self.week_so_far.plans_from
 
 
 def when(finding: Finding) -> str:
