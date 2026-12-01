@@ -10,7 +10,7 @@ from mycoach.facts import Intensity, SessionFact, SessionStatus, Sport
 from mycoach.guardrail_report import Check, History, WeekSoFar
 from mycoach.guardrails import check_week
 from mycoach.model_gateway import ModelGateway
-from mycoach.planning import Proposal, build_context
+from mycoach.planning import PlanningContext, Proposal, build_context
 from mycoach.planning_rules import PlanningRules
 from mycoach.privacy import PersonalIdentifiers
 from mycoach.replanning import (
@@ -23,7 +23,7 @@ from mycoach.replanning import (
 from mycoach.rules import RunningSessionSpike
 from mycoach.run_spikes import DatedRun
 from mycoach.usage_log import LocalUsageLog
-from mycoach.week_plan import WeekPlan, commitments_on, week_days
+from mycoach.week_plan import WeekGoal, WeekPlan, commitments_on, week_days
 from mycoach.write_lock import WriteLock
 from tests.fixtures.extraction import SYNTHETIC_IDENTIFIERS
 from tests.fixtures.planning import (
@@ -112,13 +112,13 @@ EARLIER = SessionFact(
 """A run announced for Monday, a day already past."""
 
 
-def _context() -> ReplanningContext:
-    """Build the context of the invented week planned again on its Wednesday.
+def _whole() -> PlanningContext:
+    """Build the context of the whole invented week.
 
     Returns:
         The context.
     """
-    whole = build_context(
+    return build_context(
         MONDAY,
         CONSTRAINTS,
         commitments_on(CONSTRAINTS, week_days(MONDAY)),
@@ -131,7 +131,15 @@ def _context() -> ReplanningContext:
         HISTORY,
         [],
     )
-    return build_replanning_context(whole, WEDNESDAY, SO_FAR, [ANNOUNCED, EARLIER], PREVIOUS)
+
+
+def _context() -> ReplanningContext:
+    """Build the context of the invented week planned again on its Wednesday.
+
+    Returns:
+        The context.
+    """
+    return build_replanning_context(_whole(), WEDNESDAY, SO_FAR, [ANNOUNCED, EARLIER], PREVIOUS)
 
 
 def _ride(weekday: str, sport: str = "indoor_cycling") -> dict[str, Any]:
@@ -228,6 +236,23 @@ def test_the_days_past_are_kept_and_the_rest_comes_from_the_model(tmp_path: Path
     ]
     assert proposal.plan.commitments == PREVIOUS.commitments
     assert model.received[0][0].content == REPLANNING_INSTRUCTIONS
+
+
+def test_the_model_sees_the_current_goal_and_the_new_version_carries_its_own(
+    tmp_path: Path,
+) -> None:
+    """The context holds the current version's goal; the replan stores the model's goal."""
+    goal = WeekGoal.model_validate(PROPOSED_GOAL)
+    whole = _whole()
+    with_goal = PREVIOUS.model_copy(update={"goal": goal})
+
+    context = build_replanning_context(whole, WEDNESDAY, SO_FAR, [], with_goal)
+    proposal, _ = _replan(tmp_path, [_ride("wednesday")])
+
+    assert context.previous_goal == goal
+    assert build_replanning_context(whole, WEDNESDAY, SO_FAR, [], None).previous_goal is None
+    assert proposal.plan is not None
+    assert proposal.plan.goal == goal
 
 
 def test_a_session_on_a_day_past_goes_back_to_the_model(tmp_path: Path) -> None:

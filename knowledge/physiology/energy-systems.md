@@ -5,7 +5,7 @@ domain: physiology
 status: draft
 evidence: strong
 applies_to: [running, trail, cycling, swimming, water-polo, strength]
-related: [principles/intensity-zones-and-session-types, principles/intensity-distribution, principles/periodisation-double-peak]
+related: [principles/intensity-zones-and-session-types, principles/intensity-distribution, principles/periodisation-double-peak, disciplines/water-polo-demands]
 last_reviewed: null
 ---
 
@@ -23,7 +23,7 @@ Muscle regenerates its ATP through three systems: the phosphagen system (anaerob
 - **Each system has a power and a capacity.** Power is how high its rate goes, capacity how long it lasts [3][4].
 
 ## Correspondence with the 7 zones
-From `principles/intensity-zones-and-session-types`, approximate:
+From `principles/intensity-zones-and-session-types`, which cites the zone systems and the durations [3]; the system named for each zone is the coach's reading of [1][2], approximate:
 
 | Zones | Dominant system | Typical efforts |
 | --- | --- | --- |
@@ -34,7 +34,7 @@ From `principles/intensity-zones-and-session-types`, approximate:
 ## Nuances and limits
 - The zone borders are approximate: a zone 5 interval also draws on glycolysis, and a zone 6 effort on the aerobic system [1].
 - In endurance sports most of the training stays aerobic whatever the axis (`principles/intensity-distribution`): an anaerobic axis adds a few targeted sessions, it does not replace the aerobic base.
-- Water-polo mixes the three systems in one game: a match counts as hard, whatever the week's axis.
+- Water-polo mixes the three systems in one game (`disciplines/water-polo-demands`): a match counts as hard, whatever the week's axis.
 
 ## How the coach uses it
 - Each planned week names its axis: the energy system it mainly develops or maintains, aerobic, anaerobic lactic or anaerobic alactic.
