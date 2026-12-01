@@ -10,7 +10,8 @@ from collections.abc import Sequence
 
 from mycoach.activities import METRES_PER_KILOMETRE, Activity, SportFamily
 from mycoach.facts import Sport
-from mycoach.guardrails import History, commitment_is_hard, session_is_hard
+from mycoach.guardrail_report import History
+from mycoach.guardrails import commitment_is_hard, session_is_hard
 from mycoach.load import FACT_SPORT_FAMILIES, SessionLoad
 from mycoach.planning_rules import PlanningRules, at_least
 from mycoach.rules import RpeCategoryAnchors, RunningSessionSpike

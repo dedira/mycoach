@@ -7,7 +7,8 @@ import pytest
 
 from mycoach.constraints import AthleteConstraints, Slot
 from mycoach.facts import Sport
-from mycoach.guardrails import Check, GuardrailReport, History, check_week
+from mycoach.guardrail_report import Check, GuardrailReport, History
+from mycoach.guardrails import check_week
 from mycoach.planning_rules import PlanningRules
 from mycoach.rules import RunningSessionSpike
 from mycoach.run_spikes import DatedRun

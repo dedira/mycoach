@@ -23,15 +23,7 @@ from pydantic import (
 from mycoach.constraints import AthleteConstraints, CommitmentKind, Slot
 from mycoach.days import WEEKDAY_ORDER, Weekday
 from mycoach.facts import Intensity, Sport
-from mycoach.guardrails import (
-    Check,
-    Finding,
-    GuardrailReport,
-    History,
-    weekly_baseline_km,
-    weekly_cap_km,
-    when,
-)
+from mycoach.guardrail_report import Check, Finding, GuardrailReport, History, when
 from mycoach.knowledge import CardRules
 from mycoach.language_model import ChatMessage, MessageRole, ModelRole, TokenUsage
 from mycoach.load import SessionLoad
@@ -39,6 +31,7 @@ from mycoach.model_gateway import ModelGateway
 from mycoach.planning_rules import ZONES, PlanningRules, Zone, at_least
 from mycoach.races import RacePriority, TargetRace
 from mycoach.rules import RunningSessionSpike
+from mycoach.running_guardrails import weekly_baseline_km, weekly_cap_km
 from mycoach.week_plan import PlannedCommitment, PlannedSession, WeekPlan, week_days
 
 MAX_PROPOSALS = 3

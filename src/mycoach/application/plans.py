@@ -28,7 +28,8 @@ from mycoach.constraints import AthleteConstraints
 from mycoach.days import DAYS_IN_WEEK
 from mycoach.errors import WeekStartedError
 from mycoach.facts import UnavailabilityFact
-from mycoach.guardrails import GuardrailReport, History, check_week
+from mycoach.guardrail_report import GuardrailReport, History
+from mycoach.guardrails import check_week
 from mycoach.journal import LocalJournal
 from mycoach.knowledge import planning_knowledge
 from mycoach.load import LoadSummary

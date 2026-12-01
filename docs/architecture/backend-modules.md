@@ -15,7 +15,7 @@ flowchart TB
     application["Application layer<br/>mycoach.application"]
     subgraph domain["Domain: no store, adapter or network client"]
         understanding["understanding"]
-        planning["planning, planning_history,<br/>guardrails, week_plan"]
+        planning["planning, planning_history,<br/>guardrails, running_guardrails,<br/>guardrail_report, week_plan"]
         load["load, run_spikes,<br/>debrief, heart_rate,<br/>heart_rate_effort"]
         memory["memory, constraints,<br/>races, clock, days"]
         facts["facts, fact_references"]
@@ -72,7 +72,7 @@ flowchart TB
 | Understanding | `understanding`, `facts`, `days`, `fact_references` | Model extraction of a message into typed facts, days resolved by code, references to correct facts |
 | Load | `load`, `run_spikes`, `heart_rate`, `heart_rate_effort`, `effort_estimate`, `performance_references`, `rules` | Per-session load (sRPE, TRIMP, the effort estimated from heart rate, a ride's power or a flat run's pace when the athlete gave none), mechanical exposure, windows, run spikes; rules read from `knowledge/rules/` |
 | Debrief | `debrief` | Recent activities without effort that an answer can reach, and the single question asking their efforts with an example answer the extraction understands, so every client shows the same |
-| Planning | `planning`, `planning_history`, `guardrails`, `week_plan`, `planning_rules`, `knowledge`, `races`, `constraints`, `clock` | Context for the model, proposal and repair loop, deterministic checks, the week model, the athlete's inputs |
+| Planning | `planning`, `planning_history`, `guardrails`, `running_guardrails`, `guardrail_report`, `week_plan`, `planning_rules`, `knowledge`, `races`, `constraints`, `clock` | Context for the model, proposal and repair loop, deterministic checks, the week model, the athlete's inputs |
 | Memory | `memory` | Changes the coach may propose to the constraints, applied and validated by code |
 | Model boundary | `language_model`, `model_gateway`, `privacy` | The protocol, the single gateway (identifiers, budget, schema repair), identifier redaction; the gateway has its own contract and is not in the domain contract |
 | Adapters | `providers.mistral`, `sources.garmin_personal_api` | Mistral SDK client; Garmin Personal API client and payload parsing |

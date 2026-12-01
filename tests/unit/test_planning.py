@@ -10,7 +10,8 @@ from pydantic import BaseModel
 
 from mycoach.constraints import AthleteConstraints, CommitmentKind
 from mycoach.facts import Sport
-from mycoach.guardrails import Check, History, check_week
+from mycoach.guardrail_report import Check, History
+from mycoach.guardrails import check_week
 from mycoach.knowledge import planning_knowledge
 from mycoach.language_model import ChatMessage, MessageRole, ModelAnswer, ModelRole, TokenUsage
 from mycoach.model_gateway import ModelGateway
