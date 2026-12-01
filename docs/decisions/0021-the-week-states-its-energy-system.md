@@ -26,10 +26,10 @@ Option 1, chosen by the athlete on 2026-12-01, with the axis they defined: the e
 
 - `WeekGoal`: `energy_system` (`aerobic`, `anaerobic_lactic`, `anaerobic_alactic`), `sport` (one sport, or null for a general week), `summary`. It is required in every proposal and replan the model returns, and stored with the plan.
 - The card `physiology/energy-systems` (draft until reviewed) joins the planning knowledge: what each system is, how the 7 zones map to them, and how the coach picks the axis by phase.
-- A replan writes the goal again for the week as it now stands.
+- A replan sees the current goal and keeps it unless the new inputs call for another axis; when it changes it, its reason says so.
 
 ## Consequences
 
 - The daily view shows the goal above the days; a plan stored before this change shows that it has none.
-- The goal is not checked against the sessions yet: a lactic axis without a zone 6 session would be stored. A guardrail can be added once the card is reviewed.
+- The goal is not checked against the sessions yet: a lactic axis without a zone 6 session would be stored. A guardrail can be added once the card is reviewed (issue #109).
 - The planning and replanning recordings were made again; the scenario of a memory change during a proposal now uses the evening of Monday, where the new answer places its session.
