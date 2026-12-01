@@ -1,6 +1,7 @@
 /**
  * The strip of the current week: each day's planned sessions and fixed commitments with
- * their effort band, whether the week passes the rules, and the buttons that ask the
+ * their effort band, the brief of each session from today on, whether the week passes
+ * the rules, and the buttons that ask the
  * coach to replan the rest of it or to plan next week; once replanned, the days changed
  * and the coach's reason.
  */
@@ -30,6 +31,8 @@ interface DayItem {
   readonly tone: Tone | null;
   /** The zone, shown beside the band. */
   readonly zone: string | undefined;
+  /** What the session is for and how to run it, shown from today on; `null` otherwise. */
+  readonly brief: string | null;
 }
 
 /** How a day is named in the strip, such as "Thu 26". */
@@ -125,6 +128,7 @@ function Days({
   const bands = new Map(week.zone_bands.map((zoneBand) => [zoneBand.zone, zoneBand.band]));
   const today = isoDay(new Date());
   const days = weekDays(week.week_start).map((day) => {
+    const isComing = day >= today;
     const sessions: DayItem[] = (plan?.sessions ?? [])
       .filter((session) => session.day === day)
       .map((session) => ({
@@ -132,6 +136,7 @@ function Days({
         detail: formatMinutes(session.duration_minutes),
         tone: bands.get(session.zone) ?? null,
         zone: `zone ${String(session.zone)}`,
+        brief: isComing ? session.description : null,
       }));
     const commitments: DayItem[] = (plan?.commitments ?? [])
       .filter((commitment) => commitment.day === day)
@@ -143,6 +148,7 @@ function Days({
             : formatMinutes(commitment.duration_minutes),
         tone: commitment.intensity,
         zone: undefined,
+        brief: null,
       }));
     return {
       day,
@@ -155,7 +161,7 @@ function Days({
     return <p className="m-0 text-sm text-muted-foreground">No plan for this week yet.</p>;
   }
   return (
-    <ul className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-2 p-0">
+    <ul className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-2 p-0">
       {days.map(({ day, items, isToday, isChanged }) => (
         <li
           key={day}
@@ -182,6 +188,9 @@ function Days({
                   tone={item.tone}
                   {...(item.zone === undefined ? {} : { suffix: item.zone })}
                 />
+              )}
+              {item.brief !== null && (
+                <p className="m-0 text-xs leading-relaxed text-zinc-700">{item.brief}</p>
               )}
             </div>
           ))}

@@ -9,9 +9,9 @@ import { describe, expect, it, vi } from "vitest";
 
 import { App } from "../App";
 import type { components } from "../api/schema";
-import { isoDay } from "../daily/days";
 import type { Problem } from "../api/errors";
 import { apiServer } from "../test/setup";
+import { showTab } from "../test/tabs";
 import {
   activityPage,
   listedActivity,
@@ -23,6 +23,9 @@ import {
 } from "../test/records";
 
 type FactRemoval = components["schemas"]["FactRemoval"];
+
+/** The memory's tab, named with the count of changes waiting. */
+const MEMORY_TAB = /^Memory/;
 
 /** A start the app cannot read, on a day not of the calendar. */
 const UNREADABLE_START = "2026-02-30T08:00:00";
@@ -121,20 +124,25 @@ describe("DailyScreen", () => {
     expect(within(strip).getByText("Passes every rule")).toBeInTheDocument();
   });
 
-  it("briefs the session planned today", async () => {
-    const today = isoDay(new Date());
+  it("briefs each session from today on in its day of the week, not the past ones", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-26T08:00:00") });
     apiServer.use(
       http.get("/api/v1/weeks/:week", () =>
         HttpResponse.json(
-          plannedWeek([plannedSession({ day: today, title: "Easy run", zone: 2 })]),
+          plannedWeek([
+            plannedSession({ day: "2026-11-24", title: "Hill repeats", description: "Hills." }),
+            plannedSession({ day: "2026-11-26", title: "Easy run", zone: 2 }),
+          ]),
         ),
       ),
     );
 
     openDaily();
 
-    expect(await screen.findByRole("heading", { name: "Easy run" })).toBeInTheDocument();
-    expect(screen.getAllByText("Easy · zone 2").length).toBeGreaterThan(0);
+    expect(await screen.findByText("Flat route, conversation pace.")).toBeInTheDocument();
+    expect(screen.getByText("Hill repeats")).toBeInTheDocument();
+    expect(screen.queryByText("Hills.")).toBeNull();
+    vi.useRealTimers();
   });
 
   it("lists the activities with their effort, and rates one in one tap through the API", async () => {
@@ -351,6 +359,7 @@ describe("DailyScreen", () => {
     );
 
     openDaily();
+    await showTab(MEMORY_TAB);
     fireEvent.click(await screen.findByRole("button", { name: "Remember it" }));
 
     expect(await screen.findByText("Nothing waits for you.")).toBeInTheDocument();
@@ -379,6 +388,7 @@ describe("DailyScreen", () => {
     );
 
     openDaily();
+    await showTab("Recorded");
     fireEvent.click(await screen.findByRole("button", { name: /Remove: check-in/ }));
 
     await waitFor(() => {
@@ -399,7 +409,7 @@ describe("DailyScreen", () => {
     expect(await screen.findByText(/cannot read: 2026-02-30/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Fetch activities" })).toBeEnabled();
     expect(screen.getByLabelText("Message to the coach")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Waiting for you" })).toBeInTheDocument();
+    expect(screen.getByText("Waiting for you")).toBeInTheDocument();
     spy.mockRestore();
   });
 
@@ -493,7 +503,7 @@ describe("DailyScreen", () => {
     );
 
     openDaily();
-    await screen.findByRole("heading", { name: "Waiting for you" });
+    await screen.findByText("Waiting for you");
     const readsBefore = memoryReads;
     sendMessage("Rest on Mondays");
 
@@ -602,6 +612,7 @@ describe("DailyScreen", () => {
     );
 
     openDaily();
+    await showTab(MEMORY_TAB);
     fireEvent.click(await screen.findByRole("button", { name: "Not now" }));
 
     expect(await screen.findByText("Nothing waits for you.")).toBeInTheDocument();
@@ -630,6 +641,7 @@ describe("DailyScreen", () => {
     );
 
     openDaily();
+    await showTab("Recorded");
     const button = await screen.findByRole("button", { name: /Remove: check-in/ });
     const readsBefore = weekReads;
     fireEvent.click(button);

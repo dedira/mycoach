@@ -1,6 +1,7 @@
 /**
- * The daily view on the computer: the week on top, then the recorded activities beside
- * today's brief, the chat and the memory, stacked on a narrow window. A part that cannot
+ * The daily view on the computer: the week on top, with the brief of each session from
+ * today on, then the recorded activities beside the coach's tabs (the chat, the memory
+ * and the facts recorded lately), stacked on a narrow window. A part that cannot
  * show its data says so in its place and leaves the others working.
  */
 import { useQueryClient } from "@tanstack/react-query";
@@ -19,8 +20,8 @@ import { MockTag } from "@/components/MockTag";
 import { ScreenBoundary } from "@/components/ScreenBoundary";
 import { ActivitiesPanel, ActivitiesTable } from "@/daily/ActivitiesTable";
 import { FetchActivities } from "@/daily/FetchActivities";
-import { MemoryPanel } from "@/daily/MemoryPanel";
-import { TodayPanel } from "@/daily/TodayPanel";
+import { CoachTabs } from "@/daily/CoachTabs";
+import { MemoryPanel, RecentFacts } from "@/daily/MemoryPanel";
 import { WeekStrip } from "@/daily/WeekStrip";
 import { DISPLAY_LOCALE } from "@/format";
 
@@ -42,14 +43,14 @@ const FETCH_READS = [FETCHES_LATEST_PATH, FETCH_JOB_PATH];
 /** What the week strip reads. */
 const WEEK_READS = [WEEK_PATH, "/api/v1/week-proposals/{job_id}"];
 
-/** What the today panel reads. */
-const TODAY_READS = [WEEK_PATH];
-
 /** What the chat reads. */
 const CHAT_READS = ["/api/v1/messages/latest", "/api/v1/messages/{job_id}"];
 
 /** What the memory panel reads. */
-const MEMORY_READS = [MEMORY_PATH, FACTS_PATH];
+const MEMORY_READS = [MEMORY_PATH];
+
+/** What the recorded facts read. */
+const FACTS_READS = [FACTS_PATH];
 
 /**
  * Show everything of the day in one view.
@@ -83,16 +84,24 @@ export function DailyScreen() {
             </PanelBoundary>
           </ActivitiesPanel>
         </div>
-        <div className="flex max-w-[520px] min-w-0 flex-[1_1_380px] flex-col gap-5">
-          <PanelBoundary reads={TODAY_READS}>
-            <TodayPanel />
-          </PanelBoundary>
-          <PanelBoundary reads={CHAT_READS}>
-            <ChatScreen />
-          </PanelBoundary>
-          <PanelBoundary reads={MEMORY_READS}>
-            <MemoryPanel />
-          </PanelBoundary>
+        <div className="max-w-[520px] min-w-0 flex-[1_1_380px]">
+          <CoachTabs
+            chat={
+              <PanelBoundary reads={CHAT_READS}>
+                <ChatScreen />
+              </PanelBoundary>
+            }
+            memory={
+              <PanelBoundary reads={MEMORY_READS}>
+                <MemoryPanel />
+              </PanelBoundary>
+            }
+            recorded={
+              <PanelBoundary reads={FACTS_READS}>
+                <RecentFacts />
+              </PanelBoundary>
+            }
+          />
         </div>
       </div>
     </div>

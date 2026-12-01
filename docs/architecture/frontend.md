@@ -36,16 +36,15 @@ flowchart LR
     week --> chat
 ```
 
-The daily view (Built, at `/`) holds the daily use in one view on the computer, after the prototype in `docs/prototype/` (ADR 0019): the current week on top, then the activities table beside today's brief, the chat and the memory, stacked on a narrow window. Its parts, and what the API does not serve yet, marked **mock** on screen:
+The daily view (Built, at `/`) holds the daily use in one view on the computer, after the prototype in `docs/prototype/` (ADR 0019): the current week on top, then the activities table beside the coach's three tabs (Chat, Memory, Recorded), stacked on a narrow window. Its parts, and what the API does not serve yet, marked **mock** on screen:
 
 | Part | What it shows | From the API |
 | --- | --- | --- |
-| Week | Each day's planned sessions and fixed commitments with the effort band of their zone, whether the week passes every rule, Replan this week and Plan next week, each followed until its job ends; once replanned, the days changed are marked and the coach's reason is shown | Built: `/weeks/current`, `/week-replans`, `/week-proposals` |
-| Today's brief | The sessions planned today, with their band, length and description | Built: today's sessions of `/weeks/current` |
+| Week | Each day's planned sessions and fixed commitments with the effort band of their zone, the brief of each session from today on (its description), whether the week passes every rule, Replan this week and Plan next week, each followed until its job ends; once replanned, the days changed are marked and the coach's reason is shown | Built: `/weeks/current`, `/week-replans`, `/week-proposals` |
 | Activities | Every recorded activity, newest first, 20 a page, with its date, name, duration, distance and effort badge: the band and effort the coach counts, an icon for its source (heart rate, power, pace or speed, rated by the athlete) or Unknown; a legend of the bands and sources on top. Tapping the badge of an activity a rating can reach opens the ten efforts; a tap records the effort at once, without a model, replacing an earlier one | Built: `/activities?page=`, `POST /efforts` (AC-308, AC-310, AC-312, ADRs 0015 and 0020); verified in a browser by AC-308, AC-312 and AC-710 |
-| Chat | As below | Built |
-| Memory | The proposals waiting, to accept or reject; what is remembered of the week | Built: `/memory`, `/memory/proposals/.../accept` and `/reject` |
-| Recorded lately | The six most recent facts, each removable as listed | Built: `/facts`, `/facts/removals` |
+| Chat | The first of the coach's tabs, as below; every tab stays mounted, so a message being written or followed is kept | Built |
+| Memory | A tab named with the count of proposals waiting: the proposals, to accept or reject; what is remembered of the week | Built: `/memory`, `/memory/proposals/.../accept` and `/reject` |
+| Recorded | A tab: the six most recent facts, each removable as listed | Built: `/facts`, `/facts/removals` |
 | Header | The weeks before the race and the build phase | **mock**: no route gives the season outline yet |
 | Fetch activities | Above the activities table: a Fetch since date, empty for the last 28 days, and a button that fetches from the activity platform, says while it runs, then how many activities came, over which days, and how many were set aside for impossible measurements, or why it failed in the API's words; a fetch still running when the view opens is found again with `/fetches/latest` and followed, the button disabled until it ends; once it succeeds, the activities and the week are read again | Built: `/fetches`, `/fetches/latest`, `/fetches/{job_id}`; verified in a browser by AC-706, AC-707, AC-708 and AC-710 (a refused key is said, naming the activity source and the step) |
 

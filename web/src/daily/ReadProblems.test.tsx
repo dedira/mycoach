@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import { App } from "../App";
 import type { Problem } from "../api/errors";
 import { apiServer } from "../test/setup";
+import { showTab } from "../test/tabs";
 import { plannedSession, plannedWeek, recordedFacts } from "../test/records";
 
 /** What a read that fails for good answers. */
@@ -40,6 +41,7 @@ describe("The daily view's failed reads", () => {
     apiServer.use(http.get("/api/v1/memory", () => HttpResponse.json(BROKEN, { status: 500 })));
 
     openDaily();
+    await showTab("Memory");
 
     const waiting = await card("Waiting for you");
     expect(await within(waiting).findByText(BROKEN.detail)).toBeInTheDocument();
@@ -50,18 +52,15 @@ describe("The daily view's failed reads", () => {
     expect(within(remembered).queryByText(BROKEN.detail)).toBeNull();
   });
 
-  it("tells a failed read of the week once, for the brief and the strip", async () => {
+  it("tells a failed read of the week once, in the strip", async () => {
     apiServer.use(
       http.get("/api/v1/weeks/:week", () => HttpResponse.json(BROKEN, { status: 500 })),
     );
 
     openDaily();
 
-    const brief = await card("Today's brief");
-    expect(
-      await within(brief).findByText("Not available: the week could not be read."),
-    ).toBeInTheDocument();
-    expect(within(brief).queryByText(BROKEN.detail)).toBeNull();
+    const strip = await card("This week");
+    expect(await within(strip).findByText(BROKEN.detail)).toBeInTheDocument();
     expect(screen.getAllByText(BROKEN.detail)).toHaveLength(1);
   });
 
@@ -92,6 +91,7 @@ describe("The daily view's failed reads", () => {
 
     openDaily();
     expect(await screen.findByText("This week, from 2026-11-23")).toBeInTheDocument();
+    await showTab("Recorded");
     fireEvent.click(await screen.findByRole("button", { name: /Remove: check-in/ }));
 
     expect(await screen.findByText(STALE)).toBeInTheDocument();
