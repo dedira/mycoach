@@ -33,4 +33,5 @@ Option 1, chosen by the athlete on 2026-12-01.
 
 - A tap from a view not read again since replaces an effort given meanwhile, from another tab or the chat: the athlete's latest tap wins, which is the intent of a correction.
 - The latest fact recorded wins, not the latest the athlete sent: a message still being processed when the athlete taps records its effort after the tap, and wins. Rare, and visible in the table, which reads the activities again.
+- A tap sent again after a lost answer is answered with the fact it recorded first, even when a later rating now wins: the view says the effort sent, then reads the activities again and shows the one that counts.
 - ADR 0015's refusal of a tap on an activity rated meanwhile, and the web app's reading again of what is due after it, apply now only to an activity no rating can reach.
