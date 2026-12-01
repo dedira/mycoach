@@ -58,7 +58,7 @@ class JournalChangedError(MyCoachError):
 
 
 class DebriefActivityError(MyCoachError):
-    """No activity waiting for an effort that a rating can reach has the identifier given."""
+    """No recorded activity that a rating can reach has the identifier given."""
 
 
 class TapReusedError(MyCoachError):

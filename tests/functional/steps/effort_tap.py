@@ -20,13 +20,13 @@ from mycoach.api.errors import ErrorKind
 from mycoach.application.settings import DEFAULT_WEB_DIR, WEB_DIR_ENV, write_lock
 from mycoach.facts import SessionFact, SessionStatus
 from mycoach.journal import LocalJournal
-from mycoach.load import FACT_SPORT_FAMILIES
+from mycoach.load import FACT_SPORT_FAMILIES, EffortSource
 from mycoach.sources.garmin_personal_api import parse_activity
 from tests.fixtures import load_garmin_payload
 from tests.fixtures.recorded_week import VIRTUAL_RIDE, VIRTUAL_RIDE_DAY
 from tests.fixtures.simulated_mistral import SimulatedMistral
 from tests.functional.daily_view import served_daily_view
-from tests.functional.product import FACT_REMOVALS, FACTS, Product
+from tests.functional.product import FACT_REMOVALS, FACTS, LOAD, Product
 
 BUILT_SCENARIOS = frozenset({"AC-308", "AC-309", "AC-310", "AC-311", "AC-312"})
 """Scenarios of the feature whose behaviour is fully built and verified here."""
@@ -157,38 +157,38 @@ def refusals() -> list[dict[str, object]]:
         "the athlete taps {first:d} for Friday's indoor ride, then taps {second:d} on it again"
     )
 )
-def taps_then_again(
-    product: Product,
-    mistral: SimulatedMistral,
-    refusals: list[dict[str, object]],
-    first: int,
-    second: int,
-) -> None:
-    """Rate the ride, then tap it again as a new tap, keeping the answer to the second.
+def taps_then_again(product: Product, mistral: SimulatedMistral, first: int, second: int) -> None:
+    """Rate the ride, then rate it again as a new tap; both are recorded.
 
     Args:
         product: The product's API.
         mistral: The simulated model, which no step of the scenario may call.
-        refusals: Answers the API refused.
         first: The first effort tapped.
         second: The effort tapped again.
     """
-    product.post(EFFORTS, {"tap_id": str(uuid.uuid4()), "activity_id": RIDE_ID, "effort": first})
-    again = {"tap_id": str(uuid.uuid4()), "activity_id": RIDE_ID, "effort": second}
-    answer = product.client.post(f"{API_PREFIX}{EFFORTS}", json=again)
-    refusals.append({"status": answer.status_code, **answer.json()})
+    for effort in (first, second):
+        tap = {"tap_id": str(uuid.uuid4()), "activity_id": RIDE_ID, "effort": effort}
+        assert product.post(EFFORTS, tap)["recorded"] is True
 
 
-@then("the second tap is refused, the ride no longer waiting for an effort")
-def second_refused(refusals: list[dict[str, object]]) -> None:
-    """The API answered that no activity waiting for an effort has that identifier.
+@then(
+    parsers.parse(
+        "the ride's effort is {effort:d}, rated by the athlete, without a call to a model"
+    )
+)
+def rated_again(product: Product, mistral: SimulatedMistral, effort: int) -> None:
+    """The load counts the ride with the latest effort tapped, and no model was called.
 
     Args:
-        refusals: Answers the API refused.
+        product: The product's API.
+        mistral: The simulated model.
+        effort: The latest effort tapped.
     """
-    assert len(refusals) == 1
-    assert refusals[0]["status"] == HTTPStatus.NOT_FOUND
-    assert refusals[0]["kind"] == ErrorKind.NOT_FOUND
+    ride = [s for s in product.get(LOAD)["sessions"] if s["activity_id"] == RIDE_ID]
+    assert len(ride) == 1
+    assert ride[0]["effort"] == effort
+    assert ride[0]["effort_source"] == EffortSource.RATED
+    assert mistral.requests == 0
 
 
 @when(

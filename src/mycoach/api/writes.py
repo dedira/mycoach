@@ -87,7 +87,7 @@ REMOVAL_ERRORS = _problems(
 EFFORT_ERRORS = _problems(
     (
         HTTPStatus.NOT_FOUND,
-        "No activity waiting for an effort that a rating can reach has this identifier",
+        "No recorded activity that a rating can reach has this identifier",
     ),
     (HTTPStatus.CONFLICT, "The tap identifier already recorded another effort"),
     (HTTPStatus.UNPROCESSABLE_ENTITY, "The body holds no tap identifier, activity or effort"),
@@ -98,11 +98,11 @@ EFFORT_ERRORS = _problems(
 
 
 class EffortTap(BaseModel):
-    """An effort the athlete tapped on an activity of the debrief.
+    """An effort the athlete tapped on a recorded activity.
 
     Attributes:
         tap_id: Identifier the client draws for the tap, the same when it sends it again.
-        activity_id: The activity, as the debrief lists it.
+        activity_id: The activity, as the app lists it.
         effort: The effort tapped.
     """
 
@@ -227,7 +227,7 @@ def remove_recorded_facts(removal: FactRemoval) -> RemovedFactsAnswer:
 
 
 def rate_tapped_effort(tap: EffortTap) -> RatedEffort:
-    """Record the effort the athlete tapped on an activity of the debrief, without a model.
+    """Record the effort the athlete tapped on a recorded activity, without a model.
 
     Args:
         tap: The tap.

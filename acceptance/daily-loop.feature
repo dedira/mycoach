@@ -81,12 +81,11 @@ Feature: Daily coaching loop
     And the coach has nothing to debrief
 
   @AC-310 @N-06 @N-07 @poc @deterministic
-  Scenario: A new tap on an activity already rated is refused
+  Scenario: A new tap on an activity already rated replaces its effort
     Given a 45-minute indoor ride was imported for Friday
     And the athlete wrote no heart rate profile
     When the athlete taps 5 for Friday's indoor ride, then taps 7 on it again
-    Then the second tap is refused, the ride no longer waiting for an effort
-    And the ride is recorded with an effort of 5, without a call to a model
+    Then the ride's effort is 7, rated by the athlete, without a call to a model
 
   @AC-311 @N-06 @N-07 @poc @deterministic
   Scenario: A tap sent again after its effort was removed is refused

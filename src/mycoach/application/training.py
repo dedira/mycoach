@@ -15,7 +15,7 @@ from mycoach.application.settings import (
 from mycoach.errors import ConfigurationError
 from mycoach.heart_rate import HeartRateProfile
 from mycoach.journal import LocalJournal
-from mycoach.load import LoadSummary, load_summary
+from mycoach.load import LoadSummary, SessionLoad, load_summary, session_loads
 from mycoach.performance_references import PerformanceReferences
 from mycoach.rules import LoadRules
 from mycoach.sources.garmin_personal_api import SOURCE_NAME, parse_activity
@@ -97,4 +97,22 @@ def current_summary() -> LoadSummary:
         PerformanceReferences.load(references_path()),
         LoadRules.load(rules_directory()),
         datetime.now().astimezone().date(),
+    )
+
+
+def every_session() -> list[SessionLoad]:
+    """Compute the load of every session stored, recorded or only reported.
+
+    Returns:
+        The loads, oldest first.
+
+    Raises:
+        MyCoachError: A stored file, the rules or the profile cannot be read.
+    """
+    return session_loads(
+        recorded_activities(),
+        LocalJournal(data_directory(), write_lock()).facts(),
+        HeartRateProfile.load(heart_rate_path()),
+        PerformanceReferences.load(references_path()),
+        LoadRules.load(rules_directory()),
     )
