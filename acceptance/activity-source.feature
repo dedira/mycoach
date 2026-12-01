@@ -50,6 +50,13 @@ Feature: Reading activities from the activity source
     Then the daily view says how many activities came, over which days, and how many were set aside
     And every activity fetched is stored locally
 
+  @AC-710 @N-06 @J-01 @poc @deterministic
+  Scenario: Activities are fetched from a day picked in the daily view, and listed with their effort
+    Given an activity whose elevation data cannot be true, such as 12,600 m of gain over 9 km
+    When the athlete asks for the activities since 1 January 2030 from the daily view
+    Then the daily view says the activities came from Tuesday 1 January to Tuesday 29 January
+    And the activities table lists the plausible run of Wednesday 2 January, its effort unknown without a heart rate profile
+
   @AC-707 @N-06 @poc @deterministic
   Scenario: A source failure is said in the daily view
     Given the activity source fails while listing the activities

@@ -18,6 +18,8 @@ type WeekProposalJob = components["schemas"]["WeekProposalJobAnswer"];
 type WeekReplanJob = components["schemas"]["WeekReplanJobAnswer"];
 type RatedEffort = components["schemas"]["RatedEffort"];
 type Activity = components["schemas"]["Activity"];
+type ListedActivity = components["schemas"]["ListedActivity"];
+type ActivityPage = components["schemas"]["ActivityPage"];
 
 /**
  * Build the totals of an empty load window.
@@ -427,5 +429,52 @@ export function ratedEffort(effort: number): RatedEffort {
       in_group: null,
     },
     recorded: true,
+  };
+}
+
+/**
+ * Build a recorded activity as the activities list gives it.
+ *
+ * @param changes - Fields that differ from a 45-minute indoor ride on 26 November 2026,
+ * its effort unknown and a rating able to reach it.
+ * @returns The activity.
+ */
+export function listedActivity(changes: Partial<ListedActivity> = {}): ListedActivity {
+  return {
+    activity_id: "1",
+    start_local: "2026-11-26T18:00:00",
+    name: "Indoor ride",
+    sport: "indoor_cycling",
+    sport_family: "cycling",
+    duration_minutes: 45,
+    distance_km: null,
+    effort: null,
+    effort_source: "unknown",
+    lowest_effort: null,
+    highest_effort: null,
+    rateable: true,
+    ...changes,
+  };
+}
+
+/**
+ * Build one page of the recorded activities.
+ *
+ * @param activities - The activities of the page; none when left out.
+ * @param changes - Fields that differ from a single page.
+ * @returns The page.
+ */
+export function activityPage(
+  activities: ListedActivity[] = [],
+  changes: Partial<ActivityPage> = {},
+): ActivityPage {
+  return {
+    activities,
+    page: 1,
+    page_count: 1,
+    total: activities.length,
+    first_day: activities.length === 0 ? null : "2026-11-26",
+    effort_bands: dueToday().effort_bands,
+    ...changes,
   };
 }

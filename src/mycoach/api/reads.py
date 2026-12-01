@@ -2,12 +2,13 @@
 
 import datetime as dt
 from http import HTTPStatus
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 
 from mycoach.api.errors import Problem
 from mycoach.application.facts import RecordedFacts, recorded_facts
+from mycoach.application.history import ActivityPage, activity_page
 from mycoach.application.memory import MemoryView, show_memory
 from mycoach.application.plans import PlannedWeek, planned_week
 from mycoach.application.today import DueToday, due_today
@@ -25,7 +26,7 @@ READ_ERRORS: dict[int | str, dict[str, Any]] = {
 INVALID_REQUEST: dict[int | str, dict[str, Any]] = {
     HTTPStatus.UNPROCESSABLE_ENTITY.value: {
         "model": Problem,
-        "description": "The path does not name a known value",
+        "description": "The path or the query does not name a known value",
     },
 }
 """Error answer of a read whose path takes a value, for the OpenAPI document."""
@@ -40,6 +41,13 @@ def read_routes() -> APIRouter:
     router = APIRouter(responses=READ_ERRORS)
     router.add_api_route("/today", read_today, methods=["GET"], response_model=DueToday)
     router.add_api_route("/load", read_load, methods=["GET"], response_model=LoadReading)
+    router.add_api_route(
+        "/activities",
+        read_activities,
+        methods=["GET"],
+        response_model=ActivityPage,
+        responses=INVALID_REQUEST,
+    )
     router.add_api_route(
         "/weeks/{week}",
         read_week,
@@ -68,6 +76,18 @@ def read_load() -> LoadReading:
         The load.
     """
     return current_load()
+
+
+def read_activities(page: Annotated[int, Query(ge=1)] = 1) -> ActivityPage:
+    """Give one page of the recorded activities, newest first, with their efforts.
+
+    Args:
+        page: Number of the page, the newest activities on page 1.
+
+    Returns:
+        The page; a page past the last one is empty.
+    """
+    return activity_page(page)
 
 
 def read_week(week: Week) -> PlannedWeek:

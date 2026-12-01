@@ -48,11 +48,14 @@ export function createApiHooks(baseUrl: string) {
 /** The week of today, as the week routes name it. */
 export const CURRENT_WEEK: components["schemas"]["Week"] = "current";
 
-/** Address of what is due today, read by Today and read again once a message is processed. */
+/** Address of what is due today: the debrief question, which the chat will show (issue #105). */
 export const TODAY_PATH = "/api/v1/today";
 
 /** Address of the memory, read again once a message or a decision may have changed it. */
 export const MEMORY_PATH = "/api/v1/memory";
+
+/** Address of the recorded activities, a page at a time, with their efforts. */
+export const ACTIVITIES_PATH = "/api/v1/activities";
 
 /** Address that records an effort tapped on a recorded activity, or a new one replacing it. */
 export const EFFORTS_PATH = "/api/v1/efforts";

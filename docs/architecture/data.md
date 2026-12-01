@@ -21,7 +21,7 @@ Which files hold what, who writes them, and what is private. There is no databas
 | `data/garmin_connect/quarantine/<id>.json` | A fetch | Payloads with an impossible measurement, with the reasons |
 | `data/garmin_connect/files/<id>.zip` | Planned (AC-704): nothing writes it since the commands were removed | Original FIT files |
 | `data/coach/messages.jsonl`, `outcomes.jsonl` | A message (`POST /messages`) | The athlete's messages, and whether each was understood |
-| `data/coach/facts.jsonl` | A message, an effort tapped in the debrief (`POST /efforts`), a removal (`POST /facts/removals`) | Facts recorded from messages, and from taps (ADR 0015) |
+| `data/coach/facts.jsonl` | A message, an effort tapped in the activities table (`POST /efforts`), a removal (`POST /facts/removals`) | Facts recorded from messages, and from taps (ADR 0015) |
 | `data/coach/removed_facts.jsonl` | A removal | Facts the athlete removed |
 | `data/coach/memory_proposals.jsonl`, `memory_decisions.jsonl`, `memory_changes.jsonl` | A message, a decision on a proposal | Proposed changes, decisions, and each written change before and after |
 | `data/plans/<monday>.jsonl` | A week proposal (`POST /week-proposals`) or a replanning (`POST /week-replans`) | Every version of a week's plan, with its author |

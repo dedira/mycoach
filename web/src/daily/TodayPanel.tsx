@@ -1,40 +1,15 @@
 /**
- * Today's side of the daily view: the session planned today, and the debrief of the
- * recent activities whose effort is unknown.
+ * Today's side of the daily view: the session planned today.
  */
-import { api, CURRENT_WEEK, TODAY_PATH, WEEK_PATH } from "@/api/client";
+import { api, CURRENT_WEEK, WEEK_PATH } from "@/api/client";
 import type { components } from "@/api/schema";
-import { ReadProblem } from "@/components/ReadProblem";
 import { EffortBadge } from "@/components/EffortBadge";
 import { Card, CardTitle } from "@/components/ui/card";
 import { formatKilometres, formatMinutes } from "@/format";
 
-import { Debrief } from "./Debrief";
 import { isoDay } from "./days";
 
 type PlannedSession = components["schemas"]["PlannedSession"];
-
-/**
- * Show what is due today, read again each time the view opens.
- *
- * @returns The panel.
- */
-export function TodayPanel() {
-  const today = api.useQuery("get", TODAY_PATH, undefined, { staleTime: 0 });
-  return (
-    <div className="flex min-w-0 flex-col gap-4">
-      <PlannedToday />
-      <Card aria-labelledby="debrief-title">
-        <CardTitle id="debrief-title">Debrief</CardTitle>
-        {today.isPending && (
-          <p className="m-0 text-sm text-muted-foreground">Loading what is due.</p>
-        )}
-        <ReadProblem read={today} />
-        {today.data !== undefined && <Debrief due={today.data} />}
-      </Card>
-    </div>
-  );
-}
 
 /**
  * Show the sessions planned today, from the current week's plan. Why the week could not
@@ -42,7 +17,7 @@ export function TodayPanel() {
  *
  * @returns The brief.
  */
-function PlannedToday() {
+export function TodayPanel() {
   const week = api.useQuery("get", WEEK_PATH, {
     params: { path: { week: CURRENT_WEEK } },
   });

@@ -18,7 +18,7 @@ from mycoach.heart_rate import HeartRateProfile
 from mycoach.journal import LocalJournal
 from mycoach.load import LoadSummary, SessionLoad, load_summary, session_loads
 from mycoach.performance_references import PerformanceReferences
-from mycoach.rules import LoadRules
+from mycoach.rules import EffortRange, LoadRules
 from mycoach.sources.garmin_personal_api import SOURCE_NAME, parse_activity
 from mycoach.store import LocalActivityStore
 
@@ -111,12 +111,60 @@ def every_session() -> list[SessionLoad]:
     Raises:
         MyCoachError: A stored file, the rules or the profile cannot be read.
     """
+    return _sessions_up_to_today(_stored_inputs())
+
+
+class RecordedSession(BaseModel):
+    """A recorded activity and the load the coach counts for it.
+
+    Attributes:
+        activity: The activity, as fetched.
+        load: Its load, with the effort and where it comes from.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    activity: Activity
+    load: SessionLoad
+
+
+class SessionHistory(BaseModel):
+    """Every session stored up to today, read at once.
+
+    Attributes:
+        sessions: The load of every session, recorded or only reported, oldest first.
+        recorded: Each recorded activity with its load, in the store's order.
+        effort_bands: The efforts each level covers, from the rules the loads used.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    sessions: list[SessionLoad]
+    recorded: list[RecordedSession]
+    effort_bands: list[EffortRange]
+
+
+def session_history() -> SessionHistory:
+    """Compute the load of every session stored up to today, from one read of the store.
+
+    Returns:
+        The loads, and each recorded activity with its own; an activity after today on
+        the server's clock is left out, as its load is.
+
+    Raises:
+        MyCoachError: A stored file, the rules or the profile cannot be read.
+    """
     stored = _stored_inputs()
-    today = datetime.now().astimezone().date()
-    loads = session_loads(
-        stored.activities, stored.facts, stored.profile, stored.references, stored.rules
+    sessions = _sessions_up_to_today(stored)
+    loads = {s.activity_id: s for s in sessions if s.activity_id is not None}
+    recorded = [
+        RecordedSession(activity=activity, load=loads[activity.source_id])
+        for activity in stored.activities
+        if activity.source_id in loads
+    ]
+    return SessionHistory(
+        sessions=sessions, recorded=recorded, effort_bands=stored.rules.anchors.ranges()
     )
-    return [load for load in loads if load.day <= today]
 
 
 class _StoredInputs(BaseModel):
@@ -137,6 +185,22 @@ class _StoredInputs(BaseModel):
     profile: HeartRateProfile | None
     references: PerformanceReferences | None
     rules: LoadRules
+
+
+def _sessions_up_to_today(stored: _StoredInputs) -> list[SessionLoad]:
+    """Compute the load of every session of the stored inputs, up to today.
+
+    Args:
+        stored: What the load is computed from.
+
+    Returns:
+        The loads, oldest first, none after today on the server's clock.
+    """
+    today = datetime.now().astimezone().date()
+    loads = session_loads(
+        stored.activities, stored.facts, stored.profile, stored.references, stored.rules
+    )
+    return [load for load in loads if load.day <= today]
 
 
 def _stored_inputs() -> _StoredInputs:
