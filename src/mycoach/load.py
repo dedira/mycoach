@@ -16,7 +16,7 @@ from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict
 
-from mycoach.activities import ON_FOOT, Activity, SportFamily
+from mycoach.activities import METRES_PER_KILOMETRE, ON_FOOT, Activity, SportFamily
 from mycoach.effort_estimate import EstimateBasis, estimate_effort
 from mycoach.facts import Fact, SessionFact, SessionStatus, Sport
 from mycoach.heart_rate import HeartRateProfile
@@ -26,9 +26,6 @@ from mycoach.run_spikes import DatedRun, check_runs
 
 SECONDS_PER_MINUTE = 60
 """Seconds in a minute."""
-
-METRES_PER_KILOMETRE = 1000
-"""Metres in a kilometre."""
 
 REPORTED_RUN_LABEL = "reported"
 """Label of a reported run without activity, a reference only, never checked."""

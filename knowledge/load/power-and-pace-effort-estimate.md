@@ -24,7 +24,7 @@ A ride's power and a run's speed are external intensities: placed against the at
 - Coggan's levels are a coaching scheme, not a validation against perceived exertion; mapping them to the four bands is practice. The bands keep the level boundaries: easy up to the top of endurance (75 %), moderate for tempo (above 75 %), high for threshold (above 90 %), maximal from VO2max (above 105 %).
 - A whole session's normalized power includes its warm-up and recovery: an interval session can still land one band too low, as with heart rate.
 - The running bounds come from a small group of trained men [2]; recreational runners and women may differ. Moderate from 65 %, high from 85 % follow [2]; maximal from 95 % of maximal aerobic speed is practice, a speed held only in short races.
-- Moving speed leaves out stops but keeps the slowing of turns, traffic or wind. A track or treadmill session has no recorded elevation and gets no estimate from its pace.
+- Moving speed leaves out stops but keeps the slowing of turns, traffic or wind. An indoor run whose elevation is not recorded gets no estimate from its pace; a track session, flat, is estimated like any flat run.
 - The flat bound of 10 m of climbing a kilometre is practice: it keeps rolling runs out without a profile of the course, which the activity source does not give in its summary.
 - The estimate needs current references: an outdated FTP or maximal aerobic speed shifts every band.
 - Running power from a foot pod is not used: its scale differs between devices and from cycling power.

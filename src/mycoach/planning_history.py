@@ -8,10 +8,10 @@ session of the same sport family is already recorded today, so it is never count
 import datetime as dt
 from collections.abc import Sequence
 
-from mycoach.activities import Activity, SportFamily
+from mycoach.activities import METRES_PER_KILOMETRE, Activity, SportFamily
 from mycoach.facts import Sport
 from mycoach.guardrails import History, commitment_is_hard, session_is_hard
-from mycoach.load import FACT_SPORT_FAMILIES, METRES_PER_KILOMETRE, SessionLoad
+from mycoach.load import FACT_SPORT_FAMILIES, SessionLoad
 from mycoach.planning_rules import PlanningRules, at_least
 from mycoach.rules import RpeCategoryAnchors, RunningSessionSpike
 from mycoach.run_spikes import DatedRun

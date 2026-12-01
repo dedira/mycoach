@@ -13,15 +13,12 @@ from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict
 
-from mycoach.activities import Activity, SportFamily
+from mycoach.activities import METRES_PER_KILOMETRE, Activity, SportFamily
 from mycoach.facts import Intensity
 from mycoach.heart_rate import HeartRateProfile
 from mycoach.heart_rate_effort import estimated_band
 from mycoach.performance_references import PerformanceReferences
 from mycoach.rules import AerobicSpeedEffortBands, LoadRules, ThresholdPowerEffortBands
-
-METRES_PER_KILOMETRE = 1000
-"""Metres in a kilometre."""
 
 KMH_PER_METRE_PER_SECOND = 3.6
 """Kilometres per hour in one metre per second."""

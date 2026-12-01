@@ -17,7 +17,7 @@ from tests.functional.steps.load import (
     RULES_DIR,
     TEST_PROFILE,
     LoadRun,
-    _import,
+    import_recorded,
 )
 
 BUILT_SCENARIOS = frozenset({"AC-208", "AC-209", "AC-210"})
@@ -96,7 +96,7 @@ def run_with_heart_rate(
         freeze_day: Freezes the clock.
     """
     freeze_day(DAY_AFTER_RUN_WITH_HEART_RATE)
-    _import(load_dir, load_run, RUN_WITH_HEART_RATE)
+    import_recorded(load_dir, load_run, RUN_WITH_HEART_RATE)
 
 
 @given("a run without heart rate was imported for Thursday")
@@ -111,7 +111,7 @@ def run_without_heart_rate(
         freeze_day: Freezes the clock.
     """
     freeze_day(DAY_AFTER_RUN_WITHOUT_HEART_RATE)
-    _import(load_dir, load_run, RUN_WITHOUT_HEART_RATE)
+    import_recorded(load_dir, load_run, RUN_WITHOUT_HEART_RATE)
 
 
 @then("the ride counts with a moderate effort estimated from its heart rate, with its range")

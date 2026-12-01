@@ -47,3 +47,8 @@ def test_missing_measurements_are_reported_not_filled() -> None:
 
     assert activity.distance_m is None
     assert activity.missing_fields() == ["distance_m", "average_hr_bpm"]
+
+
+def test_power_is_never_reported_missing() -> None:
+    """Most activities have no power meter: a missing power is not a gap."""
+    assert "normalized_power_w" not in _activity(normalized_power_w=None).missing_fields()

@@ -191,7 +191,7 @@ class RecentSession(BaseModel):
         distance_km: Its distance on foot, None otherwise.
         elevation_gain_m: Its climbing on foot, None otherwise.
         effort: Its effort on the 0 to 10 scale, the athlete's or one estimated from
-            heart rate; None when unknown.
+            heart rate, power or pace; None when unknown.
     """
 
     model_config = ConfigDict(frozen=True)

@@ -14,7 +14,7 @@ from pytest_bdd import given, parsers, then
 
 from mycoach.facts import Intensity
 from mycoach.load import EffortSource
-from tests.functional.steps.load import REFERENCES_FILE, LoadRun, _import
+from tests.functional.steps.load import REFERENCES_FILE, LoadRun, import_recorded
 from tests.functional.steps.load_heart_rate import is_estimated, only_session
 
 BUILT_SCENARIOS = frozenset({"AC-211", "AC-212", "AC-213", "AC-214", "AC-215"})
@@ -143,7 +143,7 @@ def _import_and_freeze(
         name: Fixture name.
     """
     freeze_day(DAY_AFTER[name])
-    _import(load_dir, load_run, name)
+    import_recorded(load_dir, load_run, name)
 
 
 @given("a virtual ride with power and without heart rate was imported for Saturday")

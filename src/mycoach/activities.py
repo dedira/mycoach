@@ -17,6 +17,13 @@ class SportFamily(StrEnum):
     OTHER = "other"
 
 
+METRES_PER_KILOMETRE = 1000
+"""Metres in a kilometre."""
+
+ALWAYS_OPTIONAL = frozenset({"normalized_power_w"})
+"""Measurements only some equipment records, never reported as a gap: most activities
+have no power meter."""
+
 ON_FOOT = frozenset({SportFamily.RUNNING, SportFamily.HIKING})
 """Sport families on foot: their distance and elevation load the legs."""
 
@@ -69,6 +76,7 @@ class Activity(BaseModel):
         """List the optional measurements the source did not provide.
 
         Returns:
-            Names of the fields whose value is `None`, in declaration order.
+            Names of the fields whose value is `None`, in declaration order, apart from
+            those only some equipment records.
         """
-        return [field for field, value in self if value is None]
+        return [field for field, value in self if value is None and field not in ALWAYS_OPTIONAL]
