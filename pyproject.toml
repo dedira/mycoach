@@ -142,6 +142,7 @@ source_modules = [
     "mycoach.privacy",
     "mycoach.quality",
     "mycoach.races",
+    "mycoach.replanning",
     "mycoach.rules",
     "mycoach.running_guardrails",
     "mycoach.understanding",

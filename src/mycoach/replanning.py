@@ -1,0 +1,260 @@
+"""Plan the rest of the current week again, the days already past left as they were.
+
+The model sees the week's context as for a whole week, plus what was done in the days
+past, the sessions the athlete announced for the days to come, and the sessions the
+current version plans for them, so it changes only what the new inputs call for. Code
+keeps the days past from the current version and refuses a session the model places on
+one of them.
+"""
+
+import datetime as dt
+from collections.abc import Callable, Sequence
+
+from pydantic import BaseModel, ConfigDict
+
+from mycoach.days import WEEKDAY_ORDER, Weekday
+from mycoach.facts import Fact, Intensity, SessionFact, SessionStatus, Sport
+from mycoach.guardrail_report import GuardrailReport, WeekSoFar
+from mycoach.model_gateway import ModelGateway
+from mycoach.planning import (
+    PLANNING_INSTRUCTIONS,
+    PlanningContext,
+    Proposal,
+    ProposedSession,
+    ProposedWeek,
+    ask_for_week,
+    to_plan,
+)
+from mycoach.week_plan import PlannedCommitment, PlannedSession, WeekPlan, week_days
+
+REPLANNING_INSTRUCTIONS = (
+    PLANNING_INSTRUCTIONS
+    + """
+This week has started: plan it again from the day plans_from on.
+
+- Plan only the days whose weekday is plans_from or later. The days before are past and \
+stay as they were: done_this_week says what was done in them, and it counts in every \
+rule. Its hard sessions are in hard_days_before_week and its runs in recent_runs; \
+running_km_left_this_week is what the week's running distance still allows; rest days \
+and strength sessions already done count towards the week.
+- announced_sessions are sessions the athlete said they will do: plan each one as a \
+coached session on its day, of its sport, around its duration and intensity, unless a \
+rule forbids it.
+- previous_sessions are the sessions the current version plans from plans_from on. Keep \
+them unless the new inputs call for a change, and change as few as you can.
+- rationale says in at most four sentences what changed from previous_sessions and why.
+"""
+)
+"""System message of the replanning task: the planning task, plus the week so far."""
+
+
+class DoneThisWeek(BaseModel):
+    """What was done in the days of the week already past, as the model sees it.
+
+    Attributes:
+        days_with_a_session: Weekdays past with a session done or reported.
+        rest_days: Weekdays past without any session.
+        running_km: Running distance done, trail included, to a tenth.
+        running_km_left_this_week: Running distance the week still allows.
+        strength_sessions: Strength or mobility sessions done.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    days_with_a_session: list[Weekday]
+    rest_days: int
+    running_km: float
+    running_km_left_this_week: float
+    strength_sessions: int
+
+
+class AnnouncedSession(BaseModel):
+    """A session the athlete said they will do, without their words for it.
+
+    Attributes:
+        weekday: Its day.
+        sport: Its sport, None when not said.
+        duration_minutes: Its duration, None when not said.
+        intensity: Its intensity, None when not said.
+        in_group: True with others, None when not said.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    weekday: Weekday
+    sport: Sport | None
+    duration_minutes: int | None
+    intensity: Intensity | None
+    in_group: bool | None
+
+
+class ReplanningContext(PlanningContext):
+    """Everything the model may use to plan the rest of the current week.
+
+    Attributes:
+        plans_from: First weekday to plan.
+        done_this_week: What was done in the days before it.
+        announced_sessions: Sessions the athlete announced from that day on.
+        previous_sessions: Sessions the current version plans from that day on.
+    """
+
+    plans_from: Weekday
+    done_this_week: DoneThisWeek
+    announced_sessions: list[AnnouncedSession]
+    previous_sessions: list[ProposedSession]
+
+
+def build_replanning_context(
+    context: PlanningContext,
+    so_far: WeekSoFar,
+    facts: Sequence[Fact],
+    previous: WeekPlan | None,
+) -> ReplanningContext:
+    """Add the week so far, the announced sessions and the current version to a context.
+
+    Args:
+        context: The context of the whole week.
+        so_far: What was done in the days past.
+        facts: Every fact recorded from the athlete's messages.
+        previous: The current version of the week, None when it has none.
+
+    Returns:
+        The replanning context.
+    """
+    days = week_days(context.week_start)
+    to_plan_days = [day for day in days if day >= so_far.plans_from]
+    past_days = len(days) - len(to_plan_days)
+    announced = [
+        f
+        for f in facts
+        if isinstance(f, SessionFact)
+        and f.status is SessionStatus.ANNOUNCED
+        and f.day in to_plan_days
+    ]
+    kept = [] if previous is None else previous.from_day(so_far.plans_from).sessions
+    left = max(0.0, context.rules.max_running_km_this_week - so_far.running_km)
+    return ReplanningContext(
+        **context.model_dump(),
+        plans_from=_weekday(so_far.plans_from),
+        done_this_week=DoneThisWeek(
+            days_with_a_session=[_weekday(day) for day in so_far.active_days],
+            rest_days=past_days - len(so_far.active_days),
+            running_km=round(so_far.running_km, 1),
+            running_km_left_this_week=round(left, 1),
+            strength_sessions=so_far.strength_sessions,
+        ),
+        announced_sessions=[
+            AnnouncedSession(
+                weekday=_weekday(f.day),
+                sport=f.sport,
+                duration_minutes=f.duration_minutes,
+                intensity=f.intensity,
+                in_group=f.in_group,
+            )
+            for f in announced
+            if f.day is not None
+        ],
+        previous_sessions=[
+            ProposedSession(weekday=_weekday(s.day), **s.model_dump(exclude={"day"})) for s in kept
+        ],
+    )
+
+
+def replan_week(
+    context: ReplanningContext,
+    plans_from: dt.date,
+    previous: WeekPlan | None,
+    commitments: Sequence[PlannedCommitment],
+    gateway: ModelGateway,
+    check: Callable[[WeekPlan], GuardrailReport],
+) -> Proposal:
+    """Ask the reasoning model for the rest of the week until it passes the guardrails.
+
+    Args:
+        context: What the model may use.
+        plans_from: First day planned.
+        previous: The current version, whose days past are kept; None without one.
+        commitments: Commitments of the days planned, placed by code.
+        gateway: The only way to call a model.
+        check: The guardrails, bound to the athlete's constraints and the week so far.
+
+    Returns:
+        The new version, or none after the allowed proposals, with every attempt.
+
+    Raises:
+        LanguageModelError: The model call failed or never matched the schema.
+        PersonalDataLeakError: A message carries an identifier.
+    """
+
+    def build(proposed: ProposedWeek) -> WeekPlan:
+        """Keep the days past and place the model's sessions on the days to come.
+
+        Args:
+            proposed: The model's sessions.
+
+        Returns:
+            The new version.
+
+        Raises:
+            ValueError: A session falls on a day already past.
+        """
+        planned = to_plan(proposed, context.week_start, commitments)
+        early = sorted({f"{s.day:%A}" for s in planned.sessions if s.day < plans_from})
+        if early:
+            raise ValueError(f"sessions on days already past: {', '.join(early)}")
+        past_sessions = [] if previous is None else previous.sessions
+        past_commitments = [] if previous is None else previous.commitments
+        kept_sessions = [s for s in past_sessions if s.day < plans_from]
+        kept_commitments = [c for c in past_commitments if c.day < plans_from]
+        return WeekPlan(
+            week_start=context.week_start,
+            commitments=[*kept_commitments, *planned.commitments],
+            sessions=[*kept_sessions, *planned.sessions],
+            rationale=planned.rationale,
+        )
+
+    return ask_for_week(REPLANNING_INSTRUCTIONS, context, build, gateway, check)
+
+
+def changed_days(previous: WeekPlan | None, plan: WeekPlan, plans_from: dt.date) -> list[dt.date]:
+    """List the days whose coached sessions differ from the previous version.
+
+    Args:
+        previous: The previous version, None when the week had none.
+        plan: The new version.
+        plans_from: First day planned again.
+
+    Returns:
+        Each day from it on whose sessions changed, in order.
+    """
+    before = [] if previous is None else previous.sessions
+    return [
+        day
+        for day in plan.days()
+        if day >= plans_from and _sessions_on(before, day) != _sessions_on(plan.sessions, day)
+    ]
+
+
+def _sessions_on(sessions: Sequence[PlannedSession], day: dt.date) -> list[str]:
+    """Describe the sessions of a day, in a stable order, to compare two versions.
+
+    Args:
+        sessions: The sessions of a version.
+        day: The day.
+
+    Returns:
+        One canonical text per session of that day.
+    """
+    return sorted(s.model_dump_json() for s in sessions if s.day == day)
+
+
+def _weekday(day: dt.date) -> Weekday:
+    """Name the weekday of a date.
+
+    Args:
+        day: The date.
+
+    Returns:
+        Its weekday.
+    """
+    return WEEKDAY_ORDER[day.weekday()]
