@@ -92,7 +92,7 @@ a{color:#18181b}a:hover{color:#3f3f46}
         <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px">
           <div style="display: flex; flex-direction: column; gap: 2px">
             <h2 id="activities-title" style="margin: 0; font-size: 15px; font-weight: 600">Activities</h2>
-            <span style="font-size: 12px; color: #52525b">The pencil next to an effort rates or corrects it.</span>
+            <span style="font-size: 12px; color: #52525b">Tap an effort to rate or correct it.</span>
           </div>
           <div style="display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap">
             <div style="display: flex; flex-direction: column; gap: 4px">
@@ -134,7 +134,7 @@ a{color:#18181b}a:hover{color:#3f3f46}
               Pace or speed
             </span>
             <span style="display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: #3f3f46">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"></path></svg>
               Rated by you
             </span>
           </div>
@@ -156,8 +156,8 @@ a{color:#18181b}a:hover{color:#3f3f46}
                   <span style="font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ row.title }}</span>
                   <span style="font-size: 13px; color: #3f3f46">{{ row.duration }}</span>
                   <span style="font-size: 13px; color: #3f3f46">{{ row.distance }}</span>
-                  <div style="display: flex; align-items: center; gap: 2px; min-height: 32px">
-                    <span title="{{ row.sourceName }}" style="{{ row.badgeStyle }}">
+                  <button aria-label="{{ row.effortLabel }}" aria-expanded="{{ row.isOpen }}" onClick="{{ row.toggle }}" style="justify-self: start; min-height: 32px; padding: 0; border: none; background: transparent; font: inherit; cursor: pointer">
+                    <span style="{{ row.badgeStyle }}">
                       <sc-if value="{{ row.isHeartRate }}" hint-placeholder-val="{{ false }}">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>
                       </sc-if>
@@ -168,21 +168,15 @@ a{color:#18181b}a:hover{color:#3f3f46}
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4"></path><path d="M3.34 19a10 10 0 1 1 17.32 0"></path></svg>
                       </sc-if>
                       <sc-if value="{{ row.isManual }}" hint-placeholder-val="{{ false }}">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"></path></svg>
                       </sc-if>
                       {{ row.badge }}
                     </span>
-                    <button aria-label="{{ row.effortLabel }}" aria-expanded="{{ row.isOpen }}" title="Rate it yourself" onClick="{{ row.toggle }}" style="{{ row.editStyle }}">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"></path></svg>
-                    </button>
-                  </div>
+                  </button>
                 </div>
                 <sc-if value="{{ row.isOpen }}" hint-placeholder-val="{{ false }}">
                   <div style="display: flex; flex-direction: column; gap: 6px; padding: 4px 12px 12px">
-                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; max-width: 460px">
-                      <span style="font-size: 12px; color: #3f3f46">How hard did it feel, from 1 to 10?</span>
-                      <button onClick="{{ row.toggle }}" style="height: 28px; padding: 0 8px; border: none; background: transparent; font: inherit; font-size: 12px; color: #52525b; text-decoration: underline; cursor: pointer">Cancel</button>
-                    </div>
+                    <span style="font-size: 12px; color: #3f3f46">How hard did it feel, from 1 to 10?</span>
                     <div style="display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; max-width: 460px">
                       <sc-for list="{{ row.levels }}" as="level" hint-placeholder-count="10">
                         <button aria-label="{{ level.label }}" onClick="{{ level.pick }}" style="{{ level.style }}">{{ level.value }}</button>
@@ -436,8 +430,6 @@ class Component extends DCLogic {
         isPace: source === 'pace',
         isManual: source === 'manual',
         isOpen: isOpen,
-        sourceName: isUnknown ? 'No measure to estimate it from' : 'Effort ' + sourceNames[source],
-        editStyle: 'width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: none; border-radius: 6px; cursor: pointer; background: ' + (isOpen ? '#e4e4e7' : 'transparent') + '; color: ' + (isOpen ? '#09090b' : '#a1a1aa'),
         effortLabel: activity.title + ', ' + dayLabel(activity.time) + ': ' + (isUnknown ? 'effort unknown. Rate it' : bandOf(effort) + ' ' + effort + ' of 10, ' + sourceNames[source] + '. Change it'),
         toggle: () => this.setState({ open: isOpen ? null : activity.id }),
         levels: levels,
