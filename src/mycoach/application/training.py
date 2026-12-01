@@ -18,7 +18,7 @@ from mycoach.heart_rate import HeartRateProfile
 from mycoach.journal import LocalJournal
 from mycoach.load import LoadSummary, SessionLoad, load_summary, session_loads
 from mycoach.performance_references import PerformanceReferences
-from mycoach.rules import LoadRules
+from mycoach.rules import EffortRange, LoadRules
 from mycoach.sources.garmin_personal_api import SOURCE_NAME, parse_activity
 from mycoach.store import LocalActivityStore
 
@@ -134,12 +134,14 @@ class SessionHistory(BaseModel):
     Attributes:
         sessions: The load of every session, recorded or only reported, oldest first.
         recorded: Each recorded activity with its load, in the store's order.
+        effort_bands: The efforts each level covers, from the rules the loads used.
     """
 
     model_config = ConfigDict(frozen=True)
 
     sessions: list[SessionLoad]
     recorded: list[RecordedSession]
+    effort_bands: list[EffortRange]
 
 
 def session_history() -> SessionHistory:
@@ -160,7 +162,9 @@ def session_history() -> SessionHistory:
         for activity in stored.activities
         if activity.source_id in loads
     ]
-    return SessionHistory(sessions=sessions, recorded=recorded)
+    return SessionHistory(
+        sessions=sessions, recorded=recorded, effort_bands=stored.rules.anchors.ranges()
+    )
 
 
 class _StoredInputs(BaseModel):

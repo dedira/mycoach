@@ -53,7 +53,7 @@ function openDaily(): void {
  * @returns The button.
  */
 function fetchButton(): Promise<HTMLElement> {
-  return screen.findByRole("button", { name: "Fetch latest activities" });
+  return screen.findByRole("button", { name: "Fetch activities" });
 }
 
 describe("FetchActivities", () => {
@@ -134,7 +134,7 @@ describe("FetchActivities", () => {
 
     openDaily();
 
-    expect(await screen.findByText("Fetching the latest activities.")).toBeInTheDocument();
+    expect(await screen.findByText("Fetching activities.")).toBeInTheDocument();
     expect(await fetchButton()).toBeDisabled();
     expect(await screen.findByText(/Fetched 2 activities/, {}, AFTER_ONE_POLL)).toBeInTheDocument();
     expect(await fetchButton()).toBeEnabled();
@@ -171,7 +171,7 @@ describe("FetchActivities", () => {
         HttpResponse.json(fetchJob({ status: "succeeded", result: FETCHED })),
       ),
       http.get("/api/v1/fetches/f-1", () => {
-        saidRunning ||= screen.queryByText("Fetching the latest activities.") !== null;
+        saidRunning ||= screen.queryByText("Fetching activities.") !== null;
         return HttpResponse.json(fetchJob({ status: "succeeded", result: FETCHED }));
       }),
     );
@@ -220,9 +220,7 @@ describe("FetchActivities", () => {
 
     openDaily();
 
-    expect(
-      await screen.findByText("Fetching the latest activities.", {}, AFTER_ONE_POLL),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Fetching activities.", {}, AFTER_ONE_POLL)).toBeInTheDocument();
     expect(latestReads).toBeGreaterThan(ATTEMPTS_OF_ONE_READ);
     expect(screen.queryByText(busy.detail)).toBeNull();
     expect(await fetchButton()).toBeDisabled();
@@ -333,7 +331,7 @@ describe("FetchActivities", () => {
     });
     fireEvent.click(button);
 
-    expect(await screen.findByText("Fetching the latest activities.")).toBeInTheDocument();
+    expect(await screen.findByText("Fetching activities.")).toBeInTheDocument();
     expect(screen.queryByText(CLASH.detail)).toBeNull();
     expect(await screen.findByText(/Fetched 2 activities/, {}, AFTER_ONE_POLL)).toBeInTheDocument();
     await waitFor(() => {
@@ -380,7 +378,7 @@ describe("FetchActivities", () => {
     expect(await screen.findByText(/Fetched 2 activities/)).toBeInTheDocument();
     fireEvent.click(await fetchButton());
 
-    expect(await screen.findByText("Fetching the latest activities.")).toBeInTheDocument();
+    expect(await screen.findByText("Fetching activities.")).toBeInTheDocument();
     expect(screen.queryByText(/Fetched 2 activities/)).toBeNull();
     expect(screen.queryByText(CLASH.detail)).toBeNull();
     expect(await fetchButton()).toBeDisabled();
@@ -457,11 +455,11 @@ describe("FetchActivities", () => {
     openDaily();
     fireEvent.click(await fetchButton());
 
-    expect(await screen.findByText("Fetching the latest activities.")).toBeInTheDocument();
+    expect(await screen.findByText("Fetching activities.")).toBeInTheDocument();
     await waitFor(() => {
       expect(reads).toBe(ATTEMPTS_OF_ONE_READ);
     });
-    expect(screen.getByText("Fetching the latest activities.")).toBeInTheDocument();
+    expect(screen.getByText("Fetching activities.")).toBeInTheDocument();
     expect(screen.queryByText(STILL_TRYING)).toBeNull();
     expect(screen.queryByText(away.detail)).toBeNull();
     expect(await fetchButton()).toBeDisabled();
@@ -476,7 +474,7 @@ describe("FetchActivities", () => {
 
     openDaily();
 
-    expect(await screen.findByText("Fetching the latest activities.")).toBeInTheDocument();
+    expect(await screen.findByText("Fetching activities.")).toBeInTheDocument();
     expect(await screen.findByText(STILL_TRYING, {}, AFTER_ONE_POLL)).toBeInTheDocument();
     expect(await fetchButton()).toBeDisabled();
   });
@@ -492,7 +490,7 @@ describe("FetchActivities", () => {
     fireEvent.click(await fetchButton());
 
     expect(await screen.findByText(STILL_TRYING, {}, AFTER_ONE_POLL)).toBeInTheDocument();
-    expect(screen.getByText("Fetching the latest activities.")).toBeInTheDocument();
+    expect(screen.getByText("Fetching activities.")).toBeInTheDocument();
     expect(screen.queryByText(away.detail)).toBeNull();
     expect(await fetchButton()).toBeDisabled();
   });

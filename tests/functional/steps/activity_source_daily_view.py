@@ -47,8 +47,8 @@ SERVER_TIME_ZONE = "UTC"
 SOURCE_LABEL = "Garmin"
 """How the activity source is named in what the athlete reads."""
 
-FETCH_BUTTON = "Fetch latest activities"
-"""Name of the button of the daily view that fetches the latest activities."""
+FETCH_BUTTON = "Fetch activities"
+"""Name of the button of the daily view that fetches the activities."""
 
 FETCHED_SENTENCE = (
     "Fetched 2 activities from Wednesday 2 January to Tuesday 29 January,"

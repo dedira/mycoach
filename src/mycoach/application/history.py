@@ -10,11 +10,10 @@ import math
 from pydantic import BaseModel, ConfigDict
 
 from mycoach.activities import METRES_PER_KILOMETRE, SportFamily
-from mycoach.application.settings import rules_directory
 from mycoach.application.training import session_history
 from mycoach.debrief import rateable_activities
 from mycoach.load import SECONDS_PER_MINUTE, EffortSource
-from mycoach.rules import EffortRange, RpeCategoryAnchors
+from mycoach.rules import EffortRange
 
 PAGE_SIZE = 20
 """Activities on one page, about three weeks of training."""
@@ -123,5 +122,5 @@ def activity_page(page: int) -> ActivityPage:
         page_count=max(1, math.ceil(len(recorded) / PAGE_SIZE)),
         total=len(recorded),
         first_day=recorded[-1].activity.start_local.date() if recorded else None,
-        effort_bands=RpeCategoryAnchors.load(rules_directory()).ranges(),
+        effort_bands=history.effort_bands,
     )

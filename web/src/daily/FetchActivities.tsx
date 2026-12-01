@@ -3,7 +3,7 @@
  * the athlete picks or over the default window when none is picked, and where the fetch
  * is: running, what it brought, or why it failed. A fetch still running when the view
  * opens is found again and followed; once a fetch seen running or asked for here
- * succeeds, the activities and the week are read again.
+ * succeeds, the activities and the week are read again, and the day picked is cleared.
  */
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -32,6 +32,8 @@ import { ProblemMessage } from "@/components/ProblemMessage";
 import { StillTrying } from "@/components/StillTrying";
 import { Button } from "@/components/ui/button";
 import { formatDay } from "@/format";
+
+import { isoDay } from "./days";
 
 type FetchReply = components["schemas"]["FetchReply"];
 
@@ -155,6 +157,7 @@ export function FetchActivities() {
     const hasAwaitedSucceeded = data.job_id === awaitedId.current && data.status === SUCCEEDED;
     if (hasAwaitedSucceeded) {
       awaitedId.current = null;
+      setSince("");
       for (const path of [ACTIVITIES_PATH, WEEK_PATH]) {
         void queryClient.invalidateQueries({ queryKey: ["get", path] });
       }
@@ -162,9 +165,7 @@ export function FetchActivities() {
   }, [data, queryClient]);
   return (
     <div className="flex flex-wrap items-end gap-2">
-      {isRunning && (
-        <span className="text-xs text-muted-foreground">Fetching the latest activities.</span>
-      )}
+      {isRunning && <span className="text-xs text-muted-foreground">Fetching activities.</span>}
       {isStillTrying && <StillTrying />}
       {isPreviousShown && result !== null && <Fetched reply={result} />}
       {isPreviousShown && data?.failure != null && <ProblemMessage error={data.failure} />}
@@ -176,6 +177,7 @@ export function FetchActivities() {
         <input
           type="date"
           value={since}
+          max={isoDay(new Date())}
           onChange={(event) => {
             setSince(event.target.value);
           }}
@@ -194,7 +196,7 @@ export function FetchActivities() {
           start.mutate(since === "" ? {} : { body: { since } });
         }}
       >
-        Fetch latest activities
+        Fetch activities
       </Button>
     </div>
   );

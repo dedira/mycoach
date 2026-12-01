@@ -397,7 +397,7 @@ describe("DailyScreen", () => {
     openDaily();
 
     expect(await screen.findByText(/cannot read: 2026-02-30/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Fetch latest activities" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Fetch activities" })).toBeEnabled();
     expect(screen.getByLabelText("Message to the coach")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Waiting for you" })).toBeInTheDocument();
     spy.mockRestore();

@@ -8,7 +8,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Gauge, Heart, Pencil, Zap } from "lucide-react";
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { ACTIVITIES_PATH, api, EFFORTS_PATH, FACTS_PATH, WEEK_PATH } from "@/api/client";
 import { newClientId } from "@/api/clientId";
@@ -76,6 +76,9 @@ const SOURCE_LEGEND: readonly { readonly name: string; readonly icon: ReactNode 
 /** The look of the badge of an unknown effort. */
 const UNKNOWN_LOOK = "border border-dashed border-zinc-400 bg-muted text-muted-foreground";
 
+/** Said of an activity the platform gave no name. */
+const NO_NAME = "no name";
+
 /** The word for an unknown effort. */
 const UNKNOWN = "Unknown";
 
@@ -123,9 +126,10 @@ export function ActivitiesTable() {
   const [page, setPage] = useState(1);
   const [openId, setOpenId] = useState<string | null>(null);
   const [saved, setSaved] = useState<Saved | null>(null);
+  const [isSending, setSending] = useState(false);
   const listed = api.useQuery("get", ACTIVITIES_PATH, { params: { query: { page } } });
   const { data } = listed;
-  const isFirst = page <= 1;
+  const isFirst = page <= 1 || isSending;
 
   /**
    * Show another page, its scales closed and nothing said saved.
@@ -137,7 +141,7 @@ export function ActivitiesTable() {
     setSaved(null);
     setPage(next);
   }
-  const isLast = data === undefined || page >= data.page_count;
+  const isLast = data === undefined || page >= data.page_count || isSending;
   return (
     <>
       {saved !== null && (
@@ -174,12 +178,14 @@ export function ActivitiesTable() {
                 ranges={data.effort_bands}
                 isFirstRow={position === 0}
                 isOpen={openId === activity.activity_id}
+                isSending={isSending}
                 onToggle={() => {
                   setSaved(null);
                   setOpenId(openId === activity.activity_id ? null : activity.activity_id);
                 }}
+                onSending={setSending}
                 onSaved={(effort) => {
-                  setOpenId(null);
+                  setOpenId((open) => (open === activity.activity_id ? null : open));
                   setSaved({ activity: describe(activity), effort });
                 }}
               />
@@ -267,7 +273,10 @@ function Legend({ ranges }: { readonly ranges: readonly EffortRange[] }) {
  * @param props.ranges - The efforts each band covers.
  * @param props.isFirstRow - True for the first row, drawn without a top border.
  * @param props.isOpen - True while its scale is shown.
+ * @param props.isSending - True while a tap of any row is sent: no scale opens or
+ * closes meanwhile, so the tap's answer is always shown where it was tapped.
  * @param props.onToggle - Opens or closes its scale.
+ * @param props.onSending - Told when a tap starts or stops being sent.
  * @param props.onSaved - Told the effort saved.
  * @returns The row.
  */
@@ -276,14 +285,18 @@ function ActivityRow({
   ranges,
   isFirstRow,
   isOpen,
+  isSending,
   onToggle,
+  onSending,
   onSaved,
 }: {
   readonly activity: ListedActivity;
   readonly ranges: readonly EffortRange[];
   readonly isFirstRow: boolean;
   readonly isOpen: boolean;
+  readonly isSending: boolean;
   readonly onToggle: () => void;
+  readonly onSending: (isSending: boolean) => void;
   readonly onSaved: (effort: number) => void;
 }) {
   const day = activity.start_local.slice(0, 10);
@@ -301,7 +314,6 @@ function ActivityRow({
     : "effort unknown";
   return (
     <div
-      role="rowgroup"
       className={cn(!isFirstRow && "border-t border-border", isOpen ? "bg-muted/50" : "bg-card")}
     >
       <div role="row" className={cn(COLUMNS, "px-3 py-2 text-[13px]")}>
@@ -323,6 +335,7 @@ function ActivityRow({
               type="button"
               aria-label={`${describe(activity)}: ${said}. ${isKnown ? "Change it" : "Rate it"}`}
               aria-expanded={isOpen}
+              disabled={isSending}
               onClick={onToggle}
               className="flex min-h-8 cursor-pointer items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
@@ -339,12 +352,17 @@ function ActivityRow({
         </span>
       </div>
       {isOpen && (
-        <EffortScale
-          activity={activity}
-          current={isKnown ? effort : null}
-          ranges={ranges}
-          onSaved={onSaved}
-        />
+        <div role="row">
+          <div role="cell">
+            <EffortScale
+              activity={activity}
+              current={isKnown ? effort : null}
+              ranges={ranges}
+              onSending={onSending}
+              onSaved={onSaved}
+            />
+          </div>
+        </div>
       )}
     </div>
   );
@@ -357,6 +375,7 @@ function ActivityRow({
  * @param props.activity - The activity, as listed.
  * @param props.current - The effort it counts now, highlighted; `null` when unknown.
  * @param props.ranges - The efforts each band covers.
+ * @param props.onSending - Told when a tap starts or stops being sent.
  * @param props.onSaved - Told the effort saved.
  * @returns The scale.
  */
@@ -364,11 +383,13 @@ function EffortScale({
   activity,
   current,
   ranges,
+  onSending,
   onSaved,
 }: {
   readonly activity: ListedActivity;
   readonly current: number | null;
   readonly ranges: readonly EffortRange[];
+  readonly onSending: (isSending: boolean) => void;
   readonly onSaved: (effort: number) => void;
 }) {
   const queryClient = useQueryClient();
@@ -422,6 +443,16 @@ function EffortScale({
       body: { tap_id: sent.tapId, activity_id: activity.activity_id, effort: sent.effort },
     });
   }
+  const isPending = rate.isPending;
+  useEffect(() => {
+    onSending(isPending);
+  }, [isPending, onSending]);
+  useEffect(
+    () => () => {
+      onSending(false);
+    },
+    [onSending],
+  );
   const picked = rate.isError ? current : (tap?.effort ?? current);
   const efforts = ranges.flatMap((range) =>
     Array.from({ length: range.highest - range.lowest + 1 }, (_, offset) => ({
@@ -485,11 +516,12 @@ function describe(activity: ListedActivity): string {
 }
 
 /**
- * Name an activity: its name on the platform, or its sport.
+ * Name an activity by its name on the platform; one the platform gave no name is named
+ * by its sport key, said to have no name.
  *
  * @param activity - The activity.
  * @returns The name.
  */
 function nameOf(activity: ListedActivity): string {
-  return activity.name ?? activity.sport;
+  return activity.name ?? `${activity.sport} (${NO_NAME})`;
 }

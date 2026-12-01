@@ -47,7 +47,7 @@ The daily view (Built, at `/`) holds the daily use in one view on the computer, 
 | Memory | The proposals waiting, to accept or reject; what is remembered of the week | Built: `/memory`, `/memory/proposals/.../accept` and `/reject` |
 | Recorded lately | The six most recent facts, each removable as listed | Built: `/facts`, `/facts/removals` |
 | Header | The weeks before the race and the build phase | **mock**: no route gives the season outline yet |
-| Fetch latest activities | Above the activities table: a Fetch since date, empty for the last 28 days, and a button that fetches from the activity platform, says while it runs, then how many activities came, over which days, and how many were set aside for impossible measurements, or why it failed in the API's words; a fetch still running when the view opens is found again with `/fetches/latest` and followed, the button disabled until it ends; once it succeeds, the activities and the week are read again | Built: `/fetches`, `/fetches/latest`, `/fetches/{job_id}`; verified in a browser by AC-706, AC-707, AC-708 and AC-710 (a refused key is said, naming the activity source and the step) |
+| Fetch activities | Above the activities table: a Fetch since date, empty for the last 28 days, and a button that fetches from the activity platform, says while it runs, then how many activities came, over which days, and how many were set aside for impossible measurements, or why it failed in the API's words; a fetch still running when the view opens is found again with `/fetches/latest` and followed, the button disabled until it ends; once it succeeds, the activities and the week are read again | Built: `/fetches`, `/fetches/latest`, `/fetches/{job_id}`; verified in a browser by AC-706, AC-707, AC-708 and AC-710 (a refused key is said, naming the activity source and the step) |
 
 The brief and the weekly review of the coach join the view when they are built. An unknown address shows a way back.
 
@@ -83,7 +83,7 @@ The app talks to the back end through the versioned JSON API of [ADR 0007](../de
 | List and remove recorded facts | `GET /facts`, `POST /facts/removals` |
 | Get the load | `GET /load`, which names the heart rate profile file while it is missing |
 | List the recorded activities | `GET /activities?page=`, newest first, 20 a page, with each effort, its source and whether a rating can reach it |
-| Fetch new activities | `POST /fetches`, the last 28 days or the days given; the Fetch since date and the Fetch latest activities button of the daily view |
+| Fetch new activities | `POST /fetches`, the last 28 days or the days given; the Fetch since date and the Fetch activities button of the daily view |
 | Restore an earlier version of the week | none yet (issue #96; AC-113 and AC-114 deprecated by ADR 0018) |
 | Onboarding: confirm the profile, goals and constraints | none yet (AC-001 to AC-003) |
 
