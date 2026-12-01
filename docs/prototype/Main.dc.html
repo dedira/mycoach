@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Onboarding: profile</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#18181b}a:hover{color:#3f3f46}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #ffffff; color: #09090b; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; padding: 24px 20px 20px">
+  <div style="display: flex; align-items: center; justify-content: space-between">
+    <span style="font-size: 13px; font-weight: 500; color: #52525b">Step 1 of 3</span>
+    <div style="display: flex; gap: 6px" aria-hidden="true">
+      <div style="width: 28px; height: 4px; border-radius: 2px; background: #18181b"></div>
+      <div style="width: 28px; height: 4px; border-radius: 2px; background: #e4e4e7"></div>
+      <div style="width: 28px; height: 4px; border-radius: 2px; background: #e4e4e7"></div>
+    </div>
+  </div>
+  <h1 style="margin: 24px 0 6px; font-size: 24px; font-weight: 700; letter-spacing: -0.02em">Your profile</h1>
+  <p style="margin: 0 0 20px; font-size: 14px; line-height: 1.5; color: #52525b">The coach read this from your activities. Correct what is wrong, then confirm.</p>
+
+  <div style="display: flex; flex-direction: column; gap: 16px; flex-grow: 1">
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <label for="age" style="font-size: 13px; font-weight: 500">Age</label>
+        <input id="age" value="[AGE]" style="height: 40px; box-sizing: border-box; border: 1px solid #e4e4e7; border-radius: 8px; padding: 0 12px; font: inherit; font-size: 14px; color: #09090b">
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <label for="weekly" style="font-size: 13px; font-weight: 500">Hours a week</label>
+        <input id="weekly" value="8 to 10 h" style="height: 40px; box-sizing: border-box; border: 1px solid #e4e4e7; border-radius: 8px; padding: 0 12px; font: inherit; font-size: 14px; color: #09090b">
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <span style="font-size: 13px; font-weight: 500">Sports you practise</span>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <button style="height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid #18181b; background: #18181b; color: #fafafa; font: inherit; font-size: 13px; font-weight: 500">Trail running</button>
+        <button style="height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid #18181b; background: #18181b; color: #fafafa; font: inherit; font-size: 13px; font-weight: 500">Cycling</button>
+        <button style="height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid #18181b; background: #18181b; color: #fafafa; font: inherit; font-size: 13px; font-weight: 500">Swimming</button>
+        <button style="height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid #18181b; background: #18181b; color: #fafafa; font: inherit; font-size: 13px; font-weight: 500">Water-polo</button>
+        <button style="height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid #e4e4e7; background: #ffffff; color: #09090b; font: inherit; font-size: 13px; font-weight: 500">Strength</button>
+        <button style="height: 36px; padding: 0 14px; border-radius: 999px; border: 1px dashed #a1a1aa; background: #ffffff; color: #52525b; font: inherit; font-size: 13px; font-weight: 500">Add a sport</button>
+      </div>
+    </div>
+
+    <div style="border: 1px solid #e4e4e7; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline">
+        <span style="font-size: 14px; font-weight: 600">Heart rate</span>
+        <span style="font-size: 12px; color: #52525b">from your watch</span>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+        <div style="display: flex; flex-direction: column; gap: 2px">
+          <span style="font-size: 12px; color: #52525b">Resting</span>
+          <span style="font-size: 18px; font-weight: 600">[REST] bpm</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 2px">
+          <span style="font-size: 12px; color: #52525b">Maximum</span>
+          <span style="font-size: 18px; font-weight: 600">[MAX] bpm</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="border: 1px solid #e4e4e7; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; background: #fafafa">
+      <span style="font-size: 14px; font-weight: 600">Last 12 weeks</span>
+      <span style="font-size: 13px; line-height: 1.5; color: #52525b">42 activities: 19 runs, 14 rides, 6 swims, 3 water-polo games. Longest run 24 km.</span>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <a href="Goals.dc.html" style="height: 44px; border-radius: 8px; background: #18181b; color: #fafafa; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; text-decoration: none">Confirm profile</a>
+    <span style="font-size: 12px; text-align: center; color: #52525b">You can change all of this later in Memory.</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

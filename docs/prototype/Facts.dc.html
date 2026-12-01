@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Recorded facts</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#18181b}a:hover{color:#3f3f46}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #fafafa; color: #09090b; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column">
+  <div style="flex-grow: 1; overflow-y: auto; padding: 24px 20px 16px; display: flex; flex-direction: column; gap: 16px">
+    <div style="display: flex; flex-direction: column; gap: 4px">
+      <a href="Memory.dc.html" style="font-size: 13px; font-weight: 500; color: #52525b; text-decoration: none; padding: 4px 0; align-self: flex-start">Back to Memory</a>
+      <h1 style="margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.02em">Recorded facts</h1>
+      <span style="font-size: 14px; line-height: 1.5; color: #52525b">What the coach understood from your messages. Remove a mistake and it no longer counts in your load.</span>
+    </div>
+
+    <sc-for list="{{ groups }}" as="group" hint-placeholder-count="2">
+      <section style="display: flex; flex-direction: column; gap: 8px">
+        <span style="font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: #52525b">{{ group.title }}</span>
+        <div style="background: #ffffff; border: 1px solid #e4e4e7; border-radius: 12px; overflow: hidden">
+          <sc-for list="{{ group.facts }}" as="fact" hint-placeholder-count="2">
+            <div style="{{ fact.rowStyle }}">
+              <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0">
+                <span style="font-size: 14px">{{ fact.text }}</span>
+                <sc-if value="{{ fact.hasBand }}" hint-placeholder-val="{{ false }}">
+                  <span style="{{ fact.badgeStyle }}">{{ fact.badge }}</span>
+                </sc-if>
+                <span style="font-size: 12px; color: #52525b">{{ fact.source }}</span>
+              </div>
+              <button aria-label="Remove: {{ fact.text }}" onClick="{{ fact.remove }}" style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #e4e4e7; background: #ffffff; color: #991b1b; font: inherit; font-size: 12px; font-weight: 500">Remove</button>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+    </sc-for>
+
+    <sc-if value="{{ hasRemoved }}" hint-placeholder-val="{{ false }}">
+      <div role="status" style="background: #18181b; color: #fafafa; border-radius: 10px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px">
+        <span style="font-size: 13px">Removed {{ removedCount }} fact. Your load is computed again.</span>
+        <button onClick="{{ undo }}" style="height: 32px; padding: 0 12px; border-radius: 6px; border: 1px solid #3f3f46; background: transparent; color: #fafafa; font: inherit; font-size: 12px; font-weight: 600">Undo</button>
+      </div>
+    </sc-if>
+  </div>
+
+  <nav aria-label="Screens" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid #e4e4e7; background: #ffffff; padding: 6px 8px 14px">
+    <a href="Today.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; font-size: 11px; font-weight: 500; color: #71717a; text-decoration: none">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+      Today
+    </a>
+    <a href="Chat.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; font-size: 11px; font-weight: 500; color: #71717a; text-decoration: none">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+      Chat
+    </a>
+    <a href="Week.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; font-size: 11px; font-weight: 500; color: #71717a; text-decoration: none">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path></svg>
+      Week
+    </a>
+    <a href="Memory.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; font-size: 11px; font-weight: 600; color: #09090b; text-decoration: none">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"></path><path d="M9 21h6"></path></svg>
+      Memory
+    </a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { removed: [] };
+  }
+  renderVals() {
+    const bands = {
+      easy: { label: 'Easy', tint: '#dbeafe', ink: '#1e3a8a' },
+      moderate: { label: 'Moderate', tint: '#dcfce7', ink: '#14532d' },
+      high: { label: 'High', tint: '#ffedd5', ink: '#7c2d12' },
+      maximal: { label: 'Maximal', tint: '#fee2e2', ink: '#7f1d1d' }
+    };
+    const all = [
+      { id: 'f1', group: 'This week', text: 'Indoor ride, Wed 25 Nov: effort 5/10', band: 'moderate', source: 'From "RPE 5 for yesterday\'s ride"' },
+      { id: 'f2', group: 'This week', text: 'Check-in, Thu 26 Nov: heavy legs', source: 'From "legs a bit heavy this morning"' },
+      { id: 'f3', group: 'This week', text: 'Announced session, Sat 28 Nov: cycling, 180 min, in a group', band: 'easy', source: 'From "easy 3 h ride on Saturday"' },
+      { id: 'f6', group: 'Last week', text: 'Water-polo game, Sat 21 Nov: effort 9/10', band: 'maximal', source: 'From "water-polo game, RPE 9"' },
+      { id: 'f4', group: 'Last week', text: 'Check-in, Sun 22 Nov: poor sleep', source: 'From "slept badly last night"' },
+      { id: 'f5', group: 'Last week', text: 'Unavailable, Fri 20 Nov', source: 'From "no training on Friday"' }
+    ];
+    const kept = all.filter((fact) => this.state.removed.indexOf(fact.id) === -1).map((fact) => {
+      const band = fact.band === undefined ? null : bands[fact.band];
+      const hasBand = band !== null;
+      return Object.assign({}, fact, {
+        hasBand: hasBand,
+        badge: hasBand ? band.label : '',
+        badgeStyle: hasBand ? 'align-self: flex-start; font-size: 11px; font-weight: 600; border-radius: 6px; padding: 2px 8px; background: ' + band.tint + '; color: ' + band.ink : ''
+      });
+    });
+    const titles = ['This week', 'Last week'];
+    const groups = titles.map((title) => {
+      const facts = kept.filter((fact) => fact.group === title).map((fact, position) => Object.assign({}, fact, {
+        rowStyle: 'display: flex; gap: 12px; align-items: center; padding: 12px 14px;' + (position > 0 ? ' border-top: 1px solid #e4e4e7;' : ''),
+        remove: () => this.setState({ removed: this.state.removed.concat([fact.id]) })
+      }));
+      return { title: title, facts: facts };
+    }).filter((group) => group.facts.length > 0);
+    return {
+      groups: groups,
+      hasRemoved: this.state.removed.length > 0,
+      removedCount: this.state.removed.length,
+      undo: () => this.setState({ removed: this.state.removed.slice(0, -1) })
+    };
+  }
+}
+</script>
+</body>
+</html>
