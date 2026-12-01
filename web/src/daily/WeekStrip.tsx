@@ -1,9 +1,9 @@
 /**
- * The strip of the current week: each day's planned sessions and fixed commitments with
- * their effort band, length and distance, the brief of each session from today on,
- * whether the week passes the rules, and the buttons that ask the coach to replan the
- * rest of it or to plan next week; once replanned, the days changed and the coach's
- * reason.
+ * The strip of the current week: the goal of the week, each day's planned sessions and
+ * fixed commitments with their effort band, length and distance, the brief of each
+ * session from today on, whether the week passes the rules, and the buttons that ask the
+ * coach to replan the rest of it or to plan next week; once replanned, the days changed
+ * and the coach's reason.
  */
 import { useState } from "react";
 
@@ -11,6 +11,7 @@ import { api, CURRENT_WEEK, WEEK_PATH } from "@/api/client";
 import type { components } from "@/api/schema";
 import { ReadProblem } from "@/components/ReadProblem";
 import { EffortBadge, REST, type Tone } from "@/components/EffortBadge";
+import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { DISPLAY_LOCALE, formatKilometres, formatMinutes, parseDay } from "@/format";
 import { cn } from "@/lib/utils";
@@ -20,6 +21,7 @@ import { PlanNextWeek } from "./PlanNextWeek";
 import { ReplanThisWeek, type Replanned } from "./ReplanThisWeek";
 
 type PlannedWeek = components["schemas"]["PlannedWeek"];
+type WeekGoal = components["schemas"]["WeekGoal"];
 
 /** One line of a day: a planned session or a fixed commitment. */
 interface DayItem {
@@ -34,6 +36,30 @@ interface DayItem {
   /** What the session is for and how to run it, shown from today on; `null` otherwise. */
   readonly brief: string | null;
 }
+
+/** The athlete's word for each energy system a week can be built around. */
+const ENERGY_SYSTEM_NAMES: Readonly<Record<WeekGoal["energy_system"], string>> = {
+  aerobic: "Aerobic",
+  anaerobic_lactic: "Anaerobic lactic",
+  anaerobic_alactic: "Anaerobic alactic",
+};
+
+/** The athlete's word for each sport a week can target. */
+const SPORT_NAMES: Readonly<Record<NonNullable<WeekGoal["sport"]>, string>> = {
+  running: "Running",
+  trail_running: "Trail running",
+  hiking: "Hiking",
+  road_cycling: "Road cycling",
+  mountain_biking: "Mountain biking",
+  indoor_cycling: "Indoor cycling",
+  swimming: "Swimming",
+  water_polo: "Water-polo",
+  strength: "Strength",
+  other: "Other sport",
+};
+
+/** Said of a week that works its energy system across sports. */
+const GENERAL = "General";
 
 /** How a day is named in the strip, such as "Thu 26". */
 const DAY_LABEL = new Intl.DateTimeFormat(DISPLAY_LOCALE, { weekday: "short", day: "numeric" });
@@ -62,6 +88,7 @@ export function WeekStrip() {
       </div>
       {week.isPending && <p className="m-0 text-sm text-muted-foreground">Loading the week.</p>}
       <ReadProblem read={week} />
+      {week.data?.checked != null && <Goal goal={week.data.checked.stored.plan.goal ?? null} />}
       {replanned !== null && <Changes replanned={replanned} />}
       {week.data !== undefined && (
         <Days week={week.data} changedDays={new Set(replanned?.changedDays ?? [])} />
@@ -88,6 +115,42 @@ function Verdict({ week }: { readonly week: PlannedWeek }) {
     <span className={cn("text-xs", isClean ? "text-moderate-ink" : "text-maximal-ink")}>
       {isClean ? "Passes every rule" : `Breaks ${String(broken)} rule${broken === 1 ? "" : "s"}`}
     </span>
+  );
+}
+
+/**
+ * Show what the week is for: the energy system it works, general or for one sport, and
+ * the coach's summary.
+ *
+ * @param props - The goal.
+ * @param props.goal - The plan's goal; `null` for a plan stored before plans had one,
+ * which the API leaves out.
+ * @returns The goal.
+ */
+function Goal({ goal }: { readonly goal: WeekGoal | null }) {
+  if (goal === null) {
+    return (
+      <p className="m-0 text-sm text-muted-foreground">
+        No goal for this week: its plan was made before the coach stated one.
+      </p>
+    );
+  }
+  const scope = goal.sport === null ? GENERAL : `${SPORT_NAMES[goal.sport]} only`;
+  return (
+    <div
+      role="group"
+      aria-label="Goal of the week"
+      className="flex flex-col gap-1.5 rounded-lg border border-border bg-muted/50 px-3 py-2.5"
+    >
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="mr-1 text-xs font-semibold text-zinc-700">Goal of the week</span>
+        <Badge className="bg-primary text-primary-foreground">
+          {ENERGY_SYSTEM_NAMES[goal.energy_system]}
+        </Badge>
+        <Badge className="border border-border bg-card text-zinc-700">{scope}</Badge>
+      </div>
+      <p className="m-0 text-sm leading-relaxed">{goal.summary}</p>
+    </div>
   );
 }
 

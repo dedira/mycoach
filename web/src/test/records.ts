@@ -7,6 +7,7 @@ import type { components } from "../api/schema";
 type DueToday = components["schemas"]["DueToday"];
 type PlannedWeek = components["schemas"]["PlannedWeek"];
 type PlannedSession = components["schemas"]["PlannedSession"];
+type WeekGoal = components["schemas"]["WeekGoal"];
 type MemoryView = components["schemas"]["MemoryView"];
 type RecordedFacts = components["schemas"]["RecordedFacts"];
 type MessageJob = components["schemas"]["MessageJobAnswer"];
@@ -191,13 +192,25 @@ export function plannedSession(changes: Partial<PlannedSession> = {}): PlannedSe
   };
 }
 
+/** The goal of a general aerobic week. */
+export const AEROBIC_GOAL: WeekGoal = {
+  energy_system: "aerobic",
+  sport: null,
+  summary: "Consolidate the aerobic base before the build weeks.",
+};
+
 /**
  * Build the week of 23 November 2026.
  *
  * @param sessions - Its planned sessions; no plan at all when left out.
+ * @param goal - The plan's goal; a general aerobic week when left out, `null` for a plan
+ * stored before plans had one.
  * @returns The week.
  */
-export function plannedWeek(sessions?: PlannedSession[]): PlannedWeek {
+export function plannedWeek(
+  sessions?: PlannedSession[],
+  goal: WeekGoal | null = AEROBIC_GOAL,
+): PlannedWeek {
   const hasPlan = sessions !== undefined;
   return {
     week_start: "2026-11-23",
@@ -208,7 +221,13 @@ export function plannedWeek(sessions?: PlannedSession[]): PlannedWeek {
             version: 1,
             created_at: "2026-11-22T18:00:00+01:00",
             author: "coach",
-            plan: { week_start: "2026-11-23", commitments: [], sessions, rationale: "Build week." },
+            plan: {
+              week_start: "2026-11-23",
+              commitments: [],
+              sessions,
+              rationale: "Build week.",
+              goal,
+            },
           },
           report: { violations: [], notices: [] },
         }

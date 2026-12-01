@@ -31,6 +31,7 @@ from mycoach.job_store import JobStatus
 from mycoach.journal import LocalJournal
 from mycoach.memory import AvailabilityUpdate
 from mycoach.plan_store import LocalPlanStore, PlanAuthor
+from mycoach.week_plan import EnergySystem
 from mycoach.write_lock import WriteLock
 from tests.fixtures.planning import (
     AVAILABLE_MINUTES,
@@ -251,10 +252,10 @@ def _prepare(
 
 @given(
     "while the coach works, the athlete accepts a memory change: "
-    "on Monday, only the morning is free"
+    "on Monday, only the evening is free"
 )
-def accepts_monday_morning_only(mistral: SimulatedMistral, product: Product) -> None:
-    """Propose that only Monday morning is free now, and accept it while the model answers.
+def accepts_monday_evening_only(mistral: SimulatedMistral, product: Product) -> None:
+    """Propose that only Monday evening is free now, and accept it while the model answers.
 
     The availability is what the guardrails read, so the week is really checked against it.
 
@@ -263,7 +264,7 @@ def accepts_monday_morning_only(mistral: SimulatedMistral, product: Product) -> 
         product: The product's API.
     """
     update = AvailabilityUpdate(
-        weekday=Weekday.MONDAY, minutes=AVAILABLE_MINUTES, slots=[Slot.MORNING]
+        weekday=Weekday.MONDAY, minutes=AVAILABLE_MINUTES, slots=[Slot.EVENING]
     )
     (outcome,) = propose_changes([update], MESSAGE_ID, SCENARIO_NOON)
     assert outcome.proposal is not None
@@ -323,10 +324,12 @@ def told_the_week_started(plan_run: PlanRun) -> None:
     assert ASK_FOR_NEXT_WEEK in job["failure"]["detail"]
 
 
-@given("the proposed week has its Monday run in the morning")
-def monday_run_in_the_morning() -> None:
-    """The recorded answer of the model places Monday's run in the morning."""
-    assert (Weekday.MONDAY, Sport.RUNNING, Slot.MORNING) in _recorded_sessions()
+@given("the proposed week has its Monday session in the evening")
+def monday_session_in_the_evening() -> None:
+    """The recorded answer of the model places every Monday session in the evening."""
+    monday = [slot for day, _, slot in _recorded_sessions() if day is Weekday.MONDAY]
+    assert monday
+    assert set(monday) == {Slot.EVENING}
 
 
 @given("the proposed week has a run on that Saturday")
@@ -501,6 +504,22 @@ def stored_and_passing(tmp_path: Path, plan_run: PlanRun, product: Product) -> N
     assert [v.version for v in _stored(tmp_path).versions(PROPOSED_WEEK_START)] == [1]
     plan_run.week = product.get(NEXT_WEEK)
     assert plan_run.week["checked"]["report"]["violations"] == []
+
+
+@then(
+    "the week states its axis: the energy system it works, general or for one sport, with a summary"
+)
+def states_its_axis(plan_run: PlanRun) -> None:
+    """The stored plan's goal names one of the energy systems, a sport or none, a summary.
+
+    Args:
+        plan_run: Run of the scenario.
+    """
+    assert plan_run.week is not None
+    goal = plan_run.week["checked"]["stored"]["plan"]["goal"]
+    assert goal["energy_system"] in set(EnergySystem)
+    assert goal["sport"] is None or goal["sport"] in set(Sport)
+    assert goal["summary"]
 
 
 @then("the fixed commitments appear at their declared times, marked as fixed")

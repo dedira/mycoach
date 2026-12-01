@@ -2068,6 +2068,16 @@
         "title": "EffortTap",
         "description": "An effort the athlete tapped on a recorded activity.\n\nAttributes:\n    tap_id: Identifier the client draws for the tap, the same when it sends it again.\n    activity_id: The activity, as the app lists it.\n    effort: The effort tapped."
       },
+      "EnergySystem": {
+        "type": "string",
+        "enum": [
+          "aerobic",
+          "anaerobic_lactic",
+          "anaerobic_alactic"
+        ],
+        "title": "EnergySystem",
+        "description": "The energy system a week of training is built around, its axis."
+      },
       "ErrorKind": {
         "type": "string",
         "enum": [
@@ -4014,6 +4024,37 @@
         "title": "Week",
         "description": "Which week to act on."
       },
+      "WeekGoal": {
+        "properties": {
+          "energy_system": {
+            "$ref": "#/components/schemas/EnergySystem"
+          },
+          "sport": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Sport"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Summary"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "energy_system",
+          "sport",
+          "summary"
+        ],
+        "title": "WeekGoal",
+        "description": "What a week of training is for.\n\nAttributes:\n    energy_system: The energy system the week mainly develops or maintains.\n    sport: The sport the week targets, or None for a general week, across sports.\n    summary: Which system, why now, and whether the week builds, consolidates or\n        maintains it, in one or two sentences."
+      },
       "WeekPlan": {
         "properties": {
           "week_start": {
@@ -4039,6 +4080,16 @@
             "type": "string",
             "minLength": 1,
             "title": "Rationale"
+          },
+          "goal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WeekGoal"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -4050,7 +4101,7 @@
           "rationale"
         ],
         "title": "WeekPlan",
-        "description": "One week, Monday to Sunday.\n\nAttributes:\n    week_start: Monday of the week.\n    commitments: Fixed commitments of the week, placed by code.\n    sessions: Coached sessions, in any order.\n    rationale: The intent of the week, in a few sentences."
+        "description": "One week, Monday to Sunday.\n\nAttributes:\n    week_start: Monday of the week.\n    commitments: Fixed commitments of the week, placed by code.\n    sessions: Coached sessions, in any order.\n    rationale: The intent of the week, in a few sentences.\n    goal: What the week is for; None for a plan stored before plans had a goal."
       },
       "WeekProposal": {
         "properties": {

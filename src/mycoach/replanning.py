@@ -25,7 +25,7 @@ from mycoach.planning import (
     ask_for_week,
     to_plan,
 )
-from mycoach.week_plan import PlannedCommitment, PlannedSession, WeekPlan, week_days
+from mycoach.week_plan import PlannedCommitment, PlannedSession, WeekGoal, WeekPlan, week_days
 
 REPLANNING_INSTRUCTIONS = (
     PLANNING_INSTRUCTIONS
@@ -42,6 +42,8 @@ coached session on its day, of its sport, around its duration and intensity, unl
 rule forbids it.
 - previous_sessions are the sessions the current version plans from plans_from on. Keep \
 them unless the new inputs call for a change, and change as few as you can.
+- Keep previous_goal for the week unless the new inputs call for another axis; when \
+you change it, the rationale says so and why.
 - rationale says in at most four sentences what changed from previous_sessions and why.
 """
 )
@@ -96,12 +98,15 @@ class ReplanningContext(PlanningContext):
         done_this_week: What was done in the days before it.
         announced_sessions: Sessions the athlete announced from that day on.
         previous_sessions: Sessions the current version plans from that day on.
+        previous_goal: The goal of the current version, None when it has no plan or a
+            plan stored before plans had a goal.
     """
 
     plans_from: Weekday
     done_this_week: DoneThisWeek
     announced_sessions: list[AnnouncedSession]
     previous_sessions: list[ProposedSession]
+    previous_goal: WeekGoal | None
 
 
 def build_replanning_context(
@@ -162,6 +167,7 @@ def build_replanning_context(
         previous_sessions=[
             ProposedSession(weekday=_weekday(s.day), **s.model_dump(exclude={"day"})) for s in kept
         ],
+        previous_goal=None if previous is None else previous.goal,
     )
 
 
@@ -218,6 +224,7 @@ def replan_week(
             commitments=[*kept_commitments, *planned.commitments],
             sessions=[*kept_sessions, *planned.sessions],
             rationale=planned.rationale,
+            goal=planned.goal,
         )
 
     return ask_for_week(REPLANNING_INSTRUCTIONS, context, build, gateway, check)
