@@ -10,7 +10,7 @@ import { App } from "../App";
 import type { Problem } from "../api/errors";
 import { apiServer } from "../test/setup";
 import { AFTER_ONE_POLL, STILL_TRYING } from "../test/waits";
-import { dueToday, fetchedActivity, fetchJob } from "../test/records";
+import { activityPage, fetchedActivity, fetchJob } from "../test/records";
 
 /** What a fetch of the last 28 days brought: two activities, one set aside. */
 const FETCHED = {
@@ -57,13 +57,13 @@ function fetchButton(): Promise<HTMLElement> {
 }
 
 describe("FetchActivities", () => {
-  it("fetches the latest activities, says what came, and reads today again", async () => {
-    let todayReads = 0;
+  it("fetches the latest activities, says what came, and reads the activities again", async () => {
+    let activityReads = 0;
     let started = 0;
     apiServer.use(
-      http.get("/api/v1/today", () => {
-        todayReads += 1;
-        return HttpResponse.json(dueToday());
+      http.get("/api/v1/activities", () => {
+        activityReads += 1;
+        return HttpResponse.json(activityPage());
       }),
       http.post("/api/v1/fetches", () => {
         started += 1;
@@ -77,7 +77,7 @@ describe("FetchActivities", () => {
     openDaily();
     const button = await fetchButton();
     await waitFor(() => {
-      expect(todayReads).toBe(1);
+      expect(activityReads).toBe(1);
     });
     fireEvent.click(button);
 
@@ -88,8 +88,33 @@ describe("FetchActivities", () => {
     ).toBeInTheDocument();
     expect(started).toBe(1);
     await waitFor(() => {
-      expect(todayReads).toBeGreaterThan(1);
+      expect(activityReads).toBeGreaterThan(1);
     });
+  });
+
+  it("fetches from the first day picked, or over the default window when none is", async () => {
+    const bodies: string[] = [];
+    apiServer.use(
+      http.post("/api/v1/fetches", async ({ request }) => {
+        bodies.push(await request.text());
+        return HttpResponse.json(fetchJob(), { status: 202 });
+      }),
+      http.get("/api/v1/fetches/f-1", () =>
+        HttpResponse.json(fetchJob({ status: "succeeded", result: FETCHED })),
+      ),
+    );
+
+    openDaily();
+    fireEvent.click(await fetchButton());
+    await screen.findByText(/Fetched 2 activities/);
+    fireEvent.change(screen.getByLabelText("Fetch since"), { target: { value: "2026-09-01" } });
+    fireEvent.click(await fetchButton());
+
+    await waitFor(() => {
+      expect(bodies).toHaveLength(2);
+    });
+    expect(bodies[0]).toBe("");
+    expect(JSON.parse(bodies[1] ?? "")).toEqual({ since: "2026-09-01" });
   });
 
   it("follows a fetch still running when the view opens, the button disabled meanwhile", async () => {
@@ -134,13 +159,13 @@ describe("FetchActivities", () => {
     expect(await fetchButton()).toBeEnabled();
   });
 
-  it("shows the last fetch that ended without saying it runs or reading today again", async () => {
-    let todayReads = 0;
+  it("shows the last fetch that ended without saying it runs or reading the activities again", async () => {
+    let activityReads = 0;
     let saidRunning = false;
     apiServer.use(
-      http.get("/api/v1/today", () => {
-        todayReads += 1;
-        return HttpResponse.json(dueToday());
+      http.get("/api/v1/activities", () => {
+        activityReads += 1;
+        return HttpResponse.json(activityPage());
       }),
       http.get("/api/v1/fetches/latest", () =>
         HttpResponse.json(fetchJob({ status: "succeeded", result: FETCHED })),
@@ -155,15 +180,15 @@ describe("FetchActivities", () => {
 
     expect(await screen.findByText(/Fetched 2 activities/)).toBeInTheDocument();
     expect(saidRunning).toBe(false);
-    expect(todayReads).toBe(1);
+    expect(activityReads).toBe(1);
   });
 
-  it("reads today again when a fetch found running ends before its first read", async () => {
-    let todayReads = 0;
+  it("reads the activities again when a fetch found running ends before its first read", async () => {
+    let activityReads = 0;
     apiServer.use(
-      http.get("/api/v1/today", () => {
-        todayReads += 1;
-        return HttpResponse.json(dueToday());
+      http.get("/api/v1/activities", () => {
+        activityReads += 1;
+        return HttpResponse.json(activityPage());
       }),
       http.get("/api/v1/fetches/latest", () => HttpResponse.json(fetchJob({ status: "running" }))),
       http.get("/api/v1/fetches/f-1", () =>
@@ -175,7 +200,7 @@ describe("FetchActivities", () => {
 
     expect(await screen.findByText(/Fetched 2 activities/)).toBeInTheDocument();
     await waitFor(() => {
-      expect(todayReads).toBeGreaterThan(1);
+      expect(activityReads).toBeGreaterThan(1);
     });
   });
 
@@ -273,13 +298,13 @@ describe("FetchActivities", () => {
   });
 
   it("follows the fetch running on the server when a new one clashes with it", async () => {
-    let todayReads = 0;
+    let activityReads = 0;
     let latestReads = 0;
     let jobReads = 0;
     apiServer.use(
-      http.get("/api/v1/today", () => {
-        todayReads += 1;
-        return HttpResponse.json(dueToday());
+      http.get("/api/v1/activities", () => {
+        activityReads += 1;
+        return HttpResponse.json(activityPage());
       }),
       http.get("/api/v1/fetches/latest", () => {
         latestReads += 1;
@@ -304,7 +329,7 @@ describe("FetchActivities", () => {
     openDaily();
     const button = await fetchButton();
     await waitFor(() => {
-      expect(todayReads).toBe(1);
+      expect(activityReads).toBe(1);
     });
     fireEvent.click(button);
 
@@ -312,7 +337,7 @@ describe("FetchActivities", () => {
     expect(screen.queryByText(CLASH.detail)).toBeNull();
     expect(await screen.findByText(/Fetched 2 activities/, {}, AFTER_ONE_POLL)).toBeInTheDocument();
     await waitFor(() => {
-      expect(todayReads).toBeGreaterThan(1);
+      expect(activityReads).toBeGreaterThan(1);
     });
   });
 
@@ -362,13 +387,13 @@ describe("FetchActivities", () => {
     expect(await screen.findByText(/Fetched 1 activity/, {}, AFTER_ONE_POLL)).toBeInTheDocument();
   });
 
-  it("reads today again when the clashing fetch already ended once it is found", async () => {
-    let todayReads = 0;
+  it("reads the activities again when the clashing fetch already ended once it is found", async () => {
+    let activityReads = 0;
     let latestReads = 0;
     apiServer.use(
-      http.get("/api/v1/today", () => {
-        todayReads += 1;
-        return HttpResponse.json(dueToday());
+      http.get("/api/v1/activities", () => {
+        activityReads += 1;
+        return HttpResponse.json(activityPage());
       }),
       http.get("/api/v1/fetches/latest", () => {
         latestReads += 1;
@@ -386,14 +411,14 @@ describe("FetchActivities", () => {
     openDaily();
     const button = await fetchButton();
     await waitFor(() => {
-      expect(todayReads).toBe(1);
+      expect(activityReads).toBe(1);
     });
     fireEvent.click(button);
 
     expect(await screen.findByText(/Fetched 2 activities/)).toBeInTheDocument();
     expect(screen.queryByText(CLASH.detail)).toBeNull();
     await waitFor(() => {
-      expect(todayReads).toBeGreaterThan(1);
+      expect(activityReads).toBeGreaterThan(1);
     });
   });
 

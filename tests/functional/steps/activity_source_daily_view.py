@@ -5,6 +5,7 @@ Garmin is replaced at its real address by the recorded payloads, as for the API 
 the day is set so that the window of the last 28 days holds them all.
 """
 
+import re
 import time
 from collections.abc import Iterator
 from datetime import UTC, datetime
@@ -34,7 +35,7 @@ from mycoach.store import ACTIVITIES_DIR, QUARANTINE_DIR
 from tests.functional.daily_view import served_daily_view
 from tests.functional.steps.activity_source import BEARER_TOKEN, FetchRun
 
-BUILT_SCENARIOS = frozenset({"AC-706", "AC-707", "AC-708"})
+BUILT_SCENARIOS = frozenset({"AC-706", "AC-707", "AC-708", "AC-710"})
 """Scenarios of the feature whose behaviour is fully built and verified here."""
 
 TODAY = datetime(2030, 1, 29, 12, tzinfo=UTC)
@@ -55,6 +56,18 @@ FETCHED_SENTENCE = (
     " 1 set aside for impossible measurements."
 )
 """What the daily view says once the plausible run and the elevation spike are fetched."""
+
+SINCE_LABEL = "Fetch since"
+"""Label of the date the daily view fetches from."""
+
+PICKED_SINCE = "2030-01-01"
+"""First day the athlete picks, as the date field takes it."""
+
+PICKED_SENTENCE = "from Tuesday 1 January to Tuesday 29 January"
+"""The window the daily view names once the activities since the picked day came."""
+
+PLAUSIBLE_RUN_DAY = "Wed 2 Jan"
+"""How the activities table writes the day of the plausible run."""
 
 REFUSED_KEY = "personal API key"
 """What the daily view names when the activity source refuses the key."""
@@ -123,6 +136,42 @@ def ask_from_daily_view(page: Page, daily_view: str) -> None:
     """
     page.goto(daily_view)
     page.get_by_role("button", name=FETCH_BUTTON).click()
+
+
+@when("the athlete asks for the activities since 1 January 2030 from the daily view")
+def ask_since_from_daily_view(page: Page, daily_view: str) -> None:
+    """Open the daily view, pick the first day, and click the fetch button.
+
+    Args:
+        page: The athlete's browser tab.
+        daily_view: Address of the daily view.
+    """
+    page.goto(daily_view)
+    page.get_by_label(SINCE_LABEL).fill(PICKED_SINCE)
+    page.get_by_role("button", name=FETCH_BUTTON).click()
+
+
+@then("the daily view says the activities came from Tuesday 1 January to Tuesday 29 January")
+def says_picked_window(page: Page) -> None:
+    """The view names the window from the day picked to today.
+
+    Args:
+        page: The athlete's browser tab.
+    """
+    expect(page.get_by_text(PICKED_SENTENCE)).to_be_visible(timeout=OUTCOME_TIMEOUT_MS)
+
+
+@then("the activities table lists the plausible run of Wednesday 2 January, with its effort")
+def lists_plausible_run(page: Page) -> None:
+    """The table, read again once the fetch ended, holds the run and an effort badge.
+
+    Args:
+        page: The athlete's browser tab.
+    """
+    table = page.get_by_role("table", name="Activities")
+    row = table.get_by_role("row").filter(has_text=PLAUSIBLE_RUN_DAY)
+    expect(row).to_have_count(1, timeout=OUTCOME_TIMEOUT_MS)
+    expect(row.get_by_role("button")).to_have_accessible_name(re.compile(r"effort|of 10"))
 
 
 @then("the daily view says how many activities came, over which days, and how many were set aside")

@@ -63,11 +63,11 @@ Feature: Daily coaching loop
     Then the activity is imported with the same content as through the activity source
 
   @AC-308 @N-06 @N-07 @J-04 @poc @deterministic
-  Scenario: An effort is rated in one tap from the debrief
+  Scenario: An effort is rated in one tap from the activities table
     Given a 45-minute indoor ride was imported for Friday
     And the athlete wrote no heart rate profile
     When the athlete opens the app
-    Then each activity of the debrief offers an effort from 1 to 10 in one tap
+    Then the ride's effort in the activities table opens the efforts from 1 to 10
     When the athlete taps 5 for Friday's indoor ride
     Then the ride is recorded with an effort of 5, without a call to a model
     And the coach has nothing to debrief
@@ -95,10 +95,10 @@ Feature: Daily coaching loop
     Then the late tap is refused as removed, and no effort is recorded for the ride
 
   @AC-312 @N-02 @N-06 @N-07 @J-04 @poc @deterministic
-  Scenario: An activity whose effort was estimated from heart rate is shown apart and can be corrected
+  Scenario: An activity whose effort was estimated from heart rate is shown with its source and can be corrected
     Given a 45-minute indoor ride was imported for Friday
     When the athlete opens the app
-    Then the debrief shows Friday's indoor ride apart, with a moderate effort estimated from its heart rate
+    Then the activities table shows Friday's indoor ride with a moderate effort estimated from its heart rate
     When the athlete taps 7 for Friday's indoor ride
     Then the ride is recorded with an effort of 7, without a call to a model
     And the coach has nothing to debrief

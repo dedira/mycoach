@@ -17,6 +17,13 @@ const DAY_FORMAT = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
   month: "long",
 });
 
+/** How a day is written in a list, such as "Thu 26 Nov". */
+const SHORT_DAY_FORMAT = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+});
+
 /**
  * Read a day the API gives as `YYYY-MM-DD`, at midnight in the athlete's calendar.
  *
@@ -49,6 +56,17 @@ export function parseDay(isoDay: string): Date {
  */
 export function formatDay(isoDay: string): string {
   return DAY_FORMAT.format(parseDay(isoDay));
+}
+
+/**
+ * Write a day the API gives as `YYYY-MM-DD` in short, for a list.
+ *
+ * @param isoDay - The day.
+ * @returns The day in short, such as "Thu 26 Nov".
+ * @throws {UnreadableRecord} When it is not a day of the calendar.
+ */
+export function formatShortDay(isoDay: string): string {
+  return SHORT_DAY_FORMAT.format(parseDay(isoDay));
 }
 
 /**

@@ -1,23 +1,23 @@
 /**
- * The daily view on the computer: the week on top, then today, the chat and the memory
- * side by side, stacked on a narrow window. A part that cannot show its data says so in
- * its place and leaves the others working.
+ * The daily view on the computer: the week on top, then the recorded activities beside
+ * today's brief, the chat and the memory, stacked on a narrow window. A part that cannot
+ * show its data says so in its place and leaves the others working.
  */
 import { useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useLocation } from "react-router";
 
 import {
+  ACTIVITIES_PATH,
   FACTS_PATH,
   FETCH_JOB_PATH,
   FETCHES_LATEST_PATH,
   MEMORY_PATH,
-  TODAY_PATH,
   WEEK_PATH,
 } from "@/api/client";
 import { MockTag } from "@/components/MockTag";
 import { ScreenBoundary } from "@/components/ScreenBoundary";
-import { FetchActivities } from "@/daily/FetchActivities";
+import { ActivitiesTable } from "@/daily/ActivitiesTable";
 import { MemoryPanel } from "@/daily/MemoryPanel";
 import { TodayPanel } from "@/daily/TodayPanel";
 import { WeekStrip } from "@/daily/WeekStrip";
@@ -32,14 +32,14 @@ const TODAY_LABEL = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
   month: "long",
 });
 
-/** What the fetch of the latest activities reads. */
-const FETCH_READS = [FETCHES_LATEST_PATH, FETCH_JOB_PATH];
+/** What the activities table and its fetch read. */
+const ACTIVITIES_READS = [ACTIVITIES_PATH, FETCHES_LATEST_PATH, FETCH_JOB_PATH];
 
 /** What the week strip reads. */
 const WEEK_READS = [WEEK_PATH, "/api/v1/week-proposals/{job_id}"];
 
 /** What the today panel reads. */
-const TODAY_READS = [TODAY_PATH, WEEK_PATH];
+const TODAY_READS = [WEEK_PATH];
 
 /** What the chat reads. */
 const CHAT_READS = ["/api/v1/messages/latest", "/api/v1/messages/{job_id}"];
@@ -56,12 +56,7 @@ export function DailyScreen() {
   return (
     <div className="mx-auto flex max-w-[1400px] flex-col gap-5 px-6 pt-5 pb-7">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-4">
-          <span className="text-sm text-muted-foreground">{TODAY_LABEL.format(new Date())}</span>
-          <PanelBoundary reads={FETCH_READS}>
-            <FetchActivities />
-          </PanelBoundary>
-        </div>
+        <span className="text-sm text-muted-foreground">{TODAY_LABEL.format(new Date())}</span>
         <span className="flex items-center gap-2 text-xs text-muted-foreground">
           Weeks before the race and build phase
           <MockTag missing="no route gives the season outline yet" />
@@ -71,17 +66,18 @@ export function DailyScreen() {
         <WeekStrip />
       </PanelBoundary>
       <div className="flex flex-wrap items-start gap-5">
-        <div className="max-w-[420px] min-w-0 flex-[1_1_340px]">
+        <div className="min-w-0 flex-[999_1_620px]">
+          <PanelBoundary reads={ACTIVITIES_READS}>
+            <ActivitiesTable />
+          </PanelBoundary>
+        </div>
+        <div className="flex max-w-[520px] min-w-0 flex-[1_1_380px] flex-col gap-5">
           <PanelBoundary reads={TODAY_READS}>
             <TodayPanel />
           </PanelBoundary>
-        </div>
-        <div className="min-w-0 flex-[999_1_460px]">
           <PanelBoundary reads={CHAT_READS}>
             <ChatScreen />
           </PanelBoundary>
-        </div>
-        <div className="max-w-[360px] min-w-0 flex-[1_1_300px]">
           <PanelBoundary reads={MEMORY_READS}>
             <MemoryPanel />
           </PanelBoundary>

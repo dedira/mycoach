@@ -5,6 +5,7 @@ same tap is sent twice to the API, as a double tap or a retry does. The model is
 replaced at its real address, to show that no request reaches it.
 """
 
+import re
 import uuid
 from collections.abc import Iterator
 from http import HTTPStatus
@@ -40,8 +41,8 @@ SCALE = range(1, 11)
 RIDE_ID = parse_activity(load_garmin_payload(VIRTUAL_RIDE)).source_id
 """Identifier of the recorded indoor ride, as the app lists it."""
 
-ESTIMATED_GROUP = "Estimated efforts"
-"""Name of the debrief's group of activities whose effort was estimated."""
+RIDE_BADGE = re.compile(r"^.*, Friday .*: .*(Rate|Change) it$")
+"""Accessible name of the ride's effort badge in the activities table."""
 
 SAVED_TIMEOUT_MS = 10_000
 """Longest wait for the daily view to say a tapped effort is saved."""
@@ -76,16 +77,17 @@ def opens_app(page: Page, app_view: str, mistral: SimulatedMistral) -> None:
     page.goto(app_view)
 
 
-@then("each activity of the debrief offers an effort from 1 to 10 in one tap")
+@then("the ride's effort in the activities table opens the efforts from 1 to 10")
 def offers_scale(page: Page) -> None:
-    """The debrief shows the ten efforts of the scale for the ride.
+    """Tapping the ride's effort shows the ten efforts of the scale.
 
     Args:
         page: The athlete's browser tab.
     """
-    debrief = page.get_by_role("region", name="Debrief")
+    table = page.get_by_role("table", name="Activities")
+    table.get_by_role("button", name=RIDE_BADGE).click()
     for effort in SCALE:
-        expect(debrief.get_by_role("button", name=f"Effort {effort} of 10,")).to_be_visible()
+        expect(table.get_by_role("button", name=f"Effort {effort} of 10,")).to_be_visible()
 
 
 @when(parsers.parse("the athlete taps {effort:d} for Friday's indoor ride"))
@@ -96,8 +98,11 @@ def taps(page: Page, effort: int) -> None:
         page: The athlete's browser tab.
         effort: The effort tapped.
     """
-    debrief = page.get_by_role("region", name="Debrief")
-    debrief.get_by_role("button", name=f"Effort {effort} of 10,").click()
+    table = page.get_by_role("table", name="Activities")
+    scale = table.get_by_role("button", name=f"Effort {effort} of 10,")
+    if not scale.is_visible():
+        table.get_by_role("button", name=RIDE_BADGE).click()
+    scale.click()
     saved = page.get_by_role("status").filter(has_text=f": {effort}/10")
     expect(saved).to_contain_text("Saved for", timeout=SAVED_TIMEOUT_MS)
 
@@ -233,16 +238,18 @@ def late_tap_refused(load_dir: Path, refusals: list[dict[str, object]]) -> None:
 
 
 @then(
-    "the debrief shows Friday's indoor ride apart, with a moderate effort estimated from its"
+    "the activities table shows Friday's indoor ride with a moderate effort estimated from its"
     " heart rate"
 )
 def shows_estimated(page: Page) -> None:
-    """The ride is listed among the estimated activities, with the moderate band's middle.
+    """The ride's badge says the moderate band's middle, estimated from heart rate.
 
     Args:
         page: The athlete's browser tab.
     """
-    group = page.get_by_role("region", name="Debrief").get_by_role("group", name=ESTIMATED_GROUP)
-    expect(group).to_contain_text("Estimated from heart rate: 5/10")
-    expect(group).to_contain_text("Moderate")
-    expect(group.get_by_role("button", name="Effort 7 of 10,")).to_be_enabled()
+    table = page.get_by_role("table", name="Activities")
+    badge = table.get_by_role("button", name=RIDE_BADGE)
+    expect(badge).to_contain_text("Moderate 5")
+    expect(badge).to_have_accessible_name(re.compile("estimated from heart rate"))
+    badge.click()
+    expect(table.get_by_role("button", name="Effort 7 of 10,")).to_be_enabled()

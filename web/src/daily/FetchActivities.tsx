@@ -1,18 +1,19 @@
 /**
- * The button that fetches the latest activities from the activity platform, and where
- * the fetch is: running, what it brought, or why it failed. A fetch still running when
- * the view opens is found again and followed; once a fetch seen running or asked for
- * here succeeds, what is due today and the week are read again.
+ * The button that fetches the activities from the activity platform, from the first day
+ * the athlete picks or over the default window when none is picked, and where the fetch
+ * is: running, what it brought, or why it failed. A fetch still running when the view
+ * opens is found again and followed; once a fetch seen running or asked for here
+ * succeeds, the activities and the week are read again.
  */
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 
 import {
+  ACTIVITIES_PATH,
   api,
   FETCH_JOB_PATH,
   FETCHES_LATEST_PATH,
   FETCHES_PATH,
-  TODAY_PATH,
   WEEK_PATH,
 } from "@/api/client";
 import { isConflict, isNotFound } from "@/api/errors";
@@ -48,6 +49,7 @@ const retryLatest = retryWhilePassing(SLOW_JOB_POLL_MS);
 export function FetchActivities() {
   const queryClient = useQueryClient();
   const [startedId, setStartedId] = useState<string | null>(null);
+  const [since, setSince] = useState("");
   const awaitedId = useRef<string | null>(null);
   const latest = api.useQuery("get", FETCHES_LATEST_PATH, undefined, {
     staleTime: Infinity,
@@ -153,12 +155,13 @@ export function FetchActivities() {
     const hasAwaitedSucceeded = data.job_id === awaitedId.current && data.status === SUCCEEDED;
     if (hasAwaitedSucceeded) {
       awaitedId.current = null;
-      void queryClient.invalidateQueries({ queryKey: ["get", TODAY_PATH] });
-      void queryClient.invalidateQueries({ queryKey: ["get", WEEK_PATH] });
+      for (const path of [ACTIVITIES_PATH, WEEK_PATH]) {
+        void queryClient.invalidateQueries({ queryKey: ["get", path] });
+      }
     }
   }, [data, queryClient]);
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-end gap-2">
       {isRunning && (
         <span className="text-xs text-muted-foreground">Fetching the latest activities.</span>
       )}
@@ -168,12 +171,27 @@ export function FetchActivities() {
       {shownLatestError !== null && <ProblemMessage error={shownLatestError} />}
       {hasStartFailed && <ProblemMessage error={start.error} />}
       {shownJobError !== null && <ProblemMessage error={shownJobError} />}
+      <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
+        Fetch since
+        <input
+          type="date"
+          value={since}
+          onChange={(event) => {
+            setSince(event.target.value);
+          }}
+          aria-describedby="fetch-since-hint"
+          className="h-8 rounded-md border border-border bg-card px-2 text-[13px] font-normal text-foreground"
+        />
+      </label>
+      <span id="fetch-since-hint" className="sr-only">
+        Leave empty to fetch the recent weeks.
+      </span>
       <Button
         variant="outline"
         size="sm"
         disabled={isRunning}
         onClick={() => {
-          start.mutate({});
+          start.mutate(since === "" ? {} : { body: { since } });
         }}
       >
         Fetch latest activities

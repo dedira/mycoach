@@ -82,6 +82,58 @@
         }
       }
     },
+    "/api/v1/activities": {
+      "get": {
+        "summary": "Read Activities",
+        "description": "Give one page of the recorded activities, newest first, with their efforts.\n\nArgs:\n    page: Number of the page, the newest activities on page 1.\n\nReturns:\n    The page; a page past the last one is empty.",
+        "operationId": "read_activities",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityPage"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server cannot read its files or settings, or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The path or the query does not name a known value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/weeks/{week}": {
       "get": {
         "summary": "Read Week",
@@ -119,7 +171,7 @@
             }
           },
           "422": {
-            "description": "The path does not name a known value",
+            "description": "The path or the query does not name a known value",
             "content": {
               "application/json": {
                 "schema": {
@@ -1364,6 +1416,59 @@
         "title": "Activity",
         "description": "One recorded training activity, independent of the platform it came from.\n\nOptional fields are `None` when the source did not provide them. They are never\nfilled with a guessed value: callers use `missing_fields` to report the gap.\n\nAttributes:\n    source: Name of the platform the activity was read from.\n    source_id: Identifier of the activity on that platform.\n    name: Title given to the activity, if any.\n    sport: Sport key as given by the source.\n    sport_family: Broad sport group derived from `sport`.\n    start_local: Start time in the athlete's local time.\n    duration_s: Elapsed duration in seconds.\n    moving_duration_s: Duration in motion in seconds.\n    distance_m: Distance in metres.\n    elevation_gain_m: Positive elevation gain in metres.\n    elevation_loss_m: Elevation loss in metres, as a positive number.\n    min_elevation_m: Lowest recorded elevation in metres.\n    max_elevation_m: Highest recorded elevation in metres.\n    average_hr_bpm: Average heart rate in beats per minute.\n    max_hr_bpm: Maximum heart rate in beats per minute.\n    normalized_power_w: Normalized power in watts, from a power meter."
       },
+      "ActivityPage": {
+        "properties": {
+          "activities": {
+            "items": {
+              "$ref": "#/components/schemas/ListedActivity"
+            },
+            "type": "array",
+            "title": "Activities"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_count": {
+            "type": "integer",
+            "title": "Page Count"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "first_day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Day"
+          },
+          "effort_bands": {
+            "items": {
+              "$ref": "#/components/schemas/EffortRange"
+            },
+            "type": "array",
+            "title": "Effort Bands"
+          }
+        },
+        "type": "object",
+        "required": [
+          "activities",
+          "page",
+          "page_count",
+          "total",
+          "first_day",
+          "effort_bands"
+        ],
+        "title": "ActivityPage",
+        "description": "One page of the recorded activities, newest first.\n\nAttributes:\n    activities: The activities of the page.\n    page: Number of the page, the newest activities on page 1.\n    page_count: Pages in all, at least 1.\n    total: Recorded activities in all.\n    first_day: Day of the oldest recorded activity, None when there is none.\n    effort_bands: The efforts of the 0 to 10 scale each level covers, so a client\n        shows an effort's level as the coach counts it."
+      },
       "AthleteConstraints": {
         "properties": {
           "schema_version": {
@@ -2334,6 +2439,109 @@
         ],
         "title": "JobStatus",
         "description": "Where a job is."
+      },
+      "ListedActivity": {
+        "properties": {
+          "activity_id": {
+            "type": "string",
+            "title": "Activity Id"
+          },
+          "start_local": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start Local"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "sport": {
+            "type": "string",
+            "title": "Sport"
+          },
+          "sport_family": {
+            "$ref": "#/components/schemas/SportFamily"
+          },
+          "duration_minutes": {
+            "type": "number",
+            "title": "Duration Minutes"
+          },
+          "distance_km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance Km"
+          },
+          "effort": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effort"
+          },
+          "effort_source": {
+            "$ref": "#/components/schemas/EffortSource"
+          },
+          "lowest_effort": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lowest Effort"
+          },
+          "highest_effort": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Highest Effort"
+          },
+          "rateable": {
+            "type": "boolean",
+            "title": "Rateable"
+          }
+        },
+        "type": "object",
+        "required": [
+          "activity_id",
+          "start_local",
+          "name",
+          "sport",
+          "sport_family",
+          "duration_minutes",
+          "distance_km",
+          "effort",
+          "effort_source",
+          "lowest_effort",
+          "highest_effort",
+          "rateable"
+        ],
+        "title": "ListedActivity",
+        "description": "One recorded activity, as the activities list shows it.\n\nAttributes:\n    activity_id: Identifier of the activity, the one a rating names.\n    start_local: When it started, in the athlete's time.\n    name: Its name on the activity platform, None when it has none.\n    sport: Sport key of the activity.\n    sport_family: Broad sport group of that sport.\n    duration_minutes: Its duration.\n    distance_km: Its distance, None when the platform gave none.\n    effort: Effort on the 0 to 10 scale the load counts, None when unknown.\n    effort_source: Rated by the athlete, taken from a verbal level, estimated from a\n        measure, or unknown.\n    lowest_effort: Lowest effort a verbal level or the estimated band may mean,\n        None otherwise.\n    highest_effort: Highest effort a verbal level or the estimated band may mean,\n        None otherwise.\n    rateable: True when a rating can reach it: it is alone of its family that day,\n        in a family of one kind."
       },
       "ListedFact": {
         "properties": {

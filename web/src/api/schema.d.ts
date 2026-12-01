@@ -73,6 +73,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/activities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Activities
+         * @description Give one page of the recorded activities, newest first, with their efforts.
+         *
+         *     Args:
+         *         page: Number of the page, the newest activities on page 1.
+         *
+         *     Returns:
+         *         The page; a page past the last one is empty.
+         */
+        get: operations["read_activities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/weeks/{week}": {
         parameters: {
             query?: never;
@@ -634,6 +660,33 @@ export interface components {
             normalized_power_w: number | null;
         };
         /**
+         * ActivityPage
+         * @description One page of the recorded activities, newest first.
+         *
+         *     Attributes:
+         *         activities: The activities of the page.
+         *         page: Number of the page, the newest activities on page 1.
+         *         page_count: Pages in all, at least 1.
+         *         total: Recorded activities in all.
+         *         first_day: Day of the oldest recorded activity, None when there is none.
+         *         effort_bands: The efforts of the 0 to 10 scale each level covers, so a client
+         *             shows an effort's level as the coach counts it.
+         */
+        ActivityPage: {
+            /** Activities */
+            activities: components["schemas"]["ListedActivity"][];
+            /** Page */
+            page: number;
+            /** Page Count */
+            page_count: number;
+            /** Total */
+            total: number;
+            /** First Day */
+            first_day: string | null;
+            /** Effort Bands */
+            effort_bands: components["schemas"]["EffortRange"][];
+        };
+        /**
          * AthleteConstraints
          * @description Everything the planner must respect in a week.
          *
@@ -1138,6 +1191,55 @@ export interface components {
          * @enum {string}
          */
         JobStatus: "queued" | "running" | "succeeded" | "failed";
+        /**
+         * ListedActivity
+         * @description One recorded activity, as the activities list shows it.
+         *
+         *     Attributes:
+         *         activity_id: Identifier of the activity, the one a rating names.
+         *         start_local: When it started, in the athlete's time.
+         *         name: Its name on the activity platform, None when it has none.
+         *         sport: Sport key of the activity.
+         *         sport_family: Broad sport group of that sport.
+         *         duration_minutes: Its duration.
+         *         distance_km: Its distance, None when the platform gave none.
+         *         effort: Effort on the 0 to 10 scale the load counts, None when unknown.
+         *         effort_source: Rated by the athlete, taken from a verbal level, estimated from a
+         *             measure, or unknown.
+         *         lowest_effort: Lowest effort a verbal level or the estimated band may mean,
+         *             None otherwise.
+         *         highest_effort: Highest effort a verbal level or the estimated band may mean,
+         *             None otherwise.
+         *         rateable: True when a rating can reach it: it is alone of its family that day,
+         *             in a family of one kind.
+         */
+        ListedActivity: {
+            /** Activity Id */
+            activity_id: string;
+            /**
+             * Start Local
+             * Format: date-time
+             */
+            start_local: string;
+            /** Name */
+            name: string | null;
+            /** Sport */
+            sport: string;
+            sport_family: components["schemas"]["SportFamily"];
+            /** Duration Minutes */
+            duration_minutes: number;
+            /** Distance Km */
+            distance_km: number | null;
+            /** Effort */
+            effort: number | null;
+            effort_source: components["schemas"]["EffortSource"];
+            /** Lowest Effort */
+            lowest_effort: number | null;
+            /** Highest Effort */
+            highest_effort: number | null;
+            /** Rateable */
+            rateable: boolean;
+        };
         /**
          * ListedFact
          * @description A fact as the list of recorded facts gave it.
@@ -2233,6 +2335,46 @@ export interface operations {
             };
         };
     };
+    read_activities: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityPage"];
+                };
+            };
+            /** @description The path or the query does not name a known value */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The server cannot read its files or settings, or failed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     read_week: {
         parameters: {
             query?: never;
@@ -2253,7 +2395,7 @@ export interface operations {
                     "application/json": components["schemas"]["PlannedWeek"];
                 };
             };
-            /** @description The path does not name a known value */
+            /** @description The path or the query does not name a known value */
             422: {
                 headers: {
                     [name: string]: unknown;

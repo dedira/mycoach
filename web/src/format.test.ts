@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 
 import { UnreadableRecord } from "./api/errors";
-import { formatDay, formatKilometres, formatMinutes, parseDay } from "./format";
+import { formatDay, formatKilometres, formatMinutes, formatShortDay, parseDay } from "./format";
 
 describe("parseDay", () => {
   it("reads a day at midnight in the athlete's calendar", () => {
@@ -16,6 +16,12 @@ describe("parseDay", () => {
 
   it("refuses a day that is not in the calendar", () => {
     expect(() => parseDay("2026-02-30")).toThrow(UnreadableRecord);
+  });
+});
+
+describe("formatShortDay", () => {
+  it("writes the short weekday, the day and the short month", () => {
+    expect(formatShortDay("2026-11-26")).toBe("Thu 26 Nov");
   });
 });
 

@@ -8,7 +8,7 @@ import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll } from "vitest";
 
-import { dueToday, memoryView, plannedWeek, recordedFacts } from "./records";
+import { activityPage, dueToday, memoryView, plannedWeek, recordedFacts } from "./records";
 
 /** The answer when no message was ever sent. */
 const NEVER_SENT = { kind: "not_found", detail: "No message was sent yet." };
@@ -22,6 +22,7 @@ const NEVER_FETCHED = { kind: "not_found", detail: "No fetch was asked for yet."
  */
 export const apiServer = setupServer(
   http.get("/api/v1/today", () => HttpResponse.json(dueToday())),
+  http.get("/api/v1/activities", () => HttpResponse.json(activityPage())),
   http.get("/api/v1/weeks/:week", () => HttpResponse.json(plannedWeek())),
   http.get("/api/v1/memory", () => HttpResponse.json(memoryView())),
   http.get("/api/v1/facts", () => HttpResponse.json(recordedFacts())),

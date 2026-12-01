@@ -54,6 +54,9 @@ export const TODAY_PATH = "/api/v1/today";
 /** Address of the memory, read again once a message or a decision may have changed it. */
 export const MEMORY_PATH = "/api/v1/memory";
 
+/** Address of the recorded activities, a page at a time, with their efforts. */
+export const ACTIVITIES_PATH = "/api/v1/activities";
+
 /** Address that records an effort tapped on a recorded activity, or a new one replacing it. */
 export const EFFORTS_PATH = "/api/v1/efforts";
 

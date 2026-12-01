@@ -36,18 +36,18 @@ flowchart LR
     week --> chat
 ```
 
-The daily view (Built, at `/`) holds the daily use in one view on the computer, after the prototype the athlete validated on 2026-11-27: the current week on top, then three columns, stacked on a narrow window. Its parts, and what the API does not serve yet, marked **mock** on screen:
+The daily view (Built, at `/`) holds the daily use in one view on the computer, after the prototype in `docs/prototype/` (ADR 0019): the current week on top, then the activities table beside today's brief, the chat and the memory, stacked on a narrow window. Its parts, and what the API does not serve yet, marked **mock** on screen:
 
 | Part | What it shows | From the API |
 | --- | --- | --- |
 | Week | Each day's planned sessions and fixed commitments with the effort band of their zone, whether the week passes every rule, Replan this week and Plan next week, each followed until its job ends; once replanned, the days changed are marked and the coach's reason is shown | Built: `/weeks/current`, `/week-replans`, `/week-proposals` |
 | Today's brief | The sessions planned today, with their band, length and description | Built: today's sessions of `/weeks/current` |
-| Debrief | The activities without effort, each with the ten efforts coloured by band, the single question and its example answer, and apart the activities an answer cannot reach | Built: `/today`, `POST /efforts`: a tapped effort is recorded at once, without a model, and the debrief says it is saved (AC-308, ADR 0015); the activities whose effort was estimated from heart rate, power or pace are listed apart with their estimate and its measure, correctable in one tap (AC-312, ADRs 0016 and 0017) |
+| Activities | Every recorded activity, newest first, 20 a page, with its date, name, duration, distance and effort badge: the band and effort the coach counts, an icon for its source (heart rate, power, pace or speed, rated by the athlete) or Unknown; a legend of the bands and sources on top. Tapping the badge of an activity a rating can reach opens the ten efforts; a tap records the effort at once, without a model, replacing an earlier one | Built: `/activities?page=`, `POST /efforts` (AC-308, AC-310, AC-312, ADRs 0015 and 0020); verified in a browser by AC-308, AC-312 and AC-710 |
 | Chat | As below | Built |
 | Memory | The proposals waiting, to accept or reject; what is remembered of the week | Built: `/memory`, `/memory/proposals/.../accept` and `/reject` |
 | Recorded lately | The six most recent facts, each removable as listed | Built: `/facts`, `/facts/removals` |
 | Header | The weeks before the race and the build phase | **mock**: no route gives the season outline yet |
-| Fetch latest activities | A button in the header that fetches the last 28 days from the activity platform, says while it runs, then how many activities came, over which days, and how many were set aside for impossible measurements, or why it failed in the API's words; a fetch still running when the view opens is found again with `/fetches/latest` and followed, the button disabled until it ends; once it succeeds, what is due today and the week are read again | Built: `/fetches`, `/fetches/latest`, `/fetches/{job_id}`; verified in a browser by AC-706, AC-707 and AC-708 (a refused key is said, naming the activity source and the step) |
+| Fetch latest activities | Above the activities table: a Fetch since date, empty for the last 28 days, and a button that fetches from the activity platform, says while it runs, then how many activities came, over which days, and how many were set aside for impossible measurements, or why it failed in the API's words; a fetch still running when the view opens is found again with `/fetches/latest` and followed, the button disabled until it ends; once it succeeds, the activities and the week are read again | Built: `/fetches`, `/fetches/latest`, `/fetches/{job_id}`; verified in a browser by AC-706, AC-707, AC-708 and AC-710 (a refused key is said, naming the activity source and the step) |
 
 The brief and the weekly review of the coach join the view when they are built. An unknown address shows a way back.
 
@@ -79,10 +79,11 @@ The app talks to the back end through the versioned JSON API of [ADR 0007](../de
 | Get what is due today | `GET /today` |
 | Get a week and its checks; replan this week; ask for next week | `GET /weeks/{week}`, `POST /week-replans`, `POST /week-proposals` |
 | Get the memory; accept or reject a proposal | `GET /memory`, `POST /memory/proposals/{proposal_id}/accept` or `/reject` |
-| Rate, or rate again, the effort of a recorded activity | `POST /efforts`, safe to send twice under one tap identifier; the latest effort wins (ADR 0020). The daily view rates only the activities the debrief lists (Planned: any activity, from the activities table) |
+| Rate, or rate again, the effort of a recorded activity | `POST /efforts`, safe to send twice under one tap identifier; the latest effort wins (ADR 0020); from the badge of the activities table |
 | List and remove recorded facts | `GET /facts`, `POST /facts/removals` |
 | Get the load | `GET /load`, which names the heart rate profile file while it is missing |
-| Fetch new activities | `POST /fetches`, the last 28 days or the days given; the Fetch latest activities button of the daily view |
+| List the recorded activities | `GET /activities?page=`, newest first, 20 a page, with each effort, its source and whether a rating can reach it |
+| Fetch new activities | `POST /fetches`, the last 28 days or the days given; the Fetch since date and the Fetch latest activities button of the daily view |
 | Restore an earlier version of the week | none yet (issue #96; AC-113 and AC-114 deprecated by ADR 0018) |
 | Onboarding: confirm the profile, goals and constraints | none yet (AC-001 to AC-003) |
 
