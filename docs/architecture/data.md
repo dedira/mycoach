@@ -98,7 +98,7 @@ Facts are matched to activities when the load is computed, not stored together: 
 
 ## Planned
 
-- **Week versions with a decision:** a new version of a week that already has a plan is stored as a proposal, then accepted or declined by the athlete (AC-113, AC-114). Today the latest stored version is the plan.
+- **Restoring a week version:** every version of a week is stored and the latest is the plan, applied at once (ADR 0018); restoring an earlier one stores it again with the athlete as author (issue #96).
 - **Evening-out facts:** the day, alcohol or not and the bedtime when given (AC-105 to AC-108). They are health data: kept private, never proposed for memory, never sent to the planning model as text.
 
 ## See also
