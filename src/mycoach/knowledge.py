@@ -23,6 +23,7 @@ PLANNING_CARDS = (
     "principles/intensity-distribution",
     "principles/progressive-overload",
     "principles/periodisation-double-peak",
+    "physiology/energy-systems",
     "disciplines/trail-uphill-downhill",
     "disciplines/water-polo-demands",
     "disciplines/cross-training-transfer",

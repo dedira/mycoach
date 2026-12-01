@@ -8,6 +8,7 @@ load figure: the code derives efforts from zones and checks the plan against the
 
 import datetime as dt
 from collections.abc import Sequence
+from enum import StrEnum
 from typing import Self
 
 from pydantic import (
@@ -25,6 +26,31 @@ from mycoach.days import DAYS_IN_WEEK, WEEKDAY_ORDER, Weekday
 from mycoach.facts import Intensity, Sport
 from mycoach.load import FACT_SPORT_FAMILIES
 from mycoach.planning_rules import Zone
+
+
+class EnergySystem(StrEnum):
+    """The energy system a week of training is built around, its axis."""
+
+    AEROBIC = "aerobic"
+    ANAEROBIC_LACTIC = "anaerobic_lactic"
+    ANAEROBIC_ALACTIC = "anaerobic_alactic"
+
+
+class WeekGoal(BaseModel):
+    """What a week of training is for.
+
+    Attributes:
+        energy_system: The energy system the week mainly develops or maintains.
+        sport: The sport the week targets, or None for a general week, across sports.
+        summary: Which system, why now, and whether the week builds, consolidates or
+            maintains it, in one or two sentences.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    energy_system: EnergySystem
+    sport: Sport | None
+    summary: str = Field(min_length=1)
 
 
 class PlannedCommitment(BaseModel):
@@ -104,6 +130,7 @@ class WeekPlan(BaseModel):
         commitments: Fixed commitments of the week, placed by code.
         sessions: Coached sessions, in any order.
         rationale: The intent of the week, in a few sentences.
+        goal: What the week is for; None for a plan stored before plans had a goal.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -112,6 +139,7 @@ class WeekPlan(BaseModel):
     commitments: list[PlannedCommitment]
     sessions: list[PlannedSession]
     rationale: str = Field(min_length=1)
+    goal: WeekGoal | None = None
 
     @model_validator(mode="after")
     def _inside_the_week(self) -> Self:

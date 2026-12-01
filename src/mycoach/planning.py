@@ -32,7 +32,7 @@ from mycoach.planning_rules import ZONES, PlanningRules, Zone, at_least
 from mycoach.races import RacePriority, TargetRace
 from mycoach.rules import RunningSessionSpike
 from mycoach.running_guardrails import weekly_baseline_km, weekly_cap_km
-from mycoach.week_plan import PlannedCommitment, PlannedSession, WeekPlan, week_days
+from mycoach.week_plan import PlannedCommitment, PlannedSession, WeekGoal, WeekPlan, week_days
 
 MAX_PROPOSALS = 3
 """Proposals asked for one week: the first and two repairs. Each one is a paid call."""
@@ -67,9 +67,13 @@ running, null otherwise.
 - Use the knowledge to balance the week: intensity distribution, load progression, \
 the phase given by the weeks before each race, strength or mobility for the injury \
 areas, and how water-polo weighs on running.
-- Write title, purpose, description and rationale in French, short. description gives \
-the structure, the targets and one feel cue. rationale gives the intent of the week in \
-at most four sentences.
+- goal names the axis of the week from the energy systems card: energy_system is \
+the system the week mainly develops or maintains, sport is the sport it targets, or \
+null for a general week across sports. summary says which system, why now, and \
+whether the week builds, consolidates or maintains it, in one or two sentences.
+- Write title, purpose, description, rationale and the goal's summary in French, \
+short. description gives the structure, the targets and one feel cue. rationale gives \
+the intent of the week in at most four sentences.
 """
 """System message of the planning task. It names no athlete."""
 
@@ -108,12 +112,14 @@ class ProposedWeek(BaseModel):
     """The coached sessions of a week, as the model proposes them.
 
     Attributes:
+        goal: What the week is for: its energy system, general or for one sport.
         sessions: The sessions.
         rationale: Intent of the week.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
+    goal: WeekGoal
     sessions: list[ProposedSession]
     rationale: str = Field(min_length=1)
 
@@ -469,6 +475,7 @@ def to_plan(
             for s in proposed.sessions
         ],
         rationale=proposed.rationale,
+        goal=proposed.goal,
     )
 
 

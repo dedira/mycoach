@@ -10,12 +10,13 @@ Feature: Weekly planning
     Then a week is stored that passes every rule
     And the fixed commitments appear at their declared times, marked as fixed
     And every coached session sits in a slot the athlete has that day
+    And the week states its axis: the energy system it works, general or for one sport, with a summary
 
   @AC-1001 @N-01 @N-03 @N-08 @poc @deterministic
   Scenario: A week proposed while the athlete changes an input is checked again before it is stored
     Given the athlete asked the coach for next week's plan
-    And while the coach works, the athlete accepts a memory change: on Monday, only the morning is free
-    And the proposed week has its Monday run in the morning
+    And while the coach works, the athlete accepts a memory change: on Monday, only the evening is free
+    And the proposed week has its Monday session in the evening
     When the proposal ends
     Then the week is stored, checked against the memory as it is now
     And the athlete is told that their memory changed while the week was proposed

@@ -124,6 +124,54 @@ describe("DailyScreen", () => {
     expect(within(strip).getByText("Passes every rule")).toBeInTheDocument();
   });
 
+  it("states the goal of the week: its energy system, general or for one sport, and why", async () => {
+    apiServer.use(
+      http.get("/api/v1/weeks/:week", () =>
+        HttpResponse.json(
+          plannedWeek([plannedSession()], {
+            energy_system: "anaerobic_lactic",
+            sport: "trail_running",
+            summary: "Build the lactic capacity the trail's climbs ask for.",
+          }),
+        ),
+      ),
+    );
+
+    openDaily();
+
+    const goal = await screen.findByRole("group", { name: "Goal of the week" });
+    expect(within(goal).getByText("Anaerobic lactic")).toBeInTheDocument();
+    expect(within(goal).getByText("Trail running only")).toBeInTheDocument();
+    expect(
+      within(goal).getByText("Build the lactic capacity the trail's climbs ask for."),
+    ).toBeInTheDocument();
+  });
+
+  it("calls a week that works its energy system across sports general", async () => {
+    apiServer.use(
+      http.get("/api/v1/weeks/:week", () => HttpResponse.json(plannedWeek([plannedSession()]))),
+    );
+
+    openDaily();
+
+    const goal = await screen.findByRole("group", { name: "Goal of the week" });
+    expect(within(goal).getByText("Aerobic")).toBeInTheDocument();
+    expect(within(goal).getByText("General")).toBeInTheDocument();
+  });
+
+  it("says a week planned before goals existed has none", async () => {
+    apiServer.use(
+      http.get("/api/v1/weeks/:week", () =>
+        HttpResponse.json(plannedWeek([plannedSession()], null)),
+      ),
+    );
+
+    openDaily();
+
+    expect(await screen.findByText(/No goal for this week/)).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Goal of the week" })).toBeNull();
+  });
+
   it("briefs each session from today on in its day of the week, not the past ones", async () => {
     vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-26T08:00:00") });
     onTestFinished(() => {

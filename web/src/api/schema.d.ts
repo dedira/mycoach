@@ -1014,6 +1014,12 @@ export interface components {
             effort: number;
         };
         /**
+         * EnergySystem
+         * @description The energy system a week of training is built around, its axis.
+         * @enum {string}
+         */
+        EnergySystem: "aerobic" | "anaerobic_lactic" | "anaerobic_alactic";
+        /**
          * ErrorKind
          * @description What went wrong, so a client knows what the athlete can do about it.
          * @enum {string}
@@ -1981,6 +1987,22 @@ export interface components {
          */
         Week: "current" | "next";
         /**
+         * WeekGoal
+         * @description What a week of training is for.
+         *
+         *     Attributes:
+         *         energy_system: The energy system the week mainly develops or maintains.
+         *         sport: The sport the week targets, or None for a general week, across sports.
+         *         summary: Which system, why now, and whether the week builds, consolidates or
+         *             maintains it, in one or two sentences.
+         */
+        WeekGoal: {
+            energy_system: components["schemas"]["EnergySystem"];
+            sport: components["schemas"]["Sport"] | null;
+            /** Summary */
+            summary: string;
+        };
+        /**
          * WeekPlan
          * @description One week, Monday to Sunday.
          *
@@ -1989,6 +2011,7 @@ export interface components {
          *         commitments: Fixed commitments of the week, placed by code.
          *         sessions: Coached sessions, in any order.
          *         rationale: The intent of the week, in a few sentences.
+         *         goal: What the week is for; None for a plan stored before plans had a goal.
          */
         WeekPlan: {
             /**
@@ -2002,6 +2025,7 @@ export interface components {
             sessions: components["schemas"]["PlannedSession"][];
             /** Rationale */
             rationale: string;
+            goal?: components["schemas"]["WeekGoal"] | null;
         };
         /**
          * WeekProposal

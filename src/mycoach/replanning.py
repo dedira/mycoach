@@ -218,6 +218,7 @@ def replan_week(
             commitments=[*kept_commitments, *planned.commitments],
             sessions=[*kept_sessions, *planned.sessions],
             rationale=planned.rationale,
+            goal=planned.goal,
         )
 
     return ask_for_week(REPLANNING_INSTRUCTIONS, context, build, gateway, check)

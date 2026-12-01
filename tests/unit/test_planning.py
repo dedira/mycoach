@@ -10,7 +10,7 @@ from mycoach.constraints import AthleteConstraints, CommitmentKind
 from mycoach.facts import Sport
 from mycoach.guardrail_report import Check, History
 from mycoach.guardrails import check_week
-from mycoach.knowledge import planning_knowledge
+from mycoach.knowledge import PLANNING_CARDS, planning_knowledge
 from mycoach.language_model import MessageRole
 from mycoach.model_gateway import ModelGateway
 from mycoach.planning import (
@@ -29,7 +29,7 @@ from mycoach.usage_log import LocalUsageLog
 from mycoach.week_plan import commitments_on, week_days
 from mycoach.write_lock import WriteLock
 from tests.fixtures.extraction import SYNTHETIC_IDENTIFIERS
-from tests.fixtures.planning import MONDAY, constraints_document
+from tests.fixtures.planning import MONDAY, PROPOSED_GOAL, constraints_document
 from tests.fixtures.scripted_model import ScriptedModel
 
 ROOT = Path(__file__).parents[2]
@@ -100,7 +100,9 @@ def _week(*sessions: dict[str, Any]) -> str:
     Returns:
         The answer text.
     """
-    return json.dumps({"sessions": [*sessions, STRENGTH], "rationale": "Intent"})
+    return json.dumps(
+        {"goal": PROPOSED_GOAL, "sessions": [*sessions, STRENGTH], "rationale": "Intent"}
+    )
 
 
 def _context() -> PlanningContext:
@@ -173,7 +175,7 @@ def test_the_context_holds_what_code_computed_and_no_race_name() -> None:
     assert (context.rules.hard_from_zone, context.rules.hard_run_from_zone) == (3, 4)
     assert context.races[0].weeks_until == 12
     assert "Secret race name" not in context.model_dump_json()
-    assert len(context.knowledge) == 10
+    assert len(context.knowledge) == len(PLANNING_CARDS)
 
 
 def test_a_proposal_becomes_a_plan_with_dates_and_the_commitments() -> None:

@@ -12,6 +12,13 @@ from mycoach.week_plan import PlannedSession, WeekPlan, commitments_on, week_day
 MONDAY = dt.date(2030, 1, 7)
 """Monday of the invented week."""
 
+PROPOSED_GOAL: dict[str, Any] = {
+    "energy_system": "aerobic",
+    "sport": None,
+    "summary": "Consolider la base aérobie.",
+}
+"""Goal of an invented proposal, as the model writes it: an aerobic week, general."""
+
 AVAILABLE_MINUTES = 90
 """Minutes available every day of the invented athlete."""
 

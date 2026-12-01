@@ -28,6 +28,7 @@ from mycoach.write_lock import WriteLock
 from tests.fixtures.extraction import SYNTHETIC_IDENTIFIERS
 from tests.fixtures.planning import (
     MONDAY,
+    PROPOSED_GOAL,
     constraints_document,
     day_of_week,
     session,
@@ -168,7 +169,10 @@ def _replan(tmp_path: Path, *answers: list[dict[str, Any]]) -> tuple[Proposal, S
         The proposal and the model.
     """
     model = ScriptedModel(
-        [json.dumps({"sessions": sessions, "rationale": "What changed"}) for sessions in answers]
+        [
+            json.dumps({"goal": PROPOSED_GOAL, "sessions": sessions, "rationale": "What changed"})
+            for sessions in answers
+        ]
     )
     gateway = ModelGateway(
         model,
@@ -252,7 +256,9 @@ def test_only_the_days_whose_sessions_differ_are_changed() -> None:
 
 def test_a_week_without_plan_keeps_the_commitments_of_its_days_past(tmp_path: Path) -> None:
     """Replanned without a current version, Tuesday's practice is still placed."""
-    model = ScriptedModel([json.dumps({"sessions": [_ride("wednesday")], "rationale": "New"})])
+    model = ScriptedModel(
+        [json.dumps({"goal": PROPOSED_GOAL, "sessions": [_ride("wednesday")], "rationale": "New"})]
+    )
     gateway = ModelGateway(
         model,
         PersonalIdentifiers(identifiers=SYNTHETIC_IDENTIFIERS),
