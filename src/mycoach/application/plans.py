@@ -5,69 +5,34 @@ commitments, checks every one with the guardrails, and stores only a week that p
 """
 
 import datetime as dt
-from enum import StrEnum
 from typing import Self
 
 from pydantic import BaseModel, ConfigDict, model_validator
 
 from mycoach.application.model import model_gateway
 from mycoach.application.settings import (
-    constraints_path,
     data_directory,
     knowledge_directory,
     races_path,
     rules_directory,
     write_lock,
 )
-from mycoach.application.training import (
-    current_summary,
-    recorded_activities,
-    training_references,
+from mycoach.application.training import training_references
+from mycoach.application.week_inputs import (
+    ChangedInput,
+    CheckedPlan,
+    Week,
+    WeekInputs,
+    store_if_still_passing,
+    week_start,
 )
-from mycoach.constraints import AthleteConstraints
-from mycoach.days import DAYS_IN_WEEK
-from mycoach.errors import WeekStartedError
-from mycoach.facts import UnavailabilityFact
-from mycoach.guardrails import GuardrailReport, History, check_week
-from mycoach.journal import LocalJournal
+from mycoach.guardrail_report import GuardrailReport
 from mycoach.knowledge import planning_knowledge
-from mycoach.load import LoadSummary
-from mycoach.plan_store import LocalPlanStore, PlanAuthor, StoredPlan
+from mycoach.plan_store import LocalPlanStore
 from mycoach.planning import Proposal, build_context, propose_week
-from mycoach.planning_history import history_before
-from mycoach.planning_rules import PlanningRules, ZoneBand, ZoneEffortBands
+from mycoach.planning_rules import ZoneBand, ZoneEffortBands
 from mycoach.races import TargetRaces
-from mycoach.rules import RpeCategoryAnchors, RunningSessionSpike
-from mycoach.week_plan import WeekPlan, commitments_on, week_days, week_start_of
-
-
-class Week(StrEnum):
-    """Which week to act on."""
-
-    CURRENT = "current"
-    NEXT = "next"
-
-
-class ChangedInput(StrEnum):
-    """An input of the week that changed while the week was proposed."""
-
-    MEMORY = "memory"
-    FACTS = "facts"
-    ACTIVITIES = "activities"
-
-
-class CheckedPlan(BaseModel):
-    """A stored plan and what the guardrails say of it.
-
-    Attributes:
-        stored: The plan, with its version and author.
-        report: Its guardrail report.
-    """
-
-    model_config = ConfigDict(frozen=True)
-
-    stored: StoredPlan
-    report: GuardrailReport
+from mycoach.week_plan import commitments_on, week_days
 
 
 class PlannedWeek(BaseModel):
@@ -123,106 +88,6 @@ class WeekProposal(BaseModel):
         return self
 
 
-class _Inputs:
-    """What the guardrails and the planner read, gathered once.
-
-    Attributes:
-        today: The athlete's current date.
-        week_start: Monday of the week acted on.
-        constraints: The athlete's constraints.
-        rules: The planning rules.
-        spike: The run spike rule.
-        summary: The load up to today.
-        facts: Every fact recorded from the athlete's messages.
-        activities: Every recorded activity.
-        history: What comes before the week, and the days said unavailable.
-    """
-
-    def __init__(self, week: Week) -> None:
-        """Read every input of the week.
-
-        Args:
-            week: Which week.
-
-        Raises:
-            MyCoachError: A file, a rule or an activity cannot be read.
-        """
-        self.today = dt.datetime.now().astimezone().date()
-        self.week_start = week_start(week, self.today)
-        rules_dir = rules_directory()
-        self.constraints = AthleteConstraints.load(constraints_path())
-        self.rules = PlanningRules.load(rules_dir)
-        self.spike = RunningSessionSpike.load(rules_dir)
-        self.summary: LoadSummary = current_summary()
-        store = LocalPlanStore(data_directory(), write_lock())
-        this_week = store.latest(week_start_of(self.today))
-        self.facts = LocalJournal(data_directory(), write_lock()).facts()
-        self.activities = recorded_activities()
-        unavailable = [
-            f.day
-            for f in self.facts
-            if isinstance(f, UnavailabilityFact) and f.day in week_days(self.week_start)
-        ]
-        self.history: History = history_before(
-            self.week_start,
-            self.today,
-            self.summary.sessions,
-            self.activities,
-            None if this_week is None else this_week.plan,
-            self.rules,
-            RpeCategoryAnchors.load(rules_dir),
-            self.spike,
-            unavailable,
-        )
-
-    def changes_since(self, earlier: _Inputs) -> tuple[ChangedInput, ...]:
-        """Say which inputs the athlete changed since earlier ones were read.
-
-        Only what the guardrails read is compared: races, training references and the
-        heart rate profile only feed the model, or the load, and the coach's plans of
-        the week are only written by this proposal.
-
-        Args:
-            earlier: The inputs read before.
-
-        Returns:
-            The inputs that differ, in the order of `ChangedInput`.
-        """
-        is_changed = {
-            ChangedInput.MEMORY: self.constraints != earlier.constraints,
-            ChangedInput.FACTS: self.facts != earlier.facts,
-            ChangedInput.ACTIVITIES: self.activities != earlier.activities,
-        }
-        return tuple(kind for kind in ChangedInput if is_changed[kind])
-
-    def check(self, plan: WeekPlan) -> GuardrailReport:
-        """Check a plan of the week with the guardrails.
-
-        Args:
-            plan: The plan.
-
-        Returns:
-            The report.
-        """
-        return check_week(plan, self.constraints, self.rules, self.spike, self.history)
-
-
-def week_start(week: Week, today: dt.date) -> dt.date:
-    """Find the Monday of a week.
-
-    Args:
-        week: Which week.
-        today: The athlete's current date.
-
-    Returns:
-        The Monday.
-    """
-    monday = week_start_of(today)
-    if week is Week.NEXT:
-        monday += dt.timedelta(days=DAYS_IN_WEEK)
-    return monday
-
-
 def planned_week(week: Week) -> PlannedWeek:
     """Read the latest plan of a week and check it.
 
@@ -240,7 +105,7 @@ def planned_week(week: Week) -> PlannedWeek:
     stored = LocalPlanStore(data_directory(), write_lock()).latest(monday)
     if stored is None:
         return PlannedWeek(week_start=monday, checked=None, zone_bands=zone_bands)
-    report = _Inputs(week).check(stored.plan)
+    report = WeekInputs(week).check(stored.plan)
     checked = CheckedPlan(stored=stored, report=report)
     return PlannedWeek(week_start=monday, checked=checked, zone_bands=zone_bands)
 
@@ -248,11 +113,10 @@ def planned_week(week: Week) -> PlannedWeek:
 def propose_next_week() -> WeekProposal:
     """Ask the coach for next week, and store it if it passes the guardrails.
 
-    Only next week can be proposed: what is already done this week would not count. The
-    model works for minutes on the inputs read when it starts. If the athlete changes
+    The model works for minutes on the inputs read when it starts. If the athlete changes
     one meanwhile, the week is checked again against the inputs as they are when it ends,
     under the write lock, and stored only if it still passes; the model is not asked
-    again.
+    again. The current week is planned again by `application.replanning`.
 
     Returns:
         The proposals, the plan stored, and the inputs that changed meanwhile.
@@ -261,7 +125,7 @@ def propose_next_week() -> WeekProposal:
         WeekStartedError: The week proposed started before the proposal ended.
         MyCoachError: A file, a rule, a card or the model cannot be read or called.
     """
-    inputs = _Inputs(Week.NEXT)
+    inputs = WeekInputs(Week.NEXT)
     commitments = commitments_on(inputs.constraints, week_days(inputs.week_start))
     races = TargetRaces.load(races_path()).upcoming(inputs.today)
     context = build_context(
@@ -280,26 +144,14 @@ def propose_next_week() -> WeekProposal:
     proposal = propose_week(context, commitments, model_gateway(), inputs.check)
     if proposal.plan is None:
         return WeekProposal(proposal=proposal, checked=None, changed_inputs=(), refused=None)
-    lock = write_lock()
-    with lock.held():
-        current = _Inputs(Week.NEXT)
-        if current.week_start != inputs.week_start:
-            raise WeekStartedError(
-                f"the week of {inputs.week_start:%A %Y-%m-%d} started while it was proposed: "
-                "ask again for next week"
-            )
-        changed = current.changes_since(inputs)
-        report = current.check(proposal.plan) if changed else proposal.report
-        if not report.passes:
-            return WeekProposal(
-                proposal=proposal, checked=None, changed_inputs=changed, refused=report
-            )
-        stored = LocalPlanStore(data_directory(), lock).add(
-            proposal.plan, PlanAuthor.COACH, dt.datetime.now().astimezone()
-        )
+    moved = (
+        f"the week of {inputs.week_start:%A %Y-%m-%d} started while it was proposed: "
+        "ask again for next week"
+    )
+    outcome = store_if_still_passing(inputs, proposal.plan, proposal.report, moved)
     return WeekProposal(
         proposal=proposal,
-        checked=CheckedPlan(stored=stored, report=report),
-        changed_inputs=changed,
-        refused=None,
+        checked=outcome.checked,
+        changed_inputs=outcome.changed_inputs,
+        refused=outcome.refused,
     )

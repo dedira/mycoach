@@ -5,7 +5,7 @@ The main uses of MyCoach, end to end, as they run today from the daily view. The
 > **TL;DR**
 > - Fetch activities, talk to the coach, read the debrief, check the load.
 > - Correct what the coach recorded, and accept or reject what it proposes to remember.
-> - Ask for next week's plan, checked by the guardrails, then read it.
+> - Ask for next week's plan, or for the rest of this week again, checked by the guardrails, then read it.
 
 ## Talk to the coach and rate a session (Built)
 
@@ -85,11 +85,27 @@ The model works for minutes on the inputs read when it starts. When it ends, the
 
 The guardrails are listed in the README section "Planned week" with their rule files; reading a week (`GET /weeks/{week}`) checks the stored week again against today's data.
 
+## Replan this week (Built)
+
+```mermaid
+flowchart LR
+    ask["Replan this week<br/>POST /week-replans"] --> first["First day to plan:<br/>today, or tomorrow once<br/>a session is done today"]
+    first --> inputs["Inputs as for a week, plus<br/>what was done before that day,<br/>sessions announced after it,<br/>current version's sessions"]
+    inputs --> model["Mistral Large<br/>proposes the days to come"]
+    model --> guard{"Guardrails on the days to come,<br/>counting what was done"}
+    guard -- "violations or a session<br/>on a past day" --> model
+    guard -- "passes" --> again{"Inputs changed<br/>meanwhile?"}
+    again --> store[("data/plans/:<br/>new version, coach as author,<br/>days past kept")]
+    store --> show["Week read again,<br/>days changed and reason shown"]
+```
+
+The new version is the plan at once (ADR 0018); the same check again of inputs changed meanwhile applies as for next week. If the first day to plan moved meanwhile, nothing is stored and the athlete asks again; on a Sunday already trained, nothing is left to plan.
+
 ## Planned
 
 - **Brief of the day** (AC-300), shown when the coach is opened on a training day.
 - **Weekly review** on Sunday evening (AC-600).
-- **Replanning from a message** (AC-100 to AC-104), and during the week (AC-111, AC-112, AC-115 to AC-118). A new version of a week that already has a plan is a proposal the athlete accepts or declines (AC-113, AC-114), except safety reductions.
+- **Replanning from a message** (AC-100 to AC-104), and by itself during the week (AC-111, AC-112, AC-115 to AC-118, issue #96). A new version becomes the plan at once and stays reversible (ADR 0018).
 - **Evenings out** (AC-105 to AC-110, AC-119, AC-120): recorded as facts, they may lighten the day after.
 - **Answers written by the coach**, beyond recording facts.
 

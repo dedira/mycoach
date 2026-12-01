@@ -328,6 +328,85 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/week-replans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start This Week Replan
+         * @description Ask for the rest of this week again; the model may work for minutes.
+         *
+         *     Args:
+         *         request: The request, for the application's jobs.
+         *
+         *     Returns:
+         *         The job, or the one already queued or running.
+         */
+        post: operations["start_this_week_replan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/week-replans/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Latest Week Replan
+         * @description Read the new version of this week asked for last, to resume a screen closed meanwhile.
+         *
+         *     Args:
+         *         request: The request, for the application's jobs.
+         *
+         *     Returns:
+         *         The job.
+         */
+        get: operations["read_latest_week_replan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/week-replans/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Week Replan
+         * @description Poll a job planning the rest of this week again.
+         *
+         *     Args:
+         *         job_id: The job's identifier.
+         *         request: The request, for the application's jobs.
+         *
+         *     Returns:
+         *         The job.
+         */
+        get: operations["read_week_replan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/fetches": {
         parameters: {
             query?: never;
@@ -648,10 +727,10 @@ export interface components {
         };
         /**
          * ChangedInput
-         * @description An input of the week that changed while the week was proposed.
+         * @description An input of the week that changed while a version of it was asked for.
          * @enum {string}
          */
-        ChangedInput: "memory" | "facts" | "activities";
+        ChangedInput: "memory" | "facts" | "activities" | "plan";
         /**
          * Check
          * @description What a finding concerns: a rule file or the athlete's constraints.
@@ -1865,6 +1944,58 @@ export interface components {
             result: components["schemas"]["WeekProposal"] | null;
         };
         /**
+         * WeekReplan
+         * @description The outcome of planning the rest of the current week again.
+         *
+         *     Attributes:
+         *         plans_from: First day planned again; the days before stay as they were.
+         *         proposal: Every proposal and what the guardrails said of it, against the inputs
+         *             read when it started.
+         *         checked: The new version stored and its report, None when nothing was stored.
+         *         changed_days: Days whose sessions differ from the previous version, empty when
+         *             nothing was stored.
+         *         changed_inputs: The inputs that changed while the week was planned again.
+         *         refused: What the new version breaks against the inputs as they are now, when
+         *             they changed and it no longer passes; nothing is stored then.
+         */
+        WeekReplan: {
+            /**
+             * Plans From
+             * Format: date
+             */
+            plans_from: string;
+            proposal: components["schemas"]["Proposal"];
+            checked: components["schemas"]["CheckedPlan"] | null;
+            /** Changed Days */
+            changed_days: string[];
+            /** Changed Inputs */
+            changed_inputs: components["schemas"]["ChangedInput"][];
+            refused: components["schemas"]["GuardrailReport"] | null;
+        };
+        /**
+         * WeekReplanJobAnswer
+         * @description A job planning the rest of this week again.
+         *
+         *     Attributes:
+         *         result: The new version stored and the days it changed, once it succeeded; it
+         *             may still be refused when an input changed meanwhile, as `result.refused`
+         *             says.
+         */
+        WeekReplanJobAnswer: {
+            /** Job Id */
+            job_id: string;
+            status: components["schemas"]["JobStatus"];
+            /**
+             * Asked At
+             * Format: date-time
+             */
+            asked_at: string;
+            /** Finished At */
+            finished_at: string | null;
+            failure: components["schemas"]["Problem"] | null;
+            result: components["schemas"]["WeekReplan"] | null;
+        };
+        /**
          * Weekday
          * @description A day of the week.
          * @enum {string}
@@ -2566,6 +2697,149 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WeekProposalJobAnswer"];
+                };
+            };
+            /** @description No job of this kind has this identifier */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The identifier is not a whole UUID */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The server cannot read or write its files, or failed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Another write held the lock too long: try again */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    start_this_week_replan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeekReplanJobAnswer"];
+                };
+            };
+            /** @description The server cannot read or write its files, or failed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Another write held the lock too long: try again */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    read_latest_week_replan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeekReplanJobAnswer"];
+                };
+            };
+            /** @description No job of this kind was asked for yet */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The server cannot read or write its files, or failed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Another write held the lock too long: try again */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    read_week_replan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeekReplanJobAnswer"];
                 };
             };
             /** @description No job of this kind has this identifier */

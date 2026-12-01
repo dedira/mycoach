@@ -127,6 +127,7 @@ source_modules = [
     "mycoach.errors",
     "mycoach.fact_references",
     "mycoach.facts",
+    "mycoach.guardrail_report",
     "mycoach.guardrails",
     "mycoach.heart_rate",
     "mycoach.heart_rate_effort",
@@ -141,7 +142,9 @@ source_modules = [
     "mycoach.privacy",
     "mycoach.quality",
     "mycoach.races",
+    "mycoach.replanning",
     "mycoach.rules",
+    "mycoach.running_guardrails",
     "mycoach.understanding",
     "mycoach.week_plan",
 ]

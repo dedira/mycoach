@@ -658,6 +658,165 @@
         }
       }
     },
+    "/api/v1/week-replans": {
+      "post": {
+        "summary": "Start This Week Replan",
+        "description": "Ask for the rest of this week again; the model may work for minutes.\n\nArgs:\n    request: The request, for the application's jobs.\n\nReturns:\n    The job, or the one already queued or running.",
+        "operationId": "start_this_week_replan",
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeekReplanJobAnswer"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Another write held the lock too long: try again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server cannot read or write its files, or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/week-replans/latest": {
+      "get": {
+        "summary": "Read Latest Week Replan",
+        "description": "Read the new version of this week asked for last, to resume a screen closed meanwhile.\n\nArgs:\n    request: The request, for the application's jobs.\n\nReturns:\n    The job.",
+        "operationId": "read_latest_week_replan",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeekReplanJobAnswer"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No job of this kind was asked for yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Another write held the lock too long: try again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server cannot read or write its files, or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/week-replans/{job_id}": {
+      "get": {
+        "summary": "Read Week Replan",
+        "description": "Poll a job planning the rest of this week again.\n\nArgs:\n    job_id: The job's identifier.\n    request: The request, for the application's jobs.\n\nReturns:\n    The job.",
+        "operationId": "read_week_replan",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeekReplanJobAnswer"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No job of this kind has this identifier",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The identifier is not a whole UUID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Another write held the lock too long: try again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server cannot read or write its files, or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/fetches": {
       "post": {
         "summary": "Start Activity Fetch",
@@ -1375,10 +1534,11 @@
         "enum": [
           "memory",
           "facts",
-          "activities"
+          "activities",
+          "plan"
         ],
         "title": "ChangedInput",
-        "description": "An input of the week that changed while the week was proposed."
+        "description": "An input of the week that changed while a version of it was asked for."
       },
       "Check": {
         "type": "string",
@@ -3785,6 +3945,123 @@
         ],
         "title": "WeekProposalJobAnswer",
         "description": "A job proposing next week.\n\nAttributes:\n    result: The proposal and the week stored, once it succeeded; a week may still\n        be refused when an input changed meanwhile, as `result.refused` says."
+      },
+      "WeekReplan": {
+        "properties": {
+          "plans_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Plans From"
+          },
+          "proposal": {
+            "$ref": "#/components/schemas/Proposal"
+          },
+          "checked": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CheckedPlan"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "changed_days": {
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "array",
+            "title": "Changed Days"
+          },
+          "changed_inputs": {
+            "items": {
+              "$ref": "#/components/schemas/ChangedInput"
+            },
+            "type": "array",
+            "title": "Changed Inputs"
+          },
+          "refused": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GuardrailReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "plans_from",
+          "proposal",
+          "checked",
+          "changed_days",
+          "changed_inputs",
+          "refused"
+        ],
+        "title": "WeekReplan",
+        "description": "The outcome of planning the rest of the current week again.\n\nAttributes:\n    plans_from: First day planned again; the days before stay as they were.\n    proposal: Every proposal and what the guardrails said of it, against the inputs\n        read when it started.\n    checked: The new version stored and its report, None when nothing was stored.\n    changed_days: Days whose sessions differ from the previous version, empty when\n        nothing was stored.\n    changed_inputs: The inputs that changed while the week was planned again.\n    refused: What the new version breaks against the inputs as they are now, when\n        they changed and it no longer passes; nothing is stored then."
+      },
+      "WeekReplanJobAnswer": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus"
+          },
+          "asked_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Asked At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "failure": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Problem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WeekReplan"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id",
+          "status",
+          "asked_at",
+          "finished_at",
+          "failure",
+          "result"
+        ],
+        "title": "WeekReplanJobAnswer",
+        "description": "A job planning the rest of this week again.\n\nAttributes:\n    result: The new version stored and the days it changed, once it succeeded; it\n        may still be refused when an input changed meanwhile, as `result.refused`\n        says."
       },
       "Weekday": {
         "type": "string",

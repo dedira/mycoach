@@ -14,6 +14,7 @@ from mycoach.providers.mistral import SERVER
 from tests.fixtures import load_mistral_response
 from tests.fixtures.extraction import canonical_request, load_recordings
 from tests.fixtures.planning_scenario import load_planning_recordings
+from tests.fixtures.replanning_scenario import load_replanning_recordings
 
 MISTRAL_HOST = f"api.{SERVER}.mistral.ai"
 """Host every request of the Mistral client goes to."""
@@ -45,7 +46,7 @@ def simulate_mistral(monkeypatch: pytest.MonkeyPatch) -> SimulatedMistral:
         The switch that makes the simulated Mistral unavailable, and its counters.
     """
     simulated = SimulatedMistral()
-    recordings = load_recordings() + load_planning_recordings()
+    recordings = load_recordings() + load_planning_recordings() + load_replanning_recordings()
 
     def handle_request(_: httpx2.HTTPTransport, request: httpx2.Request) -> httpx2.Response:
         """Answer one request from the recordings.

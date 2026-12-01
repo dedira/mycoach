@@ -127,7 +127,7 @@ curl http://127.0.0.1:8000/api/v1/load
 
 ## Planned week
 
-Ask the coach to propose next week with **Plan next week** in the week of the daily view. Only next week can be proposed: what is already done in the current week would not count.
+Ask the coach to propose next week with **Plan next week** in the week of the daily view, or to plan the rest of the current week again with **Replan this week** (ADR 0018). A new version of this week keeps the days already past, and today once a session is done; what you did on them counts in every rule instead of what was planned; the coach also sees the sessions you announced for the days to come and keeps the current version's sessions unless your new inputs call for a change. It becomes the plan at once, the days it changed marked with the coach's reason; every earlier version stays in `data/plans/`.
 
 The coach (Mistral Large) receives what code computed: each day with its available minutes and slots, your fixed commitments already placed (kind, sport, time, duration, intensity, never their name), the days you said you cannot train, your sessions of the last 14 days, the day and distance of your recent runs, your races without their names, your training references, the rules with their numbers, and the decision rules of the knowledge cards. It proposes the coached sessions by weekday, never a date. Every proposal is checked by the guardrails; a rejected one goes back to the coach with the rules it breaks, at most 3 proposals, and is never shown. Only a week that passes is stored, in `data/plans/`, with every version kept. If you change your memory, your recorded facts or your activities while the coach works, the week is checked again against them when it ends: it is stored if it still passes, otherwise you see the rule it now breaks and nothing is stored, so you can ask again; the coach is not asked again on its own. A proposal that ends after next week has started is not stored either (AC-1003). One proposal usually costs a few cents and takes one to two minutes; tokens are logged in `data/usage/`. In the worst case, 3 proposals each repaired once for their shape, it makes 6 calls of up to 5 minutes, still within the monthly token budget.
 
@@ -146,6 +146,12 @@ The functional tests replay real answers of the reasoning model to an invented a
 
 ```bash
 set -a && . ./.env && set +a && PYTHONPATH=. pdm run python scripts/record_planning_responses.py
+```
+
+The replanning scenario replays its own answer, on the Wednesday of the week proposed. Record it again after any change of the replanning instructions or context:
+
+```bash
+set -a && . ./.env && set +a && PYTHONPATH=. pdm run python scripts/record_replanning_responses.py
 ```
 
 ## Planning inputs
@@ -184,7 +190,7 @@ mise run ci
 
 A clone whose hooks were installed before the pre-push hook existed gets it with `mise run install` again.
 
-The API reads what is due (`/today`), the load (`/load`), the weeks (`/weeks/current`, `/weeks/next`), the memory (`/memory`) and the recorded facts (`/facts`), accepts or rejects a memory proposal, records an effort tapped in the debrief (`POST /efforts`), removes facts, and runs the slow operations as jobs: `POST /week-proposals`, `POST /fetches` (the last 28 days, or the days given as `since` and `until`) and `POST /messages` answer at once, then `GET .../{job_id}` or `GET .../latest` polls them. Messages queue: each is saved as soon as it is sent, then processed in order.
+The API reads what is due (`/today`), the load (`/load`), the weeks (`/weeks/current`, `/weeks/next`), the memory (`/memory`) and the recorded facts (`/facts`), accepts or rejects a memory proposal, records an effort tapped in the debrief (`POST /efforts`), removes facts, and runs the slow operations as jobs: `POST /week-proposals`, `POST /week-replans`, `POST /fetches` (the last 28 days, or the days given as `since` and `until`) and `POST /messages` answer at once, then `GET .../{job_id}` or `GET .../latest` polls them. Messages queue: each is saved as soon as it is sent, then processed in order.
 
 After a change to a route or to a record the API returns, write the OpenAPI document again (the git hook checks it is current):
 

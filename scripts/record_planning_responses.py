@@ -23,40 +23,13 @@ import time_machine
 from mycoach.application.plans import propose_next_week
 from mycoach.errors import MyCoachError
 from tests.fixtures.extraction import canonical_request
+from tests.fixtures.mistral_recording import FIXED_CREATED, FIXED_RESPONSE_ID, without_thinking
 from tests.fixtures.planning_scenario import (
     ATHLETE_TIME_ZONE,
     PLANNING_RECORDINGS_FILE,
     SCENARIO_NOON,
     prepare,
 )
-
-FIXED_RESPONSE_ID = "fixture-response"
-"""Replaces the response identifier."""
-
-FIXED_CREATED = 1_900_000_000
-"""Replaces the response timestamp."""
-
-THINKING_PLACEHOLDER = "Thinking left out of the recording."
-"""Replaces the model's thinking: the product never reads it, and it is not ours to keep."""
-
-
-def _without_thinking(body: dict[str, Any]) -> dict[str, Any]:
-    """Replace the text of every thinking chunk, keeping the chunks and their shape.
-
-    Args:
-        body: Response body.
-
-    Returns:
-        The same body, thinking text replaced.
-    """
-    for choice in body.get("choices", []):
-        content = choice["message"].get("content")
-        if not isinstance(content, list):
-            continue
-        for chunk in content:
-            if chunk.get("type") == "thinking":
-                chunk["thinking"] = [{"type": "text", "text": THINKING_PLACEHOLDER}]
-    return body
 
 
 def main_record() -> None:
@@ -75,7 +48,7 @@ def main_record() -> None:
             The real response, read.
         """
         response = original(transport, request)
-        body = _without_thinking(json.loads(response.read()))
+        body = without_thinking(json.loads(response.read()))
         body["id"] = FIXED_RESPONSE_ID
         body["created"] = FIXED_CREATED
         captured.append(

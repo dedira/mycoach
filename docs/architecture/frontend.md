@@ -40,7 +40,7 @@ The daily view (Built, at `/`) holds the daily use in one view on the computer, 
 
 | Part | What it shows | From the API |
 | --- | --- | --- |
-| Week | Each day's planned sessions and fixed commitments with the effort band of their zone, whether the week passes every rule, and Plan next week, followed until the proposal ends | Built: `/weeks/current`, `/week-proposals` |
+| Week | Each day's planned sessions and fixed commitments with the effort band of their zone, whether the week passes every rule, Replan this week and Plan next week, each followed until its job ends; once replanned, the days changed are marked and the coach's reason is shown | Built: `/weeks/current`, `/week-replans`, `/week-proposals` |
 | Today's brief | The sessions planned today, with their band, length and description | Built: today's sessions of `/weeks/current` |
 | Debrief | The activities without effort, each with the ten efforts coloured by band, the single question and its example answer, and apart the activities an answer cannot reach | Built: `/today`, `POST /efforts`: a tapped effort is recorded at once, without a model, and the debrief says it is saved (AC-308, ADR 0015); the activities whose effort was estimated from heart rate, power or pace are listed apart with their estimate and its measure, correctable in one tap (AC-312, ADRs 0016 and 0017) |
 | Chat | As below | Built |
@@ -53,7 +53,7 @@ The brief and the weekly review of the coach join the view when they are built. 
 
 Chat (Built, the middle column of the daily view) opens on the last message sent, found again with `/messages/latest`, then adds each message sent from it. A message shows at once; the screen polls its job every second until it ends, then shows the facts recorded, the changes proposed to remember (accepted in the Memory column) and those not proposed with why, or what to do when the coach could not process the message. A message that could not be sent is sent again under the same identifier while its words are the same, so it is never processed twice; other words make a new message, and so does an identifier the server already gave to another job. A job is asked about again while the server is busy, away or answers without a problem, as a restarting proxy does; it stops being asked about once the API answers a problem that will not pass by itself, such as a job it does not know. A send refused because another job holds its identifier says so, and is sent next under a new one. When no answer came to a send, the message may already be with the coach: it is remembered for the browser tab's session until a send succeeds, even after leaving the chat or reloading, its words always go back under its identifier, and other words warn that they make a new message. A finished exchange is never read again. Following a link, even to the screen shown, reads again what failed to be read. Once a message is processed, what is due today, the memory, the recorded facts and the week are read again. The API keeps no list of past messages: the chat shows only the last one before the screen opened. Decided by the athlete on 2026-11-27: enough for the POC, the history of past messages comes after it.
 
-Each screen maps to routes of the API: Today to `/today`, Chat to `/messages`, Week to `/weeks/{week}` and `/week-proposals`, Memory to `/memory` and its proposals, Recorded facts to `/facts`.
+Each screen maps to routes of the API: Today to `/today`, Chat to `/messages`, Week to `/weeks/{week}`, `/week-replans` and `/week-proposals`, Memory to `/memory` and its proposals, Recorded facts to `/facts`.
 
 ## Toolchain and serving (Built)
 
@@ -77,13 +77,13 @@ The app talks to the back end through the versioned JSON API of [ADR 0007](../de
 | --- | --- |
 | Send a message, get what was recorded and proposed | `POST /messages`, then its job |
 | Get what is due today | `GET /today` |
-| Get a week and its checks; ask for next week | `GET /weeks/{week}`, `POST /week-proposals` |
+| Get a week and its checks; replan this week; ask for next week | `GET /weeks/{week}`, `POST /week-replans`, `POST /week-proposals` |
 | Get the memory; accept or reject a proposal | `GET /memory`, `POST /memory/proposals/{proposal_id}/accept` or `/reject` |
 | Rate an effort tapped in the debrief | `POST /efforts`, safe to send twice under one tap identifier |
 | List and remove recorded facts | `GET /facts`, `POST /facts/removals` |
 | Get the load | `GET /load`, which names the heart rate profile file while it is missing |
 | Fetch new activities | `POST /fetches`, the last 28 days or the days given; the Fetch latest activities button of the daily view |
-| Accept or decline a new version of the week | none yet (AC-113, AC-114) |
+| Restore an earlier version of the week | none yet (issue #96; AC-113 and AC-114 deprecated by ADR 0018) |
 | Onboarding: confirm the profile, goals and constraints | none yet (AC-001 to AC-003) |
 
 The back end returns typed records, built by the application layer, so the app formats and never computes: what is due today carries the efforts each level covers, and a planned week the level of each zone, so the app can colour an effort or a session by its level as the coach counts it (Planned: no screen reads them yet). Built so far: the reads (what is due today, the load, a week and its checks, the memory, the recorded facts), accepting or rejecting a memory proposal by its whole identifier, removing facts sent back as listed (their `index` and `fact`), and the slow operations as jobs the app polls until they succeed or fail, and finds again with `.../latest` when the screen is reopened: proposing next week, fetching the activities of a window of days (the last 28 when none is given, up to today and a year at most; asking again for the same days while they are fetched answers that fetch, other days are refused with a conflict until it ends; `/fetches/latest` answers the last fetch whatever its days, and the view names them), and sending a message, which is saved at once under an identifier the app gives it and processed after the ones before it; each write is safe to send twice, as a double tap or a retry does: a decision made again the same way changes nothing, and a fact no longer where it was listed stops the removal with a conflict; an error answers with a `kind` the app can act on (`not_found`, `conflict`, `busy`, `unavailable`, `budget_spent`, `upstream`, `invalid`, `configuration`, `internal`) and a `detail` to show; every error, a request the contract refuses and a bug included, has that shape, and a configuration problem or a bug keeps its message in the server log.

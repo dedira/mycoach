@@ -140,6 +140,22 @@ class WeekPlan(BaseModel):
         """
         return week_days(self.week_start)
 
+    def from_day(self, first: dt.date) -> WeekPlan:
+        """Keep what the plan holds from a day on, the days before being past.
+
+        Args:
+            first: First day kept.
+
+        Returns:
+            The same week with only the sessions and commitments of that day and after.
+        """
+        return self.model_copy(
+            update={
+                "sessions": [s for s in self.sessions if s.day >= first],
+                "commitments": [c for c in self.commitments if c.day >= first],
+            }
+        )
+
 
 def week_days(week_start: dt.date) -> list[dt.date]:
     """List the days of a week.

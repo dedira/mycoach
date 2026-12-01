@@ -63,6 +63,9 @@ MESSAGES = "/messages"
 WEEK_PROPOSALS = "/week-proposals"
 """Route of the jobs proposing next week."""
 
+WEEK_REPLANS = "/week-replans"
+"""Route of the jobs planning the rest of this week again."""
+
 JOIN_SECONDS = 30.0
 """Longest wait, at the end of a scenario, for a job still running."""
 

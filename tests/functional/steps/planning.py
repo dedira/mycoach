@@ -16,7 +16,6 @@ from pytest_bdd import given, parsers, then, when
 
 from mycoach.application.memory import propose_changes
 from mycoach.application.model import API_KEY_ENV
-from mycoach.application.plans import ChangedInput
 from mycoach.application.settings import (
     CONSTRAINTS_ENV,
     DATA_DIR_ENV,
@@ -24,6 +23,7 @@ from mycoach.application.settings import (
     REFERENCES_ENV,
     RULES_DIR_ENV,
 )
+from mycoach.application.week_inputs import ChangedInput
 from mycoach.constraints import AthleteConstraints, Slot
 from mycoach.days import WEEKDAY_ORDER, Weekday
 from mycoach.facts import Sport, UnavailabilityFact

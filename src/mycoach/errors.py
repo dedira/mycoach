@@ -74,7 +74,11 @@ class MemoryReferenceError(MyCoachError):
 
 
 class WeekStartedError(MyCoachError):
-    """The week being proposed started before the proposal ended."""
+    """The days to plan moved before the new version of the week ended."""
+
+
+class WeekOverError(MyCoachError):
+    """No day of the current week is left to plan."""
 
 
 class ProposalDecidedError(MyCoachError):

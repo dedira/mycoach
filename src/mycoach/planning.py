@@ -23,15 +23,7 @@ from pydantic import (
 from mycoach.constraints import AthleteConstraints, CommitmentKind, Slot
 from mycoach.days import WEEKDAY_ORDER, Weekday
 from mycoach.facts import Intensity, Sport
-from mycoach.guardrails import (
-    Check,
-    Finding,
-    GuardrailReport,
-    History,
-    weekly_baseline_km,
-    weekly_cap_km,
-    when,
-)
+from mycoach.guardrail_report import Check, Finding, GuardrailReport, History, when
 from mycoach.knowledge import CardRules
 from mycoach.language_model import ChatMessage, MessageRole, ModelRole, TokenUsage
 from mycoach.load import SessionLoad
@@ -39,6 +31,7 @@ from mycoach.model_gateway import ModelGateway
 from mycoach.planning_rules import ZONES, PlanningRules, Zone, at_least
 from mycoach.races import RacePriority, TargetRace
 from mycoach.rules import RunningSessionSpike
+from mycoach.running_guardrails import weekly_baseline_km, weekly_cap_km
 from mycoach.week_plan import PlannedCommitment, PlannedSession, WeekPlan, week_days
 
 MAX_PROPOSALS = 3
@@ -423,7 +416,7 @@ def build_context(
                 effort=s.effort,
             )
             for s in sessions
-            if recent_from <= s.day < week_start
+            if recent_from <= s.day < history.plans_from(week_start)
         ],
         athlete_references=references,
         rules=RulesContext(
@@ -502,7 +495,7 @@ def propose_week(
     gateway: ModelGateway,
     check: Callable[[WeekPlan], GuardrailReport],
 ) -> Proposal:
-    """Ask the reasoning model for a week until one passes the guardrails.
+    """Ask the reasoning model for a whole week until one passes the guardrails.
 
     Args:
         context: What the model may use.
@@ -517,8 +510,47 @@ def propose_week(
         LanguageModelError: The model call failed or never matched the schema.
         PersonalDataLeakError: A message carries an identifier.
     """
+
+    def build(proposed: ProposedWeek) -> WeekPlan:
+        """Turn the model's week into a plan.
+
+        Args:
+            proposed: The model's proposal.
+
+        Returns:
+            The plan.
+        """
+        return to_plan(proposed, context.week_start, commitments)
+
+    return ask_for_week(PLANNING_INSTRUCTIONS, context, build, gateway, check)
+
+
+def ask_for_week(
+    instructions: str,
+    context: PlanningContext,
+    build: Callable[[ProposedWeek], WeekPlan],
+    gateway: ModelGateway,
+    check: Callable[[WeekPlan], GuardrailReport],
+) -> Proposal:
+    """Ask the reasoning model for a week until one passes the guardrails.
+
+    Args:
+        instructions: The system message of the task.
+        context: What the model may use.
+        build: Turns the model's answer into a plan; raises ValueError for an answer
+            that does not fit the week, which goes back to the model.
+        gateway: The only way to call a model.
+        check: The guardrails, bound to the athlete's constraints and history.
+
+    Returns:
+        The accepted plan, or none after `MAX_PROPOSALS` proposals, with every attempt.
+
+    Raises:
+        LanguageModelError: The model call failed or never matched the schema.
+        PersonalDataLeakError: A message carries an identifier.
+    """
     conversation = [
-        ChatMessage(role=MessageRole.SYSTEM, content=PLANNING_INSTRUCTIONS),
+        ChatMessage(role=MessageRole.SYSTEM, content=instructions),
         ChatMessage(role=MessageRole.USER, content=context.model_dump_json()),
     ]
     attempts: list[Attempt] = []
@@ -528,13 +560,12 @@ def propose_week(
         reply = gateway.complete_structured(ModelRole.REASONING, conversation, ProposedWeek)
         usages.extend(reply.usages)
         try:
-            plan = to_plan(reply.value, context.week_start, commitments)
-        except ValidationError as error:
-            fields = sorted({str(detail["msg"]) for detail in error.errors()})
+            plan = build(reply.value)
+        except ValueError as error:
             problem = Finding(
                 check=Check.PLAN_SHAPE,
                 day=None,
-                reason=f"the week does not have the expected shape: {'; '.join(fields)}",
+                reason=f"the week does not have the expected shape: {_shape_problems(error)}",
             )
             report = GuardrailReport(violations=[problem], notices=[])
         else:
@@ -548,3 +579,17 @@ def propose_week(
             ChatMessage(role=MessageRole.USER, content=_repair_request(report.violations)),
         ]
     return Proposal(plan=None, report=report, attempts=attempts, usages=tuple(usages))
+
+
+def _shape_problems(error: ValueError) -> str:
+    """Say what makes an answer not fit the week, without quoting its values.
+
+    Args:
+        error: The validation error of the plan, or the reason the week was refused.
+
+    Returns:
+        The problems, one per kind.
+    """
+    if isinstance(error, ValidationError):
+        return "; ".join(sorted({str(detail["msg"]) for detail in error.errors()}))
+    return str(error)

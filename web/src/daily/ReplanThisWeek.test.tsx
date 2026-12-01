@@ -1,0 +1,127 @@
+/**
+ * Tests of the button asking the coach to replan the rest of this week, against a
+ * simulated API answering with the contract's records.
+ */
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
+import { describe, expect, it } from "vitest";
+
+import { App } from "../App";
+import type { Problem } from "../api/errors";
+import { apiServer } from "../test/setup";
+import { plannedSession, plannedWeek, storedWeekReplanJob, weekReplanJob } from "../test/records";
+
+/** What the strip says while the coach replans. */
+const REPLANNING = "The coach is replanning this week.";
+
+/** What the strip says once the new version is the plan. */
+const REPLANNED = "This week is replanned.";
+
+/** The coach's reason in the recorded new version. */
+const REASON = "Thursday becomes an indoor ride, as you announced.";
+
+/**
+ * Open the app on the daily view.
+ */
+function openDaily(): void {
+  window.history.pushState({}, "", "/");
+  render(<App retryDelayMs={0} />);
+}
+
+/**
+ * Find the button asking to replan this week.
+ *
+ * @returns The button.
+ */
+function replanButton(): Promise<HTMLElement> {
+  return screen.findByRole("button", { name: "Replan this week" });
+}
+
+describe("ReplanThisWeek", () => {
+  it("shows the new version at once, with the days changed and the coach's reason", async () => {
+    let weekReads = 0;
+    apiServer.use(
+      http.get("/api/v1/weeks/:week", () => {
+        weekReads += 1;
+        const isReplanned = weekReads > 1;
+        const title = isReplanned ? "Indoor ride" : "Easy run";
+        return HttpResponse.json(plannedWeek([plannedSession({ title })]));
+      }),
+      http.post("/api/v1/week-replans", () => HttpResponse.json(weekReplanJob(), { status: 202 })),
+      http.get("/api/v1/week-replans/r-1", () => HttpResponse.json(storedWeekReplanJob(REASON))),
+    );
+
+    openDaily();
+    expect(await screen.findByText("Easy run")).toBeInTheDocument();
+    fireEvent.click(await replanButton());
+
+    expect(await screen.findByText(REPLANNED)).toBeInTheDocument();
+    expect(await screen.findByText("Indoor ride")).toBeInTheDocument();
+    expect(screen.getByText(/Changed: Thu 26\./)).toBeInTheDocument();
+    expect(screen.getByText(REASON)).toBeInTheDocument();
+    expect(screen.getByText("Changed")).toBeInTheDocument();
+  });
+
+  it("says the week stays as it was when no new version was stored", async () => {
+    const refused = storedWeekReplanJob(REASON);
+    apiServer.use(
+      http.post("/api/v1/week-replans", () => HttpResponse.json(weekReplanJob(), { status: 202 })),
+      http.get("/api/v1/week-replans/r-1", () =>
+        HttpResponse.json({
+          ...refused,
+          result:
+            refused.result === null
+              ? null
+              : { ...refused.result, checked: null, changed_days: [], changed_inputs: ["facts"] },
+        }),
+      ),
+    );
+
+    openDaily();
+    fireEvent.click(await replanButton());
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("the week stays as it was");
+    expect(screen.queryByText(REASON)).toBeNull();
+  });
+
+  it("hides the changes of an earlier replanning once the athlete asks again", async () => {
+    let asked = 0;
+    const busy: Problem = { kind: "busy", detail: "The coach is already replanning." };
+    apiServer.use(
+      http.post("/api/v1/week-replans", () => {
+        asked += 1;
+        return asked === 1
+          ? HttpResponse.json(weekReplanJob(), { status: 202 })
+          : HttpResponse.json(busy, { status: 503 });
+      }),
+      http.get("/api/v1/week-replans/r-1", () => HttpResponse.json(storedWeekReplanJob(REASON))),
+    );
+
+    openDaily();
+    fireEvent.click(await replanButton());
+    expect(await screen.findByText(REASON)).toBeInTheDocument();
+    fireEvent.click(await replanButton());
+
+    expect(await screen.findByText(busy.detail)).toBeInTheDocument();
+    expect(screen.queryByText(REASON)).toBeNull();
+  });
+
+  it("says why the coach could not replan, and lets the athlete ask again", async () => {
+    const over: Problem = { kind: "conflict", detail: "No day of this week is left to plan." };
+    apiServer.use(
+      http.post("/api/v1/week-replans", () => HttpResponse.json(weekReplanJob(), { status: 202 })),
+      http.get("/api/v1/week-replans/r-1", () =>
+        HttpResponse.json(weekReplanJob({ status: "failed", failure: over })),
+      ),
+    );
+
+    openDaily();
+    fireEvent.click(await replanButton());
+
+    expect(await screen.findByText(over.detail)).toBeInTheDocument();
+    await waitFor(async () => {
+      expect(await replanButton()).toBeEnabled();
+    });
+    expect(screen.queryByText(REPLANNING)).toBeNull();
+  });
+});

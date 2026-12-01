@@ -6,13 +6,12 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from pydantic import BaseModel
-
 from mycoach.constraints import AthleteConstraints, CommitmentKind
 from mycoach.facts import Sport
-from mycoach.guardrails import Check, History, check_week
+from mycoach.guardrail_report import Check, History
+from mycoach.guardrails import check_week
 from mycoach.knowledge import planning_knowledge
-from mycoach.language_model import ChatMessage, MessageRole, ModelAnswer, ModelRole, TokenUsage
+from mycoach.language_model import MessageRole
 from mycoach.model_gateway import ModelGateway
 from mycoach.planning import (
     MAX_PROPOSALS,
@@ -31,6 +30,7 @@ from mycoach.week_plan import commitments_on, week_days
 from mycoach.write_lock import WriteLock
 from tests.fixtures.extraction import SYNTHETIC_IDENTIFIERS
 from tests.fixtures.planning import MONDAY, constraints_document
+from tests.fixtures.scripted_model import ScriptedModel
 
 ROOT = Path(__file__).parents[2]
 """Repository root."""
@@ -48,12 +48,14 @@ COMMITMENTS = commitments_on(CONSTRAINTS, week_days(MONDAY))
 """Commitments of the invented week."""
 
 HISTORY = History(
-    hard_days=[], unrated_sessions=0, runs=[], data_since=None, unavailable_days=[MONDAY]
+    hard_days=[],
+    unrated_sessions=0,
+    runs=[],
+    data_since=None,
+    unavailable_days=[MONDAY],
+    week_so_far=None,
 )
 """Nothing before the week; Monday said unavailable."""
-
-TOKENS = 10
-"""Tokens billed by the scripted model per call."""
 
 
 def _session(weekday: str, zone: int = 2, minutes: int = 45) -> dict[str, Any]:
@@ -99,46 +101,6 @@ def _week(*sessions: dict[str, Any]) -> str:
         The answer text.
     """
     return json.dumps({"sessions": [*sessions, STRENGTH], "rationale": "Intent"})
-
-
-class ScriptedModel:
-    """Answers the given texts in order and keeps every conversation it received."""
-
-    def __init__(self, contents: Sequence[str]) -> None:
-        """Set the answers.
-
-        Args:
-            contents: Text of each answer, in order.
-        """
-        self._contents = list(contents)
-        self.received: list[list[ChatMessage]] = []
-
-    def complete_json(
-        self, role: ModelRole, messages: Sequence[ChatMessage], output_type: type[BaseModel]
-    ) -> ModelAnswer:
-        """Return the next scripted answer.
-
-        Args:
-            role: Logical model name.
-            messages: Messages sent.
-            output_type: Expected answer type.
-
-        Returns:
-            The answer, billed with fixed tokens.
-        """
-        assert role is ModelRole.REASONING
-        self.received.append(list(messages))
-        return ModelAnswer(
-            content=self._contents.pop(0),
-            usage=TokenUsage(
-                model_role=role,
-                model_id="scripted",
-                input_tokens=TOKENS,
-                output_tokens=TOKENS,
-                called_at=dt.datetime(2030, 1, 6, 18, tzinfo=dt.UTC),
-            ),
-            is_truncated=False,
-        )
 
 
 def _context() -> PlanningContext:

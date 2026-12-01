@@ -9,9 +9,10 @@ from fastapi import APIRouter
 from mycoach.api.errors import Problem
 from mycoach.application.facts import RecordedFacts, recorded_facts
 from mycoach.application.memory import MemoryView, show_memory
-from mycoach.application.plans import PlannedWeek, Week, planned_week
+from mycoach.application.plans import PlannedWeek, planned_week
 from mycoach.application.today import DueToday, due_today
 from mycoach.application.training import LoadReading, current_load
+from mycoach.application.week_inputs import Week
 
 READ_ERRORS: dict[int | str, dict[str, Any]] = {
     HTTPStatus.INTERNAL_SERVER_ERROR.value: {

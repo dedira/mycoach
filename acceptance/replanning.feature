@@ -3,10 +3,11 @@ Feature: Replanning when life changes
   I want to tell the coach what changed in one message
   So that I get a coherent new week without planning it myself
 
-  A replanning by the coach is a proposal: the plan changes once the athlete accepts it
-  (AC-113). Safety reductions are the exception (AC-115), and an override by the athlete
-  needs no second acceptance (AC-103). Which evening out lightens the next day comes from
-  a rule still to write (Q-26): the scenarios that depend on it stay draft until then.
+  A new version of the week proposed by the coach becomes the plan at once, with the days
+  it changed and why; earlier versions stay stored, so a change can be undone (ADR 0018,
+  which deprecates AC-113 and AC-114). The days already past, and today once a session is
+  done, stay as they were. Which evening out lightens the next day comes from a rule still
+  to write (Q-26): the scenarios that depend on it stay draft until then.
 
   @AC-100 @N-03 @J-02 @poc @deterministic
   Scenario: Reduced availability keeps the key sessions
@@ -116,14 +117,14 @@ Feature: Replanning when life changes
     Then the new version holds at most 1 hard session from Wednesday to Sunday
     And its running distance from Wednesday to Sunday stays within 6 km
 
-  @AC-113 @N-03 @N-12 @poc @deterministic
+  @AC-113 @N-03 @N-12 @deprecated @deterministic
   Scenario: The athlete accepts a new version before it replaces the plan
     When the coach proposes a new version of a week that already has a plan
     Then the athlete sees what changes from the current version, day by day, with the reason
     And the plan changes only once the athlete accepts it
     And both versions are kept, the accepted one with the coach as author
 
-  @AC-114 @N-03 @N-12 @poc @deterministic
+  @AC-114 @N-03 @N-12 @deprecated @deterministic
   Scenario: A declined new version leaves the plan as it was
     Given the coach proposed a new version of the week
     When the athlete declines it
@@ -158,3 +159,13 @@ Feature: Replanning when life changes
     When the athlete writes "je ne peux pas m'entraîner jeudi"
     Then the day is recorded as unavailable
     And no new version is proposed, and the coach says the week has no plan yet
+
+  @AC-121 @N-02 @N-03 @J-02 @poc @deterministic
+  Scenario: The athlete asks the coach to replan the rest of the week
+    Given the week's plan is stored and today is its Wednesday
+    And a run is reported on Monday and the athlete said they cannot train on Saturday
+    When the athlete asks the coach to replan this week
+    Then the new version is the plan at once, with the coach as author
+    And in it, Monday and Tuesday are unchanged
+    And no coached session is planned on Saturday
+    And the days whose sessions changed are listed, with the coach's reason

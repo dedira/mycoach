@@ -41,6 +41,7 @@ from mycoach.application.messages import (
     saved_message,
 )
 from mycoach.application.plans import WeekProposal, propose_next_week
+from mycoach.application.replanning import WeekReplan, replan_this_week
 from mycoach.application.settings import data_directory, write_lock
 from mycoach.errors import (
     ConfigurationError,
@@ -431,6 +432,22 @@ def start_week_proposal(runner: JobRunner) -> TypedJob[WeekProposal]:
         WriteLockTimeoutError: Another writer held the write lock too long.
     """
     return _typed(runner.start_once(JobKind.WEEK_PROPOSAL, propose_next_week), WeekProposal)
+
+
+def start_week_replan(runner: JobRunner) -> TypedJob[WeekReplan]:
+    """Ask for the rest of this week again, or return the one already queued or running.
+
+    Args:
+        runner: The jobs of the server.
+
+    Returns:
+        The job.
+
+    Raises:
+        ConfigurationError: A job file cannot be read or written.
+        WriteLockTimeoutError: Another writer held the write lock too long.
+    """
+    return _typed(runner.start_once(JobKind.WEEK_REPLAN, replan_this_week), WeekReplan)
 
 
 def start_fetch(runner: JobRunner, window: FetchWindow) -> TypedJob[FetchedActivities]:

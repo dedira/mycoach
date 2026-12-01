@@ -41,6 +41,7 @@ from mycoach.errors import (
     PersonalDataLeakError,
     ProposalDecidedError,
     TapReusedError,
+    WeekOverError,
     WeekStartedError,
     WriteLockTimeoutError,
 )
@@ -115,6 +116,7 @@ ANSWERS: dict[type[MyCoachError], _Answer] = {
     MessageProcessedError: _Answer(status=HTTPStatus.CONFLICT, kind=ErrorKind.CONFLICT),
     ProposalDecidedError: _Answer(status=HTTPStatus.CONFLICT, kind=ErrorKind.CONFLICT),
     WeekStartedError: _Answer(status=HTTPStatus.CONFLICT, kind=ErrorKind.CONFLICT),
+    WeekOverError: _Answer(status=HTTPStatus.CONFLICT, kind=ErrorKind.CONFLICT),
     WriteLockTimeoutError: _Answer(status=HTTPStatus.SERVICE_UNAVAILABLE, kind=ErrorKind.BUSY),
     FetchWindowError: _Answer(status=HTTPStatus.UNPROCESSABLE_ENTITY, kind=ErrorKind.INVALID),
     JobPendingError: _Answer(status=HTTPStatus.CONFLICT, kind=ErrorKind.CONFLICT),
