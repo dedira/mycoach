@@ -136,7 +136,19 @@ def weekly_volume(plan: WeekPlan, rules: PlanningRules, history: History) -> Gua
         for c in plan.commitments
         if FACT_SPORT_FAMILIES[c.sport] is SportFamily.RUNNING
     ]
-    done = 0.0 if history.week_so_far is None else history.week_so_far.running_km
+    so_far = history.week_so_far
+    if so_far is not None and so_far.runs_without_distance:
+        notices.append(
+            Finding(
+                check=Check.WEEKLY_VOLUME,
+                day=None,
+                reason=(
+                    "runs done this week without a known distance, not counted in the week: "
+                    f"{so_far.runs_without_distance}"
+                ),
+            )
+        )
+    done = 0.0 if so_far is None else so_far.running_km
     planned = done + running_distance(plan)
     baseline = weekly_baseline_km(plan.week_start, rules, history.runs, history.data_since)
     cap = weekly_cap_km(baseline, rules)

@@ -78,7 +78,6 @@ def replan_this_week() -> WeekReplan:
     stored = LocalPlanStore(data_directory(), write_lock()).latest(inputs.week_start)
     previous = None if stored is None else stored.plan
     all_commitments = commitments_on(inputs.constraints, days)
-    to_come = [c for c in all_commitments if c.day >= inputs.plans_from]
     context = build_context(
         inputs.week_start,
         inputs.constraints,
@@ -96,7 +95,7 @@ def replan_this_week() -> WeekReplan:
         context, inputs.plans_from, inputs.history.week_so_far, inputs.facts, previous
     )
     proposal = replan_week(
-        replanning, inputs.plans_from, previous, to_come, model_gateway(), inputs.check
+        replanning, inputs.plans_from, previous, all_commitments, model_gateway(), inputs.check
     )
     if proposal.plan is None:
         return WeekReplan(

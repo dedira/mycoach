@@ -84,6 +84,28 @@ describe("ReplanThisWeek", () => {
     expect(screen.queryByText(REASON)).toBeNull();
   });
 
+  it("hides the changes of an earlier replanning once the athlete asks again", async () => {
+    let asked = 0;
+    const busy: Problem = { kind: "busy", detail: "The coach is already replanning." };
+    apiServer.use(
+      http.post("/api/v1/week-replans", () => {
+        asked += 1;
+        return asked === 1
+          ? HttpResponse.json(weekReplanJob(), { status: 202 })
+          : HttpResponse.json(busy, { status: 503 });
+      }),
+      http.get("/api/v1/week-replans/r-1", () => HttpResponse.json(storedWeekReplanJob(REASON))),
+    );
+
+    openDaily();
+    fireEvent.click(await replanButton());
+    expect(await screen.findByText(REASON)).toBeInTheDocument();
+    fireEvent.click(await replanButton());
+
+    expect(await screen.findByText(busy.detail)).toBeInTheDocument();
+    expect(screen.queryByText(REASON)).toBeNull();
+  });
+
   it("says why the coach could not replan, and lets the athlete ask again", async () => {
     const over: Problem = { kind: "conflict", detail: "No day of this week is left to plan." };
     apiServer.use(

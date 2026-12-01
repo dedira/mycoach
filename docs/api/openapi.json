@@ -1534,7 +1534,8 @@
         "enum": [
           "memory",
           "facts",
-          "activities"
+          "activities",
+          "plan"
         ],
         "title": "ChangedInput",
         "description": "An input of the week that changed while a version of it was asked for."

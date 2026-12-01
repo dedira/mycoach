@@ -237,7 +237,11 @@ def test_the_week_so_far_counts_what_was_done_before_the_first_day_planned() -> 
     )
 
     assert history.week_so_far == WeekSoFar(
-        plans_from=wednesday, active_days=[MONDAY, tuesday], running_km=16, strength_sessions=0
+        plans_from=wednesday,
+        active_days=[MONDAY, tuesday],
+        running_km=16,
+        runs_without_distance=0,
+        strength_sessions=0,
     )
     assert history.hard_days == [MONDAY]
 
@@ -249,3 +253,38 @@ def test_a_whole_week_planned_has_no_week_so_far() -> None:
     )
 
     assert history.week_so_far is None
+
+
+def test_what_is_still_planned_today_counts_once_a_session_is_done() -> None:
+    """A morning ride done today closes the day; the match planned tonight still counts."""
+    constraints = AthleteConstraints.model_validate(constraints_document(match_offset=2))
+    wednesday = MONDAY + dt.timedelta(days=2)
+    this_week = week(constraints, [session(2, km=6, slot=Slot.EVENING, title="Evening run")])
+    ride = _done(wednesday, 3).model_copy(
+        update={"sport": "cycling", "sport_family": SportFamily.CYCLING, "is_run": False}
+    )
+    plans_from = first_day_to_plan(MONDAY, wednesday, [ride])
+
+    history = history_before(
+        MONDAY, plans_from, wednesday, [ride], [], this_week, RULES, ANCHORS, SPIKE, []
+    )
+
+    assert plans_from == wednesday + dt.timedelta(days=1)
+    assert wednesday in history.hard_days
+    assert history.week_so_far is not None
+    assert history.week_so_far.running_km == 6
+    assert [r.label for r in history.runs] == ["Evening run"]
+
+
+def test_a_run_done_without_distance_is_counted_apart() -> None:
+    """A reported run without a distance is not counted as 0 km: it is counted apart."""
+    tuesday = MONDAY + dt.timedelta(days=1)
+    wednesday = MONDAY + dt.timedelta(days=2)
+    unknown = _done(tuesday, 3).model_copy(update={"distance_km": None})
+
+    history = history_before(
+        MONDAY, wednesday, wednesday, [unknown], [], None, RULES, ANCHORS, SPIKE, []
+    )
+
+    assert history.week_so_far is not None
+    assert (history.week_so_far.running_km, history.week_so_far.runs_without_distance) == (0, 1)

@@ -46,6 +46,7 @@ class ChangedInput(StrEnum):
     MEMORY = "memory"
     FACTS = "facts"
     ACTIVITIES = "activities"
+    PLAN = "plan"
 
 
 class CheckedPlan(BaseModel):
@@ -110,6 +111,8 @@ class WeekInputs:
         facts: Every fact recorded from the athlete's messages.
         activities: Every recorded activity.
         history: What comes before the days planned, and the days said unavailable.
+        this_week_version: Version of the current week's plan the history read, None
+            when it has none.
     """
 
     def __init__(self, week: Week) -> None:
@@ -132,6 +135,7 @@ class WeekInputs:
         self.plans_from = first_day_to_plan(self.week_start, self.today, self.summary.sessions)
         store = LocalPlanStore(data_directory(), write_lock())
         this_week = store.latest(week_start_of(self.today))
+        self.this_week_version = None if this_week is None else this_week.version
         self.facts = LocalJournal(data_directory(), write_lock()).facts()
         self.activities = recorded_activities()
         unavailable = [
@@ -156,8 +160,8 @@ class WeekInputs:
         """Say which inputs the athlete changed since earlier ones were read.
 
         Only what the guardrails read is compared: races, training references and the
-        heart rate profile only feed the model, or the load, and the coach's plans of
-        the week are only written by a new version.
+        heart rate profile only feed the model, or the load. The current week's plan is
+        compared too, since a replanning of it may end while next week is proposed.
 
         Args:
             earlier: The inputs read before.
@@ -169,6 +173,7 @@ class WeekInputs:
             ChangedInput.MEMORY: self.constraints != earlier.constraints,
             ChangedInput.FACTS: self.facts != earlier.facts,
             ChangedInput.ACTIVITIES: self.activities != earlier.activities,
+            ChangedInput.PLAN: self.this_week_version != earlier.this_week_version,
         }
         return tuple(kind for kind in ChangedInput if is_changed[kind])
 

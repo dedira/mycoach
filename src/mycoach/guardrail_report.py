@@ -77,7 +77,10 @@ class WeekSoFar(BaseModel):
     Attributes:
         plans_from: First day the new version plans.
         active_days: Days of the week before it with a session done or reported.
-        running_km: Running distance done in the week before it, trail included.
+        running_km: Running distance done in the week before it, trail included, with
+            the runs still planned today once a session is done today.
+        runs_without_distance: Runs done before it whose distance is unknown, not
+            counted in the running distance.
         strength_sessions: Strength or mobility sessions done in the week before it.
     """
 
@@ -86,6 +89,7 @@ class WeekSoFar(BaseModel):
     plans_from: dt.date
     active_days: list[dt.date]
     running_km: NonNegativeFloat
+    runs_without_distance: NonNegativeInt
     strength_sessions: NonNegativeInt
 
 

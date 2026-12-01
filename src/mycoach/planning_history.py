@@ -18,7 +18,7 @@ from mycoach.load import FACT_SPORT_FAMILIES, SessionLoad
 from mycoach.planning_rules import PlanningRules, at_least
 from mycoach.rules import RpeCategoryAnchors, RunningSessionSpike
 from mycoach.run_spikes import DatedRun
-from mycoach.week_plan import WeekPlan, week_days
+from mycoach.week_plan import PlannedSession, WeekPlan, week_days
 
 
 def first_day_to_plan(week_start: dt.date, today: dt.date, done: Sequence[SessionLoad]) -> dt.date:
@@ -99,7 +99,8 @@ def history_before(
         and a.distance_m
         and runs_from <= a.start_local.date() <= min(today, week_end)
     ]
-    if this_week is not None and this_week.week_start < week_start:
+    still_today: list[PlannedSession] = []
+    if this_week is not None and this_week.week_start <= week_start:
         done_today = {s.sport_family for s in done if s.day == today}
 
         def still_planned(day: dt.date, sport: Sport) -> bool:
@@ -110,10 +111,11 @@ def history_before(
                 sport: Its sport.
 
             Returns:
-                True after today, or today when no session of its family is recorded.
+                True from today to the day before the first day planned, today only
+                when no session of its family is recorded.
             """
             is_covered = day == today and FACT_SPORT_FAMILIES[sport] in done_today
-            return today <= day < week_start and not is_covered
+            return today <= day < plans_from and not is_covered
 
         hard_days.extend(
             c.day
@@ -132,6 +134,9 @@ def history_before(
             and FACT_SPORT_FAMILIES[s.sport] is SportFamily.RUNNING
             and s.distance_km
         )
+        still_today = [
+            s for s in this_week.sessions if s.day >= week_start and still_planned(s.day, s.sport)
+        ]
     first_days = [a.start_local.date() for a in activities if a.start_local.date() <= today]
     return History(
         hard_days=hard_days,
@@ -139,30 +144,40 @@ def history_before(
         runs=runs,
         data_since=min(first_days) if first_days else None,
         unavailable_days=list(unavailable_days),
-        week_so_far=_week_so_far(week_start, plans_from, done),
+        week_so_far=_week_so_far(week_start, plans_from, done, still_today),
     )
 
 
 def _week_so_far(
-    week_start: dt.date, plans_from: dt.date, done: Sequence[SessionLoad]
+    week_start: dt.date,
+    plans_from: dt.date,
+    done: Sequence[SessionLoad],
+    still_today: Sequence[PlannedSession],
 ) -> WeekSoFar | None:
-    """Sum what was done in the week before its first day planned.
+    """Sum what was done in the week before its first day planned, and what is left today.
 
     Args:
         week_start: Monday of the week.
         plans_from: First day planned.
         done: Sessions recorded or reported.
+        still_today: Sessions of the current version planned today and not yet recorded,
+            once a session is done today; they stay in the week and count.
 
     Returns:
-        The days with a session, the running distance and the strength sessions, or
-        None when the whole week is planned.
+        The days with a session, the running distance, the runs without a distance and
+        the strength sessions, or None when the whole week is planned.
     """
     if plans_from <= week_start:
         return None
     past = [s for s in done if week_start <= s.day < plans_from]
+    past_runs = [s for s in past if s.is_run]
+    planned_runs = [s for s in still_today if FACT_SPORT_FAMILIES[s.sport] is SportFamily.RUNNING]
     return WeekSoFar(
         plans_from=plans_from,
-        active_days=sorted({s.day for s in past}),
-        running_km=sum(s.distance_km or 0.0 for s in past if s.is_run),
-        strength_sessions=sum(1 for s in past if s.sport_family is SportFamily.STRENGTH),
+        active_days=sorted({s.day for s in past} | {s.day for s in still_today}),
+        running_km=sum(s.distance_km for s in past_runs if s.distance_km is not None)
+        + sum(s.distance_km for s in planned_runs if s.distance_km is not None),
+        runs_without_distance=sum(1 for s in past_runs if s.distance_km is None),
+        strength_sessions=sum(1 for s in past if s.sport_family is SportFamily.STRENGTH)
+        + sum(1 for s in still_today if s.sport is Sport.STRENGTH),
     )

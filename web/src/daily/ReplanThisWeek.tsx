@@ -27,13 +27,14 @@ export interface Replanned {
  * Ask the coach to replan the rest of this week, and follow the job until it ends.
  *
  * @param props - What to do with the new version.
- * @param props.onReplanned - Receives the days changed and the reason once it is the plan.
+ * @param props.onReplanned - Receives the days changed and the reason once it is the plan,
+ * and `null` when the athlete asks again, so an earlier outcome is not shown as this one.
  * @returns The button and where the job is.
  */
 export function ReplanThisWeek({
   onReplanned,
 }: {
-  readonly onReplanned: (replanned: Replanned) => void;
+  readonly onReplanned: (replanned: Replanned | null) => void;
 }) {
   const queryClient = useQueryClient();
   const [jobId, setJobId] = useState<string | null>(null);
@@ -102,6 +103,7 @@ export function ReplanThisWeek({
         size="sm"
         disabled={isRunning}
         onClick={() => {
+          onReplanned(null);
           ask.mutate({});
         }}
       >

@@ -179,7 +179,8 @@ def replan_week(
         context: What the model may use.
         plans_from: First day planned.
         previous: The current version, whose days past are kept; None without one.
-        commitments: Commitments of the days planned, placed by code.
+        commitments: Commitments of the whole week, placed by code; those of the days
+            past come from the current version when there is one.
         gateway: The only way to call a model.
         check: The guardrails, bound to the athlete's constraints and the week so far.
 
@@ -203,12 +204,13 @@ def replan_week(
         Raises:
             ValueError: A session falls on a day already past.
         """
-        planned = to_plan(proposed, context.week_start, commitments)
+        to_come = [c for c in commitments if c.day >= plans_from]
+        planned = to_plan(proposed, context.week_start, to_come)
         early = sorted({f"{s.day:%A}" for s in planned.sessions if s.day < plans_from})
         if early:
             raise ValueError(f"sessions on days already past: {', '.join(early)}")
         past_sessions = [] if previous is None else previous.sessions
-        past_commitments = [] if previous is None else previous.commitments
+        past_commitments = commitments if previous is None else previous.commitments
         kept_sessions = [s for s in past_sessions if s.day < plans_from]
         kept_commitments = [c for c in past_commitments if c.day < plans_from]
         return WeekPlan(

@@ -394,7 +394,13 @@ def _replanned_from_wednesday(**done: object) -> History:
     Returns:
         The quiet history, with the week so far.
     """
-    so_far = WeekSoFar(plans_from=day_of_week(2), active_days=[], running_km=0, strength_sessions=0)
+    so_far = WeekSoFar(
+        plans_from=day_of_week(2),
+        active_days=[],
+        running_km=0,
+        runs_without_distance=0,
+        strength_sessions=0,
+    )
     return QUIET_HISTORY.model_copy(update={"week_so_far": so_far.model_copy(update=done)})
 
 
@@ -436,3 +442,13 @@ def test_a_strength_session_done_earlier_in_the_week_counts() -> None:
     history = _replanned_from_wednesday(strength_sessions=1)
 
     assert check_week(plan, constraints, RULES, SPIKE, history).passes
+
+
+def test_runs_done_without_distance_are_a_notice() -> None:
+    """The weekly volume says how many runs of the week it could not count."""
+    report = _report(
+        [session(5, km=10, minutes=60)], history=_replanned_from_wednesday(runs_without_distance=1)
+    )
+
+    assert report.passes
+    assert any("without a known distance" in n.reason for n in report.notices)

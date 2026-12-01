@@ -730,7 +730,7 @@ export interface components {
          * @description An input of the week that changed while a version of it was asked for.
          * @enum {string}
          */
-        ChangedInput: "memory" | "facts" | "activities";
+        ChangedInput: "memory" | "facts" | "activities" | "plan";
         /**
          * Check
          * @description What a finding concerns: a rule file or the athlete's constraints.

@@ -50,7 +50,13 @@ CONSTRAINTS = AthleteConstraints.model_validate(constraints_document())
 WEDNESDAY = day_of_week(2)
 """The day the invented week is planned again."""
 
-SO_FAR = WeekSoFar(plans_from=WEDNESDAY, active_days=[MONDAY], running_km=10.0, strength_sessions=1)
+SO_FAR = WeekSoFar(
+    plans_from=WEDNESDAY,
+    active_days=[MONDAY],
+    running_km=10.0,
+    runs_without_distance=0,
+    strength_sessions=1,
+)
 """A 10 km run and the strength session done on Monday; Tuesday's practice skipped."""
 
 HISTORY = History(
@@ -181,7 +187,7 @@ def _replan(tmp_path: Path, *answers: list[dict[str, Any]]) -> tuple[Proposal, S
         """
         return check_week(plan, CONSTRAINTS, RULES, SPIKE, HISTORY)
 
-    commitments = commitments_on(CONSTRAINTS, week_days(MONDAY)[2:])
+    commitments = commitments_on(CONSTRAINTS, week_days(MONDAY))
     proposal = replan_week(_context(), WEDNESDAY, PREVIOUS, commitments, gateway, check)
     return proposal, model
 
@@ -242,3 +248,26 @@ def test_only_the_days_whose_sessions_differ_are_changed() -> None:
 
     assert changed_days(PREVIOUS, replanned, WEDNESDAY) == [WEDNESDAY]
     assert changed_days(None, replanned, WEDNESDAY) == [WEDNESDAY, day_of_week(5)]
+
+
+def test_a_week_without_plan_keeps_the_commitments_of_its_days_past(tmp_path: Path) -> None:
+    """Replanned without a current version, Tuesday's practice is still placed."""
+    model = ScriptedModel([json.dumps({"sessions": [_ride("wednesday")], "rationale": "New"})])
+    gateway = ModelGateway(
+        model,
+        PersonalIdentifiers(identifiers=SYNTHETIC_IDENTIFIERS),
+        LocalUsageLog(tmp_path / "usage.jsonl", WriteLock(tmp_path)),
+    )
+    commitments = commitments_on(CONSTRAINTS, week_days(MONDAY))
+
+    proposal = replan_week(
+        _context(),
+        WEDNESDAY,
+        None,
+        commitments,
+        gateway,
+        lambda plan: check_week(plan, CONSTRAINTS, RULES, SPIKE, HISTORY),
+    )
+
+    assert proposal.plan is not None
+    assert proposal.plan.commitments == commitments
