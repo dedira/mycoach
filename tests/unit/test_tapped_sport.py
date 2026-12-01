@@ -1,4 +1,4 @@
-"""Tests of the sport recorded for an effort tapped on an activity of the debrief."""
+"""Tests of the sport recorded for an effort tapped on a recorded activity."""
 
 import pytest
 
