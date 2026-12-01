@@ -5,7 +5,7 @@
  */
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { App } from "../App";
 import type { components } from "../api/schema";
@@ -126,12 +126,15 @@ describe("DailyScreen", () => {
 
   it("briefs each session from today on in its day of the week, not the past ones", async () => {
     vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-26T08:00:00") });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
     apiServer.use(
       http.get("/api/v1/weeks/:week", () =>
         HttpResponse.json(
           plannedWeek([
             plannedSession({ day: "2026-11-24", title: "Hill repeats", description: "Hills." }),
-            plannedSession({ day: "2026-11-26", title: "Easy run", zone: 2 }),
+            plannedSession({ day: "2026-11-26", title: "Easy run", zone: 2, distance_km: 8 }),
           ]),
         ),
       ),
@@ -142,7 +145,7 @@ describe("DailyScreen", () => {
     expect(await screen.findByText("Flat route, conversation pace.")).toBeInTheDocument();
     expect(screen.getByText("Hill repeats")).toBeInTheDocument();
     expect(screen.queryByText("Hills.")).toBeNull();
-    vi.useRealTimers();
+    expect(screen.getByText("50 min · 8.0 km")).toBeInTheDocument();
   });
 
   it("lists the activities with their effort, and rates one in one tap through the API", async () => {
@@ -582,6 +585,26 @@ describe("DailyScreen", () => {
       expect(memoryReads).toBeGreaterThan(readsBefore);
     });
     spy.mockRestore();
+  });
+
+  it("signs a memory that could not be read on its tab, and moves between tabs by keyboard", async () => {
+    apiServer.use(
+      http.get("/api/v1/memory", () =>
+        HttpResponse.json({ kind: "internal", detail: "The server failed." } satisfies Problem, {
+          status: 500,
+        }),
+      ),
+    );
+
+    openDaily();
+
+    const memoryTab = await screen.findByRole("tab", { name: "Memory · ?" });
+    const chatTab = screen.getByRole("tab", { name: "Chat" });
+    fireEvent.keyDown(chatTab, { key: "ArrowRight" });
+    expect(memoryTab).toHaveAttribute("aria-selected", "true");
+    expect(memoryTab).toHaveFocus();
+    fireEvent.keyDown(memoryTab, { key: "End" });
+    expect(screen.getByRole("tab", { name: "Recorded" })).toHaveAttribute("aria-selected", "true");
   });
 
   it("reads the memory again when a decision is refused, so a proposal decided elsewhere goes", async () => {

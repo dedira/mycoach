@@ -4,11 +4,14 @@
  * mounted, the others hidden, so a message being written or followed is kept when the
  * athlete looks at another tab.
  */
-import type { ReactNode } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import { useState } from "react";
 
 import { api, MEMORY_PATH } from "@/api/client";
 import { cn } from "@/lib/utils";
+
+/** Said in the memory's tab when the memory could not be read. */
+const UNREAD = "?";
 
 /** The tabs, in their order. */
 const TABS = ["chat", "memory", "recorded"] as const;
@@ -43,11 +46,29 @@ export function CoachTabs({
 }) {
   const [shown, setShown] = useState<Tab>("chat");
   const panels: Readonly<Record<Tab, ReactNode>> = { chat, memory, recorded };
+
+  /**
+   * Move to another tab with the arrow keys, Home or End, as a tab list does, and
+   * focus it.
+   *
+   * @param event - The key pressed on a tab.
+   */
+  function move(event: KeyboardEvent<HTMLDivElement>): void {
+    const place = nextPlace(event.key, TABS.indexOf(shown), TABS.length);
+    if (place === null) {
+      return;
+    }
+    event.preventDefault();
+    const tab = TABS[place] ?? shown;
+    setShown(tab);
+    document.getElementById(`coach-tab-${tab}`)?.focus();
+  }
   return (
     <section aria-label="Coach" className="flex min-w-0 flex-col gap-3">
       <div
         role="tablist"
         aria-label="Coach"
+        onKeyDown={move}
         className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1"
       >
         {TABS.map((tab) => (
@@ -57,6 +78,7 @@ export function CoachTabs({
             type="button"
             role="tab"
             aria-selected={shown === tab}
+            tabIndex={shown === tab ? 0 : -1}
             aria-controls={`coach-panel-${tab}`}
             onClick={() => {
               setShown(tab);
@@ -77,6 +99,7 @@ export function CoachTabs({
           role="tabpanel"
           aria-labelledby={`coach-tab-${tab}`}
           hidden={shown !== tab}
+          tabIndex={0}
         >
           {panels[tab]}
         </div>
@@ -86,12 +109,40 @@ export function CoachTabs({
 }
 
 /**
- * Name the memory's tab, with the count of changes waiting for the athlete.
+ * Name the memory's tab, with the count of changes waiting for the athlete, or a sign
+ * that the memory could not be read, so a failure shows while another tab is open.
  *
  * @returns The name.
  */
 function MemoryTabName() {
   const memory = api.useQuery("get", MEMORY_PATH);
-  const waiting = memory.data?.pending.length ?? 0;
+  if (memory.data === undefined) {
+    return memory.isError ? `${TAB_NAMES.memory} · ${UNREAD}` : TAB_NAMES.memory;
+  }
+  const waiting = memory.data.pending.length;
   return waiting === 0 ? TAB_NAMES.memory : `${TAB_NAMES.memory} · ${String(waiting)}`;
+}
+
+/**
+ * Find where a key moves from a tab: the next or previous one, round the list, the
+ * first or the last.
+ *
+ * @param key - The key pressed.
+ * @param place - The place of the tab shown.
+ * @param count - How many tabs there are.
+ * @returns The place to move to, or `null` for a key that moves nowhere.
+ */
+function nextPlace(key: string, place: number, count: number): number | null {
+  switch (key) {
+    case "ArrowRight":
+      return (place + 1) % count;
+    case "ArrowLeft":
+      return (place - 1 + count) % count;
+    case "Home":
+      return 0;
+    case "End":
+      return count - 1;
+    default:
+      return null;
+  }
 }

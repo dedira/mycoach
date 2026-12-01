@@ -1,9 +1,9 @@
 /**
  * The strip of the current week: each day's planned sessions and fixed commitments with
- * their effort band, the brief of each session from today on, whether the week passes
- * the rules, and the buttons that ask the
- * coach to replan the rest of it or to plan next week; once replanned, the days changed
- * and the coach's reason.
+ * their effort band, length and distance, the brief of each session from today on,
+ * whether the week passes the rules, and the buttons that ask the coach to replan the
+ * rest of it or to plan next week; once replanned, the days changed and the coach's
+ * reason.
  */
 import { useState } from "react";
 
@@ -12,7 +12,7 @@ import type { components } from "@/api/schema";
 import { ReadProblem } from "@/components/ReadProblem";
 import { EffortBadge, REST, type Tone } from "@/components/EffortBadge";
 import { Card } from "@/components/ui/card";
-import { DISPLAY_LOCALE, formatMinutes, parseDay } from "@/format";
+import { DISPLAY_LOCALE, formatKilometres, formatMinutes, parseDay } from "@/format";
 import { cn } from "@/lib/utils";
 
 import { isoDay, weekDays } from "./days";
@@ -25,7 +25,7 @@ type PlannedWeek = components["schemas"]["PlannedWeek"];
 interface DayItem {
   /** Its name. */
   readonly name: string;
-  /** Its duration and zone, as shown. */
+  /** Its duration, and distance when planned, as shown. */
   readonly detail: string;
   /** Its effort band, as the API gives it; `null` when unknown. */
   readonly tone: Tone | null;
@@ -133,7 +133,10 @@ function Days({
       .filter((session) => session.day === day)
       .map((session) => ({
         name: session.title,
-        detail: formatMinutes(session.duration_minutes),
+        detail:
+          session.distance_km === null
+            ? formatMinutes(session.duration_minutes)
+            : `${formatMinutes(session.duration_minutes)} · ${formatKilometres(session.distance_km)}`,
         tone: bands.get(session.zone) ?? null,
         zone: `zone ${String(session.zone)}`,
         brief: isComing ? session.description : null,
