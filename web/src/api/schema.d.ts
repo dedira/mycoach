@@ -516,6 +516,7 @@ export interface components {
          *         max_elevation_m: Highest recorded elevation in metres.
          *         average_hr_bpm: Average heart rate in beats per minute.
          *         max_hr_bpm: Maximum heart rate in beats per minute.
+         *         normalized_power_w: Normalized power in watts, from a power meter.
          */
         Activity: {
             /** Source */
@@ -550,6 +551,8 @@ export interface components {
             average_hr_bpm: number | null;
             /** Max Hr Bpm */
             max_hr_bpm: number | null;
+            /** Normalized Power W */
+            normalized_power_w: number | null;
         };
         /**
          * AthleteConstraints
@@ -783,8 +786,9 @@ export interface components {
          *
          *     Attributes:
          *         to_ask: Activities an answer can reach, newest day first.
-         *         estimated: Activities whose effort was estimated from heart rate, which an
-         *             answer or a tap can still correct, newest day first; they are not asked.
+         *         estimated: Activities whose effort was estimated from heart rate, power or pace,
+         *             which an answer or a tap can still correct, newest day first; they are not
+         *             asked.
          *         cannot_reach: Activities without the athlete's effort that no answer or tap can
          *             reach yet, whether their effort is unknown or estimated, newest day first.
          *         ask: The question asking their efforts, with an example; `None` when there is
@@ -856,7 +860,7 @@ export interface components {
          * @description Where the effort of a session comes from.
          * @enum {string}
          */
-        EffortSource: "rated" | "level" | "heart_rate" | "unknown";
+        EffortSource: "rated" | "level" | "heart_rate" | "power" | "pace" | "unknown";
         /**
          * EffortTap
          * @description An effort the athlete tapped on an activity of the debrief.
@@ -1939,9 +1943,9 @@ export interface components {
          *         rated_load: Systemic load of sessions with a rated effort.
          *         level_load: Systemic load of sessions whose effort comes from a verbal level.
          *         level_load_highest: Same, at the highest effort each level may mean.
-         *         heart_rate_load: Systemic load of sessions whose effort was estimated from their
-         *             average heart rate.
-         *         heart_rate_load_highest: Same, at the highest effort each estimated band may mean.
+         *         estimated_load: Systemic load of sessions whose effort was estimated from their
+         *             heart rate, power or pace.
+         *         estimated_load_highest: Same, at the highest effort each estimated band may mean.
          *         sessions_without_load: Sessions whose systemic load is unknown.
          *         sessions_without_sport: Reported sessions whose sport is unknown, so they cannot
          *             count on foot even if they were.
@@ -1970,10 +1974,10 @@ export interface components {
             level_load: number;
             /** Level Load Highest */
             level_load_highest: number;
-            /** Heart Rate Load */
-            heart_rate_load: number;
-            /** Heart Rate Load Highest */
-            heart_rate_load_highest: number;
+            /** Estimated Load */
+            estimated_load: number;
+            /** Estimated Load Highest */
+            estimated_load_highest: number;
             /** Sessions Without Load */
             sessions_without_load: number;
             /** Sessions Without Sport */

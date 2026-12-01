@@ -5,7 +5,7 @@ domain: load
 status: draft
 evidence: strong
 applies_to: [running, trail, cycling, swimming, water-polo, strength]
-related: [load/systemic-vs-mechanical, load/load-monitoring, load/heart-rate-effort-estimate]
+related: [load/systemic-vs-mechanical, load/load-monitoring, load/heart-rate-effort-estimate, load/power-and-pace-effort-estimate]
 last_reviewed: null
 ---
 
@@ -32,7 +32,7 @@ The session rating of perceived exertion (sRPE) method, minutes multiplied by a 
 
 ## How the coach uses it
 - Systemic load of a session = sRPE, summed across all sports.
-- The RPE comes from the athlete's rating. Without one, a recorded activity with an average heart rate counts with an effort estimated from it, as `load/heart-rate-effort-estimate` describes, marked as estimated with its range; without heart rate, or when none can be estimated, the systemic load is unknown and flagged, and the debrief asks for it.
+- The RPE comes from the athlete's rating. Without one, a recorded activity with an average heart rate counts with an effort estimated from it, as `load/heart-rate-effort-estimate` describes, and a ride with power or a flat run with a pace counts with one estimated from them, as `load/power-and-pace-effort-estimate` describes, marked as estimated with its range; when none can be estimated, the systemic load is unknown and flagged, and the debrief asks for it.
 - An imported activity without a rating still counts: its duration, its heart rate (the TRIMP cross-check, its imported intensity) and its running exposure are shown; only its sRPE waits for the rating.
 - A verbal level the athlete gives about a session done, during or after it, with or without an activity recorded for it, maps to the band of `rules/rpe-category-anchors.toml`, and the load is marked as estimated from a level, with its range. A rated effort replaces it. A level announced before a session is what was expected, not what was felt: it may shape the plan (AC-203) but never becomes an effort, adds no load until the session is imported or reported, and never replaces the values of an imported activity.
 - Banister TRIMP, with the coefficients of `rules/banister-trimp.toml`, is still computed apart, as a cross-check, only for activities with an average heart rate and when the athlete's maximum and resting heart rates and coefficient set are known. It is never added to sRPE and never compared across sports.

@@ -280,14 +280,84 @@ class HeartRateReserveEffortBands(Rule):
         Raises:
             ValueError: A bound is not above the one before it.
         """
-        bounds = (
+        _require_increasing(
+            "heart rate reserve",
             self.moderate_from_reserve_fraction,
             self.unknown_without_threshold_from_reserve_fraction,
             self.maximal_from_reserve_fraction,
         )
-        if list(bounds) != sorted(set(bounds)):
-            raise ValueError("the heart rate reserve bounds must increase")
         return self
+
+
+class ThresholdPowerEffortBands(Rule):
+    """Fractions of threshold power placing a ride's normalized power in an effort band."""
+
+    FILE_NAME = "threshold-power-effort-bands"
+
+    moderate_above_threshold_fraction: PositiveFloat
+    high_above_threshold_fraction: PositiveFloat
+    maximal_above_threshold_fraction: PositiveFloat
+
+    @model_validator(mode="after")
+    def _in_order(self) -> Self:
+        """Require the bounds from the lightest band to the hardest.
+
+        Returns:
+            The rule, unchanged.
+
+        Raises:
+            ValueError: A bound is not above the one before it.
+        """
+        _require_increasing(
+            "threshold power",
+            self.moderate_above_threshold_fraction,
+            self.high_above_threshold_fraction,
+            self.maximal_above_threshold_fraction,
+        )
+        return self
+
+
+class AerobicSpeedEffortBands(Rule):
+    """Fractions of maximal aerobic speed placing a flat run's speed in an effort band."""
+
+    FILE_NAME = "aerobic-speed-effort-bands"
+
+    moderate_from_speed_fraction: PositiveFloat
+    high_from_speed_fraction: PositiveFloat
+    maximal_from_speed_fraction: PositiveFloat
+    flat_up_to_gain_m_per_km: PositiveFloat
+
+    @model_validator(mode="after")
+    def _in_order(self) -> Self:
+        """Require the bounds from the lightest band to the hardest.
+
+        Returns:
+            The rule, unchanged.
+
+        Raises:
+            ValueError: A bound is not above the one before it.
+        """
+        _require_increasing(
+            "maximal aerobic speed",
+            self.moderate_from_speed_fraction,
+            self.high_from_speed_fraction,
+            self.maximal_from_speed_fraction,
+        )
+        return self
+
+
+def _require_increasing(name: str, *bounds: float) -> None:
+    """Require the bounds of effort bands to increase strictly.
+
+    Args:
+        name: What the bounds are fractions of, for the error.
+        bounds: The bounds, from the lightest band to the hardest.
+
+    Raises:
+        ValueError: A bound is not above the one before it.
+    """
+    if list(bounds) != sorted(set(bounds)):
+        raise ValueError(f"the {name} bounds must increase")
 
 
 class LoadRules(BaseModel):
@@ -299,6 +369,8 @@ class LoadRules(BaseModel):
         windows: Summing windows.
         trimp: Banister coefficients.
         heart_rate_bands: Effort bands of an average heart rate.
+        power_bands: Effort bands of a ride's normalized power.
+        speed_bands: Effort bands of a flat run's speed.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -308,6 +380,8 @@ class LoadRules(BaseModel):
     windows: LoadWindows
     trimp: BanisterTrimp
     heart_rate_bands: HeartRateReserveEffortBands
+    power_bands: ThresholdPowerEffortBands
+    speed_bands: AerobicSpeedEffortBands
 
     @classmethod
     def load(cls, rules_dir: Path) -> LoadRules:
@@ -328,4 +402,6 @@ class LoadRules(BaseModel):
             windows=LoadWindows.load(rules_dir),
             trimp=BanisterTrimp.load(rules_dir),
             heart_rate_bands=HeartRateReserveEffortBands.load(rules_dir),
+            power_bands=ThresholdPowerEffortBands.load(rules_dir),
+            speed_bands=AerobicSpeedEffortBands.load(rules_dir),
         )

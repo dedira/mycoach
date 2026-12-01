@@ -30,6 +30,7 @@ def _activity(**overrides: object) -> Activity:
         "max_elevation_m": 200.0,
         "average_hr_bpm": 140.0,
         "max_hr_bpm": 170.0,
+        "normalized_power_w": 210.0,
     }
     fields.update(overrides)
     return Activity.model_validate(fields)

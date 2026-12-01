@@ -1,0 +1,8 @@
+id = "threshold-power-effort-bands"
+card = "load/power-and-pace-effort-estimate"
+evidence = "practice"
+summary = "Fractions of the athlete's threshold power placing a ride's normalized power in an effort band when the athlete gave no effort: easy up to the first, moderate above it, high above the second, maximal above the last."
+
+moderate_above_threshold_fraction = 0.75
+high_above_threshold_fraction = 0.90
+maximal_above_threshold_fraction = 1.05

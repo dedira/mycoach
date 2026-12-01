@@ -43,6 +43,7 @@ class Activity(BaseModel):
         max_elevation_m: Highest recorded elevation in metres.
         average_hr_bpm: Average heart rate in beats per minute.
         max_hr_bpm: Maximum heart rate in beats per minute.
+        normalized_power_w: Normalized power in watts, from a power meter.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -62,6 +63,7 @@ class Activity(BaseModel):
     max_elevation_m: float | None
     average_hr_bpm: float | None
     max_hr_bpm: float | None
+    normalized_power_w: float | None
 
     def missing_fields(self) -> list[str]:
         """List the optional measurements the source did not provide.

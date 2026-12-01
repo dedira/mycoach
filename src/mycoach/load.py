@@ -17,9 +17,10 @@ from enum import StrEnum
 from pydantic import BaseModel, ConfigDict
 
 from mycoach.activities import ON_FOOT, Activity, SportFamily
+from mycoach.effort_estimate import EstimateBasis, estimate_effort
 from mycoach.facts import Fact, SessionFact, SessionStatus, Sport
 from mycoach.heart_rate import HeartRateProfile
-from mycoach.heart_rate_effort import estimated_band
+from mycoach.performance_references import PerformanceReferences
 from mycoach.rules import LoadRules
 from mycoach.run_spikes import DatedRun, check_runs
 
@@ -63,7 +64,20 @@ class EffortSource(StrEnum):
     RATED = "rated"
     LEVEL = "level"
     HEART_RATE = "heart_rate"
+    POWER = "power"
+    PACE = "pace"
     UNKNOWN = "unknown"
+
+
+ESTIMATE_SOURCES = {
+    EstimateBasis.HEART_RATE: EffortSource.HEART_RATE,
+    EstimateBasis.POWER: EffortSource.POWER,
+    EstimateBasis.PACE: EffortSource.PACE,
+}
+"""Effort source of each measure an effort can be estimated from."""
+
+ESTIMATED = frozenset(ESTIMATE_SOURCES.values())
+"""Effort sources of an effort estimated by the coach, until the athlete gives one."""
 
 
 class SessionLoad(BaseModel):
@@ -174,9 +188,9 @@ class WindowTotals(BaseModel):
         rated_load: Systemic load of sessions with a rated effort.
         level_load: Systemic load of sessions whose effort comes from a verbal level.
         level_load_highest: Same, at the highest effort each level may mean.
-        heart_rate_load: Systemic load of sessions whose effort was estimated from their
-            average heart rate.
-        heart_rate_load_highest: Same, at the highest effort each estimated band may mean.
+        estimated_load: Systemic load of sessions whose effort was estimated from their
+            heart rate, power or pace.
+        estimated_load_highest: Same, at the highest effort each estimated band may mean.
         sessions_without_load: Sessions whose systemic load is unknown.
         sessions_without_sport: Reported sessions whose sport is unknown, so they cannot
             count on foot even if they were.
@@ -198,8 +212,8 @@ class WindowTotals(BaseModel):
     rated_load: float
     level_load: float
     level_load_highest: float
-    heart_rate_load: float
-    heart_rate_load_highest: float
+    estimated_load: float
+    estimated_load_highest: float
     sessions_without_load: int
     sessions_without_sport: int
     foot_sessions: int
@@ -370,25 +384,32 @@ def _effort(reports: Sequence[SessionFact], rules: LoadRules) -> _Effort:
     return _Effort(value=None, source=EffortSource.UNKNOWN, lowest=None, highest=None)
 
 
-def _estimated(activity: Activity, profile: HeartRateProfile | None, rules: LoadRules) -> _Effort:
-    """Estimate the effort of an activity the athlete did not rate, from its heart rate.
+def _estimated(
+    activity: Activity,
+    profile: HeartRateProfile | None,
+    references: PerformanceReferences | None,
+    rules: LoadRules,
+) -> _Effort:
+    """Estimate the effort of an activity the athlete did not rate, from its measures.
 
     Args:
         activity: The activity.
         profile: The athlete's heart rate parameters, None when unknown.
-        rules: Coaching rules, for the heart rate bands and the band anchors.
+        references: The athlete's threshold power and maximal aerobic speed, None when
+            unknown.
+        rules: Coaching rules, for the bands and the band anchors.
 
     Returns:
-        The middle of the band its average heart rate falls in, with the band's range;
-        an unknown effort when none can be estimated.
+        The middle of the band its measures place it in, with the band's range; an
+        unknown effort when none can be estimated.
     """
-    band = estimated_band(activity.average_hr_bpm, profile, rules.heart_rate_bands)
-    if band is None:
+    estimate = estimate_effort(activity, profile, references, rules)
+    if estimate is None:
         return _Effort(value=None, source=EffortSource.UNKNOWN, lowest=None, highest=None)
-    anchor = rules.anchors.for_intensity(band)
+    anchor = rules.anchors.for_intensity(estimate.band)
     return _Effort(
         value=anchor.rpe,
-        source=EffortSource.HEART_RATE,
+        source=ESTIMATE_SOURCES[estimate.basis],
         lowest=anchor.lowest_rpe,
         highest=anchor.highest_rpe,
     )
@@ -411,6 +432,7 @@ def _recorded(
     activity: Activity,
     reports: Sequence[SessionFact],
     profile: HeartRateProfile | None,
+    references: PerformanceReferences | None,
     rules: LoadRules,
 ) -> SessionLoad:
     """Build the load of a recorded activity, with the athlete's effort if reported.
@@ -419,6 +441,7 @@ def _recorded(
         activity: The activity.
         reports: Reports tied to it, oldest first.
         profile: The athlete's heart rate parameters.
+        references: The athlete's threshold power and maximal aerobic speed.
         rules: Coaching rules.
 
     Returns:
@@ -427,7 +450,7 @@ def _recorded(
     minutes = activity.duration_s / SECONDS_PER_MINUTE
     effort = _effort(reports, rules)
     if effort.source is EffortSource.UNKNOWN:
-        effort = _estimated(activity, profile, rules)
+        effort = _estimated(activity, profile, references, rules)
     heart_rate = _heart_rate(activity, profile, rules)
     on_foot = activity.sport_family in ON_FOOT
     distance = activity.distance_m
@@ -600,6 +623,7 @@ def _match(
     activities: Sequence[Activity],
     facts: Iterable[Fact],
     profile: HeartRateProfile | None,
+    references: PerformanceReferences | None,
     rules: LoadRules,
 ) -> _Matching:
     """Build one load per activity and per session reported without activity.
@@ -608,6 +632,7 @@ def _match(
         activities: Recorded activities.
         facts: Facts, oldest first.
         profile: The athlete's heart rate parameters.
+        references: The athlete's threshold power and maximal aerobic speed.
         rules: Coaching rules.
 
     Returns:
@@ -623,7 +648,7 @@ def _match(
     ]
     for activity in activities:
         reports = sorted(assignment.reports_of[activity.source_id], key=lambda r: r.order)
-        loads.append(_recorded(activity, [r.fact for r in reports], profile, rules))
+        loads.append(_recorded(activity, [r.fact for r in reports], profile, references, rules))
     ordered = sorted(loads, key=lambda load: (load.day, load.origin is LoadOrigin.REPORTED))
     return _Matching(loads=ordered, unassigned=assignment.unassigned)
 
@@ -632,6 +657,7 @@ def session_loads(
     activities: Iterable[Activity],
     facts: Iterable[Fact],
     profile: HeartRateProfile | None,
+    references: PerformanceReferences | None,
     rules: LoadRules,
 ) -> list[SessionLoad]:
     """Compute the load of every session, recorded or only reported.
@@ -646,12 +672,14 @@ def session_loads(
         activities: Recorded activities.
         facts: Facts recorded from the athlete's messages, oldest first.
         profile: The athlete's heart rate parameters, None when unknown.
+        references: The athlete's threshold power and maximal aerobic speed, None when
+            unknown.
         rules: Coaching rules.
 
     Returns:
         The loads, oldest first.
     """
-    return _match(list(activities), facts, profile, rules).loads
+    return _match(list(activities), facts, profile, references, rules).loads
 
 
 def _known_sum(values: Iterable[float | None]) -> float:
@@ -680,7 +708,7 @@ def _totals(sessions: Sequence[SessionLoad], days: int, first_day: date) -> Wind
     on_foot = [s for s in sessions if s.on_foot]
     level = [s for s in sessions if s.effort_source is EffortSource.LEVEL]
     rated = [s for s in sessions if s.effort_source is EffortSource.RATED]
-    estimated = [s for s in sessions if s.effort_source is EffortSource.HEART_RATE]
+    estimated = [s for s in sessions if s.effort_source in ESTIMATED]
     return WindowTotals(
         days=days,
         first_day=first_day,
@@ -690,8 +718,8 @@ def _totals(sessions: Sequence[SessionLoad], days: int, first_day: date) -> Wind
         level_load_highest=_known_sum(
             _systemic(s.duration_minutes, s.highest_effort) for s in level
         ),
-        heart_rate_load=_known_sum(s.systemic_load for s in estimated),
-        heart_rate_load_highest=_known_sum(
+        estimated_load=_known_sum(s.systemic_load for s in estimated),
+        estimated_load_highest=_known_sum(
             _systemic(s.duration_minutes, s.highest_effort) for s in estimated
         ),
         sessions_without_load=sum(1 for s in sessions if s.systemic_load is None),
@@ -774,6 +802,7 @@ def load_summary(
     activities: Iterable[Activity],
     facts: Iterable[Fact],
     profile: HeartRateProfile | None,
+    references: PerformanceReferences | None,
     rules: LoadRules,
     day: date,
 ) -> LoadSummary:
@@ -783,6 +812,8 @@ def load_summary(
         activities: Recorded activities.
         facts: Facts recorded from the athlete's messages, oldest first.
         profile: The athlete's heart rate parameters, None when unknown.
+        references: The athlete's threshold power and maximal aerobic speed, None when
+            unknown.
         rules: Coaching rules.
         day: Last day of the summary, included.
 
@@ -791,7 +822,7 @@ def load_summary(
         and the reports that could not count.
     """
     every_fact = list(facts)
-    matching = _match(list(activities), every_fact, profile, rules)
+    matching = _match(list(activities), every_fact, profile, references, rules)
     every = [s for s in matching.loads if s.day <= day]
     long_start = day - timedelta(days=rules.windows.long_days - 1)
     short_start = day - timedelta(days=rules.windows.short_days - 1)

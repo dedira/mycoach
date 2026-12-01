@@ -27,7 +27,8 @@ Feature: Global load management across sports
 
   @AC-208 @N-02 @N-06 @poc @deterministic
   Scenario: An activity with heart rate counts with an effort estimated from it
-    Given a 45-minute indoor ride was imported for Friday
+    Given the athlete wrote no threshold power
+    And a 45-minute indoor ride was imported for Friday
     When the load is computed
     Then the ride counts with a moderate effort estimated from its heart rate, with its range
 
@@ -46,9 +47,60 @@ Feature: Global load management across sports
 
   @AC-210 @N-02 @N-06 @poc @deterministic
   Scenario: An activity without heart rate keeps an unknown effort
-    Given a run without heart rate was imported for Thursday
+    Given the athlete wrote no maximal aerobic speed
+    And a run without heart rate was imported for Thursday
     When the load is computed
     Then the run counts with an unknown effort
+
+  @AC-211 @N-02 @N-06 @poc @deterministic
+  Scenario Outline: A ride with power counts with an effort estimated from its power
+    Given the athlete's threshold power is <threshold> watts
+    And a virtual ride with power and without heart rate was imported for Saturday
+    When the load is computed
+    Then the ride counts with <effort>
+
+    Examples:
+      | threshold | effort                                     |
+      | 300       | an easy effort estimated from its power    |
+      | 250       | a moderate effort estimated from its power |
+      | 230       | a high effort estimated from its power     |
+      | 200       | a maximal effort estimated from its power  |
+
+  @AC-212 @N-02 @N-06 @poc @deterministic
+  Scenario: On a ride, power comes before heart rate
+    Given the athlete's threshold power is 230 watts
+    And a 45-minute indoor ride was imported for Friday
+    When the load is computed
+    Then the ride counts with a maximal effort estimated from its power
+
+  @AC-213 @N-02 @N-06 @poc @deterministic
+  Scenario Outline: A flat run without heart rate counts with an effort estimated from its pace
+    Given the athlete's maximal aerobic speed is <speed> km/h
+    And a run without heart rate was imported for Thursday
+    When the load is computed
+    Then the run counts with <effort>
+
+    Examples:
+      | speed | effort                                    |
+      | 20    | an easy effort estimated from its pace    |
+      | 16    | a moderate effort estimated from its pace |
+      | 13    | a high effort estimated from its pace     |
+      | 12    | a maximal effort estimated from its pace  |
+
+  @AC-214 @N-02 @N-06 @poc @deterministic
+  Scenario: A hilly run without heart rate keeps an unknown effort
+    Given the athlete's maximal aerobic speed is 16 km/h
+    And a hilly run without heart rate was imported for Sunday
+    When the load is computed
+    Then the run counts with an unknown effort
+
+  @AC-215 @N-02 @N-06 @poc @deterministic
+  Scenario: On a run, heart rate comes before pace
+    Given the athlete's lactate threshold heart rate is 160
+    And the athlete's maximal aerobic speed is 11 km/h
+    And a flat run with heart rate was imported for Monday
+    When the load is computed
+    Then the run counts with a moderate effort estimated from its heart rate
 
   @AC-201 @N-02 @N-04 @J-03 @poc @deterministic
   Scenario: A hard water-polo match softens the next day's intervals

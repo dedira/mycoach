@@ -16,6 +16,7 @@ from mycoach.errors import ConfigurationError
 from mycoach.heart_rate import HeartRateProfile
 from mycoach.journal import LocalJournal
 from mycoach.load import LoadSummary, load_summary
+from mycoach.performance_references import PerformanceReferences
 from mycoach.rules import LoadRules
 from mycoach.sources.garmin_personal_api import SOURCE_NAME, parse_activity
 from mycoach.store import LocalActivityStore
@@ -93,6 +94,7 @@ def current_summary() -> LoadSummary:
         recorded_activities(),
         LocalJournal(data_directory(), write_lock()).facts(),
         HeartRateProfile.load(heart_rate_path()),
+        PerformanceReferences.load(references_path()),
         LoadRules.load(rules_directory()),
         datetime.now().astimezone().date(),
     )

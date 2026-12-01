@@ -16,7 +16,12 @@ from pathlib import Path
 import pytest
 from pytest_bdd import given, parsers, then, when
 
-from mycoach.application.settings import DATA_DIR_ENV, HEART_RATE_ENV, RULES_DIR_ENV
+from mycoach.application.settings import (
+    DATA_DIR_ENV,
+    HEART_RATE_ENV,
+    REFERENCES_ENV,
+    RULES_DIR_ENV,
+)
 from mycoach.facts import Intensity, SessionFact, SessionStatus, Sport
 from mycoach.heart_rate import HeartRateProfile
 from mycoach.journal import LocalJournal
@@ -44,6 +49,10 @@ MISSING_PROFILE = "no-heart-rate.json"
 
 RULES_DIR = Path(__file__).parents[3] / "knowledge" / "rules"
 """The real coaching rules of the repository."""
+
+REFERENCES_FILE = "training-references.json"
+"""Name of the athlete's training references in the test's directory, absent until a
+scenario writes them, so the athlete's real file is never read."""
 
 TEST_PROFILE = HeartRateProfile(max_bpm=190, resting_bpm=50, coefficient_set=CoefficientSet.MALE)
 """Invented heart rate parameters, so the cross-check runs in the scenarios."""
@@ -98,7 +107,7 @@ class LoadRun:
 
 @pytest.fixture
 def load_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Point the product at an empty data directory, the real rules and a test profile.
+    """Point the product at empty data, the real rules, a test profile and no references.
 
     Args:
         tmp_path: Temporary directory of the test.
@@ -113,6 +122,7 @@ def load_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setenv(DATA_DIR_ENV, str(data_dir))
     monkeypatch.setenv(RULES_DIR_ENV, str(RULES_DIR))
     monkeypatch.setenv(HEART_RATE_ENV, str(profile))
+    monkeypatch.setenv(REFERENCES_ENV, str(tmp_path / REFERENCES_FILE))
     return data_dir
 
 

@@ -38,17 +38,8 @@ DAY_AFTER_RUN_WITHOUT_HEART_RATE = date(2030, 1, 4)
 UNKNOWN_THRESHOLD = "unknown"
 """How a scenario says the athlete wrote no lactate threshold."""
 
-ESTIMATED_EFFORTS = {
-    "a high effort estimated from its heart rate": Intensity.HIGH,
-    "a moderate effort estimated from its heart rate": Intensity.MODERATE,
-}
-"""Band each estimated effort a scenario names stands for."""
 
-UNKNOWN_EFFORT = "an unknown effort"
-"""How a scenario says no effort is known."""
-
-
-def _only(summary: LoadSummary) -> SessionLoad:
+def only_session(summary: LoadSummary) -> SessionLoad:
     """Take the single session of the summary.
 
     Args:
@@ -61,15 +52,16 @@ def _only(summary: LoadSummary) -> SessionLoad:
     return summary.sessions[0]
 
 
-def _is_estimated(session: SessionLoad, band: Intensity) -> None:
-    """Check a session counts with the middle and range of a band, estimated from heart rate.
+def is_estimated(session: SessionLoad, band: Intensity, source: EffortSource) -> None:
+    """Check a session counts with the middle and range of a band, estimated by the coach.
 
     Args:
         session: The session.
         band: The band expected.
+        source: The measure expected behind the estimate.
     """
     anchor = LoadRules.load(RULES_DIR).anchors.for_intensity(band)
-    assert session.effort_source is EffortSource.HEART_RATE
+    assert session.effort_source is source
     assert session.effort == anchor.rpe
     assert (session.lowest_effort, session.highest_effort) == (
         anchor.lowest_rpe,
@@ -130,23 +122,7 @@ def ride_estimated(load_run: LoadRun) -> None:
         load_run: Run of the scenario.
     """
     summary = load_run.result()
-    session = _only(summary)
-    _is_estimated(session, Intensity.MODERATE)
-    assert summary.short.heart_rate_load == session.systemic_load
+    session = only_session(summary)
+    is_estimated(session, Intensity.MODERATE, EffortSource.HEART_RATE)
+    assert summary.short.estimated_load == session.systemic_load
     assert summary.short.sessions_without_load == 0
-
-
-@then(parsers.parse("the run counts with {effort}"))
-def run_counts(load_run: LoadRun, effort: str) -> None:
-    """The run's effort is the band the scenario names, or unknown.
-
-    Args:
-        load_run: Run of the scenario.
-        effort: The effort the scenario names.
-    """
-    session = _only(load_run.result())
-    if effort == UNKNOWN_EFFORT:
-        assert session.effort_source is EffortSource.UNKNOWN
-        assert session.effort is None
-        return
-    _is_estimated(session, ESTIMATED_EFFORTS[effort])
