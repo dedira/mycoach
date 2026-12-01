@@ -178,6 +178,7 @@ export function FetchActivities() {
           type="date"
           value={since}
           max={isoDay(new Date())}
+          disabled={isRunning}
           onChange={(event) => {
             setSince(event.target.value);
           }}

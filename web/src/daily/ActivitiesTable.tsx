@@ -5,7 +5,7 @@
  * and replaces an earlier one. The activities, the facts and the week are then read
  * again.
  */
-import { useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQueryClient } from "@tanstack/react-query";
 import { Gauge, Heart, Pencil, Zap } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
@@ -127,7 +127,12 @@ export function ActivitiesTable() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [saved, setSaved] = useState<Saved | null>(null);
   const [isSending, setSending] = useState(false);
-  const listed = api.useQuery("get", ACTIVITIES_PATH, { params: { query: { page } } });
+  const listed = api.useQuery(
+    "get",
+    ACTIVITIES_PATH,
+    { params: { query: { page } } },
+    { placeholderData: keepPreviousData },
+  );
   const { data } = listed;
   const isFirst = page <= 1 || isSending;
 
@@ -351,7 +356,7 @@ function ActivityRow({
           )}
         </span>
       </div>
-      {isOpen && (
+      {isOpen && activity.rateable && (
         <div role="row">
           <div role="cell">
             <EffortScale
