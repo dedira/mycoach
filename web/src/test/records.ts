@@ -33,8 +33,8 @@ function emptyWindow(days: number, firstDay: string): WindowTotals {
     rated_load: 0,
     level_load: 0,
     level_load_highest: 0,
-    heart_rate_load: 0,
-    heart_rate_load_highest: 0,
+    estimated_load: 0,
+    estimated_load_highest: 0,
     sessions_without_load: 0,
     sessions_without_sport: 0,
     foot_sessions: 0,
@@ -284,6 +284,7 @@ export function fetchedActivity(changes: Partial<Activity> = {}): Activity {
     max_elevation_m: null,
     average_hr_bpm: null,
     max_hr_bpm: null,
+    normalized_power_w: null,
     ...changes,
   };
 }

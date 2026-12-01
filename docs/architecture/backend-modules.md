@@ -70,7 +70,7 @@ flowchart TB
 | Wiring | `application.settings`, `application.training`, `application.model` | Paths from the environment, shared inputs, the gateway wired to the provider |
 | Activities | `activities`, `quality` | The source-independent activity record; plausibility checks that send impossible payloads to quarantine |
 | Understanding | `understanding`, `facts`, `days`, `fact_references` | Model extraction of a message into typed facts, days resolved by code, references to correct facts |
-| Load | `load`, `run_spikes`, `heart_rate`, `heart_rate_effort`, `rules` | Per-session load (sRPE, TRIMP, the effort estimated from heart rate when the athlete gave none), mechanical exposure, windows, run spikes; rules read from `knowledge/rules/` |
+| Load | `load`, `run_spikes`, `heart_rate`, `heart_rate_effort`, `effort_estimate`, `performance_references`, `rules` | Per-session load (sRPE, TRIMP, the effort estimated from heart rate, a ride's power or a flat run's pace when the athlete gave none), mechanical exposure, windows, run spikes; rules read from `knowledge/rules/` |
 | Debrief | `debrief` | Recent activities without effort that an answer can reach, and the single question asking their efforts with an example answer the extraction understands, so every client shows the same |
 | Planning | `planning`, `planning_history`, `guardrails`, `week_plan`, `planning_rules`, `knowledge`, `races`, `constraints`, `clock` | Context for the model, proposal and repair loop, deterministic checks, the week model, the athlete's inputs |
 | Memory | `memory` | Changes the coach may propose to the constraints, applied and validated by code |

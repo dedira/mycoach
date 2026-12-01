@@ -86,6 +86,7 @@ def _activity(day: dt.date, km: float, family: SportFamily = SportFamily.RUNNING
         max_elevation_m=None,
         average_hr_bpm=None,
         max_hr_bpm=None,
+        normalized_power_w=None,
     )
 
 

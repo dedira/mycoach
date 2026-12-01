@@ -17,6 +17,13 @@ class SportFamily(StrEnum):
     OTHER = "other"
 
 
+METRES_PER_KILOMETRE = 1000
+"""Metres in a kilometre."""
+
+ALWAYS_OPTIONAL = frozenset({"normalized_power_w"})
+"""Measurements only some equipment records, never reported as a gap: most activities
+have no power meter."""
+
 ON_FOOT = frozenset({SportFamily.RUNNING, SportFamily.HIKING})
 """Sport families on foot: their distance and elevation load the legs."""
 
@@ -43,6 +50,7 @@ class Activity(BaseModel):
         max_elevation_m: Highest recorded elevation in metres.
         average_hr_bpm: Average heart rate in beats per minute.
         max_hr_bpm: Maximum heart rate in beats per minute.
+        normalized_power_w: Normalized power in watts, from a power meter.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -62,11 +70,13 @@ class Activity(BaseModel):
     max_elevation_m: float | None
     average_hr_bpm: float | None
     max_hr_bpm: float | None
+    normalized_power_w: float | None
 
     def missing_fields(self) -> list[str]:
         """List the optional measurements the source did not provide.
 
         Returns:
-            Names of the fields whose value is `None`, in declaration order.
+            Names of the fields whose value is `None`, in declaration order, apart from
+            those only some equipment records.
         """
-        return [field for field, value in self if value is None]
+        return [field for field, value in self if value is None and field not in ALWAYS_OPTIONAL]

@@ -31,7 +31,7 @@ def test_unrated_recorded_activities_of_the_short_window_newest_first() -> None:
         _fact(TODAY - timedelta(days=2), effort=RATED_EFFORT, minutes=30),
     ]
 
-    summary = load_summary(activities, facts, None, RULES, TODAY)
+    summary = load_summary(activities, facts, None, None, RULES, TODAY)
 
     assert [session.activity_id for session in pending_debriefs(summary).to_ask] == [
         "today",
@@ -43,7 +43,7 @@ def test_nothing_pending_without_activity() -> None:
     """Sessions reported without an activity are never debriefed."""
     facts: list[Fact] = [_fact(TODAY, minutes=30)]
 
-    debrief = pending_debriefs(load_summary([], facts, None, RULES, TODAY))
+    debrief = pending_debriefs(load_summary([], facts, None, None, RULES, TODAY))
 
     assert (debrief.to_ask, debrief.cannot_reach) == ([], [])
 
@@ -57,7 +57,7 @@ def test_activities_no_answer_can_reach_are_set_apart() -> None:
         _activity(TODAY, family=SportFamily.SWIMMING, identifier="swim"),
     ]
 
-    debrief = pending_debriefs(load_summary(activities, [], None, RULES, TODAY))
+    debrief = pending_debriefs(load_summary(activities, [], None, None, RULES, TODAY))
 
     assert [s.activity_id for s in debrief.to_ask] == ["swim"]
     assert sorted(str(s.activity_id) for s in debrief.cannot_reach) == [
@@ -74,7 +74,7 @@ def test_the_debrief_asks_one_question_with_an_example_for_the_newest() -> None:
         _activity(TODAY - timedelta(days=1), identifier="newest"),
     ]
 
-    debrief = pending_debriefs(load_summary(activities, [], None, RULES, TODAY))
+    debrief = pending_debriefs(load_summary(activities, [], None, None, RULES, TODAY))
 
     assert debrief.ask is not None
     assert debrief.ask.question == EFFORT_QUESTION
@@ -85,7 +85,7 @@ def test_the_debrief_asks_one_question_with_an_example_for_the_newest() -> None:
 
 def test_nothing_to_ask_gives_no_question_and_no_example() -> None:
     """With no activity to ask about, the debrief asks nothing."""
-    debrief = pending_debriefs(load_summary([], [], None, RULES, TODAY))
+    debrief = pending_debriefs(load_summary([], [], None, None, RULES, TODAY))
 
     assert debrief.ask is None
     assert debrief.answer_words == {}
@@ -98,7 +98,7 @@ def test_activities_with_an_estimated_effort_are_listed_apart_not_asked() -> Non
         _activity(TODAY - timedelta(days=1), average_hr=None, identifier="without"),
     ]
 
-    debrief = pending_debriefs(load_summary(activities, [], PROFILE, RULES, TODAY))
+    debrief = pending_debriefs(load_summary(activities, [], PROFILE, None, RULES, TODAY))
 
     assert [session.activity_id for session in debrief.to_ask] == ["without"]
     assert [session.activity_id for session in debrief.estimated] == ["with-heart-rate"]
@@ -112,7 +112,7 @@ def test_an_estimated_activity_no_tap_can_reach_is_listed_as_unreachable() -> No
         _activity(TODAY, identifier="evening"),
     ]
 
-    debrief = pending_debriefs(load_summary(activities, [], PROFILE, RULES, TODAY))
+    debrief = pending_debriefs(load_summary(activities, [], PROFILE, None, RULES, TODAY))
 
     assert debrief.estimated == []
     assert {session.activity_id for session in debrief.cannot_reach} == {"morning", "evening"}

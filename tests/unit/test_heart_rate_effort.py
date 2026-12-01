@@ -97,7 +97,7 @@ def test_bounds_out_of_order_are_refused() -> None:
 def test_an_unrated_activity_counts_its_estimated_band_with_its_range() -> None:
     """The load counts the middle of the band, marked as estimated from heart rate."""
     activity = _activity(RIDE_DAY, average_hr=_bpm(0.5))
-    session = load_summary([activity], [], PROFILE, RULES, TODAY).sessions[0]
+    session = load_summary([activity], [], PROFILE, None, RULES, TODAY).sessions[0]
     moderate = RULES.anchors.moderate
 
     assert session.effort_source is EffortSource.HEART_RATE
@@ -112,7 +112,7 @@ def test_the_athletes_effort_replaces_the_estimate() -> None:
     """A rated effort, even given for an activity with heart rate, wins."""
     activity = _activity(RIDE_DAY, average_hr=_bpm(0.5))
     reports = [_fact(RIDE_DAY, effort=RATED_EFFORT)]
-    session = load_summary([activity], reports, PROFILE, RULES, TODAY).sessions[0]
+    session = load_summary([activity], reports, PROFILE, None, RULES, TODAY).sessions[0]
 
     assert session.effort_source is EffortSource.RATED
     assert session.effort == RATED_EFFORT
@@ -122,7 +122,7 @@ def test_a_level_given_by_the_athlete_replaces_the_estimate() -> None:
     """A level the athlete felt wins over a level read from heart rate."""
     activity = _activity(RIDE_DAY, average_hr=_bpm(0.5))
     reports = [_fact(RIDE_DAY, intensity=Intensity.HIGH)]
-    session = load_summary([activity], reports, PROFILE, RULES, TODAY).sessions[0]
+    session = load_summary([activity], reports, PROFILE, None, RULES, TODAY).sessions[0]
 
     assert session.effort_source is EffortSource.LEVEL
 
@@ -138,12 +138,12 @@ def test_a_threshold_outside_the_moderate_bounds_counts_as_unknown() -> None:
 def test_the_window_totals_count_the_estimated_loads_apart() -> None:
     """Estimated loads are summed with their highest value, never lost nor mixed with ratings."""
     activity = _activity(RIDE_DAY, average_hr=_bpm(0.5))
-    summary = load_summary([activity], [], PROFILE, RULES, TODAY)
+    summary = load_summary([activity], [], PROFILE, None, RULES, TODAY)
     session = summary.sessions[0]
     moderate = RULES.anchors.moderate
     assert session.duration_minutes is not None
 
-    assert summary.short.heart_rate_load == session.systemic_load
-    assert summary.short.heart_rate_load_highest == session.duration_minutes * moderate.highest_rpe
+    assert summary.short.estimated_load == session.systemic_load
+    assert summary.short.estimated_load_highest == session.duration_minutes * moderate.highest_rpe
     assert summary.short.rated_load == 0
     assert summary.short.sessions_without_load == 0

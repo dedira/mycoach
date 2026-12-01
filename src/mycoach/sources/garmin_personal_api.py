@@ -73,6 +73,22 @@ SPORT_FAMILIES = {
 """Garmin activity type keys mapped to sport families. Unlisted keys are `OTHER`."""
 
 
+NO_SENSOR_READING = 0.0
+"""What Garmin writes for a heart rate or a power when no sensor recorded it."""
+
+
+def _sensed(value: float | None) -> float | None:
+    """Read a sensor measurement, which Garmin writes as zero when no sensor recorded it.
+
+    Args:
+        value: The measurement Garmin gave.
+
+    Returns:
+        The measurement, None when Garmin gave none or a zero.
+    """
+    return None if value is None or value == NO_SENSOR_READING else value
+
+
 class GarminActivityPayload(BaseModel):
     """Fields MyCoach reads from one activity summary of the activity search.
 
@@ -95,6 +111,7 @@ class GarminActivityPayload(BaseModel):
     max_elevation: float | None = Field(default=None, validation_alias="maxElevation")
     average_hr: float | None = Field(default=None, validation_alias="averageHR")
     max_hr: float | None = Field(default=None, validation_alias="maxHR")
+    normalized_power: float | None = Field(default=None, validation_alias="normPower")
 
     def to_activity(self) -> Activity:
         """Convert the payload into a source-neutral activity.
@@ -116,8 +133,9 @@ class GarminActivityPayload(BaseModel):
             elevation_loss_m=self.elevation_loss,
             min_elevation_m=self.min_elevation,
             max_elevation_m=self.max_elevation,
-            average_hr_bpm=self.average_hr,
-            max_hr_bpm=self.max_hr,
+            average_hr_bpm=_sensed(self.average_hr),
+            max_hr_bpm=_sensed(self.max_hr),
+            normalized_power_w=_sensed(self.normalized_power),
         )
 
 

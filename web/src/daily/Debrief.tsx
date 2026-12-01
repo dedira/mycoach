@@ -40,8 +40,12 @@ interface Tap {
   readonly effort: number;
 }
 
-/** Source of an effort the coach estimated from the average heart rate. */
-const HEART_RATE: SessionLoad["effort_source"] = "heart_rate";
+/** The measure named for each source of an effort the coach estimated. */
+const ESTIMATE_MEASURES: Partial<Record<SessionLoad["effort_source"], string>> = {
+  heart_rate: "heart rate",
+  power: "power",
+  pace: "pace",
+};
 
 /** Said for an activity whose sport the source did not give. */
 const SPORT_UNKNOWN = "sport unknown";
@@ -98,10 +102,10 @@ export function Debrief({ due }: { readonly due: DueToday }) {
       {hasEstimated && (
         <div role="group" aria-labelledby="estimated-title" className="flex flex-col gap-2">
           <span id="estimated-title" className="text-sm font-semibold">
-            Estimated from heart rate
+            Estimated efforts
           </span>
           <span className="text-xs text-muted-foreground">
-            Not asked: the coach estimated these from the average heart rate. Tap an effort to
+            Not asked: the coach estimated these from heart rate, power or pace. Tap an effort to
             correct one.
           </span>
           {ask === null && <Legend ranges={ranges} />}
@@ -130,7 +134,7 @@ export function Debrief({ due }: { readonly due: DueToday }) {
                 <li key={session.activity_id ?? position}>
                   {describe(session, {})}
                   {estimate !== null &&
-                    `, estimated ${String(estimate.effort)}/10 (${String(estimate.lowest)}-${String(estimate.highest)})`}
+                    `, estimated from ${estimate.measure} ${String(estimate.effort)}/10 (${String(estimate.lowest)}-${String(estimate.highest)})`}
                 </li>
               );
             })}
@@ -256,8 +260,8 @@ function Rating({
       <span className="text-sm font-semibold">{describe(session, words)}</span>
       {estimate !== null && (
         <span className="flex items-center gap-2 text-xs text-zinc-700">
-          Estimated: {estimate.effort}/10 <EffortBadge tone={estimate.band} /> ({estimate.lowest}-
-          {estimate.highest})
+          Estimated from {estimate.measure}: {estimate.effort}/10{" "}
+          <EffortBadge tone={estimate.band} /> ({estimate.lowest}-{estimate.highest})
         </span>
       )}
       <div
@@ -293,8 +297,10 @@ function Rating({
   );
 }
 
-/** An effort the coach estimated from heart rate, as shown. */
+/** An effort the coach estimated from an activity's measures, as shown. */
 interface Estimate {
+  /** The measure it was estimated from. */
+  readonly measure: string;
   /** The effort counted, the middle of its band. */
   readonly effort: number;
   /** Its band. */
@@ -306,20 +312,20 @@ interface Estimate {
 }
 
 /**
- * Find the effort the coach estimated for an activity from its heart rate.
+ * Find the effort the coach estimated for an activity from its measures.
  *
  * @param session - The activity's load.
  * @param ranges - The efforts each band covers.
- * @returns The estimate, or `null` when the effort was not estimated from heart rate.
+ * @returns The estimate, or `null` when the effort was not estimated by the coach.
  */
 function estimateOf(session: SessionLoad, ranges: readonly EffortRange[]): Estimate | null {
   const { effort, lowest_effort: lowest, highest_effort: highest } = session;
-  const isEstimated = session.effort_source === HEART_RATE;
-  if (!isEstimated || effort === null || lowest === null || highest === null) {
+  const measure = ESTIMATE_MEASURES[session.effort_source];
+  if (measure === undefined || effort === null || lowest === null || highest === null) {
     return null;
   }
   const band = ranges.find((range) => range.lowest <= effort && effort <= range.highest)?.band;
-  return band === undefined ? null : { effort, band, lowest, highest };
+  return band === undefined ? null : { measure, effort, band, lowest, highest };
 }
 
 /**

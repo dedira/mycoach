@@ -1,6 +1,6 @@
 # 0016: An activity the athlete did not rate counts with an effort estimated from its heart rate
 
-- **Status:** Accepted
+- **Status:** Accepted, extended by ADR 0017 (power and pace)
 - **Date:** 2026-11-29
 - **Related needs:** N-02, N-06, N-07
 - **Related:** AC-208, AC-209, AC-210, AC-306 to AC-312; ADR 0015 (efforts tapped in the debrief); cards `load/session-load-methods` and `load/heart-rate-effort-estimate`

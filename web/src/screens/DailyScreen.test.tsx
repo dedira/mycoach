@@ -199,8 +199,8 @@ describe("DailyScreen", () => {
 
     openDaily();
 
-    const group = await screen.findByRole("group", { name: "Estimated from heart rate" });
-    expect(within(group).getByText(/Estimated: 5\/10/)).toBeInTheDocument();
+    const group = await screen.findByRole("group", { name: "Estimated efforts" });
+    expect(within(group).getByText(/Estimated from heart rate: 5\/10/)).toBeInTheDocument();
     expect(screen.queryByText(/Nothing to debrief/)).toBeNull();
     fireEvent.click(within(group).getByRole("button", { name: "Effort 7 of 10, high" }));
 
@@ -208,10 +208,10 @@ describe("DailyScreen", () => {
     expect(sent).toMatchObject({ activity_id: "1", effort: 7 });
   });
 
-  it("shows the estimate of an activity no tap can reach", async () => {
+  it("shows the estimate of an activity no tap can reach, with its measure", async () => {
     const unreachable = unratedSession({
       effort: 5,
-      effort_source: "heart_rate",
+      effort_source: "power",
       lowest_effort: 4,
       highest_effort: 6,
     });
@@ -221,7 +221,7 @@ describe("DailyScreen", () => {
 
     openDaily();
 
-    expect(await screen.findByText(/estimated 5\/10 \(4-6\)/)).toBeInTheDocument();
+    expect(await screen.findByText(/estimated from power 5\/10 \(4-6\)/)).toBeInTheDocument();
   });
 
   it("reads today again when a tap finds the activity already rated", async () => {

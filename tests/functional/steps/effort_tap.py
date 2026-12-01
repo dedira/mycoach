@@ -40,7 +40,7 @@ SCALE = range(1, 11)
 RIDE_ID = parse_activity(load_garmin_payload(VIRTUAL_RIDE)).source_id
 """Identifier of the recorded indoor ride, as the debrief lists it."""
 
-ESTIMATED_GROUP = "Estimated from heart rate"
+ESTIMATED_GROUP = "Estimated efforts"
 """Name of the debrief's group of activities whose effort was estimated."""
 
 SAVED_TIMEOUT_MS = 10_000
@@ -243,6 +243,6 @@ def shows_estimated(page: Page) -> None:
         page: The athlete's browser tab.
     """
     group = page.get_by_role("region", name="Debrief").get_by_role("group", name=ESTIMATED_GROUP)
-    expect(group).to_contain_text("Estimated: 5/10")
+    expect(group).to_contain_text("Estimated from heart rate: 5/10")
     expect(group).to_contain_text("Moderate")
     expect(group.get_by_role("button", name="Effort 7 of 10,")).to_be_enabled()

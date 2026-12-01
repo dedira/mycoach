@@ -21,6 +21,7 @@ from mycoach.application.settings import (
     CONSTRAINTS_ENV,
     DATA_DIR_ENV,
     HEART_RATE_ENV,
+    REFERENCES_ENV,
     RULES_DIR_ENV,
 )
 from mycoach.constraints import AthleteConstraints, Slot
@@ -143,6 +144,7 @@ def plan_dir(
     monkeypatch.setenv(RULES_DIR_ENV, str(RULES_DIR))
     monkeypatch.setenv(CONSTRAINTS_ENV, str(constraints))
     monkeypatch.setenv(HEART_RATE_ENV, str(tmp_path / "no_heart_rate.json"))
+    monkeypatch.setenv(REFERENCES_ENV, str(tmp_path / "no_training_references.json"))
     freeze_day(MONDAY)
     return data_dir
 
@@ -329,9 +331,13 @@ def monday_run_in_the_morning() -> None:
 
 @given("the proposed week has a run on that Saturday")
 def run_on_saturday() -> None:
-    """The recorded answer of the model holds a run on Saturday."""
-    runs = [day for day, sport, _ in _recorded_sessions() if sport is Sport.RUNNING]
+    """The recorded answer of the model holds a run on Saturday, on the road or on trail."""
+    runs = [day for day, sport, _ in _recorded_sessions() if sport in RUNS]
     assert Weekday.SATURDAY in runs
+
+
+RUNS = frozenset({Sport.RUNNING, Sport.TRAIL_RUNNING})
+"""Sports that count as a run in the recorded answer of the model."""
 
 
 def _recorded_sessions() -> list[tuple[Weekday, Sport, Slot]]:

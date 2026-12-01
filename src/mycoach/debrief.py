@@ -5,7 +5,7 @@ only about the sessions of the short load window, the one an unknown value hurts
 An answer reaches an activity through the load matching, by day and sport family: an
 activity that shares its day and family with another, or whose family mixes sports,
 cannot be reached yet, so it is shown apart instead of being asked about forever. An
-activity whose effort was estimated from its heart rate is not asked about either: it is
+activity whose effort was estimated from its measures is not asked about either: it is
 listed apart, so the athlete can still correct the estimate.
 
 The coach asks for the efforts in a single question, with an example answer the
@@ -22,6 +22,7 @@ from mycoach.activities import SportFamily
 from mycoach.days import WEEKDAY_ORDER, Weekday
 from mycoach.facts import MAX_EFFORT, MIN_EFFORT, Sport
 from mycoach.load import (
+    ESTIMATED,
     FACT_SPORT_FAMILIES,
     EffortSource,
     LoadOrigin,
@@ -49,8 +50,8 @@ ANSWER_WORDS = MappingProxyType(
 """Word the athlete can use for each sport family that an answer can reach, one the
 extraction instructions map to a sport of that family."""
 
-UNSETTLED_SOURCES = frozenset({EffortSource.UNKNOWN, EffortSource.HEART_RATE})
-"""Sources of an effort the athlete did not give: unknown, or estimated from heart rate."""
+UNSETTLED_SOURCES = frozenset({EffortSource.UNKNOWN, *ESTIMATED})
+"""Sources of an effort the athlete did not give: unknown, or estimated by the coach."""
 
 TAPPED_SPORTS = MappingProxyType(
     {
@@ -110,8 +111,9 @@ class Debrief(BaseModel):
 
     Attributes:
         to_ask: Activities an answer can reach, newest day first.
-        estimated: Activities whose effort was estimated from heart rate, which an
-            answer or a tap can still correct, newest day first; they are not asked.
+        estimated: Activities whose effort was estimated from heart rate, power or pace,
+            which an answer or a tap can still correct, newest day first; they are not
+            asked.
         cannot_reach: Activities without the athlete's effort that no answer or tap can
             reach yet, whether their effort is unknown or estimated, newest day first.
         ask: The question asking their efforts, with an example; `None` when there is
@@ -150,11 +152,7 @@ def pending_debriefs(summary: LoadSummary) -> Debrief:
     )
     to_ask = [s for s in unrated if _reachable(s, same_kind)]
     estimated = sorted(
-        (
-            s
-            for s in recorded
-            if s.effort_source is EffortSource.HEART_RATE and _reachable(s, same_kind)
-        ),
+        (s for s in recorded if s.effort_source in ESTIMATED and _reachable(s, same_kind)),
         key=lambda session: session.day,
         reverse=True,
     )

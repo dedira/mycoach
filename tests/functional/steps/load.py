@@ -16,12 +16,17 @@ from pathlib import Path
 import pytest
 from pytest_bdd import given, parsers, then, when
 
-from mycoach.application.settings import DATA_DIR_ENV, HEART_RATE_ENV, RULES_DIR_ENV
+from mycoach.activities import METRES_PER_KILOMETRE
+from mycoach.application.settings import (
+    DATA_DIR_ENV,
+    HEART_RATE_ENV,
+    REFERENCES_ENV,
+    RULES_DIR_ENV,
+)
 from mycoach.facts import Intensity, SessionFact, SessionStatus, Sport
 from mycoach.heart_rate import HeartRateProfile
 from mycoach.journal import LocalJournal
 from mycoach.load import (
-    METRES_PER_KILOMETRE,
     SECONDS_PER_MINUTE,
     EffortSource,
     LoadOrigin,
@@ -44,6 +49,10 @@ MISSING_PROFILE = "no-heart-rate.json"
 
 RULES_DIR = Path(__file__).parents[3] / "knowledge" / "rules"
 """The real coaching rules of the repository."""
+
+REFERENCES_FILE = "training-references.json"
+"""Name of the athlete's training references in the test's directory, absent until a
+scenario writes them, so the athlete's real file is never read."""
 
 TEST_PROFILE = HeartRateProfile(max_bpm=190, resting_bpm=50, coefficient_set=CoefficientSet.MALE)
 """Invented heart rate parameters, so the cross-check runs in the scenarios."""
@@ -98,7 +107,7 @@ class LoadRun:
 
 @pytest.fixture
 def load_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Point the product at an empty data directory, the real rules and a test profile.
+    """Point the product at empty data, the real rules, a test profile and no references.
 
     Args:
         tmp_path: Temporary directory of the test.
@@ -113,6 +122,7 @@ def load_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setenv(DATA_DIR_ENV, str(data_dir))
     monkeypatch.setenv(RULES_DIR_ENV, str(RULES_DIR))
     monkeypatch.setenv(HEART_RATE_ENV, str(profile))
+    monkeypatch.setenv(REFERENCES_ENV, str(tmp_path / REFERENCES_FILE))
     return data_dir
 
 
@@ -126,7 +136,7 @@ def load_run() -> LoadRun:
     return LoadRun()
 
 
-def _import(load_dir: Path, load_run: LoadRun, name: str) -> None:
+def import_recorded(load_dir: Path, load_run: LoadRun, name: str) -> None:
     """Store one recorded activity as a fetch stores it.
 
     Args:
@@ -206,7 +216,7 @@ def recorded_week(load_dir: Path, load_run: LoadRun, freeze_day: Callable[[date]
     """
     freeze_day(WEEK_OF_RECORDED_ACTIVITIES)
     for name in RECORDED_WEEK:
-        _import(load_dir, load_run, name)
+        import_recorded(load_dir, load_run, name)
 
 
 @given(
@@ -311,7 +321,7 @@ def indoor_ride_imported(
         minutes: Duration named by the scenario.
     """
     freeze_day(DAY_AFTER_VIRTUAL_RIDE)
-    _import(load_dir, load_run, VIRTUAL_RIDE)
+    import_recorded(load_dir, load_run, VIRTUAL_RIDE)
     activity = parse_activity(load_run.served[VIRTUAL_RIDE])
     assert round(activity.duration_s / SECONDS_PER_MINUTE) == minutes
     assert activity.start_local.date() == VIRTUAL_RIDE_DAY
@@ -361,7 +371,7 @@ def ride_imported(load_dir: Path, load_run: LoadRun, product: Product, minutes: 
         product: The product's API.
         minutes: Duration named by the scenario.
     """
-    _import(load_dir, load_run, MOUNTAIN_BIKE_RIDE)
+    import_recorded(load_dir, load_run, MOUNTAIN_BIKE_RIDE)
     activity = parse_activity(load_run.served[MOUNTAIN_BIKE_RIDE])
     assert round(activity.duration_s / SECONDS_PER_MINUTE) == minutes
     assert activity.start_local.date() == SCENARIO_DAYS["Friday"]
