@@ -1,8 +1,9 @@
 /**
  * The strip of the current week: each day's planned sessions and fixed commitments with
- * their effort band, whether the week passes the rules, and the buttons that ask the
- * coach to replan the rest of it or to plan next week; once replanned, the days changed
- * and the coach's reason.
+ * their effort band, length and distance, the brief of each session from today on,
+ * whether the week passes the rules, and the buttons that ask the coach to replan the
+ * rest of it or to plan next week; once replanned, the days changed and the coach's
+ * reason.
  */
 import { useState } from "react";
 
@@ -11,7 +12,7 @@ import type { components } from "@/api/schema";
 import { ReadProblem } from "@/components/ReadProblem";
 import { EffortBadge, REST, type Tone } from "@/components/EffortBadge";
 import { Card } from "@/components/ui/card";
-import { DISPLAY_LOCALE, formatMinutes, parseDay } from "@/format";
+import { DISPLAY_LOCALE, formatKilometres, formatMinutes, parseDay } from "@/format";
 import { cn } from "@/lib/utils";
 
 import { isoDay, weekDays } from "./days";
@@ -24,12 +25,14 @@ type PlannedWeek = components["schemas"]["PlannedWeek"];
 interface DayItem {
   /** Its name. */
   readonly name: string;
-  /** Its duration and zone, as shown. */
+  /** Its duration, and distance when planned, as shown. */
   readonly detail: string;
   /** Its effort band, as the API gives it; `null` when unknown. */
   readonly tone: Tone | null;
   /** The zone, shown beside the band. */
   readonly zone: string | undefined;
+  /** What the session is for and how to run it, shown from today on; `null` otherwise. */
+  readonly brief: string | null;
 }
 
 /** How a day is named in the strip, such as "Thu 26". */
@@ -125,13 +128,15 @@ function Days({
   const bands = new Map(week.zone_bands.map((zoneBand) => [zoneBand.zone, zoneBand.band]));
   const today = isoDay(new Date());
   const days = weekDays(week.week_start).map((day) => {
+    const isComing = day >= today;
     const sessions: DayItem[] = (plan?.sessions ?? [])
       .filter((session) => session.day === day)
       .map((session) => ({
         name: session.title,
-        detail: formatMinutes(session.duration_minutes),
+        detail: lengthOf(session),
         tone: bands.get(session.zone) ?? null,
         zone: `zone ${String(session.zone)}`,
+        brief: isComing ? session.description : null,
       }));
     const commitments: DayItem[] = (plan?.commitments ?? [])
       .filter((commitment) => commitment.day === day)
@@ -143,6 +148,7 @@ function Days({
             : formatMinutes(commitment.duration_minutes),
         tone: commitment.intensity,
         zone: undefined,
+        brief: null,
       }));
     return {
       day,
@@ -155,7 +161,7 @@ function Days({
     return <p className="m-0 text-sm text-muted-foreground">No plan for this week yet.</p>;
   }
   return (
-    <ul className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-2 p-0">
+    <ul className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-2 p-0">
       {days.map(({ day, items, isToday, isChanged }) => (
         <li
           key={day}
@@ -183,10 +189,29 @@ function Days({
                   {...(item.zone === undefined ? {} : { suffix: item.zone })}
                 />
               )}
+              {item.brief !== null && (
+                <p className="m-0 text-xs leading-relaxed text-zinc-700">{item.brief}</p>
+              )}
             </div>
           ))}
         </li>
       ))}
     </ul>
   );
+}
+
+/**
+ * Write the length of a planned session: its duration, and its distance when planned.
+ *
+ * @param session - The session.
+ * @returns The length, such as "50 min · 8.0 km".
+ */
+function lengthOf(session: components["schemas"]["PlannedSession"]): string {
+  const { distance_km: kilometres } = session;
+  const hasDistance = kilometres !== null;
+  const parts = [formatMinutes(session.duration_minutes)];
+  if (hasDistance) {
+    parts.push(formatKilometres(kilometres));
+  }
+  return parts.join(" · ");
 }

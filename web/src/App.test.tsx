@@ -18,7 +18,7 @@ describe("App", () => {
     render(<App retryDelayMs={0} />);
 
     expect(screen.getByRole("heading", { name: "MyCoach" })).toBeInTheDocument();
-    expect(await screen.findByRole("heading", { name: "Today's brief" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Activities" })).toBeInTheDocument();
   });
 
   it("says an unknown address leads to no screen, with the way back", () => {

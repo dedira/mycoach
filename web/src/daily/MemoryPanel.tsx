@@ -1,6 +1,6 @@
 /**
- * The memory's side of the daily view: the changes waiting for the athlete, what the
- * coach remembers, and the facts it recorded lately, each one removable.
+ * The memory's tabs of the daily view: the changes waiting for the athlete and what the
+ * coach remembers; and apart, the facts it recorded lately, each one removable.
  */
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -20,7 +20,7 @@ type ReferencedFact = components["schemas"]["ReferencedFact"];
 const RECENT_FACTS = 6;
 
 /**
- * Show the memory and the recent facts.
+ * Show the changes waiting for the athlete and what the coach remembers.
  *
  * @returns The panel.
  */
@@ -45,7 +45,6 @@ export function MemoryPanel() {
         )}
         {memory.data !== undefined && <Remembered memory={memory.data} />}
       </Card>
-      <RecentFacts />
     </div>
   );
 }
@@ -160,7 +159,7 @@ function Remembered({ memory }: { readonly memory: MemoryView }) {
  *
  * @returns The card.
  */
-function RecentFacts() {
+export function RecentFacts() {
   const queryClient = useQueryClient();
   const facts = api.useQuery("get", FACTS_PATH);
   const remove = api.useMutation("post", "/api/v1/facts/removals", { onSettled: refreshFacts });
