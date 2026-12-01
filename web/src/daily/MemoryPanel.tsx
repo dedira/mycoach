@@ -4,7 +4,7 @@
  */
 import { useQueryClient } from "@tanstack/react-query";
 
-import { api, FACTS_PATH, MEMORY_PATH, TODAY_PATH, WEEK_PATH } from "@/api/client";
+import { ACTIVITIES_PATH, api, FACTS_PATH, MEMORY_PATH, WEEK_PATH } from "@/api/client";
 import type { components } from "@/api/schema";
 import { describeFact, SESSION_FACT } from "@/chat/describeFact";
 import { ProblemMessage } from "@/components/ProblemMessage";
@@ -167,14 +167,14 @@ function RecentFacts() {
 
   /**
    * Read the facts again once a removal is answered, refused too: a refusal means the
-   * list changed, and only a fresh list can be removed from. What is due today is read
-   * again as well, since a removed effort reopens its debrief, and so is the week, whose
-   * checks read the facts.
+   * list changed, and only a fresh list can be removed from. The activities are read
+   * again as well, since a removed effort changes the one an activity counts, and so is
+   * the week, whose checks read the facts.
    */
   function refreshFacts(): void {
-    void queryClient.invalidateQueries({ queryKey: ["get", FACTS_PATH] });
-    void queryClient.invalidateQueries({ queryKey: ["get", TODAY_PATH] });
-    void queryClient.invalidateQueries({ queryKey: ["get", WEEK_PATH] });
+    for (const path of [FACTS_PATH, ACTIVITIES_PATH, WEEK_PATH]) {
+      void queryClient.invalidateQueries({ queryKey: ["get", path] });
+    }
   }
   const recent: ReferencedFact[] = (facts.data?.facts ?? []).slice(-RECENT_FACTS).reverse();
   const hasNone = facts.data !== undefined && recent.length === 0;

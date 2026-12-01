@@ -1,6 +1,7 @@
 /**
  * Tests of the daily view against a simulated API answering with the contract's
- * records: the week, today's brief and debrief, the memory and the recent facts.
+ * records: the week, today's brief, the activities and their efforts, the memory and
+ * the recent facts.
  */
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
@@ -160,7 +161,7 @@ describe("DailyScreen", () => {
     fireEvent.click(badge);
     fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, moderate" }));
 
-    expect(await screen.findByText("Saved for Indoor ride: 5/10")).toBeInTheDocument();
+    expect(await screen.findByText(/Saved for Indoor ride, .*: 5\/10/)).toBeInTheDocument();
     expect(sent).toMatchObject({ activity_id: "1", effort: 5 });
     await waitFor(() => {
       expect(activityReads).toBeGreaterThan(1);
@@ -196,7 +197,7 @@ describe("DailyScreen", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Effort 7 of 10, high" }));
 
-    expect(await screen.findByText("Saved for Indoor ride: 7/10")).toBeInTheDocument();
+    expect(await screen.findByText(/Saved for Indoor ride, .*: 7\/10/)).toBeInTheDocument();
     expect(sent).toMatchObject({ activity_id: "1", effort: 7 });
   });
 
@@ -258,9 +259,13 @@ describe("DailyScreen", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Indoor ride/ }));
     fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, moderate" }));
     expect(await screen.findByText(removed.detail)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Effort 5 of 10, moderate" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
     fireEvent.click(await screen.findByRole("button", { name: "Effort 5 of 10, moderate" }));
 
-    expect(await screen.findByText("Saved for Indoor ride: 5/10")).toBeInTheDocument();
+    expect(await screen.findByText(/Saved for Indoor ride, .*: 5\/10/)).toBeInTheDocument();
     expect(tapIds).toHaveLength(2);
     expect(tapIds[1]).not.toBe(tapIds[0]);
   });
@@ -286,7 +291,7 @@ describe("DailyScreen", () => {
     expect(await screen.findByText(busy.detail)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, moderate" }));
 
-    expect(await screen.findByText("Saved for Indoor ride: 5/10")).toBeInTheDocument();
+    expect(await screen.findByText(/Saved for Indoor ride, .*: 5\/10/)).toBeInTheDocument();
     expect(tapIds).toHaveLength(2);
     expect(tapIds[1]).toBe(tapIds[0]);
   });
@@ -392,6 +397,7 @@ describe("DailyScreen", () => {
     openDaily();
 
     expect(await screen.findByText(/cannot read: 2026-02-30/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Fetch latest activities" })).toBeEnabled();
     expect(screen.getByLabelText("Message to the coach")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Waiting for you" })).toBeInTheDocument();
     spy.mockRestore();

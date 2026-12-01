@@ -55,7 +55,7 @@ Feature: Reading activities from the activity source
     Given an activity whose elevation data cannot be true, such as 12,600 m of gain over 9 km
     When the athlete asks for the activities since 1 January 2030 from the daily view
     Then the daily view says the activities came from Tuesday 1 January to Tuesday 29 January
-    And the activities table lists the plausible run of Wednesday 2 January, with its effort
+    And the activities table lists the plausible run of Wednesday 2 January, its effort unknown without a heart rate profile
 
   @AC-707 @N-06 @poc @deterministic
   Scenario: A source failure is said in the daily view

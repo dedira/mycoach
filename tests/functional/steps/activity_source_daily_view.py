@@ -5,7 +5,6 @@ Garmin is replaced at its real address by the recorded payloads, as for the API 
 the day is set so that the window of the last 28 days holds them all.
 """
 
-import re
 import time
 from collections.abc import Iterator
 from datetime import UTC, datetime
@@ -68,6 +67,9 @@ PICKED_SENTENCE = "from Tuesday 1 January to Tuesday 29 January"
 
 PLAUSIBLE_RUN_DAY = "Wed 2 Jan"
 """How the activities table writes the day of the plausible run."""
+
+UNKNOWN_EFFORT = "Unknown"
+"""What the effort badge says of an activity whose effort the coach cannot estimate."""
 
 REFUSED_KEY = "personal API key"
 """What the daily view names when the activity source refuses the key."""
@@ -161,9 +163,12 @@ def says_picked_window(page: Page) -> None:
     expect(page.get_by_text(PICKED_SENTENCE)).to_be_visible(timeout=OUTCOME_TIMEOUT_MS)
 
 
-@then("the activities table lists the plausible run of Wednesday 2 January, with its effort")
+@then(
+    "the activities table lists the plausible run of Wednesday 2 January, its effort unknown"
+    " without a heart rate profile"
+)
 def lists_plausible_run(page: Page) -> None:
-    """The table, read again once the fetch ended, holds the run and an effort badge.
+    """The table, read again once the fetch ended, holds the run with an Unknown badge.
 
     Args:
         page: The athlete's browser tab.
@@ -171,7 +176,7 @@ def lists_plausible_run(page: Page) -> None:
     table = page.get_by_role("table", name="Activities")
     row = table.get_by_role("row").filter(has_text=PLAUSIBLE_RUN_DAY)
     expect(row).to_have_count(1, timeout=OUTCOME_TIMEOUT_MS)
-    expect(row.get_by_role("button")).to_have_accessible_name(re.compile(r"effort|of 10"))
+    expect(row.get_by_role("cell").last).to_have_text(UNKNOWN_EFFORT)
 
 
 @then("the daily view says how many activities came, over which days, and how many were set aside")

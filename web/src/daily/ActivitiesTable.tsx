@@ -24,8 +24,6 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { formatDay, formatKilometres, formatMinutes, formatShortDay } from "@/format";
 import { cn } from "@/lib/utils";
 
-import { FetchActivities } from "./FetchActivities";
-
 type ListedActivity = components["schemas"]["ListedActivity"];
 type EffortRange = components["schemas"]["EffortRange"];
 type EffortSource = ListedActivity["effort_source"];
@@ -85,18 +83,21 @@ const UNKNOWN = "Unknown";
 const COLUMNS = "grid grid-cols-[110px_minmax(0,1fr)_80px_80px_150px] items-center gap-3";
 
 /**
- * Show the activities and their efforts.
+ * Show the panel of the activities: its title, the fetch, and the list.
  *
+ * @param props - What the panel holds.
+ * @param props.fetch - The fetch of activities, shown in the header; kept apart from
+ * the list, so it still works when the list cannot show its data.
+ * @param props.children - The list of activities.
  * @returns The panel.
  */
-export function ActivitiesTable() {
-  const [page, setPage] = useState(1);
-  const [openId, setOpenId] = useState<string | null>(null);
-  const [saved, setSaved] = useState<Saved | null>(null);
-  const listed = api.useQuery("get", ACTIVITIES_PATH, { params: { query: { page } } });
-  const { data } = listed;
-  const isFirst = page <= 1;
-  const isLast = data === undefined || page >= data.page_count;
+export function ActivitiesPanel({
+  fetch,
+  children,
+}: {
+  readonly fetch: ReactNode;
+  readonly children: ReactNode;
+}) {
   return (
     <Card aria-labelledby="activities-title" className="gap-3.5">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -106,11 +107,42 @@ export function ActivitiesTable() {
             Tap an effort to rate or correct it.
           </span>
         </div>
-        <FetchActivities />
+        {fetch}
       </div>
+      {children}
+    </Card>
+  );
+}
+
+/**
+ * Show the activities and their efforts, a page at a time.
+ *
+ * @returns The list.
+ */
+export function ActivitiesTable() {
+  const [page, setPage] = useState(1);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [saved, setSaved] = useState<Saved | null>(null);
+  const listed = api.useQuery("get", ACTIVITIES_PATH, { params: { query: { page } } });
+  const { data } = listed;
+  const isFirst = page <= 1;
+
+  /**
+   * Show another page, its scales closed and nothing said saved.
+   *
+   * @param next - The page to show.
+   */
+  function turnTo(next: number): void {
+    setOpenId(null);
+    setSaved(null);
+    setPage(next);
+  }
+  const isLast = data === undefined || page >= data.page_count;
+  return (
+    <>
       {saved !== null && (
         <span role="status" className="text-xs font-medium text-zinc-700">
-          Saved for {saved.activity}: {saved.effort}/10
+          Saved for {saved.activity}: {saved.effort}/10.
         </span>
       )}
       {data !== undefined && <Legend ranges={data.effort_bands} />}
@@ -143,11 +175,12 @@ export function ActivitiesTable() {
                 isFirstRow={position === 0}
                 isOpen={openId === activity.activity_id}
                 onToggle={() => {
+                  setSaved(null);
                   setOpenId(openId === activity.activity_id ? null : activity.activity_id);
                 }}
                 onSaved={(effort) => {
                   setOpenId(null);
-                  setSaved({ activity: nameOf(activity), effort });
+                  setSaved({ activity: describe(activity), effort });
                 }}
               />
             ))}
@@ -169,8 +202,7 @@ export function ActivitiesTable() {
               size="sm"
               disabled={isFirst}
               onClick={() => {
-                setOpenId(null);
-                setPage(page - 1);
+                turnTo(page - 1);
               }}
             >
               Previous
@@ -183,8 +215,7 @@ export function ActivitiesTable() {
               size="sm"
               disabled={isLast}
               onClick={() => {
-                setOpenId(null);
-                setPage(page + 1);
+                turnTo(page + 1);
               }}
             >
               Next
@@ -192,7 +223,7 @@ export function ActivitiesTable() {
           </div>
         </nav>
       )}
-    </Card>
+    </>
   );
 }
 
@@ -290,7 +321,7 @@ function ActivityRow({
           {activity.rateable ? (
             <button
               type="button"
-              aria-label={`${nameOf(activity)}, ${formatDay(day)}: ${said}. ${isKnown ? "Change it" : "Rate it"}`}
+              aria-label={`${describe(activity)}: ${said}. ${isKnown ? "Change it" : "Rate it"}`}
               aria-expanded={isOpen}
               onClick={onToggle}
               className="flex min-h-8 cursor-pointer items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -391,7 +422,7 @@ function EffortScale({
       body: { tap_id: sent.tapId, activity_id: activity.activity_id, effort: sent.effort },
     });
   }
-  const picked = tap?.effort ?? current;
+  const picked = rate.isError ? current : (tap?.effort ?? current);
   const efforts = ranges.flatMap((range) =>
     Array.from({ length: range.highest - range.lowest + 1 }, (_, offset) => ({
       value: range.lowest + offset,
@@ -441,6 +472,16 @@ function EffortScale({
  */
 function bandOf(effort: number, ranges: readonly EffortRange[]): Band | undefined {
   return ranges.find((range) => range.lowest <= effort && effort <= range.highest)?.band;
+}
+
+/**
+ * Describe an activity in a few words: its name and its day.
+ *
+ * @param activity - The activity.
+ * @returns The description, such as "Indoor ride, Thursday 26 November".
+ */
+function describe(activity: ListedActivity): string {
+  return `${nameOf(activity)}, ${formatDay(activity.start_local.slice(0, 10))}`;
 }
 
 /**

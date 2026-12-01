@@ -1,4 +1,4 @@
-"""Steps of `acceptance/daily-loop.feature` about an effort tapped in the debrief.
+"""Steps of `acceptance/daily-loop.feature` about an effort tapped in the activities table.
 
 The athlete's browser opens the daily view served by the API and taps an effort, or the
 same tap is sent twice to the API, as a double tap or a retry does. The model is
@@ -36,7 +36,7 @@ EFFORTS = "/efforts"
 """Route recording an effort tapped on a recorded activity."""
 
 SCALE = range(1, 11)
-"""Efforts the debrief offers on each activity."""
+"""Efforts the scale of an activity offers."""
 
 RIDE_ID = parse_activity(load_garmin_payload(VIRTUAL_RIDE)).source_id
 """Identifier of the recorded indoor ride, as the app lists it."""

@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict
 
 from mycoach.activities import METRES_PER_KILOMETRE, SportFamily
 from mycoach.application.settings import rules_directory
-from mycoach.application.training import every_session, recorded_activities
+from mycoach.application.training import session_history
 from mycoach.debrief import rateable_activities
 from mycoach.load import SECONDS_PER_MINUTE, EffortSource
 from mycoach.rules import EffortRange, RpeCategoryAnchors
@@ -93,14 +93,13 @@ def activity_page(page: int) -> ActivityPage:
     Raises:
         MyCoachError: A stored file, the rules or the profile cannot be read.
     """
-    activities = sorted(recorded_activities(), key=lambda a: a.start_local, reverse=True)
-    sessions = every_session()
-    loads = {s.activity_id: s for s in sessions if s.activity_id is not None}
-    rateable = {s.activity_id for s in rateable_activities(sessions)}
+    history = session_history()
+    recorded = sorted(history.recorded, key=lambda r: r.activity.start_local, reverse=True)
+    rateable = {s.activity_id for s in rateable_activities(history.sessions)}
     first = (page - 1) * PAGE_SIZE
     listed = []
-    for activity in activities[first : first + PAGE_SIZE]:
-        load = loads[activity.source_id]
+    for session in recorded[first : first + PAGE_SIZE]:
+        activity, load = session.activity, session.load
         distance = activity.distance_m
         listed.append(
             ListedActivity(
@@ -121,8 +120,8 @@ def activity_page(page: int) -> ActivityPage:
     return ActivityPage(
         activities=listed,
         page=page,
-        page_count=max(1, math.ceil(len(activities) / PAGE_SIZE)),
-        total=len(activities),
-        first_day=activities[-1].start_local.date() if activities else None,
+        page_count=max(1, math.ceil(len(recorded) / PAGE_SIZE)),
+        total=len(recorded),
+        first_day=recorded[-1].activity.start_local.date() if recorded else None,
         effort_bands=RpeCategoryAnchors.load(rules_directory()).ranges(),
     )

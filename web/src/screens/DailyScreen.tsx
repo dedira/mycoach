@@ -17,7 +17,8 @@ import {
 } from "@/api/client";
 import { MockTag } from "@/components/MockTag";
 import { ScreenBoundary } from "@/components/ScreenBoundary";
-import { ActivitiesTable } from "@/daily/ActivitiesTable";
+import { ActivitiesPanel, ActivitiesTable } from "@/daily/ActivitiesTable";
+import { FetchActivities } from "@/daily/FetchActivities";
 import { MemoryPanel } from "@/daily/MemoryPanel";
 import { TodayPanel } from "@/daily/TodayPanel";
 import { WeekStrip } from "@/daily/WeekStrip";
@@ -32,8 +33,11 @@ const TODAY_LABEL = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
   month: "long",
 });
 
-/** What the activities table and its fetch read. */
-const ACTIVITIES_READS = [ACTIVITIES_PATH, FETCHES_LATEST_PATH, FETCH_JOB_PATH];
+/** What the activities table reads. */
+const ACTIVITIES_READS = [ACTIVITIES_PATH];
+
+/** What the fetch of activities reads. */
+const FETCH_READS = [FETCHES_LATEST_PATH, FETCH_JOB_PATH];
 
 /** What the week strip reads. */
 const WEEK_READS = [WEEK_PATH, "/api/v1/week-proposals/{job_id}"];
@@ -67,9 +71,17 @@ export function DailyScreen() {
       </PanelBoundary>
       <div className="flex flex-wrap items-start gap-5">
         <div className="min-w-0 flex-[999_1_620px]">
-          <PanelBoundary reads={ACTIVITIES_READS}>
-            <ActivitiesTable />
-          </PanelBoundary>
+          <ActivitiesPanel
+            fetch={
+              <PanelBoundary reads={FETCH_READS}>
+                <FetchActivities />
+              </PanelBoundary>
+            }
+          >
+            <PanelBoundary reads={ACTIVITIES_READS}>
+              <ActivitiesTable />
+            </PanelBoundary>
+          </ActivitiesPanel>
         </div>
         <div className="flex max-w-[520px] min-w-0 flex-[1_1_380px] flex-col gap-5">
           <PanelBoundary reads={TODAY_READS}>
