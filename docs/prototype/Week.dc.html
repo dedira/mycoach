@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Week</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#18181b}a:hover{color:#3f3f46}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #fafafa; color: #09090b; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column">
+  <div style="flex-grow: 1; overflow-y: auto; padding: 24px 20px 16px; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; justify-content: space-between; align-items: flex-end">
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: 13px; font-weight: 500; color: #52525b">23 to 29 November · week 3 of the build</span>
+        <h1 style="margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.02em">Week</h1>
+      </div>
+    </div>
+
+    <div role="tablist" aria-label="Week" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); background: #f4f4f5; border-radius: 8px; padding: 4px">
+      <button role="tab" aria-selected="{{ isThis }}" onClick="{{ showThis }}" style="{{ thisTab }}">This week</button>
+      <button role="tab" aria-selected="{{ isNext }}" onClick="{{ showNext }}" style="{{ nextTab }}">Next week</button>
+    </div>
+
+    <sc-if value="{{ isThis }}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-direction: column; gap: 14px">
+        <div style="background: #ffffff; border: 1px solid #e4e4e7; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px">
+          <div style="display: flex; justify-content: space-between; align-items: baseline">
+            <span style="font-size: 14px; font-weight: 600">Load of the week</span>
+            <span style="font-size: 13px; color: #52525b">62% of the planned load</span>
+          </div>
+          <div style="height: 8px; border-radius: 4px; background: #f4f4f5; overflow: hidden" aria-hidden="true">
+            <div style="width: 62%; height: 8px; background: #18181b"></div>
+          </div>
+          <span style="font-size: 12px; color: #14532d">Passes every rule: load increase, rest days, long run</span>
+        </div>
+
+        <div style="background: #ffffff; border: 1px solid #e4e4e7; border-radius: 12px; overflow: hidden">
+          <sc-for list="{{ days }}" as="day" hint-placeholder-count="7">
+            <div style="{{ day.rowStyle }}">
+              <div style="width: 40px; display: flex; flex-direction: column">
+                <span style="font-size: 12px; font-weight: 600; color: #52525b">{{ day.weekday }}</span>
+                <span style="font-size: 12px; color: #71717a">{{ day.date }}</span>
+              </div>
+              <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0">
+                <span style="font-size: 14px; font-weight: 500">{{ day.session }}</span>
+                <span style="font-size: 12px; color: #52525b">{{ day.detail }}</span>
+              </div>
+              <span style="{{ day.badgeStyle }}">{{ day.badge }}</span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ isNext }}" hint-placeholder-val="{{ false }}">
+      <div style="background: #ffffff; border: 1px solid #e4e4e7; border-radius: 12px; padding: 20px 16px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start">
+        <span style="font-size: 16px; font-weight: 600">Next week is not planned yet</span>
+        <span style="font-size: 14px; line-height: 1.5; color: #52525b">The coach plans it from this week's load, your memory and your races. It takes a minute or two; you can leave the screen meanwhile.</span>
+        <button style="height: 44px; padding: 0 18px; border-radius: 8px; border: none; background: #18181b; color: #fafafa; font: inherit; font-size: 14px; font-weight: 600">Plan next week</button>
+      </div>
+    </sc-if>
+  </div>
+
+  <nav aria-label="Screens" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid #e4e4e7; background: #ffffff; padding: 6px 8px 14px">
+    <a href="Today.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; font-size: 11px; font-weight: 500; color: #71717a; text-decoration: none">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+      Today
+    </a>
+    <a href="Chat.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; font-size: 11px; font-weight: 500; color: #71717a; text-decoration: none">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+      Chat
+    </a>
+    <a href="Week.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; font-size: 11px; font-weight: 600; color: #09090b; text-decoration: none">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path></svg>
+      Week
+    </a>
+    <a href="Memory.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; font-size: 11px; font-weight: 500; color: #71717a; text-decoration: none">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"></path><path d="M9 21h6"></path></svg>
+      Memory
+    </a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { tab: 'this' };
+  }
+  renderVals() {
+    const isThis = this.state.tab === 'this';
+    const tab = (on) => 'height: 36px; border: none; border-radius: 6px; font: inherit; font-size: 13px; font-weight: 500; background: ' + (on ? '#ffffff' : 'transparent') + '; color: ' + (on ? '#09090b' : '#52525b') + '; box-shadow: ' + (on ? '0 1px 2px rgba(0,0,0,0.08)' : 'none');
+    const bands = {
+      rest: { label: 'Rest', tint: '#f4f4f5', ink: '#3f3f46' },
+      easy: { label: 'Easy', tint: '#dbeafe', ink: '#1e3a8a' },
+      moderate: { label: 'Moderate', tint: '#dcfce7', ink: '#14532d' },
+      high: { label: 'High', tint: '#ffedd5', ink: '#7c2d12' },
+      maximal: { label: 'Maximal', tint: '#fee2e2', ink: '#7f1d1d' }
+    };
+    const raw = [
+      { weekday: 'Mon', date: '23', session: 'Rest', detail: 'Recovery', band: 'rest' },
+      { weekday: 'Tue', date: '24', session: 'Trail run, hills', detail: '1 h 10 · 6 x 3 min uphill · done', band: 'high' },
+      { weekday: 'Tue', date: '24', session: 'Water-polo', detail: 'Club training, evening · done', band: 'maximal' },
+      { weekday: 'Wed', date: '25', session: 'Indoor ride', detail: '45 min, zone 2 · done', band: 'easy' },
+      { weekday: 'Thu', date: '26', session: 'Easy run · today', detail: '50 min, zone 2, flat', band: 'easy', isToday: true },
+      { weekday: 'Fri', date: '27', session: 'Rest', detail: 'No training on Fridays', band: 'rest' },
+      { weekday: 'Sat', date: '28', session: 'Group ride', detail: '3 h, zone 2, with friends', band: 'easy' },
+      { weekday: 'Sun', date: '29', session: 'Long run', detail: '1 h 30, zone 2, last 20 min in zone 3', band: 'moderate' }
+    ];
+    const days = raw.map((day, position) => {
+      const band = bands[day.band];
+      const isToday = day.isToday === true;
+      return Object.assign({}, day, {
+        badge: band.label,
+        badgeStyle: 'font-size: 11px; font-weight: 600; border-radius: 6px; padding: 3px 8px; background: ' + band.tint + '; color: ' + band.ink,
+        rowStyle: 'display: flex; gap: 12px; align-items: center; padding: 12px 14px;' + (position > 0 ? ' border-top: 1px solid #e4e4e7;' : '') + (isToday ? ' background: #fafafa; box-shadow: inset 3px 0 0 #18181b;' : '')
+      });
+    });
+    return {
+      isThis: isThis,
+      isNext: !isThis,
+      thisTab: tab(isThis),
+      nextTab: tab(!isThis),
+      showThis: () => this.setState({ tab: 'this' }),
+      showNext: () => this.setState({ tab: 'next' }),
+      days: days
+    };
+  }
+}
+</script>
+</body>
+</html>

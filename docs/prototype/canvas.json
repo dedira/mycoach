@@ -1,0 +1,26 @@
+{
+  "v": 3,
+  "createdOnFiles": {"v": 1, "at": "2026-11-28T10:00:00Z"},
+  "title": "MyCoach web app prototype",
+  "launch": {"view": "canvas"},
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {"x": 0, "y": 0, "w": 390, "h": 844, "title": "Onboarding 1: profile", "is_interactive": true, "radius": 24},
+    "Goals.dc.html": {"x": 470, "y": 0, "w": 390, "h": 844, "title": "Onboarding 2: goals", "is_interactive": true, "radius": 24},
+    "Constraints.dc.html": {"x": 940, "y": 0, "w": 390, "h": 844, "title": "Onboarding 3: constraints and health", "is_interactive": true, "radius": 24},
+    "Today.dc.html": {"x": 0, "y": 1264, "w": 390, "h": 844, "title": "Today", "is_interactive": true, "radius": 24},
+    "Chat.dc.html": {"x": 470, "y": 1264, "w": 390, "h": 844, "title": "Chat", "is_interactive": true, "radius": 24},
+    "Week.dc.html": {"x": 940, "y": 1264, "w": 390, "h": 844, "title": "Week", "is_interactive": true, "radius": 24},
+    "Memory.dc.html": {"x": 1410, "y": 1264, "w": 390, "h": 844, "title": "Memory", "is_interactive": true, "radius": 24},
+    "Facts.dc.html": {"x": 1880, "y": 1264, "w": 390, "h": 844, "title": "Recorded facts", "is_interactive": true, "radius": 24},
+    "Desktop.dc.html": {"x": 0, "y": 2528, "w": 1440, "h": 900, "title": "Desktop: daily use in one view", "is_interactive": true, "expand": "fill"}
+  },
+  "order": ["Main.dc.html", "Goals.dc.html", "Constraints.dc.html", "Today.dc.html", "Chat.dc.html", "Week.dc.html", "Memory.dc.html", "Facts.dc.html", "Desktop.dc.html"],
+  "notes": {
+    "onboarding": {"x": 0, "y": -300, "text": "Onboarding: confirmed once", "kind": "title1", "maxW": 1330},
+    "daily": {"x": 0, "y": 964, "text": "Daily use: under a minute", "kind": "title1", "maxW": 2270},
+    "desktop": {"x": 0, "y": 2228, "text": "Desktop: daily use in one view", "kind": "title1", "maxW": 1440},
+    "about": {"x": 1410, "y": -300, "text": "Sober look in the spirit of shadcn/ui: zinc neutrals, Inter, thin borders, 8 px radius, one dark primary button. All data is invented and generic. Follow the links in Play to walk the flow.", "w": 420, "size": "m"}
+  },
+  "designSystems": []
+}

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Onboarding: goals</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#18181b}a:hover{color:#3f3f46}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #ffffff; color: #09090b; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; padding: 24px 20px 20px">
+  <div style="display: flex; align-items: center; justify-content: space-between">
+    <a href="Main.dc.html" style="font-size: 13px; font-weight: 500; color: #52525b; text-decoration: none; padding: 10px 0">Back</a>
+    <span style="font-size: 13px; font-weight: 500; color: #52525b">Step 2 of 3</span>
+    <div style="display: flex; gap: 6px" aria-hidden="true">
+      <div style="width: 28px; height: 4px; border-radius: 2px; background: #18181b"></div>
+      <div style="width: 28px; height: 4px; border-radius: 2px; background: #18181b"></div>
+      <div style="width: 28px; height: 4px; border-radius: 2px; background: #e4e4e7"></div>
+    </div>
+  </div>
+  <h1 style="margin: 14px 0 6px; font-size: 24px; font-weight: 700; letter-spacing: -0.02em">Your goals</h1>
+  <p style="margin: 0 0 20px; font-size: 14px; line-height: 1.5; color: #52525b">The season is planned back from your main race. Mark one as the main one.</p>
+
+  <div style="display: flex; flex-direction: column; gap: 12px; flex-grow: 1">
+    <div style="border: 1px solid #18181b; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; justify-content: space-between; align-items: center">
+        <span style="font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: #18181b">Main race</span>
+        <span style="font-size: 12px; font-weight: 500; background: #f4f4f5; border-radius: 6px; padding: 3px 8px">in 18 weeks</span>
+      </div>
+      <span style="font-size: 16px; font-weight: 600">[RACE NAME], trail 42 km</span>
+      <span style="font-size: 13px; color: #52525b">Saturday 3 April 2027 · 2 100 m of climbing</span>
+      <span style="font-size: 13px; color: #52525b">Goal: finish strong, under [TIME]</span>
+    </div>
+
+    <div style="border: 1px solid #e4e4e7; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; justify-content: space-between; align-items: center">
+        <span style="font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: #52525b">Build-up race</span>
+        <span style="font-size: 12px; font-weight: 500; background: #f4f4f5; border-radius: 6px; padding: 3px 8px">in 11 weeks</span>
+      </div>
+      <span style="font-size: 16px; font-weight: 600">[RACE NAME], trail 21 km</span>
+      <span style="font-size: 13px; color: #52525b">Sunday 14 February 2027 · as a hard training day</span>
+    </div>
+
+    <button style="height: 44px; border-radius: 8px; border: 1px dashed #a1a1aa; background: #ffffff; color: #52525b; font: inherit; font-size: 14px; font-weight: 500">Add a race</button>
+
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <label for="other" style="font-size: 13px; font-weight: 500">Anything else you want from this season?</label>
+      <textarea id="other" rows="3" style="box-sizing: border-box; border: 1px solid #e4e4e7; border-radius: 8px; padding: 10px 12px; font: inherit; font-size: 14px; color: #09090b; resize: none">Keep water-polo with the club on Tuesdays.</textarea>
+    </div>
+  </div>
+
+  <a href="Constraints.dc.html" style="height: 44px; border-radius: 8px; background: #18181b; color: #fafafa; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; text-decoration: none">Confirm goals</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

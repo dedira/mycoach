@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MyCoach on the computer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#18181b}a:hover{color:#3f3f46}
+</style>
+</helmet>
+<div style="min-height: 900px; box-sizing: border-box; background: #fafafa; color: #09090b; font-family: Inter, system-ui, sans-serif">
+  <header style="background: #ffffff; border-bottom: 1px solid #e4e4e7">
+    <div style="max-width: 1400px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between">
+      <div style="display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap">
+        <span style="font-size: 18px; font-weight: 700; letter-spacing: -0.02em">MyCoach</span>
+        <span style="font-size: 13px; color: #52525b">Thursday 26 November · week 3 of the build · race in 18 weeks</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px">
+        <span style="font-size: 13px; color: #52525b">Load of the week</span>
+        <div style="width: 160px; height: 8px; border-radius: 4px; background: #f4f4f5; overflow: hidden" aria-hidden="true">
+          <div style="width: 62%; height: 8px; background: #18181b"></div>
+        </div>
+        <span style="font-size: 13px; font-weight: 600">62%</span>
+      </div>
+    </div>
+  </header>
+
+  <main style="max-width: 1400px; margin: 0 auto; padding: 20px 24px 28px; display: flex; flex-direction: column; gap: 20px">
+    <section aria-labelledby="week-title" style="background: #ffffff; border: 1px solid #e4e4e7; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px">
+        <h2 id="week-title" style="margin: 0; font-size: 15px; font-weight: 600">This week, 23 to 29 November</h2>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center">
+          <span style="font-size: 12px; color: #14532d">Passes every rule</span>
+          <sc-if value="{{ isReplanning }}" hint-placeholder-val="{{ false }}">
+            <span style="font-size: 12px; color: #52525b">The coach is replanning this week.</span>
+          </sc-if>
+          <sc-if value="{{ isReplanned }}" hint-placeholder-val="{{ false }}">
+            <span style="font-size: 12px; color: #14532d">This week is replanned.</span>
+          </sc-if>
+          <button onClick="{{ replan }}" disabled="{{ isReplanning }}" style="{{ replanStyle }}">Replan this week</button>
+          <button style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #e4e4e7; background: #ffffff; font: inherit; font-size: 13px; font-weight: 500; color: #09090b">Plan next week</button>
+        </div>
+      </div>
+      <div aria-labelledby="goal-title" role="group" style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 16px; padding: 12px 14px; background: #fafafa; border: 1px solid #e4e4e7; border-radius: 10px">
+        <div style="display: flex; flex-direction: column; gap: 6px; flex: 0 0 auto">
+          <span id="goal-title" style="font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: #52525b">Goal of the week</span>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px">
+            <span style="font-size: 12px; font-weight: 600; border-radius: 6px; padding: 3px 10px; background: #18181b; color: #fafafa">{{ goalFocus }}</span>
+            <span style="font-size: 12px; font-weight: 600; border-radius: 6px; padding: 3px 10px; background: #ffffff; color: #09090b; border: 1px solid #d4d4d8">{{ goalScope }}</span>
+          </div>
+        </div>
+        <p style="margin: 0; flex: 1 1 360px; min-width: 0; font-size: 14px; line-height: 1.5; color: #3f3f46">{{ goalSummary }}</p>
+      </div>
+      <sc-if value="{{ isReplanned }}" hint-placeholder-val="{{ false }}">
+        <p style="margin: 0; font-size: 14px; line-height: 1.5">Changed: Sat 28, Sun 29. <span style="color: #52525b">The group ride you announced takes Saturday. The long run moves to Sunday, 30 min shorter, so the week stays under your running cap after Tuesday's hills.</span></p>
+      </sc-if>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px">
+        <sc-for list="{{ days }}" as="day" hint-placeholder-count="7">
+          <div style="{{ day.cardStyle }}">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 6px">
+              <span style="font-size: 12px; font-weight: 600; color: #52525b">{{ day.label }}</span>
+              <sc-if value="{{ day.isChanged }}" hint-placeholder-val="{{ false }}">
+                <span style="font-size: 11px; color: #14532d">Changed</span>
+              </sc-if>
+              <sc-if value="{{ day.isToday }}" hint-placeholder-val="{{ false }}">
+                <span style="font-size: 11px; font-weight: 600; color: #09090b">Today</span>
+              </sc-if>
+            </div>
+            <sc-for list="{{ day.sessions }}" as="session" hint-placeholder-count="1">
+              <div style="display: flex; flex-direction: column; gap: 4px">
+                <span style="font-size: 13px; font-weight: 600">{{ session.name }}</span>
+                <span style="font-size: 12px; color: #52525b">{{ session.detail }}</span>
+                <span style="{{ session.badgeStyle }}">{{ session.badge }}</span>
+                <sc-if value="{{ session.hasBrief }}" hint-placeholder-val="{{ false }}">
+                  <p style="margin: 4px 0 0; padding-top: 8px; border-top: 1px solid #e4e4e7; font-size: 12px; line-height: 1.5; color: #3f3f46">{{ session.brief }}</p>
+                </sc-if>
+              </div>
+            </sc-for>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+      <section aria-labelledby="activities-title" style="flex: 999 1 620px; min-width: 0; background: #ffffff; border: 1px solid #e4e4e7; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px">
+          <div style="display: flex; flex-direction: column; gap: 2px">
+            <h2 id="activities-title" style="margin: 0; font-size: 15px; font-weight: 600">Activities</h2>
+            <span style="font-size: 12px; color: #52525b">Tap an effort to rate or correct it.</span>
+          </div>
+          <div style="display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap">
+            <div style="display: flex; flex-direction: column; gap: 4px">
+              <label for="fetch-since" style="font-size: 12px; font-weight: 500; color: #3f3f46">Fetch since</label>
+              <input id="fetch-since" type="date" value="{{ since }}" onChange="{{ setSince }}" style="height: 36px; box-sizing: border-box; border: 1px solid #e4e4e7; border-radius: 8px; padding: 0 10px; font: inherit; font-size: 13px; color: #09090b; background: #ffffff">
+            </div>
+            <button onClick="{{ fetchActivities }}" disabled="{{ isFetching }}" style="{{ fetchStyle }}">Fetch activities</button>
+          </div>
+        </div>
+        <span style="font-size: 12px; color: #52525b">Default: the last 28 days. One fetch reads a year at most.</span>
+        <sc-if value="{{ isFetching }}" hint-placeholder-val="{{ false }}">
+          <span style="font-size: 12px; color: #52525b">Fetching activities from the platform.</span>
+        </sc-if>
+        <sc-if value="{{ hasFetchMessage }}" hint-placeholder-val="{{ false }}">
+          <span style="{{ fetchMessageStyle }}">{{ fetchMessage }}</span>
+        </sc-if>
+
+        <div style="display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; background: #fafafa; border: 1px solid #e4e4e7; border-radius: 8px">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px">
+            <span style="font-size: 12px; font-weight: 600; color: #3f3f46; margin-right: 4px">Effort</span>
+            <span style="font-size: 11px; font-weight: 600; border-radius: 6px; padding: 2px 8px; background: #dbeafe; color: #1e3a8a; border: 1px solid transparent">Easy 1-3</span>
+            <span style="font-size: 11px; font-weight: 600; border-radius: 6px; padding: 2px 8px; background: #dcfce7; color: #14532d; border: 1px solid transparent">Moderate 4-6</span>
+            <span style="font-size: 11px; font-weight: 600; border-radius: 6px; padding: 2px 8px; background: #ffedd5; color: #7c2d12; border: 1px solid transparent">High 7-8</span>
+            <span style="font-size: 11px; font-weight: 600; border-radius: 6px; padding: 2px 8px; background: #fee2e2; color: #7f1d1d; border: 1px solid transparent">Maximal 9-10</span>
+            <span style="font-size: 11px; font-weight: 600; border-radius: 6px; padding: 2px 8px; background: #f4f4f5; color: #52525b; border: 1px dashed #a1a1aa">Unknown</span>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px">
+            <span style="font-size: 12px; font-weight: 600; color: #3f3f46">Source</span>
+            <span style="display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: #3f3f46">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>
+              Heart rate
+            </span>
+            <span style="display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: #3f3f46">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"></path></svg>
+              Power
+            </span>
+            <span style="display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: #3f3f46">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4"></path><path d="M3.34 19a10 10 0 1 1 17.32 0"></path></svg>
+              Pace or speed
+            </span>
+            <span style="display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: #3f3f46">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"></path></svg>
+              Rated by you
+            </span>
+          </div>
+        </div>
+
+        <div style="overflow-x: auto; border: 1px solid #e4e4e7; border-radius: 8px">
+          <div style="min-width: 600px; display: flex; flex-direction: column">
+            <div style="display: grid; grid-template-columns: 110px minmax(0, 1fr) 80px 80px 150px; gap: 12px; padding: 8px 12px; background: #fafafa; border-bottom: 1px solid #e4e4e7; font-size: 12px; font-weight: 600; color: #52525b">
+              <span>Date</span>
+              <span>Activity</span>
+              <span>Duration</span>
+              <span>Distance</span>
+              <span>Effort</span>
+            </div>
+            <sc-for list="{{ rows }}" as="row" hint-placeholder-count="20">
+              <div style="{{ row.rowStyle }}">
+                <div style="display: grid; grid-template-columns: 110px minmax(0, 1fr) 80px 80px 150px; gap: 12px; align-items: center; padding: 8px 12px">
+                  <span style="font-size: 13px; color: #3f3f46">{{ row.date }}</span>
+                  <span style="font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ row.title }}</span>
+                  <span style="font-size: 13px; color: #3f3f46">{{ row.duration }}</span>
+                  <span style="font-size: 13px; color: #3f3f46">{{ row.distance }}</span>
+                  <button aria-label="{{ row.effortLabel }}" aria-expanded="{{ row.isOpen }}" onClick="{{ row.toggle }}" style="justify-self: start; min-height: 32px; padding: 0; border: none; background: transparent; font: inherit; cursor: pointer">
+                    <span style="{{ row.badgeStyle }}">
+                      <sc-if value="{{ row.isHeartRate }}" hint-placeholder-val="{{ false }}">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>
+                      </sc-if>
+                      <sc-if value="{{ row.isPower }}" hint-placeholder-val="{{ false }}">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"></path></svg>
+                      </sc-if>
+                      <sc-if value="{{ row.isPace }}" hint-placeholder-val="{{ false }}">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4"></path><path d="M3.34 19a10 10 0 1 1 17.32 0"></path></svg>
+                      </sc-if>
+                      <sc-if value="{{ row.isManual }}" hint-placeholder-val="{{ false }}">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"></path></svg>
+                      </sc-if>
+                      {{ row.badge }}
+                    </span>
+                  </button>
+                </div>
+                <sc-if value="{{ row.isOpen }}" hint-placeholder-val="{{ false }}">
+                  <div style="display: flex; flex-direction: column; gap: 6px; padding: 4px 12px 12px">
+                    <span style="font-size: 12px; color: #3f3f46">How hard did it feel, from 1 to 10?</span>
+                    <div style="display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; max-width: 460px">
+                      <sc-for list="{{ row.levels }}" as="level" hint-placeholder-count="10">
+                        <button aria-label="{{ level.label }}" onClick="{{ level.pick }}" style="{{ level.style }}">{{ level.value }}</button>
+                      </sc-for>
+                    </div>
+                  </div>
+                </sc-if>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+
+        <nav aria-label="Pages of activities" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px">
+          <span style="font-size: 12px; color: #52525b">{{ pageSummary }}</span>
+          <div style="display: flex; align-items: center; gap: 8px">
+            <button onClick="{{ previousPage }}" disabled="{{ isFirstPage }}" style="{{ previousStyle }}">Previous</button>
+            <span style="font-size: 12px; color: #3f3f46">{{ pageLabel }}</span>
+            <button onClick="{{ nextPage }}" disabled="{{ isLastPage }}" style="{{ nextStyle }}">Next</button>
+          </div>
+        </nav>
+      </section>
+
+      <section aria-label="Coach" style="flex: 1 1 380px; max-width: 520px; min-width: 0; background: #ffffff; border: 1px solid #e4e4e7; border-radius: 12px; display: flex; flex-direction: column; height: 760px">
+        <div role="tablist" aria-label="Coach" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: 12px 12px 0; background: #f4f4f5; border-radius: 8px; padding: 4px">
+          <button role="tab" aria-selected="{{ isChat }}" onClick="{{ showChat }}" style="{{ chatTab }}">Chat</button>
+          <button role="tab" aria-selected="{{ isMemory }}" onClick="{{ showMemory }}" style="{{ memoryTab }}">{{ memoryTabLabel }}</button>
+          <button role="tab" aria-selected="{{ isRecorded }}" onClick="{{ showRecorded }}" style="{{ recordedTab }}">Recorded</button>
+        </div>
+
+        <sc-if value="{{ isChat }}" hint-placeholder-val="{{ true }}">
+          <div style="flex-grow: 1; min-height: 0; display: flex; flex-direction: column">
+            <div style="flex-grow: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+              <div style="align-self: flex-end; max-width: 75%; background: #18181b; color: #fafafa; border-radius: 14px 14px 4px 14px; padding: 10px 14px; font-size: 14px; line-height: 1.45">Friends asked me along on a 3 h ride on Saturday</div>
+              <div style="align-self: flex-start; max-width: 85%; background: #fafafa; border: 1px solid #e4e4e7; border-radius: 14px 14px 14px 4px; padding: 12px 14px; font-size: 14px; line-height: 1.5">Noted: a 3 h group ride announced for Saturday. Replan this week and the rest of it makes room for it.</div>
+              <div style="align-self: flex-end; max-width: 75%; background: #18181b; color: #fafafa; border-radius: 14px 14px 4px 14px; padding: 10px 14px; font-size: 14px; line-height: 1.45">No more running on Mondays, it is my rest day</div>
+              <div style="align-self: flex-start; max-width: 85%; background: #fafafa; border: 1px solid #e4e4e7; border-radius: 14px 14px 14px 4px; padding: 12px 14px; font-size: 14px; line-height: 1.5">Noted as a proposal: you will find it in the Memory tab, under Waiting for you.</div>
+            </div>
+            <form style="display: flex; gap: 8px; align-items: flex-end; padding: 12px 16px; border-top: 1px solid #e4e4e7">
+              <label for="desktop-message" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Message to the coach</label>
+              <textarea id="desktop-message" rows="2" placeholder="Write to the coach: a session, how you feel, a change of plan" style="flex-grow: 1; box-sizing: border-box; border: 1px solid #e4e4e7; border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 14px; color: #09090b; resize: none"></textarea>
+              <button type="submit" style="height: 44px; padding: 0 18px; border-radius: 10px; border: none; background: #18181b; color: #fafafa; font: inherit; font-size: 14px; font-weight: 600">Send</button>
+            </form>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ isMemory }}" hint-placeholder-val="{{ false }}">
+          <div style="flex-grow: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 18px">
+            <div style="display: flex; flex-direction: column; gap: 10px">
+              <h3 style="margin: 0; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: #52525b">Waiting for you</h3>
+              <sc-for list="{{ proposals }}" as="proposal" hint-placeholder-count="1">
+                <div style="border: 1px solid #18181b; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px">
+                  <span style="font-size: 14px">{{ proposal.text }}</span>
+                  <div style="display: flex; gap: 8px">
+                    <button onClick="{{ proposal.accept }}" style="flex-grow: 1; height: 36px; border-radius: 8px; border: 1px solid #18181b; background: #18181b; color: #fafafa; font: inherit; font-size: 13px; font-weight: 600">Remember it</button>
+                    <button onClick="{{ proposal.reject }}" style="flex-grow: 1; height: 36px; border-radius: 8px; border: 1px solid #e4e4e7; background: #ffffff; color: #09090b; font: inherit; font-size: 13px; font-weight: 500">Not now</button>
+                  </div>
+                </div>
+              </sc-for>
+              <sc-if value="{{ hasNoProposal }}" hint-placeholder-val="{{ false }}">
+                <span style="font-size: 13px; color: #52525b">Nothing waits for you.</span>
+              </sc-if>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 10px">
+              <h3 style="margin: 0; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: #52525b">Remembered</h3>
+              <sc-for list="{{ remembered }}" as="item" hint-placeholder-count="4">
+                <div style="display: flex; flex-direction: column; gap: 1px">
+                  <span style="font-size: 12px; color: #52525b">{{ item.kind }}</span>
+                  <span style="font-size: 13px">{{ item.text }}</span>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ isRecorded }}" hint-placeholder-val="{{ false }}">
+          <div style="flex-grow: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+            <span style="font-size: 12px; color: #52525b">What the coach understood from your messages this week.</span>
+            <sc-for list="{{ facts }}" as="fact" hint-placeholder-count="2">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+                <span style="font-size: 13px">{{ fact.text }}</span>
+                <button aria-label="Remove: {{ fact.text }}" onClick="{{ fact.remove }}" style="height: 32px; padding: 0 10px; flex-shrink: 0; border-radius: 8px; border: 1px solid #e4e4e7; background: #ffffff; color: #991b1b; font: inherit; font-size: 12px; font-weight: 500">Remove</button>
+              </div>
+            </sc-for>
+            <sc-if value="{{ hasNoFact }}" hint-placeholder-val="{{ false }}">
+              <span style="font-size: 13px; color: #52525b">Nothing recorded this week.</span>
+            </sc-if>
+          </div>
+        </sc-if>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"weekFocus":{"editor":"enum","options":["consolidate","maintain","anaerobic"],"default":"consolidate","section":"Goal of the week"},"weekScope":{"editor":"enum","options":["general","running","cycling"],"default":"running","section":"Goal of the week"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      replan: 'none',
+      panel: 'chat',
+      decided: {},
+      accepted: [],
+      removed: [],
+      ratings: {},
+      open: null,
+      page: 0,
+      since: '2026-10-30',
+      storedSince: '2026-09-01',
+      fetch: 'none',
+      fetchMessage: '',
+      fetchFailed: false
+    };
+  }
+  renderVals() {
+    const tones = {
+      rest: { label: 'Rest', tint: '#f4f4f5', ink: '#3f3f46', solid: '#52525b' },
+      easy: { label: 'Easy', tint: '#dbeafe', ink: '#1e3a8a', solid: '#1d4ed8' },
+      moderate: { label: 'Moderate', tint: '#dcfce7', ink: '#14532d', solid: '#15803d' },
+      high: { label: 'High', tint: '#ffedd5', ink: '#7c2d12', solid: '#c2410c' },
+      maximal: { label: 'Maximal', tint: '#fee2e2', ink: '#7f1d1d', solid: '#b91c1c' },
+      unknown: { label: 'Unknown', tint: '#f4f4f5', ink: '#52525b', solid: '#52525b' }
+    };
+    const badge = (name) => 'align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; border-radius: 6px; padding: 2px 8px; background: ' + tones[name].tint + '; color: ' + tones[name].ink + '; border: 1px ' + (name === 'unknown' ? 'dashed #a1a1aa' : 'solid transparent');
+    const bands = [
+      { name: 'easy', lowest: 1, highest: 3 },
+      { name: 'moderate', lowest: 4, highest: 6 },
+      { name: 'high', lowest: 7, highest: 8 },
+      { name: 'maximal', lowest: 9, highest: 10 }
+    ];
+    const bandOf = (value) => bands.find((band) => value >= band.lowest && value <= band.highest).name;
+    const smallButton = (isDisabled) => 'height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #e4e4e7; background: #ffffff; font: inherit; font-size: 13px; font-weight: 500; color: #09090b; opacity: ' + (isDisabled ? '0.5' : '1');
+
+    const focuses = {
+      consolidate: { label: 'Consolidate the aerobic base', summary: 'Most of the time in zone 2, so the body burns fat better and recovers faster between hard days. One hill session keeps the legs strong; nothing above zone 3 otherwise.' },
+      maintain: { label: 'Maintain the aerobic base', summary: 'A lighter week: the same easy sessions, shorter. The base built so far holds while the body absorbs the last block.' },
+      anaerobic: { label: 'Develop anaerobic capacity', summary: 'Two short, very hard sessions with full recovery between efforts, around an easy base. The rest of the week stays easy so those sessions can be done well.' }
+    };
+    const scopes = {
+      general: { label: 'All sports', summary: ' Every sport counts the same this week.' },
+      running: { label: 'Running-specific', summary: ' The key sessions are runs, for the trail race; cycling and water-polo add volume without the impact.' },
+      cycling: { label: 'Cycling-specific', summary: ' The key sessions are rides; runs stay short and easy.' }
+    };
+    const focus = focuses[this.props.weekFocus] || focuses.consolidate;
+    const scope = scopes[this.props.weekScope] || scopes.running;
+    const isReplanning = this.state.replan === 'running';
+    const isReplanned = this.state.replan === 'done';
+    const week = [
+      { label: 'Mon 23', sessions: [{ name: 'Rest', detail: 'Recovery', band: 'rest' }] },
+      { label: 'Tue 24', sessions: [{ name: 'Trail run, hills', detail: '1 h 10 · done', band: 'high' }, { name: 'Water-polo', detail: 'Evening · done', band: 'maximal' }] },
+      { label: 'Wed 25', sessions: [{ name: 'Indoor ride', detail: '45 min · done', band: 'easy' }] },
+      { label: 'Thu 26', isToday: true, sessions: [{ name: 'Easy run', detail: '50 min, zone 2', band: 'easy', brief: 'Flat route, conversation pace, heart rate under [ZONE 2 TOP] bpm. Tuesday\'s hills and water-polo were hard: today only keeps the legs moving.' }] },
+      { label: 'Fri 27', sessions: [{ name: 'Rest', detail: 'No training on Fridays', band: 'rest', brief: 'Sleep and eat well: the weekend holds the longest sessions of the week.' }] },
+      {
+        label: 'Sat 28',
+        sessions: [{ name: 'Long run', detail: '2 h, end in zone 3', band: 'moderate', brief: 'Rolling route in zone 2, the last 20 min in zone 3. Take water and food from the first hour.' }],
+        replanned: [{ name: 'Group ride', detail: '3 h, zone 2, announced', band: 'easy', brief: 'The ride you announced. Stay in zone 2 and let the group go on the climbs: Sunday\'s run comes next.' }]
+      },
+      {
+        label: 'Sun 29',
+        sessions: [{ name: 'Group ride', detail: '2 h, zone 2', band: 'easy', brief: 'Easy spin with the group, zone 2 on the climbs too.' }],
+        replanned: [{ name: 'Long run', detail: '1 h 30, end in zone 3', band: 'moderate', brief: 'Flat route in zone 2, the last 20 min in zone 3. Shorter than planned: Saturday\'s ride already loads the legs.' }]
+      }
+    ];
+    const days = week.map((day) => {
+      const isToday = day.isToday === true;
+      const isChanged = isReplanned && day.replanned !== undefined;
+      const sessions = isChanged ? day.replanned : day.sessions;
+      return {
+        label: day.label,
+        isToday: isToday,
+        isChanged: isChanged,
+        cardStyle: 'border: 1px solid ' + (isToday ? '#18181b' : '#e4e4e7') + '; border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 10px; background: ' + (isToday ? '#fafafa' : '#ffffff'),
+        sessions: sessions.map((session) => Object.assign({}, session, {
+          badge: tones[session.band].label,
+          badgeStyle: badge(session.band),
+          hasBrief: session.brief !== undefined,
+          brief: session.brief || ''
+        }))
+      };
+    });
+
+    const DAY = 86400000;
+    const today = Date.UTC(2026, 10, 26);
+    const earliest = Date.UTC(2026, 0, 5);
+    const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const iso = (time) => new Date(time).toISOString().slice(0, 10);
+    const dayLabel = (time) => {
+      const date = new Date(time);
+      return weekdays[date.getUTCDay()] + ' ' + date.getUTCDate() + ' ' + months[date.getUTCMonth()];
+    };
+    const mondayOf = (time) => time - ((new Date(time).getUTCDay() + 6) % 7) * DAY;
+    const duration = (minutes) => minutes < 60 ? minutes + ' min' : Math.floor(minutes / 60) + ' h' + (minutes % 60 === 0 ? '' : ' ' + String(minutes % 60).padStart(2, '0'));
+    const known = [];
+    for (let time = today - DAY; time >= earliest; time -= DAY) {
+      const weekday = new Date(time).getUTCDay();
+      const ago = Math.round((mondayOf(today) - mondayOf(time)) / (7 * DAY));
+      const add = (activity) => known.push(Object.assign({ id: iso(time) + ' ' + activity.title, time: time }, activity));
+      if (weekday === 2) {
+        add({ title: 'Water-polo', minutes: 90, km: null, source: ago === 0 || ago % 6 === 3 ? 'none' : 'manual', effort: 7 + (ago % 3 === 0 ? 1 : 0) });
+        add({ title: 'Trail run, hills', minutes: 70, km: 12.4, source: 'heart', effort: ago === 0 ? 7 : 5 + (ago % 3) });
+      } else if (weekday === 3) {
+        add({ title: 'Indoor ride', minutes: 45, km: null, source: 'power', effort: ago === 0 ? 4 : 3 + (ago % 3) });
+      } else if (weekday === 4) {
+        add({ title: 'Easy run', minutes: 50, km: 9.2, source: ago % 2 === 0 ? 'pace' : 'heart', effort: 3 + (ago % 2) });
+      } else if (weekday === 6) {
+        if (ago % 2 === 1) {
+          add({ title: 'Long run', minutes: 105, km: 18.5, source: 'pace', effort: 5 + (ago % 4 === 1 ? 1 : 0) });
+        } else {
+          add({ title: 'Road ride', minutes: 150, km: 72, source: 'power', effort: 5 });
+        }
+      } else if (weekday === 0) {
+        add({ title: 'Group ride', minutes: 120, km: 58, source: ago % 5 === 4 ? 'none' : 'heart', effort: 4 });
+      }
+    }
+
+    const sourceNames = { heart: 'estimated from heart rate', power: 'estimated from power', pace: 'estimated from pace', manual: 'rated by you' };
+    const stored = known.filter((activity) => iso(activity.time) >= this.state.storedSince);
+    const PAGE_SIZE = 20;
+    const pageCount = Math.max(1, Math.ceil(stored.length / PAGE_SIZE));
+    const page = Math.min(this.state.page, pageCount - 1);
+    const first = page * PAGE_SIZE;
+    const shown = stored.slice(first, first + PAGE_SIZE);
+    const rows = shown.map((activity, position) => {
+      const rating = this.state.ratings[activity.id];
+      const isRated = rating !== undefined;
+      const source = isRated ? 'manual' : activity.source;
+      const effort = isRated ? rating : activity.effort;
+      const isUnknown = source === 'none';
+      const band = isUnknown ? 'unknown' : bandOf(effort);
+      const isOpen = this.state.open === activity.id;
+      const levels = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((value) => {
+        const tone = tones[bandOf(value)];
+        const isPicked = !isUnknown && effort === value;
+        return {
+          value: value,
+          label: activity.title + ', ' + dayLabel(activity.time) + ', effort ' + value + ' of 10, ' + bandOf(value),
+          style: 'height: 32px; padding: 0; border-radius: 6px; font: inherit; font-size: 13px; font-weight: ' + (isPicked ? '700' : '500') + '; border: 1px solid ' + (isPicked ? tone.solid : tone.tint) + '; background: ' + (isPicked ? tone.solid : tone.tint) + '; color: ' + (isPicked ? '#ffffff' : tone.ink),
+          pick: () => this.setState({ ratings: Object.assign({}, this.state.ratings, { [activity.id]: value }), open: null })
+        };
+      });
+      return {
+        date: dayLabel(activity.time),
+        title: activity.title,
+        duration: duration(activity.minutes),
+        distance: activity.km === null ? '-' : activity.km + ' km',
+        badge: isUnknown ? 'Unknown' : tones[band].label + ' ' + effort,
+        badgeStyle: badge(band),
+        isHeartRate: source === 'heart',
+        isPower: source === 'power',
+        isPace: source === 'pace',
+        isManual: source === 'manual',
+        isOpen: isOpen,
+        effortLabel: activity.title + ', ' + dayLabel(activity.time) + ': ' + (isUnknown ? 'effort unknown. Rate it' : bandOf(effort) + ' ' + effort + ' of 10, ' + sourceNames[source] + '. Change it'),
+        toggle: () => this.setState({ open: isOpen ? null : activity.id }),
+        levels: levels,
+        rowStyle: (position > 0 ? 'border-top: 1px solid #e4e4e7; ' : '') + 'background: ' + (isOpen ? '#fafafa' : '#ffffff')
+      };
+    });
+    const isFirstPage = page === 0;
+    const isLastPage = page >= pageCount - 1;
+
+    const isFetching = this.state.fetch === 'running';
+    const fetchActivities = () => {
+      const since = this.state.since;
+      const sinceTime = Date.parse(since + 'T00:00:00Z');
+      if (Number.isNaN(sinceTime)) {
+        this.setState({ fetchMessage: 'Pick a first day to fetch from.', fetchFailed: true });
+        return;
+      }
+      if (sinceTime > today) {
+        this.setState({ fetchMessage: 'The first day is after today: no activity yet.', fetchFailed: true });
+        return;
+      }
+      if ((today - sinceTime) / DAY + 1 > 366) {
+        this.setState({ fetchMessage: 'More than a year from today: fetch it in parts.', fetchFailed: true });
+        return;
+      }
+      this.setState({ fetch: 'running', fetchMessage: '', fetchFailed: false });
+      setTimeout(() => {
+        const before = this.state.storedSince;
+        const after = since < before ? since : before;
+        const added = known.filter((activity) => iso(activity.time) >= after && iso(activity.time) < before).length;
+        this.setState({
+          fetch: 'done',
+          storedSince: after,
+          fetchMessage: added === 0 ? 'Up to date: no new activity since ' + dayLabel(sinceTime) + '.' : added + ' older activities added, from ' + dayLabel(sinceTime) + '.',
+          fetchFailed: false
+        });
+      }, 1200);
+    };
+
+    const panel = this.state.panel;
+    const tab = (isOn) => 'height: 34px; border: none; border-radius: 6px; font: inherit; font-size: 13px; font-weight: 500; background: ' + (isOn ? '#ffffff' : 'transparent') + '; color: ' + (isOn ? '#09090b' : '#52525b') + '; box-shadow: ' + (isOn ? '0 1px 2px rgba(0,0,0,0.08)' : 'none');
+    const waiting = [{ id: 'rest-monday', text: 'Monday is a rest day.', kind: 'Rest days' }];
+    const proposals = waiting.filter((proposal) => !this.state.decided[proposal.id]).map((proposal) => Object.assign({}, proposal, {
+      accept: () => this.setState({ decided: Object.assign({}, this.state.decided, { [proposal.id]: true }), accepted: this.state.accepted.concat([proposal]) }),
+      reject: () => this.setState({ decided: Object.assign({}, this.state.decided, { [proposal.id]: true }) })
+    }));
+    const remembered = [
+      { kind: 'Every week', text: 'Water-polo training, Tuesday evening' },
+      { kind: 'Every week', text: 'Group ride, Sunday morning' },
+      { kind: 'Rest days', text: 'No training on Fridays' },
+      { kind: 'Health', text: 'Left Achilles sensitive after long downhills' }
+    ].concat(this.state.accepted.map((proposal) => ({ kind: proposal.kind, text: proposal.text })));
+    const allFacts = [
+      { id: 'f1', text: 'Check-in, Thu 26: heavy legs' },
+      { id: 'f2', text: 'Announced, Sat 28: cycling, 180 min, in a group' }
+    ];
+    const facts = allFacts.filter((fact) => this.state.removed.indexOf(fact.id) === -1).map((fact) => Object.assign({}, fact, {
+      remove: () => this.setState({ removed: this.state.removed.concat([fact.id]) })
+    }));
+
+    return {
+      goalFocus: focus.label,
+      goalScope: scope.label,
+      goalSummary: focus.summary + scope.summary,
+      isReplanning: isReplanning,
+      isReplanned: isReplanned,
+      replan: () => {
+        this.setState({ replan: 'running' });
+        setTimeout(() => this.setState({ replan: 'done' }), 1500);
+      },
+      replanStyle: smallButton(isReplanning),
+      days: days,
+      since: this.state.since,
+      setSince: (event) => this.setState({ since: event.target.value }),
+      fetchActivities: fetchActivities,
+      isFetching: isFetching,
+      fetchStyle: 'height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #18181b; background: #18181b; color: #fafafa; font: inherit; font-size: 13px; font-weight: 600; opacity: ' + (isFetching ? '0.5' : '1'),
+      hasFetchMessage: this.state.fetchMessage !== '',
+      fetchMessage: this.state.fetchMessage,
+      fetchMessageStyle: 'font-size: 12px; color: ' + (this.state.fetchFailed ? '#991b1b' : '#14532d'),
+      rows: rows,
+      pageSummary: stored.length === 0 ? 'No activity recorded.' : (first + 1) + '-' + (first + shown.length) + ' of ' + stored.length + ' activities, since ' + dayLabel(Date.parse(this.state.storedSince + 'T00:00:00Z')),
+      pageLabel: 'Page ' + (page + 1) + ' of ' + pageCount,
+      isFirstPage: isFirstPage,
+      isLastPage: isLastPage,
+      previousStyle: smallButton(isFirstPage),
+      nextStyle: smallButton(isLastPage),
+      previousPage: () => this.setState({ page: Math.max(0, page - 1), open: null }),
+      nextPage: () => this.setState({ page: Math.min(pageCount - 1, page + 1), open: null }),
+      isChat: panel === 'chat',
+      isMemory: panel === 'memory',
+      isRecorded: panel === 'recorded',
+      chatTab: tab(panel === 'chat'),
+      memoryTab: tab(panel === 'memory'),
+      recordedTab: tab(panel === 'recorded'),
+      memoryTabLabel: proposals.length === 0 ? 'Memory' : 'Memory · ' + proposals.length,
+      showChat: () => this.setState({ panel: 'chat' }),
+      showMemory: () => this.setState({ panel: 'memory' }),
+      showRecorded: () => this.setState({ panel: 'recorded' }),
+      proposals: proposals,
+      hasNoProposal: proposals.length === 0,
+      remembered: remembered,
+      facts: facts,
+      hasNoFact: facts.length === 0
+    };
+  }
+}
+</script>
+</body>
+</html>

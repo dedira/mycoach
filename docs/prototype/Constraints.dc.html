@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Onboarding: constraints and health</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#18181b}a:hover{color:#3f3f46}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #ffffff; color: #09090b; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; padding: 24px 20px 20px">
+  <div style="display: flex; align-items: center; justify-content: space-between">
+    <a href="Goals.dc.html" style="font-size: 13px; font-weight: 500; color: #52525b; text-decoration: none; padding: 10px 0">Back</a>
+    <span style="font-size: 13px; font-weight: 500; color: #52525b">Step 3 of 3</span>
+    <div style="display: flex; gap: 6px" aria-hidden="true">
+      <div style="width: 28px; height: 4px; border-radius: 2px; background: #18181b"></div>
+      <div style="width: 28px; height: 4px; border-radius: 2px; background: #18181b"></div>
+      <div style="width: 28px; height: 4px; border-radius: 2px; background: #18181b"></div>
+    </div>
+  </div>
+  <h1 style="margin: 14px 0 6px; font-size: 24px; font-weight: 700; letter-spacing: -0.02em">Your week and your health</h1>
+  <p style="margin: 0 0 18px; font-size: 14px; line-height: 1.5; color: #52525b">The coach never plans over these.</p>
+
+  <div style="display: flex; flex-direction: column; gap: 14px; flex-grow: 1">
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <span style="font-size: 13px; font-weight: 500">Fixed every week</span>
+      <div style="border: 1px solid #e4e4e7; border-radius: 12px; overflow: hidden">
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-bottom: 1px solid #e4e4e7">
+          <span style="font-size: 14px">Water-polo training</span>
+          <span style="font-size: 13px; color: #52525b">Tue, evening</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-bottom: 1px solid #e4e4e7">
+          <span style="font-size: 14px">Group ride</span>
+          <span style="font-size: 13px; color: #52525b">Sun, morning</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 14px">
+          <span style="font-size: 14px">No training</span>
+          <span style="font-size: 13px; color: #52525b">Fri</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <label for="weekday-time" style="font-size: 13px; font-weight: 500">Time on weekdays</label>
+      <div style="display: flex; gap: 8px; align-items: center">
+        <button type="button" aria-label="15 minutes less" onClick="{{ less }}" disabled="{{ isAtLeast }}" style="{{ lessStyle }}">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path></svg>
+        </button>
+        <input id="weekday-time" inputmode="numeric" aria-describedby="weekday-time-hint" value="{{ text }}" onChange="{{ edit }}" onBlur="{{ commit }}" style="{{ inputStyle }}">
+        <button type="button" aria-label="15 minutes more" onClick="{{ more }}" disabled="{{ isAtMost }}" style="{{ moreStyle }}">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+        </button>
+      </div>
+      <span id="weekday-time-hint" style="{{ hintStyle }}">{{ hint }}</span>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <label for="health" style="font-size: 13px; font-weight: 500">Health notes</label>
+      <textarea id="health" rows="3" style="box-sizing: border-box; border: 1px solid #e4e4e7; border-radius: 8px; padding: 10px 12px; font: inherit; font-size: 14px; color: #09090b; resize: none">Left Achilles sensitive after long downhills.</textarea>
+      <span style="font-size: 12px; line-height: 1.5; color: #52525b">Kept on this computer only. The coach is not a doctor: pain that lasts means seeing one.</span>
+    </div>
+  </div>
+
+  <a href="Today.dc.html" style="height: 44px; border-radius: 8px; background: #18181b; color: #fafafa; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; text-decoration: none">Confirm and plan my first week</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { minutes: 90, text: '01:30', isInvalid: false };
+  }
+  renderVals() {
+    const STEP = 15;
+    const LEAST = 0;
+    const MOST = 23 * 60 + 45;
+    const format = (minutes) => String(Math.floor(minutes / 60)).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0');
+    const parse = (text) => {
+      const match = /^(\d{1,2}):([0-5]\d)$/.exec(text.trim());
+      if (match === null) {
+        return null;
+      }
+      const minutes = Number(match[1]) * 60 + Number(match[2]);
+      return minutes <= MOST ? minutes : null;
+    };
+    const set = (minutes) => {
+      const clamped = Math.min(MOST, Math.max(LEAST, minutes));
+      this.setState({ minutes: clamped, text: format(clamped), isInvalid: false });
+    };
+    const isAtLeast = this.state.minutes <= LEAST;
+    const isAtMost = this.state.minutes >= MOST;
+    const stepper = (isOff) => 'width: 44px; height: 44px; flex-shrink: 0; border-radius: 8px; border: 1px solid #e4e4e7; background: #ffffff; color: ' + (isOff ? '#a1a1aa' : '#09090b') + '; display: flex; align-items: center; justify-content: center';
+    return {
+      text: this.state.text,
+      isAtLeast: isAtLeast,
+      isAtMost: isAtMost,
+      lessStyle: stepper(isAtLeast),
+      moreStyle: stepper(isAtMost),
+      inputStyle: 'flex-grow: 1; min-width: 0; height: 44px; box-sizing: border-box; border: 1px solid ' + (this.state.isInvalid ? '#b91c1c' : '#e4e4e7') + '; border-radius: 8px; text-align: center; font: inherit; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; color: #09090b',
+      hint: this.state.isInvalid ? 'Write the time as HH:MM, such as 01:30.' : 'Per weekday, as HH:MM. Steps of 15 minutes.',
+      hintStyle: 'font-size: 12px; color: ' + (this.state.isInvalid ? '#b91c1c' : '#52525b'),
+      less: () => set(this.state.minutes - STEP),
+      more: () => set(this.state.minutes + STEP),
+      edit: (event) => this.setState({ text: event.target.value, isInvalid: false }),
+      commit: () => {
+        const minutes = parse(this.state.text);
+        if (minutes === null) {
+          this.setState({ isInvalid: true });
+          return;
+        }
+        set(minutes);
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

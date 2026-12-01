@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Memory</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#18181b}a:hover{color:#3f3f46}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #fafafa; color: #09090b; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column">
+  <div style="flex-grow: 1; overflow-y: auto; padding: 24px 20px 16px; display: flex; flex-direction: column; gap: 16px">
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <span style="font-size: 13px; font-weight: 500; color: #52525b">What the coach knows about you</span>
+      <h1 style="margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.02em">Memory</h1>
+    </div>
+
+    <section style="display: flex; flex-direction: column; gap: 8px">
+      <span style="font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: #52525b">Waiting for you</span>
+      <sc-for list="{{ proposals }}" as="proposal" hint-placeholder-count="1">
+        <div style="background: #ffffff; border: 1px solid #18181b; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+          <span style="font-size: 14px; line-height: 1.5">{{ proposal.text }}</span>
+          <span style="font-size: 12px; color: #52525b">{{ proposal.source }}</span>
+          <div style="display: flex; gap: 8px">
+            <button onClick="{{ proposal.accept }}" style="flex-grow: 1; height: 40px; border-radius: 8px; border: 1px solid #18181b; background: #18181b; color: #fafafa; font: inherit; font-size: 13px; font-weight: 600">Remember it</button>
+            <button onClick="{{ proposal.reject }}" style="flex-grow: 1; height: 40px; border-radius: 8px; border: 1px solid #e4e4e7; background: #ffffff; color: #09090b; font: inherit; font-size: 13px; font-weight: 500">Not now</button>
+          </div>
+        </div>
+      </sc-for>
+      <sc-if value="{{ hasNoProposal }}" hint-placeholder-val="{{ false }}">
+        <span style="font-size: 13px; color: #52525b">Nothing waits for you.</span>
+      </sc-if>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 8px">
+      <span style="font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: #52525b">Remembered</span>
+      <div style="background: #ffffff; border: 1px solid #e4e4e7; border-radius: 12px; overflow: hidden">
+        <sc-for list="{{ remembered }}" as="item" hint-placeholder-count="5">
+          <div style="{{ item.rowStyle }}">
+            <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0">
+              <span style="font-size: 12px; color: #52525b">{{ item.kind }}</span>
+              <span style="font-size: 14px">{{ item.text }}</span>
+            </div>
+            <button aria-label="Change {{ item.text }}" style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #e4e4e7; background: #ffffff; color: #09090b; font: inherit; font-size: 12px; font-weight: 500">Change</button>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+
+    <a href="Facts.dc.html" style="background: #ffffff; border: 1px solid #e4e4e7; border-radius: 12px; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; text-decoration: none; color: #09090b">
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: 14px; font-weight: 600">Recorded facts</span>
+        <span style="font-size: 12px; color: #52525b">Efforts, check-ins and days off from your messages</span>
+      </div>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+    </a>
+  </div>
+
+  <nav aria-label="Screens" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid #e4e4e7; background: #ffffff; padding: 6px 8px 14px">
+    <a href="Today.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; font-size: 11px; font-weight: 500; color: #71717a; text-decoration: none">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+      Today
+    </a>
+    <a href="Chat.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; font-size: 11px; font-weight: 500; color: #71717a; text-decoration: none">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+      Chat
+    </a>
+    <a href="Week.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; font-size: 11px; font-weight: 500; color: #71717a; text-decoration: none">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path></svg>
+      Week
+    </a>
+    <a href="Memory.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; font-size: 11px; font-weight: 600; color: #09090b; text-decoration: none">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"></path><path d="M9 21h6"></path></svg>
+      Memory
+    </a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { decided: {}, accepted: [] };
+  }
+  renderVals() {
+    const waiting = [
+      { id: 'rest-monday', text: 'Monday is a rest day.', source: 'From your message of Thursday 26 November', kind: 'Rest days' }
+    ];
+    const open = waiting.filter((proposal) => !this.state.decided[proposal.id]);
+    const proposals = open.map((proposal) => Object.assign({}, proposal, {
+      accept: () => this.setState({ decided: Object.assign({}, this.state.decided, { [proposal.id]: true }), accepted: this.state.accepted.concat([proposal]) }),
+      reject: () => this.setState({ decided: Object.assign({}, this.state.decided, { [proposal.id]: true }) })
+    }));
+    const base = [
+      { kind: 'Every week', text: 'Water-polo training, Tuesday evening' },
+      { kind: 'Every week', text: 'Group ride, Sunday morning' },
+      { kind: 'Rest days', text: 'No training on Fridays' },
+      { kind: 'Long runs', text: 'On Saturday or Sunday' },
+      { kind: 'Health', text: 'Left Achilles sensitive after long downhills' }
+    ];
+    const all = base.concat(this.state.accepted.map((proposal) => ({ kind: proposal.kind, text: proposal.text })));
+    const remembered = all.map((item, position) => Object.assign({}, item, {
+      rowStyle: 'display: flex; gap: 12px; align-items: center; padding: 12px 14px;' + (position > 0 ? ' border-top: 1px solid #e4e4e7;' : '')
+    }));
+    return { proposals: proposals, hasNoProposal: proposals.length === 0, remembered: remembered };
+  }
+}
+</script>
+</body>
+</html>

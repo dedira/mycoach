@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Today</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#18181b}a:hover{color:#3f3f46}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #fafafa; color: #09090b; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column">
+  <div style="flex-grow: 1; overflow-y: auto; padding: 24px 20px 16px; display: flex; flex-direction: column; gap: 16px">
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <span style="font-size: 13px; font-weight: 500; color: #52525b">Thursday 26 November</span>
+      <h1 style="margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.02em">Today</h1>
+    </div>
+
+    <section style="background: #ffffff; border: 1px solid #e4e4e7; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; justify-content: space-between; align-items: center">
+        <span style="font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: #52525b">Brief</span>
+        <span style="font-size: 12px; font-weight: 600; background: #dbeafe; color: #1e3a8a; border-radius: 6px; padding: 3px 8px">Easy · zone 2</span>
+      </div>
+      <h2 style="margin: 0; font-size: 18px; font-weight: 600">Easy run, 50 min</h2>
+      <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #3f3f46">Flat route, conversation pace, heart rate under [ZONE 2 TOP] bpm. Yesterday's water-polo was hard: today only keeps the legs moving.</p>
+      <a href="Week.dc.html" style="font-size: 13px; font-weight: 500; padding: 4px 0">See the week</a>
+    </section>
+
+    <section style="background: #ffffff; border: 1px solid #e4e4e7; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <span style="font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: #52525b">Debrief</span>
+        <span style="font-size: 14px; line-height: 1.5; color: #3f3f46">How hard did each one feel, from 1 to 10?</span>
+      </div>
+      <div style="display: grid; grid-template-columns: 3fr 3fr 2fr 2fr; gap: 4px" aria-hidden="true">
+        <span style="font-size: 11px; font-weight: 600; text-align: center; border-radius: 4px; padding: 3px 0; background: #dbeafe; color: #1e3a8a">Easy 1-3</span>
+        <span style="font-size: 11px; font-weight: 600; text-align: center; border-radius: 4px; padding: 3px 0; background: #dcfce7; color: #14532d">Moderate 4-6</span>
+        <span style="font-size: 11px; font-weight: 600; text-align: center; border-radius: 4px; padding: 3px 0; background: #ffedd5; color: #7c2d12">High 7-8</span>
+        <span style="font-size: 11px; font-weight: 600; text-align: center; border-radius: 4px; padding: 3px 0; background: #fee2e2; color: #7f1d1d">Max 9-10</span>
+      </div>
+      <sc-for list="{{ activities }}" as="activity" hint-placeholder-count="2">
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px">
+            <span style="font-size: 14px; font-weight: 600">{{ activity.title }}</span>
+            <span style="font-size: 12px; color: #52525b">{{ activity.detail }}</span>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px">
+            <sc-for list="{{ activity.levels }}" as="level" hint-placeholder-count="10">
+              <button aria-label="{{ level.label }}" onClick="{{ level.pick }}" style="{{ level.style }}">{{ level.value }}</button>
+            </sc-for>
+          </div>
+          <sc-if value="{{ activity.isRated }}" hint-placeholder-val="{{ false }}">
+            <span style="font-size: 12px; font-weight: 500; color: #3f3f46">Recorded: {{ activity.effort }}/10, {{ activity.band }}</span>
+          </sc-if>
+        </div>
+      </sc-for>
+      <a href="Chat.dc.html" style="font-size: 13px; font-weight: 500; padding: 4px 0">Or tell the coach in words</a>
+    </section>
+  </div>
+
+  <nav aria-label="Screens" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid #e4e4e7; background: #ffffff; padding: 6px 8px 14px">
+    <a href="Today.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; font-size: 11px; font-weight: 600; color: #09090b; text-decoration: none">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+      Today
+    </a>
+    <a href="Chat.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; font-size: 11px; font-weight: 500; color: #71717a; text-decoration: none">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+      Chat
+    </a>
+    <a href="Week.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; font-size: 11px; font-weight: 500; color: #71717a; text-decoration: none">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path></svg>
+      Week
+    </a>
+    <a href="Memory.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; font-size: 11px; font-weight: 500; color: #71717a; text-decoration: none">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"></path><path d="M9 21h6"></path></svg>
+      Memory
+    </a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { efforts: {} };
+  }
+  renderVals() {
+    const base = [
+      { id: 'ride', title: 'Indoor ride', detail: 'Wed 25 Nov · 45 min' },
+      { id: 'run', title: 'Trail run', detail: 'Tue 24 Nov · 1 h 10 · 12.4 km' }
+    ];
+    const bands = [
+      { name: 'easy', lowest: 1, highest: 3, tint: '#dbeafe', ink: '#1e3a8a', solid: '#1d4ed8' },
+      { name: 'moderate', lowest: 4, highest: 6, tint: '#dcfce7', ink: '#14532d', solid: '#15803d' },
+      { name: 'high', lowest: 7, highest: 8, tint: '#ffedd5', ink: '#7c2d12', solid: '#c2410c' },
+      { name: 'maximal', lowest: 9, highest: 10, tint: '#fee2e2', ink: '#7f1d1d', solid: '#b91c1c' }
+    ];
+    const bandOf = (value) => bands.find((band) => value >= band.lowest && value <= band.highest);
+    const activities = base.map((activity) => {
+      const effort = this.state.efforts[activity.id];
+      const isRated = effort !== undefined;
+      const levels = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((value) => {
+        const band = bandOf(value);
+        const isPicked = effort === value;
+        const isDimmed = isRated && !isPicked;
+        return {
+          value: value,
+          label: activity.title + ', effort ' + value + ' of 10, ' + band.name,
+          style: 'height: 36px; padding: 0; border-radius: 6px; font: inherit; font-size: 13px; font-weight: ' + (isPicked ? '700' : '500') + '; border: 1px solid ' + (isPicked ? band.solid : band.tint) + '; background: ' + (isPicked ? band.solid : band.tint) + '; color: ' + (isPicked ? '#ffffff' : band.ink) + '; opacity: ' + (isDimmed ? '0.55' : '1'),
+          pick: () => this.setState({ efforts: Object.assign({}, this.state.efforts, { [activity.id]: value }) })
+        };
+      });
+      return Object.assign({}, activity, { levels: levels, effort: effort, isRated: isRated, band: isRated ? bandOf(effort).name : '' });
+    });
+    return { activities: activities };
+  }
+}
+</script>
+</body>
+</html>
