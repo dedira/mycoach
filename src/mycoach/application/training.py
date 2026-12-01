@@ -103,18 +103,20 @@ def current_summary() -> LoadSummary:
 
 
 def every_session() -> list[SessionLoad]:
-    """Compute the load of every session stored, recorded or only reported.
+    """Compute the load of every session stored up to today, recorded or only reported.
 
     Returns:
-        The loads, oldest first.
+        The loads, oldest first, none after today on the server's clock.
 
     Raises:
         MyCoachError: A stored file, the rules or the profile cannot be read.
     """
     stored = _stored_inputs()
-    return session_loads(
+    today = datetime.now().astimezone().date()
+    loads = session_loads(
         stored.activities, stored.facts, stored.profile, stored.references, stored.rules
     )
+    return [load for load in loads if load.day <= today]
 
 
 class _StoredInputs(BaseModel):

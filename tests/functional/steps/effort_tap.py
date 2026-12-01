@@ -32,13 +32,13 @@ BUILT_SCENARIOS = frozenset({"AC-308", "AC-309", "AC-310", "AC-311", "AC-312"})
 """Scenarios of the feature whose behaviour is fully built and verified here."""
 
 EFFORTS = "/efforts"
-"""Route recording an effort tapped in the debrief."""
+"""Route recording an effort tapped on a recorded activity."""
 
 SCALE = range(1, 11)
 """Efforts the debrief offers on each activity."""
 
 RIDE_ID = parse_activity(load_garmin_payload(VIRTUAL_RIDE)).source_id
-"""Identifier of the recorded indoor ride, as the debrief lists it."""
+"""Identifier of the recorded indoor ride, as the app lists it."""
 
 ESTIMATED_GROUP = "Estimated efforts"
 """Name of the debrief's group of activities whose effort was estimated."""

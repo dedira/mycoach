@@ -198,8 +198,8 @@ function Rating({
   });
 
   /**
-   * Read what is due again when the tap no longer fits it: the activity was rated
-   * meanwhile, by a send whose answer was lost for instance, so its row leaves.
+   * Read what is due again when the tap no longer fits it: the activity is out of reach
+   * of a rating, or the tap's effort was removed, so the debrief shows what holds now.
    *
    * @param error - Why the tap was refused.
    */

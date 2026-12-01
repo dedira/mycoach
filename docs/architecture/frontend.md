@@ -79,7 +79,7 @@ The app talks to the back end through the versioned JSON API of [ADR 0007](../de
 | Get what is due today | `GET /today` |
 | Get a week and its checks; replan this week; ask for next week | `GET /weeks/{week}`, `POST /week-replans`, `POST /week-proposals` |
 | Get the memory; accept or reject a proposal | `GET /memory`, `POST /memory/proposals/{proposal_id}/accept` or `/reject` |
-| Rate, or rate again, the effort of a recorded activity | `POST /efforts`, safe to send twice under one tap identifier; the latest effort wins (ADR 0020) |
+| Rate, or rate again, the effort of a recorded activity | `POST /efforts`, safe to send twice under one tap identifier; the latest effort wins (ADR 0020). The daily view rates only the activities the debrief lists (Planned: any activity, from the activities table) |
 | List and remove recorded facts | `GET /facts`, `POST /facts/removals` |
 | Get the load | `GET /load`, which names the heart rate profile file while it is missing |
 | Fetch new activities | `POST /fetches`, the last 28 days or the days given; the Fetch latest activities button of the daily view |

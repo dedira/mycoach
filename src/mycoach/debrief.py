@@ -145,18 +145,10 @@ def pending_debriefs(summary: LoadSummary) -> Debrief:
     """
     window = [s for s in summary.sessions if s.day >= summary.short.first_day]
     recorded = [s for s in window if s.origin is LoadOrigin.RECORDED]
-    same_kind = Counter((s.day, s.sport_family) for s in recorded)
-    unrated = sorted(
-        (s for s in recorded if s.effort_source is EffortSource.UNKNOWN),
-        key=lambda session: session.day,
-        reverse=True,
-    )
-    to_ask = [s for s in unrated if _reachable(s, same_kind)]
-    estimated = sorted(
-        (s for s in recorded if s.effort_source in ESTIMATED and _reachable(s, same_kind)),
-        key=lambda session: session.day,
-        reverse=True,
-    )
+    reachable = sorted(rateable_activities(window), key=lambda session: session.day, reverse=True)
+    reachable_ids = {s.activity_id for s in reachable}
+    to_ask = [s for s in reachable if s.effort_source is EffortSource.UNKNOWN]
+    estimated = [s for s in reachable if s.effort_source in ESTIMATED]
     has_activity_to_ask = bool(to_ask)
     ask = (
         EffortQuestion(
@@ -172,7 +164,7 @@ def pending_debriefs(summary: LoadSummary) -> Debrief:
             (
                 s
                 for s in recorded
-                if s.effort_source in UNSETTLED_SOURCES and not _reachable(s, same_kind)
+                if s.effort_source in UNSETTLED_SOURCES and s.activity_id not in reachable_ids
             ),
             key=lambda session: session.day,
             reverse=True,
