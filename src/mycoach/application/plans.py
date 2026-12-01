@@ -113,11 +113,10 @@ def planned_week(week: Week) -> PlannedWeek:
 def propose_next_week() -> WeekProposal:
     """Ask the coach for next week, and store it if it passes the guardrails.
 
-    Only next week can be proposed: what is already done this week would not count. The
-    model works for minutes on the inputs read when it starts. If the athlete changes
+    The model works for minutes on the inputs read when it starts. If the athlete changes
     one meanwhile, the week is checked again against the inputs as they are when it ends,
     under the write lock, and stored only if it still passes; the model is not asked
-    again.
+    again. The current week is planned again by `application.replanning`.
 
     Returns:
         The proposals, the plan stored, and the inputs that changed meanwhile.

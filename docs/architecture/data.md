@@ -24,7 +24,7 @@ Which files hold what, who writes them, and what is private. There is no databas
 | `data/coach/facts.jsonl` | A message, an effort tapped in the debrief (`POST /efforts`), a removal (`POST /facts/removals`) | Facts recorded from messages, and from taps (ADR 0015) |
 | `data/coach/removed_facts.jsonl` | A removal | Facts the athlete removed |
 | `data/coach/memory_proposals.jsonl`, `memory_decisions.jsonl`, `memory_changes.jsonl` | A message, a decision on a proposal | Proposed changes, decisions, and each written change before and after |
-| `data/plans/<monday>.jsonl` | A week proposal (`POST /week-proposals`) | Every version of a week's plan, with its author |
+| `data/plans/<monday>.jsonl` | A week proposal (`POST /week-proposals`) or a replanning (`POST /week-replans`) | Every version of a week's plan, with its author |
 | `data/usage/model_usage.jsonl` | Every model call | Tokens per call |
 | `data/jobs/<id>.json` | The API server | One slow operation run in the background (week proposal, fetch, message): its kind, status, when it was asked for and ended, and its result or why it failed; rewritten when it starts and ends. A file that cannot be read stops new jobs, its name in the server log: remove it to go on |
 | `knowledge/` and `knowledge/rules/*.toml` | Contributors, reviewed | Coaching knowledge and the numbers code applies; public |
