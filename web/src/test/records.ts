@@ -15,6 +15,7 @@ type SessionLoad = components["schemas"]["SessionLoad"];
 type WindowTotals = components["schemas"]["WindowTotals"];
 type FetchJob = components["schemas"]["FetchJobAnswer"];
 type WeekProposalJob = components["schemas"]["WeekProposalJobAnswer"];
+type WeekReplanJob = components["schemas"]["WeekReplanJobAnswer"];
 type RatedEffort = components["schemas"]["RatedEffort"];
 type Activity = components["schemas"]["Activity"];
 
@@ -343,6 +344,62 @@ export function storedWeekProposalJob(): WeekProposalJob {
         usages: [],
       },
       checked,
+      changed_inputs: [],
+      refused: null,
+    },
+  });
+}
+
+/**
+ * Build a job planning the rest of the week of 23 November again.
+ *
+ * @param changes - Fields that differ from a job still queued.
+ * @returns The job.
+ */
+export function weekReplanJob(changes: Partial<WeekReplanJob> = {}): WeekReplanJob {
+  return {
+    job_id: "r-1",
+    status: "queued",
+    asked_at: "2026-11-25T08:00:00+01:00",
+    finished_at: null,
+    failure: null,
+    result: null,
+    ...changes,
+  };
+}
+
+/**
+ * Build a job that replanned the week of 23 November from Wednesday, changing Thursday.
+ *
+ * @param rationale - The coach's reason.
+ * @returns The job, succeeded, its new version stored.
+ */
+export function storedWeekReplanJob(rationale: string): WeekReplanJob {
+  const week = plannedWeek([plannedSession({ sport: "indoor_cycling", title: "Indoor ride" })]);
+  const checked =
+    week.checked === null
+      ? null
+      : {
+          ...week.checked,
+          stored: {
+            ...week.checked.stored,
+            version: 2,
+            plan: { ...week.checked.stored.plan, rationale },
+          },
+        };
+  return weekReplanJob({
+    status: "succeeded",
+    finished_at: "2026-11-25T08:01:00+01:00",
+    result: {
+      plans_from: "2026-11-25",
+      proposal: {
+        plan: checked?.stored.plan ?? null,
+        report: { violations: [], notices: [] },
+        attempts: [],
+        usages: [],
+      },
+      checked,
+      changed_days: ["2026-11-26"],
       changed_inputs: [],
       refused: null,
     },
