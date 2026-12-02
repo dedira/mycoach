@@ -616,7 +616,7 @@ export function seasonOutline(changes: Partial<SeasonOutline> = {}): SeasonOutli
   };
   return {
     today: "2026-11-26",
-    next_race: { name: "Spring trail", date: "2027-04-04", weeks_until: 18 },
+    next_race: { name: "Spring trail", date: "2027-04-04", weeks_until: 18, days_until: 129 },
     current: base,
     phases: [base],
     ...changes,

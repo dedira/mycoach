@@ -89,6 +89,7 @@ def test_today_in_the_build_says_the_phase_and_the_weeks_left() -> None:
     assert (outline.current.kind, outline.current.race) == (PhaseKind.BUILD, "Spring")
     assert outline.next_race is not None
     assert (outline.next_race.name, outline.next_race.weeks_until) == ("Spring", 8)
+    assert outline.next_race.days_until == 56
 
 
 def test_b_and_c_races_shape_no_phase() -> None:
@@ -129,7 +130,7 @@ def test_on_race_day_the_taper_ends_and_no_week_is_left() -> None:
     assert outline.current is not None
     assert (outline.current.kind, outline.current.end) == (PhaseKind.TAPER, SPRING)
     assert outline.next_race is not None
-    assert outline.next_race.weeks_until == 0
+    assert (outline.next_race.weeks_until, outline.next_race.days_until) == (0, 0)
 
 
 def test_a_close_second_race_keeps_its_whole_taper_and_the_recovery_ends_early() -> None:
@@ -162,3 +163,11 @@ def test_a_race_a_season_before_the_next_ends_with_a_transition() -> None:
     outline = season_outline(seasons, RULES, SPRING - dt.timedelta(weeks=51))
 
     assert [p.kind for p in outline.phases[:2]] == [PhaseKind.TRANSITION, PhaseKind.BASE]
+
+
+def test_in_the_last_week_no_whole_week_is_left_and_the_days_are_counted() -> None:
+    """Three days before the race, zero whole weeks and three days are left."""
+    outline = season_outline(RACES, RULES, SPRING - dt.timedelta(days=3))
+
+    assert outline.next_race is not None
+    assert (outline.next_race.weeks_until, outline.next_race.days_until) == (0, 3)

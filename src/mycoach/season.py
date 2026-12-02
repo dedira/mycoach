@@ -13,7 +13,7 @@ import datetime as dt
 from collections.abc import Sequence
 from enum import StrEnum
 
-from pydantic import BaseModel, ConfigDict, PositiveInt
+from pydantic import BaseModel, ConfigDict, NonNegativeInt, PositiveInt
 
 from mycoach.days import DAYS_IN_WEEK
 from mycoach.races import RacePriority, TargetRace
@@ -69,13 +69,15 @@ class RaceAhead(BaseModel):
         name: The athlete's name for it.
         date: Race day.
         weeks_until: Whole weeks from today to race day.
+        days_until: Days from today to race day, 0 on race day.
     """
 
     model_config = ConfigDict(frozen=True)
 
     name: str
     date: dt.date
-    weeks_until: int
+    weeks_until: NonNegativeInt
+    days_until: NonNegativeInt
 
 
 class SeasonOutline(BaseModel):
@@ -188,6 +190,7 @@ def season_outline(
             name=upcoming[0].name,
             date=upcoming[0].date,
             weeks_until=upcoming[0].weeks_until(today),
+            days_until=upcoming[0].days_until(today),
         )
     )
     return SeasonOutline(today=today, next_race=next_race, current=current, phases=ahead)
