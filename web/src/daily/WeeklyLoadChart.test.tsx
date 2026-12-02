@@ -140,9 +140,8 @@ describe("WeeklyLoadChart", () => {
 
     expect(screen.getAllByRole("figure")).toHaveLength(1);
     const values = [...svg.querySelectorAll("text")].map((text) => text.textContent);
-    expect(values).toContain("900");
-    expect(values).toContain("60 km");
-    const load = [...svg.querySelectorAll("text")].find((text) => text.textContent === "900");
+    expect(values).toEqual(expect.arrayContaining(["0", "500", "1000", "0 km", "30 km", "60 km"]));
+    const load = [...svg.querySelectorAll("text")].find((text) => text.textContent === "1000");
     expect(load?.getAttribute("text-anchor")).toBe("end");
     const distance = [...svg.querySelectorAll("text")].find((text) => text.textContent === "60 km");
     expect(distance?.getAttribute("text-anchor")).toBe("start");
@@ -166,12 +165,44 @@ describe("WeeklyLoadChart", () => {
   it("marks the current week's points hollow and a load short of unknown efforts with a question mark", async () => {
     const svg = await drawing(FOUR_WEEKS);
 
-    const hollow = [...svg.querySelectorAll("circle")].filter((circle) =>
-      circle.getAttribute("class")?.includes("fill-card"),
+    const hollow = [...svg.querySelectorAll("circle, rect")].filter((point) =>
+      point.getAttribute("class")?.includes("fill-card"),
     );
-    expect(hollow).toHaveLength(2);
+    expect(hollow.map((point) => point.tagName)).toEqual(["circle", "rect"]);
     const marks = [...svg.querySelectorAll("text")].filter((text) => text.textContent === "?");
     expect(marks).toHaveLength(1);
+  });
+
+  it("tells the series apart by the shape of their points, without colour", async () => {
+    const svg = await drawing(FOUR_WEEKS);
+
+    expect(svg.querySelectorAll("circle")).toHaveLength(FOUR_WEEKS.length);
+    expect(svg.querySelectorAll("rect")).toHaveLength(FOUR_WEEKS.length);
+  });
+
+  it("draws a lone planned week's target as a short level dash", async () => {
+    const svg = await drawing(FOUR_WEEKS);
+
+    const [lone] = [...svg.querySelectorAll("path[stroke-dasharray]")];
+    const numbers = (lone?.getAttribute("d") ?? "").match(/[\d.]+/g)?.map(Number) ?? [];
+    expect(numbers).toHaveLength(4);
+    const [x1 = 0, y1, x2 = 0, y2] = numbers;
+    expect(x2 - x1).toBe(16);
+    expect(y2).toBe(y1);
+  });
+
+  it("draws a single week with a zero target as points, and its target on the bottom axis", async () => {
+    const svg = await drawing([
+      weekLoad({ week_start: "2026-11-23", is_current: true, target: target(0, 0) }),
+    ]);
+
+    expect(svg.querySelectorAll("circle, rect")).toHaveLength(2);
+    const bottom = svg.querySelector("line")?.getAttribute("y1");
+    const dashes = [...svg.querySelectorAll("path[stroke-dasharray]")];
+    expect(dashes).toHaveLength(2);
+    for (const dash of dashes) {
+      expect(dash.getAttribute("d")?.endsWith(` ${String(bottom)}`)).toBe(true);
+    }
   });
 
   it("says there is no week yet when the history holds none", async () => {

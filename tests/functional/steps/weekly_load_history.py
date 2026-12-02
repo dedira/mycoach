@@ -265,11 +265,12 @@ def series_colours(page: Page) -> None:
         page: The athlete's browser tab.
     """
     figure = page.get_by_role("figure", name=CHART_CAPTION)
-    colours = figure.locator("path").evaluate_all(
-        "paths => paths.map(p => [p.hasAttribute('stroke-dasharray'), getComputedStyle(p).stroke])"
+    lines = figure.locator("path").evaluate_all(
+        "paths => paths.map(p => ({dashed: p.hasAttribute('stroke-dasharray'),"
+        " stroke: getComputedStyle(p).stroke}))"
     )
-    solid = [colour for is_dashed, colour in colours if not is_dashed]
-    dashed = {colour for is_dashed, colour in colours if is_dashed}
+    solid = [line["stroke"] for line in lines if not line["dashed"]]
+    dashed = {line["stroke"] for line in lines if line["dashed"]}
     assert len(solid) == len(set(solid)) == 2
     assert dashed == set(solid)
 
@@ -284,5 +285,9 @@ def current_in_progress(page: Page) -> None:
     table = page.get_by_role("table", name="Weekly load, done and targeted")
     expect(table.get_by_role("row").last).to_contain_text("in progress")
     expect(page.get_by_text("This week, in progress")).to_be_visible()
-    hollow = page.get_by_role("figure", name=CHART_CAPTION).locator("circle.fill-card")
-    expect(hollow).to_have_count(2)
+    points = page.get_by_role("figure", name=CHART_CAPTION).locator("circle, rect")
+    hollow = points.evaluate_all(
+        "points => points.filter(p => getComputedStyle(p).fill"
+        " === getComputedStyle(p.closest('section')).backgroundColor).length"
+    )
+    assert hollow == 2
