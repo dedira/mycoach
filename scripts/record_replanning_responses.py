@@ -61,7 +61,11 @@ def import_unplanned_ride(data_dir: Path) -> None:
 
 def main_record() -> None:
     """Replan the invented week on its Wednesday and write every request and response."""
-    is_after_import = sys.argv[1:] == [AFTER_IMPORT]
+    arguments = sys.argv[1:]
+    if arguments not in ([], [AFTER_IMPORT]):
+        print(f"unknown arguments {arguments}: give none, or {AFTER_IMPORT}", file=sys.stderr)
+        sys.exit(2)
+    is_after_import = arguments == [AFTER_IMPORT]
     captured: list[dict[str, Any]] = []
     original = httpx2.HTTPTransport.handle_request
 

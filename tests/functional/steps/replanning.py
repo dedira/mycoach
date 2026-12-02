@@ -476,34 +476,45 @@ def ride_on_platform(garmin: respx.MockRouter, monkeypatch: pytest.MonkeyPatch) 
 def fetches(replan_run: ReplanRun, product: Product) -> None:
     """Fetch Tuesday's activities and wait until the fetch ends, as the fetch button does.
 
+    No replanning was asked for before, so the one found after comes from the server.
+
     Args:
         replan_run: Run of the scenario.
         product: The product's API.
     """
+    before = product.client.get(f"{API_PREFIX}{WEEK_REPLANS}/latest")
+    assert before.status_code == HTTPStatus.NOT_FOUND, before.text
     day = f"{TUESDAY:%Y-%m-%d}"
     replan_run.fetch = product.run_job(FETCHES, {"since": day, "until": day})
     assert replan_run.fetch["status"] == JobStatus.SUCCEEDED, replan_run.fetch["failure"]
 
 
 @then("the coach plans the rest of the week again by itself")
-def planned_again_by_itself(tmp_path: Path, replan_run: ReplanRun, product: Product) -> None:
+def planned_again_by_itself(
+    tmp_path: Path, replan_run: ReplanRun, product: Product, mistral: SimulatedMistral
+) -> None:
     """A replanning was asked for without the athlete, and stored a second version.
 
     Args:
         tmp_path: Temporary directory of the test.
         replan_run: Run of the scenario.
         product: The product's API.
+        mistral: The simulated model, asked once, by that replanning.
     """
     latest = product.get(f"{WEEK_REPLANS}/latest")
     replan_run.job = product.follow(WEEK_REPLANS, latest["job_id"])
     stored = replan_run.result()["checked"]["stored"]
     assert (stored["version"], stored["author"]) == (2, PlanAuthor.COACH)
     assert [v.version for v in _store(tmp_path).versions(WEEK_START)] == [1, 2]
+    assert mistral.requests == 1
 
 
 @then("the new version passes every rule, the ride counted among the days past")
 def passes_with_the_ride(replan_run: ReplanRun, product: Product) -> None:
     """The week read now has no violation, and the ride is among the activities recorded.
+
+    That the ride counted is proved by the replay itself: the recorded request holds it
+    among the sessions done this week, and only an identical request is answered.
 
     Args:
         replan_run: Run of the scenario.

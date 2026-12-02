@@ -72,8 +72,9 @@ def simulate_mistral(monkeypatch: pytest.MonkeyPatch) -> SimulatedMistral:
         sent = canonical_request(request.content)
         matching = [recording for recording in recordings if recording["request"] == sent]
         assert matching, (
-            "no recorded answer for this request: run scripts/record_extraction_responses.py "
-            "or scripts/record_planning_responses.py"
+            "no recorded answer for this request: run scripts/record_extraction_responses.py, "
+            "scripts/record_planning_responses.py or scripts/record_replanning_responses.py, "
+            "with after-import for the replanning after an import"
         )
         recording = matching[0]
         return httpx2.Response(recording["status"], json=recording["response"], request=request)
