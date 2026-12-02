@@ -88,6 +88,11 @@ OUTCOME_TIMEOUT_MS = 15_000
 """Longest wait for the daily view to say how a fetch ended, polls included."""
 
 
+EFFORT_CELL = 4
+"""Place of the effort in a row of the activities table: after date, name, duration and
+distance, before the trash button."""
+
+
 @pytest.fixture
 def daily_view(
     data_dir: Path, garmin: respx.MockRouter, monkeypatch: pytest.MonkeyPatch
@@ -176,7 +181,7 @@ def lists_plausible_run(page: Page) -> None:
     table = page.get_by_role("table", name="Activities")
     row = table.get_by_role("row").filter(has_text=PLAUSIBLE_RUN_DAY)
     expect(row).to_have_count(1, timeout=OUTCOME_TIMEOUT_MS)
-    expect(row.get_by_role("cell").last).to_have_text(UNKNOWN_EFFORT)
+    expect(row.get_by_role("cell").nth(EFFORT_CELL)).to_have_text(UNKNOWN_EFFORT)
 
 
 @then("the daily view says how many activities came, over which days, and how many were set aside")

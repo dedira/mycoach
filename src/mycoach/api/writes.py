@@ -3,8 +3,9 @@
 Each is quick: no model call, one write under the write lock. Each is safe to send
 twice, as a double tap or a retry after a lost answer does: deciding a proposal again
 the same way changes nothing, removing facts checks they are still where they were
-listed, an effort tapped twice under one identifier is recorded once, and a restore
-names the version it replaces, so a second one finds it is no longer the plan. The slow
+listed, an effort tapped twice under one identifier is recorded once, a restore names
+the version it replaces, so a second one finds it is no longer the plan, and an activity
+removed or brought back twice changes nothing the second time. The slow
 operations, which call a model or the activity platform, are jobs and live elsewhere:
 an effort or a memory change that departs from the current week's plan only asks for
 its replanning job.
@@ -21,6 +22,12 @@ from pydantic import BaseModel, ConfigDict, Field, NonNegativeInt, PositiveInt
 
 from mycoach.api.errors import Problem
 from mycoach.api.jobs import runner_of
+from mycoach.application.activity_removal import (
+    RemovedActivity,
+    RestoredActivity,
+    remove_activity,
+    restore_activity,
+)
 from mycoach.application.auto_replan import Watched, replan_after
 from mycoach.application.efforts import RatedEffort, rate_effort
 from mycoach.application.facts import remove_listed_facts
@@ -160,6 +167,13 @@ class RemovedFactsAnswer(BaseModel):
     facts: list[Fact]
 
 
+ACTIVITY_ERRORS = _problems(
+    (HTTPStatus.NOT_FOUND, "No recorded activity, listed or removed, has this identifier"),
+    BUSY,
+    FAILED,
+)
+"""Error answers of removing an activity, or bringing it back."""
+
 RESTORE_ERRORS = _problems(
     (
         HTTPStatus.CONFLICT,
@@ -193,6 +207,20 @@ def write_routes() -> APIRouter:
         methods=["POST"],
         response_model=MemoryProposal,
         responses=REJECT_ERRORS,
+    )
+    router.add_api_route(
+        "/activities/{activity_id}/removal",
+        remove_recorded_activity,
+        methods=["POST"],
+        response_model=RemovedActivity,
+        responses=ACTIVITY_ERRORS,
+    )
+    router.add_api_route(
+        "/activities/{activity_id}/restore",
+        restore_recorded_activity,
+        methods=["POST"],
+        response_model=RestoredActivity,
+        responses=ACTIVITY_ERRORS,
     )
     router.add_api_route(
         "/weeks/{week}/restore",
@@ -304,3 +332,27 @@ def restore_week(week: Week, restore: Restore) -> RestoredWeek:
         The version stored, or the rules it breaks now, when nothing was stored.
     """
     return restore_previous_version(week, restore.replaces)
+
+
+def remove_recorded_activity(activity_id: str) -> RemovedActivity:
+    """Remove a recorded activity with the efforts given to it, until it is brought back.
+
+    Args:
+        activity_id: The activity, as the activities list gives it.
+
+    Returns:
+        The activity and what left with it; sent twice, the second removes nothing.
+    """
+    return remove_activity(activity_id)
+
+
+def restore_recorded_activity(activity_id: str) -> RestoredActivity:
+    """Bring a removed activity back, with the efforts removed with it.
+
+    Args:
+        activity_id: The activity.
+
+    Returns:
+        The activity and what came back; sent twice, the second brings nothing.
+    """
+    return restore_activity(activity_id)

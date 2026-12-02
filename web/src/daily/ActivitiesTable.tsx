@@ -8,7 +8,7 @@
 import { keepPreviousData, useQueryClient } from "@tanstack/react-query";
 import { Gauge, Heart, Pencil, Zap } from "lucide-react";
 import type { ReactNode } from "react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import {
   ACTIVITIES_PATH,
@@ -31,6 +31,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { formatDay, formatKilometres, formatMinutes, formatShortDay } from "@/format";
 import { cn } from "@/lib/utils";
+
+import { type Removed, RemoveActivity, UndoRemoval } from "./ActivityRemoval";
 
 type ListedActivity = components["schemas"]["ListedActivity"];
 type EffortRange = components["schemas"]["EffortRange"];
@@ -106,7 +108,7 @@ const NO_NAME = "no name";
 const UNKNOWN = "Unknown";
 
 /** The columns of the table, shared by its header and its rows. */
-const COLUMNS = "grid grid-cols-[110px_minmax(0,1fr)_80px_80px_150px] items-center gap-3";
+const COLUMNS = "grid grid-cols-[110px_minmax(0,1fr)_80px_80px_150px_40px] items-center gap-3";
 
 /**
  * Show the panel of the activities: its title, the fetch, and the list.
@@ -151,6 +153,10 @@ export function ActivitiesTable() {
   const [saved, setSaved] = useState<Saved | null>(null);
   const [isSending, setSending] = useState(false);
   const [unanswered, setUnanswered] = useState<Readonly<Record<string, UnansweredTap>>>({});
+  const [removed, setRemoved] = useState<Removed | null>(null);
+  const forgetRemoved = useCallback(() => {
+    setRemoved(null);
+  }, []);
   const listed = api.useQuery(
     "get",
     ACTIVITIES_PATH,
@@ -195,6 +201,9 @@ export function ActivitiesTable() {
           Saved for {saved.activity}: {saved.effort}/10.
         </span>
       )}
+      {removed !== null && (
+        <UndoRemoval key={removed.activityId} removed={removed} onDone={forgetRemoved} />
+      )}
       {data !== undefined && <Legend ranges={data.effort_bands} />}
       {listed.isPending && <p className="m-0 text-sm text-muted-foreground">Loading activities.</p>}
       <ReadProblem read={listed} />
@@ -216,6 +225,9 @@ export function ActivitiesTable() {
               <span role="columnheader">Duration</span>
               <span role="columnheader">Distance</span>
               <span role="columnheader">Effort</span>
+              <span role="columnheader" className="sr-only">
+                Remove
+              </span>
             </div>
             {data.activities.map((activity, position) => (
               <ActivityRow
@@ -234,6 +246,11 @@ export function ActivitiesTable() {
                   setOpenId(openId === activity.activity_id ? null : activity.activity_id);
                 }}
                 onSending={setSending}
+                onRemoved={(gone) => {
+                  setSaved(null);
+                  setOpenId(null);
+                  setRemoved(gone);
+                }}
                 onSaved={(effort) => {
                   setOpenId((open) => (open === activity.activity_id ? null : open));
                   setSaved({ activity: describe(activity), effort });
@@ -330,6 +347,7 @@ function Legend({ ranges }: { readonly ranges: readonly EffortRange[] }) {
  * answered.
  * @param props.onToggle - Opens or closes its scale.
  * @param props.onSending - Told when a tap starts or stops being sent.
+ * @param props.onRemoved - Told the activity was removed, so Undo is offered.
  * @param props.onSaved - Told the effort saved.
  * @returns The row.
  */
@@ -343,6 +361,7 @@ function ActivityRow({
   onUnanswered,
   onToggle,
   onSending,
+  onRemoved,
   onSaved,
 }: {
   readonly activity: ListedActivity;
@@ -354,6 +373,7 @@ function ActivityRow({
   readonly onUnanswered: (tap: UnansweredTap | null) => void;
   readonly onToggle: () => void;
   readonly onSending: (isSending: boolean) => void;
+  readonly onRemoved: (removed: Removed) => void;
   readonly onSaved: (effort: number) => void;
 }) {
   const day = activity.start_local.slice(0, 10);
@@ -406,6 +426,14 @@ function ActivityRow({
               {badge}
             </span>
           )}
+        </span>
+        <span role="cell">
+          <RemoveActivity
+            activityId={activity.activity_id}
+            label={describe(activity)}
+            disabled={isSending}
+            onRemoved={onRemoved}
+          />
         </span>
       </div>
       {isOpen && activity.rateable && (

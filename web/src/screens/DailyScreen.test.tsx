@@ -276,7 +276,7 @@ describe("DailyScreen", () => {
     );
 
     openDaily();
-    fireEvent.click(await screen.findByRole("button", { name: /Indoor ride/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Indoor ride/ }));
     await waitFor(() => {
       expect(todayReads).toBeGreaterThan(0);
       expect(replanReads).toBeGreaterThan(0);
@@ -308,7 +308,7 @@ describe("DailyScreen", () => {
     openDaily();
 
     const badge = await screen.findByRole("button", {
-      name: /Indoor ride, .*: effort unknown\. Rate it/,
+      name: /^Indoor ride, .*: effort unknown\. Rate it/,
     });
     expect(badge).toHaveTextContent("Unknown");
     expect(screen.queryByRole("button", { name: "Effort 5 of 10, moderate" })).toBeNull();
@@ -370,7 +370,7 @@ describe("DailyScreen", () => {
     openDaily();
 
     expect(await screen.findByText("Moderate 5")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Indoor ride/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Indoor ride/ })).toBeNull();
   });
 
   it("reads the activities again when a tap finds the activity out of reach", async () => {
@@ -385,7 +385,7 @@ describe("DailyScreen", () => {
     );
 
     openDaily();
-    fireEvent.click(await screen.findByRole("button", { name: /Indoor ride/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Indoor ride/ }));
     fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, moderate" }));
 
     expect(await screen.findByText(gone.detail)).toBeInTheDocument();
@@ -410,7 +410,7 @@ describe("DailyScreen", () => {
     );
 
     openDaily();
-    fireEvent.click(await screen.findByRole("button", { name: /Indoor ride/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Indoor ride/ }));
     fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, moderate" }));
     expect(await screen.findByText(removed.detail)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Effort 5 of 10, moderate" })).toHaveAttribute(
@@ -440,7 +440,7 @@ describe("DailyScreen", () => {
     );
 
     openDaily();
-    fireEvent.click(await screen.findByRole("button", { name: /Indoor ride/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Indoor ride/ }));
     fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, moderate" }));
     expect(await screen.findByText(busy.detail)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, moderate" }));
@@ -466,7 +466,7 @@ describe("DailyScreen", () => {
     );
 
     openDaily();
-    const badge = await screen.findByRole("button", { name: /Indoor ride/ });
+    const badge = await screen.findByRole("button", { name: /^Indoor ride/ });
     fireEvent.click(badge);
     fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, moderate" }));
     expect(await screen.findByText(busy.detail)).toBeInTheDocument();
@@ -496,12 +496,12 @@ describe("DailyScreen", () => {
     );
 
     openDaily();
-    fireEvent.click(await screen.findByRole("button", { name: /Indoor ride/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Indoor ride/ }));
     fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, moderate" }));
     expect(await screen.findByText(busy.detail)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, moderate" }));
     expect(await screen.findByText(/Saved for Indoor ride, .*: 5\/10/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Indoor ride/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Indoor ride/ }));
     fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, moderate" }));
 
     await waitFor(() => {
@@ -535,13 +535,13 @@ describe("DailyScreen", () => {
     );
 
     openDaily();
-    fireEvent.click(await screen.findByRole("button", { name: /Indoor ride/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Indoor ride/ }));
     fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, moderate" }));
     expect(await screen.findByText(busy.detail)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     await screen.findByText("Older run");
     fireEvent.click(screen.getByRole("button", { name: "Previous" }));
-    fireEvent.click(await screen.findByRole("button", { name: /Indoor ride/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Indoor ride/ }));
     fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, moderate" }));
 
     expect(await screen.findByText(/Saved for Indoor ride, .*: 5\/10/)).toBeInTheDocument();
@@ -575,13 +575,13 @@ describe("DailyScreen", () => {
     );
 
     openDaily();
-    fireEvent.click(await screen.findByRole("button", { name: /Indoor ride/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Indoor ride/ }));
     fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, moderate" }));
     expect(await screen.findByText(busy.detail)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Indoor ride/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Indoor ride/ }));
     isRatedInChat = true;
     sendMessage("RPE 7 for the ride");
-    const badge = await screen.findByRole("button", { name: /Indoor ride, .*7 of 10/ });
+    const badge = await screen.findByRole("button", { name: /^Indoor ride, .*7 of 10/ });
     fireEvent.click(badge);
     fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, moderate" }));
 
@@ -617,13 +617,13 @@ describe("DailyScreen", () => {
     );
 
     openDaily();
-    fireEvent.click(await screen.findByRole("button", { name: /Indoor ride/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Indoor ride/ }));
     fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, moderate" }));
     expect(await screen.findByText(busy.detail)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Indoor ride/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Indoor ride/ }));
     isListedAgain = true;
     sendMessage("Slept well");
-    const badge = await screen.findByRole("button", { name: /Indoor ride, .*5 of 10/ });
+    const badge = await screen.findByRole("button", { name: /^Indoor ride, .*5 of 10/ });
     fireEvent.click(badge);
     fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, moderate" }));
 

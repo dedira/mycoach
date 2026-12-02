@@ -127,3 +127,7 @@ class PlanRestoredError(MyCoachError):
 
 class VersionChangedError(MyCoachError):
     """The version a restore was asked to replace is no longer the plan."""
+
+
+class ActivityNotFoundError(MyCoachError):
+    """No recorded activity, listed or removed, has the identifier given."""

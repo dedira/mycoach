@@ -650,6 +650,26 @@ def _match(
     return _Matching(loads=ordered, unassigned=assignment.unassigned)
 
 
+def reports_reaching(
+    activities: Sequence[Activity], facts: Sequence[Fact], source_id: str
+) -> list[int]:
+    """Find the reported sessions that give a recorded activity its values.
+
+    Args:
+        activities: Recorded activities.
+        facts: Facts recorded from the athlete's messages, oldest first.
+        source_id: The activity.
+
+    Returns:
+        The places in the journal of the reports that reach it, oldest first.
+    """
+    by_day: dict[date, list[Activity]] = {}
+    for activity in activities:
+        by_day.setdefault(activity.start_local.date(), []).append(activity)
+    assignment = _assign(_groups(facts), by_day)
+    return sorted(report.order for report in assignment.reports_of[source_id])
+
+
 def session_loads(
     activities: Iterable[Activity],
     facts: Iterable[Fact],

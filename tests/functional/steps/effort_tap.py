@@ -11,25 +11,28 @@ from collections.abc import Iterator
 from http import HTTPStatus
 from pathlib import Path
 
+import httpx
 import pytest
+import respx
 from playwright.sync_api import Page, expect
-from pytest_bdd import parsers, then, when
+from pytest_bdd import given, parsers, then, when
 
 from mycoach.activities import SportFamily
 from mycoach.api.app import API_PREFIX
 from mycoach.api.errors import ErrorKind
+from mycoach.application.fetching import API_KEY_ENV as GARMIN_KEY_ENV
 from mycoach.application.settings import DEFAULT_WEB_DIR, WEB_DIR_ENV, write_lock
 from mycoach.facts import SessionFact, SessionStatus
 from mycoach.journal import LocalJournal
 from mycoach.load import FACT_SPORT_FAMILIES, EffortSource
-from mycoach.sources.garmin_personal_api import parse_activity
+from mycoach.sources.garmin_personal_api import ACTIVITY_SEARCH_PATH, TOKEN_PATH, parse_activity
 from tests.fixtures import load_garmin_payload
 from tests.fixtures.recorded_week import VIRTUAL_RIDE, VIRTUAL_RIDE_DAY
 from tests.fixtures.simulated_mistral import SimulatedMistral
 from tests.functional.daily_view import served_daily_view
-from tests.functional.product import FACT_REMOVALS, FACTS, LOAD, Product
+from tests.functional.product import FACT_REMOVALS, FACTS, FETCHES, LOAD, Product
 
-BUILT_SCENARIOS = frozenset({"AC-308", "AC-309", "AC-310", "AC-311", "AC-312"})
+BUILT_SCENARIOS = frozenset({"AC-308", "AC-309", "AC-310", "AC-311", "AC-312", "AC-313", "AC-314"})
 """Scenarios of the feature whose behaviour is fully built and verified here."""
 
 EFFORTS = "/efforts"
@@ -253,3 +256,119 @@ def shows_estimated(page: Page) -> None:
     expect(badge).to_have_accessible_name(re.compile("estimated from heart rate"))
     badge.click()
     expect(table.get_by_role("button", name="Effort 7 of 10,")).to_be_enabled()
+
+
+RIDE_REMOVE = re.compile(r"^Remove .*, Friday ")
+"""Accessible name of the ride's trash button in the activities table."""
+
+REMOVAL = f"/activities/{RIDE_ID}/removal"
+"""Route that removes the ride."""
+
+GARMIN_KEY = "removal-garmin-key"  # pragma: allowlist secret
+"""Personal key of the activity platform set for a fetch."""
+
+GARMIN_TOKEN = "removal-garmin-token"  # noqa: S105  # nosec B105
+"""Token answered by the simulated token exchange."""
+
+
+@when("the athlete removes Friday's indoor ride from the activities table")
+def removes(page: Page) -> None:
+    """Tap the ride's trash button and wait until the view offers to undo it.
+
+    Args:
+        page: The athlete's browser tab.
+    """
+    page.get_by_role("button", name=RIDE_REMOVE).click()
+    expect(page.get_by_role("button", name="Undo")).to_be_visible()
+
+
+@then("the ride is no longer listed, and no effort is recorded for it")
+def no_longer_listed(page: Page, load_dir: Path) -> None:
+    """The table holds no ride, and the journal no fact.
+
+    Args:
+        page: The athlete's browser tab.
+        load_dir: Data directory.
+    """
+    expect(page.get_by_role("button", name=RIDE_REMOVE)).to_have_count(0)
+    assert LocalJournal(load_dir, write_lock()).facts() == []
+
+
+@when("the athlete undoes the removal")
+def undoes(page: Page) -> None:
+    """Tap Undo and wait until the ride is listed again.
+
+    Args:
+        page: The athlete's browser tab.
+    """
+    page.get_by_role("button", name="Undo").click()
+    expect(page.get_by_role("button", name=RIDE_REMOVE)).to_be_visible()
+
+
+@then("the activities table lists the ride again")
+def listed_again(page: Page) -> None:
+    """The ride's effort badge says the effort given to it.
+
+    Args:
+        page: The athlete's browser tab.
+    """
+    badge = page.get_by_role("table", name="Activities").get_by_role("button", name=RIDE_BADGE)
+    expect(badge).to_contain_text("5")
+
+
+@given("the athlete rated Friday's indoor ride 5, then removed it")
+def rated_then_removed(product: Product) -> None:
+    """Tap 5 on the ride, then remove it, through the routes the table calls.
+
+    Args:
+        product: The product's API.
+    """
+    product.post(EFFORTS, {"tap_id": str(uuid.uuid4()), "activity_id": RIDE_ID, "effort": 5})
+    removed = product.post(REMOVAL)
+    assert removed["removed_now"] is True
+    assert [fact["effort"] for fact in removed["removed_facts"]] == [5]
+
+
+@when("the athlete fetches Friday's activities again")
+def fetches_again(
+    product: Product, garmin: respx.MockRouter, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Fetch the ride's day from the simulated platform, which still holds the ride.
+
+    Args:
+        product: The product's API.
+        garmin: Router replacing the activity platform.
+        monkeypatch: Pytest helper to change the environment.
+    """
+    monkeypatch.setenv(GARMIN_KEY_ENV, GARMIN_KEY)
+    payload = load_garmin_payload(VIRTUAL_RIDE)
+    garmin.post(TOKEN_PATH).respond(HTTPStatus.OK, text=GARMIN_TOKEN)
+
+    def search(request: httpx.Request) -> httpx.Response:
+        """Answer the search with the ride on its first page only.
+
+        Args:
+            request: Search request.
+
+        Returns:
+            The page.
+        """
+        is_first_page = int(request.url.params["start"]) == 0
+        return httpx.Response(HTTPStatus.OK, json=[payload] if is_first_page else [])
+
+    garmin.get(ACTIVITY_SEARCH_PATH).mock(side_effect=search)
+    day = f"{VIRTUAL_RIDE_DAY:%Y-%m-%d}"
+    fetched = product.run_job(FETCHES, {"since": day, "until": day})
+    assert fetched["status"] == "succeeded", fetched["failure"]
+
+
+@then("the ride is listed again, its effort unknown")
+def listed_without_effort(product: Product) -> None:
+    """The activities list holds the ride, with no effort, and no fact is recorded.
+
+    Args:
+        product: The product's API.
+    """
+    [ride] = [a for a in product.get("/activities")["activities"] if a["activity_id"] == RIDE_ID]
+    assert ride["effort"] is None
+    assert product.get(FACTS)["facts"] == []
