@@ -115,3 +115,18 @@ def test_a_session_planned_off_foot_adds_no_target_distance() -> None:
 
     assert current.target is not None
     assert current.target.on_foot_km == 0
+
+
+def test_a_hike_counts_on_foot_and_a_session_of_today_is_done() -> None:
+    """A planned hike adds its distance on foot; a run of today counts as done."""
+    constraints = AthleteConstraints.model_validate(constraints_document())
+    hike = session(5, sport=Sport.HIKING, zone=1, minutes=120, km=10)
+    plan = PlanVersion(version=1, plan=week(constraints, [hike]))
+
+    [current] = weekly_loads(
+        [MONDAY], WEDNESDAY, [_done(WEDNESDAY, 100, 6)], lambda _: plan, RULES, ANCHORS
+    )
+
+    assert current.target is not None
+    assert current.target.on_foot_km == 10
+    assert (current.systemic_load, current.on_foot_km) == (100, 6)

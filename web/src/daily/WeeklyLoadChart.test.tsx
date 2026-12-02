@@ -72,13 +72,24 @@ describe("WeeklyLoadChart", () => {
     expect(rows[2]).toHaveTextContent("Week of 23 Nov, in progress");
     expect(rows[2]).toHaveTextContent("250 done, target 600");
     expect(rows[2]).toHaveTextContent("12 km done, target 30 km");
-    expect(rows[2]).toHaveTextContent(/1$/);
+    const [, , current] = rows;
+    if (current === undefined) {
+      throw new Error("The table has no row for the current week");
+    }
+    const cells = within(current).getAllByRole("cell");
+    expect(cells.slice(-2).map((cell) => cell.textContent)).toEqual(["1", "1"]);
+    expect(
+      screen.getByText(/1 session of unknown effort: their load is missing from the bars/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/1 commitment without duration or intensity: missing from the targets/),
+    ).toBeInTheDocument();
   });
 
-  it("draws nothing before any week is read", async () => {
+  it("says there is no week yet when the history holds none", async () => {
     openDaily();
 
-    expect(await screen.findByRole("heading", { name: "Weekly load" })).toBeInTheDocument();
+    expect(await screen.findByText("No week yet.")).toBeInTheDocument();
     expect(screen.queryByRole("table", { name: "Weekly load, done and targeted" })).toBeNull();
   });
 });

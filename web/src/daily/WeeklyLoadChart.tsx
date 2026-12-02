@@ -25,6 +25,9 @@ const BAR_WIDTH = 14;
 /** Height kept above the tallest value, so a target mark is never cut off. */
 const HEADROOM = 1.1;
 
+/** Marks a week whose load is short of sessions of unknown effort. */
+const UNKNOWN_MARK = "?";
+
 /** How a week is named under its bar, such as "24 Nov". */
 const WEEK_LABEL = new Intl.DateTimeFormat(DISPLAY_LOCALE, { day: "numeric", month: "short" });
 
@@ -38,6 +41,8 @@ interface Series {
   readonly done: (week: WeekLoad) => number;
   /** The value its plan targeted, `null` without plan. */
   readonly target: (week: WeekLoad) => number | null;
+  /** Whether a week's sessions of unknown load leave this series short, marked "?". */
+  readonly marksUnknown: boolean;
 }
 
 /**
@@ -87,8 +92,15 @@ const SERIES: readonly Series[] = [
     unit: "",
     done: systemicDone,
     target: systemicTarget,
+    marksUnknown: true,
   },
-  { title: "Distance on foot", unit: " km", done: onFootDone, target: onFootTarget },
+  {
+    title: "Distance on foot",
+    unit: " km",
+    done: onFootDone,
+    target: onFootTarget,
+    marksUnknown: false,
+  },
 ];
 
 /**
@@ -106,6 +118,9 @@ export function WeeklyLoadChart() {
       </h2>
       {history.isPending && <p className="m-0 text-sm text-muted-foreground">Loading the load.</p>}
       <ReadProblem read={history} />
+      {history.data !== undefined && weeks.length === 0 && (
+        <p className="m-0 text-sm text-muted-foreground">No week yet.</p>
+      )}
       {weeks.length > 0 && (
         <>
           <div className="flex flex-wrap gap-6">
@@ -118,13 +133,14 @@ export function WeeklyLoadChart() {
               <span className="inline-block size-3 rounded-sm bg-primary" /> Done
             </span>
             <span className="inline-flex items-center gap-1">
-              <span className="inline-block h-0.5 w-3 bg-maximal-solid" /> Target of the plan
+              <span className="inline-block h-0.5 w-3 bg-foreground" /> Target of the plan
             </span>
             <span className="inline-flex items-center gap-1">
               <span className="inline-block size-3 rounded-sm bg-primary/40" /> This week, in
               progress
             </span>
           </p>
+          <Gaps weeks={weeks} />
           <WeeksTable weeks={weeks} />
         </>
       )}
@@ -174,6 +190,17 @@ function SeriesChart({
           const target = series.target(week);
           return (
             <g key={week.week_start}>
+              <title>{describeWeek(week, series)}</title>
+              {series.marksUnknown && week.unknown_sessions > 0 && (
+                <text
+                  x={x + BAR_WIDTH / 2}
+                  y={CHART_HEIGHT - done - 3}
+                  textAnchor="middle"
+                  className="fill-maximal-ink text-[9px] font-semibold"
+                >
+                  {UNKNOWN_MARK}
+                </text>
+              )}
               <rect
                 x={x}
                 y={CHART_HEIGHT - done}
@@ -189,7 +216,7 @@ function SeriesChart({
                   y1={CHART_HEIGHT - height(target)}
                   y2={CHART_HEIGHT - height(target)}
                   strokeWidth={2}
-                  className="stroke-maximal-solid"
+                  className="stroke-foreground"
                 />
               )}
               <text
@@ -225,6 +252,7 @@ function WeeksTable({ weeks }: { readonly weeks: readonly WeekLoad[] }) {
             <th key={series.title}>{series.title}</th>
           ))}
           <th>Sessions of unknown load</th>
+          <th>Commitments missing from the target</th>
         </tr>
       </thead>
       <tbody>
@@ -246,9 +274,52 @@ function WeeksTable({ weeks }: { readonly weeks: readonly WeekLoad[] }) {
               );
             })}
             <td>{week.unknown_sessions}</td>
+            <td>{week.target === null ? "no plan" : week.target.untargeted_commitments}</td>
           </tr>
         ))}
       </tbody>
     </table>
+  );
+}
+
+/**
+ * Say in a few words what one week shows in one series, for the tooltip of its bar.
+ *
+ * @param week - The week.
+ * @param series - The series.
+ * @returns The words, such as "Week of 24 Nov: 410 done, target 600".
+ */
+function describeWeek(week: WeekLoad, series: Series): string {
+  const target = series.target(week);
+  const done = `${String(Math.round(series.done(week)))}${series.unit} done`;
+  const aim = target === null ? "no plan" : `target ${String(Math.round(target))}${series.unit}`;
+  return `Week of ${WEEK_LABEL.format(parseDay(week.week_start))}: ${done}, ${aim}`;
+}
+
+/**
+ * Say what the bars and the targets leave out: sessions of unknown load, and commitments
+ * without duration or intensity, which the target cannot count.
+ *
+ * @param props - The weeks.
+ * @param props.weeks - The weeks, oldest first.
+ * @returns The note, or nothing when nothing is left out.
+ */
+function Gaps({ weeks }: { readonly weeks: readonly WeekLoad[] }) {
+  const unknown = weeks.reduce((count, week) => count + week.unknown_sessions, 0);
+  const untargeted = weeks.reduce(
+    (count, week) => count + (week.target === null ? 0 : week.target.untargeted_commitments),
+    0,
+  );
+  const isComplete = unknown === 0 && untargeted === 0;
+  if (isComplete) {
+    return null;
+  }
+  return (
+    <p className="m-0 text-xs text-maximal-ink">
+      {unknown > 0 &&
+        `${UNKNOWN_MARK} ${String(unknown)} session${unknown === 1 ? "" : "s"} of unknown effort: their load is missing from the bars. `}
+      {untargeted > 0 &&
+        `${String(untargeted)} commitment${untargeted === 1 ? "" : "s"} without duration or intensity: missing from the targets.`}
+    </p>
   );
 }

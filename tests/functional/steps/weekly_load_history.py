@@ -14,9 +14,13 @@ import pytest
 from playwright.sync_api import Page, expect
 from pytest_bdd import given, then, when
 
+from mycoach.activities import ON_FOOT
 from mycoach.application.model import API_KEY_ENV
 from mycoach.days import DAYS_IN_WEEK
+from mycoach.load import FACT_SPORT_FAMILIES
 from mycoach.plan_store import LocalPlanStore, PlanAuthor
+from mycoach.planning_rules import PlanningRules
+from mycoach.rules import RpeCategoryAnchors
 from mycoach.week_plan import WeekPlan
 from mycoach.write_lock import WriteLock
 from tests.fixtures.planning_scenario import PLACEHOLDER_KEY, prepare
@@ -25,6 +29,9 @@ from tests.functional.product import Product
 
 BUILT_SCENARIOS = frozenset({"AC-218", "AC-319"})
 """Scenarios fully built and verified here."""
+
+RULES_DIR = Path(__file__).parents[3] / "knowledge" / "rules"
+"""The real coaching rules of the repository."""
 
 WEEKLY_LOAD = "/load/weeks"
 """Route of the weekly load history."""
@@ -121,6 +128,12 @@ def loads_of_each_week(weekly_history: dict[str, Any]) -> None:
     assert weeks[-1]["week_start"] == f"{WEEK_START:%Y-%m-%d}"
     planned = weeks[-PLANNED_WEEKS:]
     assert sum(w["systemic_load"] for w in planned) + sum(w["on_foot_km"] for w in planned) > 0
+    current = weeks[-1]
+    assert (current["systemic_load"], current["on_foot_km"], current["unknown_sessions"]) == (
+        0,
+        0,
+        0,
+    )
 
 
 @then(
@@ -128,15 +141,41 @@ def loads_of_each_week(weekly_history: dict[str, Any]) -> None:
     " target on-foot distance from its runs"
 )
 def targets_of_planned_weeks(weekly_history: dict[str, Any]) -> None:
-    """The four planned weeks have the same positive target, from the same plan moved back.
+    """Each planned week targets what the plan's zones, commitments and runs give.
+
+    The expected target is read from the recorded plan and the rule files: each session
+    its duration times the effort of its zone's band, each commitment with a duration
+    and an intensity its duration times that intensity's effort, the runs their distance.
 
     Args:
         weekly_history: The history.
     """
-    targets = [w["target"] for w in weekly_history["weeks"][-PLANNED_WEEKS:]]
-    assert all(t is not None for t in targets)
-    assert all(t["systemic_load"] > 0 and t["on_foot_km"] > 0 for t in targets)
-    assert len({(t["systemic_load"], t["on_foot_km"]) for t in targets}) == 1
+    plan = proposed_plan()
+    rules = PlanningRules.load(RULES_DIR)
+    anchors = RpeCategoryAnchors.load(RULES_DIR)
+    sessions = sum(
+        s.duration_minutes * anchors.for_intensity(rules.zone_bands.band(s.zone)).rpe
+        for s in plan.sessions
+    )
+    commitments = [
+        c.duration_minutes * anchors.for_intensity(c.intensity).rpe
+        for c in plan.commitments
+        if c.duration_minutes is not None and c.intensity is not None
+    ]
+    on_foot = sum(
+        s.distance_km
+        for s in plan.sessions
+        if s.distance_km is not None and FACT_SPORT_FAMILIES[s.sport] in ON_FOOT
+    )
+    expected = {
+        "systemic_load": sessions + sum(commitments),
+        "on_foot_km": on_foot,
+        "untargeted_commitments": len(plan.commitments) - len(commitments),
+    }
+    for week in weekly_history["weeks"][-PLANNED_WEEKS:]:
+        target = week["target"]
+        assert target is not None
+        assert {key: target[key] for key in expected} == pytest.approx(expected)
 
 
 @then("a week without a stored plan has no target")

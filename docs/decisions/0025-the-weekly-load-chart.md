@@ -32,4 +32,5 @@ The athlete chose on 2026-12-02.
 ## Consequences
 
 - No zone of too much or too little load is drawn until a sourced card gives one; #116 found none.
-- A week planned again keeps its days past, so its target only changes for the days to come.
+- A week planned again keeps its days past, so its target only changes for the days to come. Today is a day to come until a session is done on it: a session of today skipped, then dropped by the replanning that follows, leaves the target, and the shortfall it would show.
+- On-foot sessions without a distance, done or planned, are left out of the distance on foot without being counted apart yet (issue #119).
