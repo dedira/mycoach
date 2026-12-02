@@ -33,6 +33,15 @@ export const TINTS: Readonly<Record<Tone, string>> = {
   maximal: "bg-maximal-tint text-maximal-ink",
 };
 
+/** The outline of the effort that counts, in its band's colour, beside one that does not. */
+export const OUTLINES: Readonly<Record<Tone, string>> = {
+  rest: "border-2 border-rest-solid",
+  easy: "border-2 border-easy-solid",
+  moderate: "border-2 border-moderate-solid",
+  high: "border-2 border-high-solid",
+  maximal: "border-2 border-maximal-solid",
+};
+
 /** The solid look of each band, for a chosen value: a dark background and white text. */
 export const SOLIDS: Readonly<Record<Tone, string>> = {
   rest: "bg-rest-solid text-white",

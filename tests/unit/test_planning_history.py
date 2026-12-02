@@ -56,6 +56,7 @@ def _done(day: dt.date, effort: int | None) -> SessionLoad:
         systemic_load=None,
         trimp=None,
         heart_rate_outside_profile=False,
+        heart_rate_effort=None,
         distance_km=8,
         elevation_gain_m=None,
         elevation_loss_m=None,

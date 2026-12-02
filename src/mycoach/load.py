@@ -20,6 +20,7 @@ from mycoach.activities import METRES_PER_KILOMETRE, ON_FOOT, Activity, SportFam
 from mycoach.effort_estimate import EstimateBasis, estimate_effort
 from mycoach.facts import Fact, SessionFact, SessionStatus, Sport
 from mycoach.heart_rate import HeartRateProfile
+from mycoach.heart_rate_effort import HeartRateEffort, heart_rate_effort
 from mycoach.performance_references import PerformanceReferences
 from mycoach.rules import LoadRules
 from mycoach.run_spikes import DatedRun, check_runs
@@ -102,6 +103,8 @@ class SessionLoad(BaseModel):
             sports. None without heart rate or profile.
         heart_rate_outside_profile: True when the average heart rate lies outside the
             profile's reserve, which points to a wrong profile.
+        heart_rate_effort: The effort its average heart rate gives, shown beside the one
+            that counts and never counted itself; None without heart rate or profile.
         distance_km: Distance on foot.
         elevation_gain_m: Elevation gain on foot.
         elevation_loss_m: Elevation loss on foot.
@@ -124,6 +127,7 @@ class SessionLoad(BaseModel):
     systemic_load: float | None
     trimp: float | None
     heart_rate_outside_profile: bool
+    heart_rate_effort: HeartRateEffort | None
     distance_km: float | None
     elevation_gain_m: float | None
     elevation_loss_m: float | None
@@ -467,6 +471,7 @@ def _recorded(
         systemic_load=_systemic(minutes, effort.value),
         trimp=heart_rate.trimp,
         heart_rate_outside_profile=heart_rate.outside_profile,
+        heart_rate_effort=heart_rate_effort(activity.average_hr_bpm, profile, rules),
         distance_km=None if not on_foot or distance is None else distance / METRES_PER_KILOMETRE,
         elevation_gain_m=activity.elevation_gain_m if on_foot else None,
         elevation_loss_m=activity.elevation_loss_m if on_foot else None,
@@ -511,6 +516,7 @@ def _reported(group: _Group, rules: LoadRules) -> SessionLoad | None:
         systemic_load=_systemic(minutes, effort.value),
         trimp=None,
         heart_rate_outside_profile=False,
+        heart_rate_effort=None,
         distance_km=None,
         elevation_gain_m=None,
         elevation_loss_m=None,

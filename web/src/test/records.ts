@@ -78,6 +78,7 @@ export function unratedSession(changes: Partial<SessionLoad> = {}): SessionLoad 
     systemic_load: null,
     trimp: null,
     heart_rate_outside_profile: false,
+    heart_rate_effort: null,
     distance_km: null,
     elevation_gain_m: null,
     elevation_loss_m: null,
@@ -522,6 +523,7 @@ export function listedActivity(changes: Partial<ListedActivity> = {}): ListedAct
     effort_source: "unknown",
     lowest_effort: null,
     highest_effort: null,
+    heart_rate_effort: null,
     rateable: true,
     ...changes,
   };

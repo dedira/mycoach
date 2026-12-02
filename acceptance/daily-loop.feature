@@ -146,3 +146,11 @@ Feature: Daily coaching loop
     And the athlete rated Friday's indoor ride 5, then removed it
     When the athlete fetches Friday's activities again
     Then the ride is listed again, its effort unknown
+
+  @AC-318 @N-02 @N-06 @J-04 @poc @deterministic
+  Scenario: The effort that counts is outlined next to the heart rate one
+    Given the athlete's threshold power is 230 watts
+    And a 45-minute indoor ride was imported for Friday
+    When the athlete opens the app
+    Then the activities table shows Friday's indoor ride with two effort badges in their band colours
+    And only the maximal effort estimated from its power is outlined

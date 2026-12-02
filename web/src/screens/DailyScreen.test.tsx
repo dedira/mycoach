@@ -341,7 +341,7 @@ describe("DailyScreen", () => {
     openDaily();
 
     const badge = await screen.findByRole("button", {
-      name: /Moderate 5 of 10, estimated from heart rate\. Change it/,
+      name: /Moderate 5 of 10, estimated from heart rate, counts\. Change it/,
     });
     expect(badge).toHaveTextContent("Moderate 5");
     fireEvent.click(badge);
@@ -1054,5 +1054,57 @@ describe("DailyScreen", () => {
     expect(await screen.findByText("The coach is planning next week.")).toBeInTheDocument();
     expect(screen.queryByText(/Busy/)).toBeNull();
     expect(screen.getByRole("button", { name: "Plan next week" })).toBeDisabled();
+  });
+
+  it("shows the heart rate effort beside a power effort that counts, which alone is outlined", async () => {
+    apiServer.use(
+      http.get("/api/v1/activities", () =>
+        HttpResponse.json(
+          activityPage([
+            listedActivity({
+              effort: 10,
+              effort_source: "power",
+              lowest_effort: 9,
+              highest_effort: 10,
+              heart_rate_effort: { band: "moderate", effort: 5, lowest: 4, highest: 6 },
+            }),
+          ]),
+        ),
+      ),
+    );
+
+    openDaily();
+
+    expect(
+      await screen.findByRole("button", {
+        name: /^Indoor ride, .*: Maximal 10 of 10, estimated from power, counts\. Change it/,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByLabelText("Heart rate: Moderate 5 of 10, does not count"),
+    ).toBeInTheDocument();
+  });
+
+  it("shows a single badge when the heart rate effort is the one that counts", async () => {
+    apiServer.use(
+      http.get("/api/v1/activities", () =>
+        HttpResponse.json(
+          activityPage([
+            listedActivity({
+              effort: 5,
+              effort_source: "heart_rate",
+              lowest_effort: 4,
+              highest_effort: 6,
+              heart_rate_effort: { band: "moderate", effort: 5, lowest: 4, highest: 6 },
+            }),
+          ]),
+        ),
+      ),
+    );
+
+    openDaily();
+    await screen.findByRole("button", { name: /^Indoor ride, .*counts/ });
+
+    expect(screen.queryByLabelText(/^Heart rate:/)).toBeNull();
   });
 });

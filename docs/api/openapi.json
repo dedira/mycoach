@@ -3047,6 +3047,34 @@
         "title": "Health",
         "description": "Answer of the health route.\n\nAttributes:\n    status: The server's state."
       },
+      "HeartRateEffort": {
+        "properties": {
+          "band": {
+            "$ref": "#/components/schemas/Intensity"
+          },
+          "effort": {
+            "type": "integer",
+            "title": "Effort"
+          },
+          "lowest": {
+            "type": "integer",
+            "title": "Lowest"
+          },
+          "highest": {
+            "type": "integer",
+            "title": "Highest"
+          }
+        },
+        "type": "object",
+        "required": [
+          "band",
+          "effort",
+          "lowest",
+          "highest"
+        ],
+        "title": "HeartRateEffort",
+        "description": "The effort a session's average heart rate gives, shown beside the one that counts.\n\nAttributes:\n    band: The band the heart rate places it in.\n    effort: The middle of that band, rounded half up.\n    lowest: The lowest effort of the band.\n    highest: The highest effort of the band."
+      },
       "HillAccess": {
         "type": "string",
         "enum": [
@@ -3193,6 +3221,16 @@
             ],
             "title": "Highest Effort"
           },
+          "heart_rate_effort": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HeartRateEffort"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "rateable": {
             "type": "boolean",
             "title": "Rateable"
@@ -3211,10 +3249,11 @@
           "effort_source",
           "lowest_effort",
           "highest_effort",
+          "heart_rate_effort",
           "rateable"
         ],
         "title": "ListedActivity",
-        "description": "One recorded activity, as the activities list shows it.\n\nAttributes:\n    activity_id: Identifier of the activity, the one a rating names.\n    start_local: When it started, in the athlete's time.\n    name: Its name on the activity platform, None when it has none.\n    sport: Sport key of the activity.\n    sport_family: Broad sport group of that sport.\n    duration_minutes: Its duration.\n    distance_km: Its distance, None when the platform gave none.\n    effort: Effort on the 0 to 10 scale the load counts, None when unknown.\n    effort_source: Rated by the athlete, taken from a verbal level, estimated from a\n        measure, or unknown.\n    lowest_effort: Lowest effort a verbal level or the estimated band may mean,\n        None otherwise.\n    highest_effort: Highest effort a verbal level or the estimated band may mean,\n        None otherwise.\n    rateable: True when a rating can reach it: it is alone of its family that day,\n        in a family of one kind."
+        "description": "One recorded activity, as the activities list shows it.\n\nAttributes:\n    activity_id: Identifier of the activity, the one a rating names.\n    start_local: When it started, in the athlete's time.\n    name: Its name on the activity platform, None when it has none.\n    sport: Sport key of the activity.\n    sport_family: Broad sport group of that sport.\n    duration_minutes: Its duration.\n    distance_km: Its distance, None when the platform gave none.\n    effort: Effort on the 0 to 10 scale the load counts, None when unknown.\n    effort_source: Rated by the athlete, taken from a verbal level, estimated from a\n        measure, or unknown.\n    lowest_effort: Lowest effort a verbal level or the estimated band may mean,\n        None otherwise.\n    highest_effort: Highest effort a verbal level or the estimated band may mean,\n        None otherwise.\n    heart_rate_effort: The effort its average heart rate gives, shown beside the one\n        that counts when another measure or the athlete's rating counts; None without\n        heart rate or profile.\n    rateable: True when a rating can reach it: it is alone of its family that day,\n        in a family of one kind."
       },
       "ListedFact": {
         "properties": {
@@ -4495,6 +4534,16 @@
             "type": "boolean",
             "title": "Heart Rate Outside Profile"
           },
+          "heart_rate_effort": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HeartRateEffort"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "distance_km": {
             "anyOf": [
               {
@@ -4546,12 +4595,13 @@
           "systemic_load",
           "trimp",
           "heart_rate_outside_profile",
+          "heart_rate_effort",
           "distance_km",
           "elevation_gain_m",
           "elevation_loss_m"
         ],
         "title": "SessionLoad",
-        "description": "The load of one session.\n\nAttributes:\n    day: Day of the session.\n    sport: Sport key of the activity, or the sport the athlete named; None when the\n        athlete named none.\n    sport_family: Broad sport group of that sport, None when the athlete named none.\n    on_foot: True for running, trail or hiking.\n    is_run: True for running or trail, the only activities the spike flag compares.\n    origin: Recorded by a device, or only reported by the athlete.\n    activity_id: Identifier of the recorded activity, if any.\n    duration_minutes: Duration, None when the athlete did not give it.\n    effort: Effort on the 0 to 10 scale, None when unknown.\n    effort_source: Rated by the athlete, taken from a verbal level, estimated from\n        the average heart rate, or unknown.\n    lowest_effort: Lowest effort a verbal level or the estimated band may mean,\n        None otherwise.\n    highest_effort: Highest effort a verbal level or the estimated band may mean,\n        None otherwise.\n    systemic_load: Duration x effort (sRPE), None when either is unknown.\n    trimp: Banister heart rate impulse of this session alone, never summed across\n        sports. None without heart rate or profile.\n    heart_rate_outside_profile: True when the average heart rate lies outside the\n        profile's reserve, which points to a wrong profile.\n    distance_km: Distance on foot.\n    elevation_gain_m: Elevation gain on foot.\n    elevation_loss_m: Elevation loss on foot."
+        "description": "The load of one session.\n\nAttributes:\n    day: Day of the session.\n    sport: Sport key of the activity, or the sport the athlete named; None when the\n        athlete named none.\n    sport_family: Broad sport group of that sport, None when the athlete named none.\n    on_foot: True for running, trail or hiking.\n    is_run: True for running or trail, the only activities the spike flag compares.\n    origin: Recorded by a device, or only reported by the athlete.\n    activity_id: Identifier of the recorded activity, if any.\n    duration_minutes: Duration, None when the athlete did not give it.\n    effort: Effort on the 0 to 10 scale, None when unknown.\n    effort_source: Rated by the athlete, taken from a verbal level, estimated from\n        the average heart rate, or unknown.\n    lowest_effort: Lowest effort a verbal level or the estimated band may mean,\n        None otherwise.\n    highest_effort: Highest effort a verbal level or the estimated band may mean,\n        None otherwise.\n    systemic_load: Duration x effort (sRPE), None when either is unknown.\n    trimp: Banister heart rate impulse of this session alone, never summed across\n        sports. None without heart rate or profile.\n    heart_rate_outside_profile: True when the average heart rate lies outside the\n        profile's reserve, which points to a wrong profile.\n    heart_rate_effort: The effort its average heart rate gives, shown beside the one\n        that counts and never counted itself; None without heart rate or profile.\n    distance_km: Distance on foot.\n    elevation_gain_m: Elevation gain on foot.\n    elevation_loss_m: Elevation loss on foot."
       },
       "SessionState": {
         "type": "string",
