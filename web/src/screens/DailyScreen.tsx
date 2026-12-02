@@ -15,6 +15,7 @@ import {
   FETCHES_LATEST_PATH,
   MEMORY_PATH,
   TODAY_PATH,
+  WEEKLY_LOAD_PATH,
   WEEK_PATH,
 } from "@/api/client";
 import { MockTag } from "@/components/MockTag";
@@ -25,6 +26,7 @@ import { CoachTabs } from "@/daily/CoachTabs";
 import { MemoryPanel, RecentFacts } from "@/daily/MemoryPanel";
 import { ChatPromptProvider } from "@/chat/ChatPrompt";
 import { TodayBrief } from "@/daily/TodayBrief";
+import { WeeklyLoadChart } from "@/daily/WeeklyLoadChart";
 import { WeekStrip } from "@/daily/WeekStrip";
 import { DISPLAY_LOCALE } from "@/format";
 
@@ -42,6 +44,9 @@ const ACTIVITIES_READS = [ACTIVITIES_PATH];
 
 /** What the fetch of activities reads. */
 const FETCH_READS = [FETCHES_LATEST_PATH, FETCH_JOB_PATH];
+
+/** What the weekly load chart reads. */
+const LOAD_READS = [WEEKLY_LOAD_PATH];
 
 /** What the brief of the day reads. */
 const TODAY_READS = [TODAY_PATH];
@@ -74,6 +79,9 @@ export function DailyScreen() {
             <MockTag missing="no route gives the season outline yet" />
           </span>
         </div>
+        <PanelBoundary reads={LOAD_READS}>
+          <WeeklyLoadChart />
+        </PanelBoundary>
         <PanelBoundary reads={TODAY_READS}>
           <TodayBrief />
         </PanelBoundary>

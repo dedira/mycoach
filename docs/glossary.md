@@ -11,6 +11,7 @@
 | **HRV** | Heart-rate variability: a recovery indicator |
 | **Key session** | A high-value session protected first when a week shrinks |
 | **Load (systemic / mechanical)** | Training stress. *Systemic* = cardiovascular/metabolic; *mechanical* = tissue/impact stress, highest in running |
+| **Weekly load** | In the load summary and the acceptance criteria of the load, the rolling 7-day window of `rules/load-windows.toml`, ending today. In the weekly load chart, the load of a calendar week, Monday to Sunday, set against the target of its plan (ADR 0025) |
 | **Nudge** | A coach-initiated message (brief, debrief, review, alert) |
 | **Override** | The athlete's decision replacing the coach's suggestion |
 | **Readiness** | The coach's estimate of today's capacity to train |

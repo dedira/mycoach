@@ -31,6 +31,7 @@ export const apiServer = setupServer(
   http.get("/api/v1/facts", () => HttpResponse.json(recordedFacts())),
   http.get("/api/v1/messages/latest", () => HttpResponse.json(NEVER_SENT, { status: 404 })),
   http.get("/api/v1/fetches/latest", () => HttpResponse.json(NEVER_FETCHED, { status: 404 })),
+  http.get("/api/v1/load/weeks", () => HttpResponse.json({ weeks: [] })),
   http.get("/api/v1/week-replans/latest", () =>
     HttpResponse.json(NEVER_REPLANNED, { status: 404 }),
   ),

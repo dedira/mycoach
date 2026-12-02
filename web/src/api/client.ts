@@ -85,5 +85,8 @@ export const WEEK_REPLANS_LATEST_PATH = "/api/v1/week-replans/latest";
 /** Address that brings the previous version of a week back, with the athlete as author. */
 export const WEEK_RESTORE_PATH = "/api/v1/weeks/{week}/restore";
 
+/** Address of the load of the recent calendar weeks, done and targeted by their plans. */
+export const WEEKLY_LOAD_PATH = "/api/v1/load/weeks";
+
 /** The query hooks of the API served from the page's own origin. */
 export const api = createApiHooks(window.location.origin);

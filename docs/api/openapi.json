@@ -82,6 +82,35 @@
         }
       }
     },
+    "/api/v1/load/weeks": {
+      "get": {
+        "summary": "Read Weekly Load",
+        "description": "Read the load of the recent calendar weeks, done and targeted by their plans.\n\nReturns:\n    Twelve weeks before the current one and the current one, oldest first.",
+        "operationId": "read_weekly_load",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyLoadHistory"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server cannot read its files or settings, or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/activities": {
       "get": {
         "summary": "Read Activities",
@@ -5035,6 +5064,55 @@
         "title": "WeekGoal",
         "description": "What a week of training is for.\n\nAttributes:\n    energy_system: The energy system the week mainly develops or maintains.\n    sport: The sport the week targets, or None for a general week, across sports.\n    summary: Which system, why now, and whether the week builds, consolidates or\n        maintains it, in one or two sentences."
       },
+      "WeekLoad": {
+        "properties": {
+          "week_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Week Start"
+          },
+          "is_current": {
+            "type": "boolean",
+            "title": "Is Current"
+          },
+          "systemic_load": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Systemic Load"
+          },
+          "unknown_sessions": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Unknown Sessions"
+          },
+          "on_foot_km": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "On Foot Km"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WeekTarget"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "week_start",
+          "is_current",
+          "systemic_load",
+          "unknown_sessions",
+          "on_foot_km",
+          "target"
+        ],
+        "title": "WeekLoad",
+        "description": "The load of one calendar week, done and targeted.\n\nAttributes:\n    week_start: Its Monday.\n    is_current: True for the week of today, still in progress.\n    systemic_load: Duration x effort of the sessions done, those of unknown load left\n        out.\n    unknown_sessions: Sessions done whose systemic load is unknown.\n    on_foot_km: Distance done on foot.\n    target: What its plan targeted, None when the week has no plan."
+      },
       "WeekPlan": {
         "properties": {
           "week_start": {
@@ -5302,6 +5380,38 @@
         "title": "WeekReplanJobAnswer",
         "description": "A job planning the rest of this week again.\n\nAttributes:\n    result: The new version stored and the days it changed, once it succeeded; it\n        may still be refused when an input changed meanwhile, as `result.refused`\n        says."
       },
+      "WeekTarget": {
+        "properties": {
+          "systemic_load": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Systemic Load"
+          },
+          "on_foot_km": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "On Foot Km"
+          },
+          "untargeted_commitments": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Untargeted Commitments"
+          },
+          "plan_version": {
+            "type": "integer",
+            "title": "Plan Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "systemic_load",
+          "on_foot_km",
+          "untargeted_commitments",
+          "plan_version"
+        ],
+        "title": "WeekTarget",
+        "description": "What a week's plan targeted.\n\nAttributes:\n    systemic_load: Duration x effort of its sessions and commitments.\n    on_foot_km: Distance of its sessions on foot.\n    untargeted_commitments: Commitments without duration or intensity, left out.\n    plan_version: The version of the plan the target comes from."
+      },
       "Weekday": {
         "type": "string",
         "enum": [
@@ -5469,6 +5579,23 @@
         ],
         "title": "WeeklyCommitmentUpdate",
         "description": "A session fixed every week, new or changed.\n\nAttributes:\n    kind: Always \"weekly_commitment\".\n    sport: Its sport.\n    commitment_kind: Practice, match or other, None when not said: it then changes\n        the only commitment of that sport, or is proposed as a practice when there is\n        none, which the athlete sees and may reject.\n    weekdays: Its days.\n    start: Start time, None to keep it or when not given.\n    duration_minutes: Duration, None to keep it or when not given.\n    intensity: Usual intensity, None to keep it or when not given."
+      },
+      "WeeklyLoadHistory": {
+        "properties": {
+          "weeks": {
+            "items": {
+              "$ref": "#/components/schemas/WeekLoad"
+            },
+            "type": "array",
+            "title": "Weeks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "weeks"
+        ],
+        "title": "WeeklyLoadHistory",
+        "description": "The load of each recent week, oldest first, the current one last.\n\nAttributes:\n    weeks: Each week's load, done and targeted."
       },
       "WindowTotals": {
         "properties": {

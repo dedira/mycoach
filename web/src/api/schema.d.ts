@@ -73,6 +73,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/load/weeks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Weekly Load
+         * @description Read the load of the recent calendar weeks, done and targeted by their plans.
+         *
+         *     Returns:
+         *         Twelve weeks before the current one and the current one, oldest first.
+         */
+        get: operations["read_weekly_load"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/activities": {
         parameters: {
             query?: never;
@@ -2455,6 +2478,35 @@ export interface components {
             summary: string;
         };
         /**
+         * WeekLoad
+         * @description The load of one calendar week, done and targeted.
+         *
+         *     Attributes:
+         *         week_start: Its Monday.
+         *         is_current: True for the week of today, still in progress.
+         *         systemic_load: Duration x effort of the sessions done, those of unknown load left
+         *             out.
+         *         unknown_sessions: Sessions done whose systemic load is unknown.
+         *         on_foot_km: Distance done on foot.
+         *         target: What its plan targeted, None when the week has no plan.
+         */
+        WeekLoad: {
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+            /** Is Current */
+            is_current: boolean;
+            /** Systemic Load */
+            systemic_load: number;
+            /** Unknown Sessions */
+            unknown_sessions: number;
+            /** On Foot Km */
+            on_foot_km: number;
+            target: components["schemas"]["WeekTarget"] | null;
+        };
+        /**
          * WeekPlan
          * @description One week, Monday to Sunday.
          *
@@ -2574,6 +2626,26 @@ export interface components {
             result: components["schemas"]["WeekReplan"] | null;
         };
         /**
+         * WeekTarget
+         * @description What a week's plan targeted.
+         *
+         *     Attributes:
+         *         systemic_load: Duration x effort of its sessions and commitments.
+         *         on_foot_km: Distance of its sessions on foot.
+         *         untargeted_commitments: Commitments without duration or intensity, left out.
+         *         plan_version: The version of the plan the target comes from.
+         */
+        WeekTarget: {
+            /** Systemic Load */
+            systemic_load: number;
+            /** On Foot Km */
+            on_foot_km: number;
+            /** Untargeted Commitments */
+            untargeted_commitments: number;
+            /** Plan Version */
+            plan_version: number;
+        };
+        /**
          * Weekday
          * @description A day of the week.
          * @enum {string}
@@ -2638,6 +2710,17 @@ export interface components {
             /** Duration Minutes */
             duration_minutes: number | null;
             intensity: components["schemas"]["Intensity"] | null;
+        };
+        /**
+         * WeeklyLoadHistory
+         * @description The load of each recent week, oldest first, the current one last.
+         *
+         *     Attributes:
+         *         weeks: Each week's load, done and targeted.
+         */
+        WeeklyLoadHistory: {
+            /** Weeks */
+            weeks: components["schemas"]["WeekLoad"][];
         };
         /**
          * WindowTotals
@@ -2798,6 +2881,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LoadReading"];
+                };
+            };
+            /** @description The server cannot read its files or settings, or failed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    read_weekly_load: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeeklyLoadHistory"];
                 };
             };
             /** @description The server cannot read its files or settings, or failed */
