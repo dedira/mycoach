@@ -32,6 +32,50 @@ function weekLoad(changes: Partial<WeekLoad> = {}): WeekLoad {
 }
 
 /**
+ * Build a week's target.
+ *
+ * @param systemic - The systemic load targeted.
+ * @param km - The distance on foot targeted.
+ * @returns The target.
+ */
+function target(systemic: number, km: number): NonNullable<WeekLoad["target"]> {
+  return {
+    systemic_load: systemic,
+    on_foot_km: km,
+    on_foot_without_distance: 0,
+    untargeted_commitments: 0,
+    plan_version: 1,
+  };
+}
+
+/** Four weeks: planned, without plan, then two planned, the last one current. */
+const FOUR_WEEKS: WeekLoad[] = [
+  weekLoad({ week_start: "2026-11-02", target: target(500, 25) }),
+  weekLoad({ week_start: "2026-11-09" }),
+  weekLoad({ week_start: "2026-11-16", unknown_sessions: 2, target: target(900, 60) }),
+  weekLoad({ week_start: "2026-11-23", is_current: true, target: target(450, 22) }),
+];
+
+/**
+ * Open the app on the daily view with these weeks, and find the drawing of the chart.
+ *
+ * @param weeks - The weeks the API answers.
+ * @returns The drawing.
+ */
+async function drawing(weeks: WeekLoad[]): Promise<SVGSVGElement> {
+  apiServer.use(http.get("/api/v1/load/weeks", () => HttpResponse.json({ weeks })));
+  openDaily();
+  const figure = await screen.findByRole("figure", {
+    name: "Systemic load and distance on foot, each against its target",
+  });
+  const svg = figure.querySelector("svg");
+  if (svg === null) {
+    throw new Error("The chart has no drawing");
+  }
+  return svg;
+}
+
+/**
  * Open the app on the daily view.
  */
 function openDaily(): void {
@@ -81,7 +125,7 @@ describe("WeeklyLoadChart", () => {
     const cells = within(current).getAllByRole("cell");
     expect(cells.slice(-2).map((cell) => cell.textContent)).toEqual(["1", "1"]);
     expect(
-      screen.getByText(/1 session of unknown effort: their load is missing from the bars/),
+      screen.getByText(/1 session of unknown effort: their load is missing from the load line/),
     ).toBeInTheDocument();
     expect(
       screen.getByText(/1 commitment without duration or intensity: missing from the targets/),
@@ -89,6 +133,45 @@ describe("WeeklyLoadChart", () => {
     expect(
       screen.getByText(/1 session on foot planned without a distance: missing from the target/),
     ).toBeInTheDocument();
+  });
+
+  it("draws one chart, the load on the left axis and the distance on the right, each axis reaching its target", async () => {
+    const svg = await drawing(FOUR_WEEKS);
+
+    expect(screen.getAllByRole("figure")).toHaveLength(1);
+    const values = [...svg.querySelectorAll("text")].map((text) => text.textContent);
+    expect(values).toContain("900");
+    expect(values).toContain("60 km");
+    const load = [...svg.querySelectorAll("text")].find((text) => text.textContent === "900");
+    expect(load?.getAttribute("text-anchor")).toBe("end");
+    const distance = [...svg.querySelectorAll("text")].find((text) => text.textContent === "60 km");
+    expect(distance?.getAttribute("text-anchor")).toBe("start");
+  });
+
+  it("breaks each target line over a week without plan, dashed in its series' colour", async () => {
+    const svg = await drawing(FOUR_WEEKS);
+
+    const dashed = [...svg.querySelectorAll("path[stroke-dasharray]")];
+    const runs = (series: string) =>
+      dashed.filter((path) => path.getAttribute("class")?.includes(series)).length;
+    expect(runs("stroke-load-series")).toBe(2);
+    expect(runs("stroke-distance-series")).toBe(2);
+    const solid = [...svg.querySelectorAll("path:not([stroke-dasharray])")];
+    expect(solid.map((path) => path.getAttribute("class"))).toEqual([
+      "stroke-load-series",
+      "stroke-distance-series",
+    ]);
+  });
+
+  it("marks the current week's points hollow and a load short of unknown efforts with a question mark", async () => {
+    const svg = await drawing(FOUR_WEEKS);
+
+    const hollow = [...svg.querySelectorAll("circle")].filter((circle) =>
+      circle.getAttribute("class")?.includes("fill-card"),
+    );
+    expect(hollow).toHaveLength(2);
+    const marks = [...svg.querySelectorAll("text")].filter((text) => text.textContent === "?");
+    expect(marks).toHaveLength(1);
   });
 
   it("says there is no week yet when the history holds none", async () => {

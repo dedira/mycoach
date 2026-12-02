@@ -117,8 +117,10 @@ Feature: Global load management across sports
   Scenario: The page opens on the weekly load chart
     Given a plan was stored for the last three weeks and the current one
     When the athlete opens the app on that Wednesday
-    Then the top of the page shows the actual and target systemic load of each week
-    And the on-foot load as a second series
+    Then the top of the page shows one chart with two axes
+    And the systemic load done and its target are read on the main axis
+    And the distance on foot done and its target are read on the second axis
+    And each series and its target share one colour, distinct from the other series
     And the current week is marked as in progress
 
   @AC-216 @N-02 @N-06 @poc @deterministic

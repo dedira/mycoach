@@ -2,7 +2,9 @@
  * The app's look, in the shadcn/ui style: zinc neutrals, the Inter font served with the
  * app, thin borders and one dark primary colour. Each effort band has one colour,
  * shared by every badge and button: rest grey, easy blue, moderate green, high orange,
- * maximal red.
+ * maximal red. The two series of the weekly load chart have colours of their own, so
+ * they are never read as effort bands: sky for the systemic load, fuchsia for the
+ * distance on foot.
  */
 @import "tailwindcss";
 @import "@fontsource-variable/inter";
@@ -37,6 +39,9 @@
   --color-maximal-tint: #fee2e2;
   --color-maximal-ink: #7f1d1d;
   --color-maximal-solid: #b91c1c;
+
+  --color-load-series: #0369a1;
+  --color-distance-series: #a21caf;
 }
 
 body {

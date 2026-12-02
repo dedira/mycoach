@@ -214,38 +214,75 @@ def on_foot_without_distance(weekly_history: dict[str, Any]) -> None:
     assert all(t["on_foot_without_distance"] >= 0 for t in targets)
 
 
-@then("the top of the page shows the actual and target systemic load of each week")
+CHART_CAPTION = "Systemic load and distance on foot, each against its target"
+"""Name of the weekly load chart."""
+
+
+@then("the top of the page shows one chart with two axes")
 def chart_on_top(page: Page) -> None:
-    """The weekly load chart comes first, and names each week's load and target.
+    """The weekly load card comes first and holds one chart, with a table of its values.
 
     Args:
         page: The athlete's browser tab.
     """
     first = page.get_by_role("main").get_by_role("region").first
     expect(first).to_have_accessible_name("Weekly load")
+    expect(first.get_by_role("figure")).to_have_count(1)
+    expect(first.get_by_role("figure", name=CHART_CAPTION)).to_be_visible()
     table = page.get_by_role("table", name="Weekly load, done and targeted")
     expect(table.get_by_role("row")).to_have_count(WEEKS_SHOWN + 1)
-    expect(table.get_by_role("row").last).to_contain_text("target")
 
 
-@then("the on-foot load as a second series")
-def on_foot_series(page: Page) -> None:
-    """The chart has a second series, the distance on foot.
+@then("the systemic load done and its target are read on the main axis")
+def load_on_main_axis(page: Page) -> None:
+    """The legend puts the systemic load on the left axis; the table gives its target.
 
     Args:
         page: The athlete's browser tab.
     """
-    expect(page.get_by_role("figure", name="Distance on foot")).to_be_visible()
+    expect(page.get_by_text("Systemic load (duration x effort) done, left axis")).to_be_visible()
+    table = page.get_by_role("table", name="Weekly load, done and targeted")
+    expect(table.get_by_role("row").last).to_contain_text("target")
+
+
+@then("the distance on foot done and its target are read on the second axis")
+def distance_on_second_axis(page: Page) -> None:
+    """The legend puts the distance on foot on the right axis; the table gives its target.
+
+    Args:
+        page: The athlete's browser tab.
+    """
+    expect(page.get_by_text("Distance on foot done, right axis")).to_be_visible()
     table = page.get_by_role("table", name="Weekly load, done and targeted")
     expect(table.get_by_role("row").last).to_contain_text("km done, target")
 
 
+@then("each series and its target share one colour, distinct from the other series")
+def series_colours(page: Page) -> None:
+    """The solid line and the dashed target lines of a series have one stroke colour.
+
+    Args:
+        page: The athlete's browser tab.
+    """
+    figure = page.get_by_role("figure", name=CHART_CAPTION)
+    colours = figure.locator("path").evaluate_all(
+        "paths => paths.map(p => [p.hasAttribute('stroke-dasharray'), getComputedStyle(p).stroke])"
+    )
+    solid = [colour for is_dashed, colour in colours if not is_dashed]
+    dashed = {colour for is_dashed, colour in colours if is_dashed}
+    assert len(solid) == len(set(solid)) == 2
+    assert dashed == set(solid)
+
+
 @then("the current week is marked as in progress")
 def current_in_progress(page: Page) -> None:
-    """The last week of the chart is said to be in progress.
+    """The last week is said to be in progress, its points drawn hollow as the legend says.
 
     Args:
         page: The athlete's browser tab.
     """
     table = page.get_by_role("table", name="Weekly load, done and targeted")
     expect(table.get_by_role("row").last).to_contain_text("in progress")
+    expect(page.get_by_text("This week, in progress")).to_be_visible()
+    hollow = page.get_by_role("figure", name=CHART_CAPTION).locator("circle.fill-card")
+    expect(hollow).to_have_count(2)
