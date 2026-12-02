@@ -268,6 +268,24 @@ def test_a_broken_rule_on_the_days_to_come_is_a_deviation() -> None:
     assert "too long" not in found.detail
 
 
+def test_the_same_rule_broken_again_on_a_day_by_another_session_is_a_new_deviation() -> None:
+    """A second session breaking a rule a day already breaks is new; the same one is not."""
+    state = WeekState(plan=_plan(), plans_from=WEDNESDAY, today=WEDNESDAY, sessions=[], facts=[])
+    friday = day_of_week(4)
+    run = Finding(check=Check.HARD_SESSIONS, day=friday, reason="makes 3", subject="Intervals")
+    worse = Finding(check=Check.HARD_SESSIONS, day=friday, reason="makes 4", subject="Intervals")
+    ride = Finding(check=Check.HARD_SESSIONS, day=friday, reason="makes 4", subject="Ride")
+    before = broken_rules(state, GuardrailReport(violations=[run], notices=[]))
+
+    same = broken_rules(state, GuardrailReport(violations=[worse], notices=[]))
+    more = broken_rules(state, GuardrailReport(violations=[worse, ride], notices=[]))
+
+    assert same - before == frozenset()
+    [new] = more - before
+    assert "Ride" in new.detail
+    assert "4" not in new.detail
+
+
 def test_a_session_to_come_skipped_from_the_brief_is_a_deviation() -> None:
     """Friday's run skipped: a deviation of Friday; one skipped on a past day is not."""
     facts: list[Fact] = [

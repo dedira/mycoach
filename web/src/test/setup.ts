@@ -14,7 +14,10 @@ import { activityPage, dueToday, memoryView, plannedWeek, recordedFacts } from "
 const NEVER_SENT = { kind: "not_found", detail: "No message was sent yet." };
 
 /** The answer when the week was never planned again. */
-const NEVER_REPLANNED = { kind: "not_found", detail: "No week replan job was asked for yet." };
+export const NEVER_REPLANNED = {
+  kind: "not_found",
+  detail: "No week replan job was asked for yet.",
+};
 
 /** The answer when no fetch was ever asked for. */
 const NEVER_FETCHED = { kind: "not_found", detail: "No fetch was asked for yet." };
@@ -43,6 +46,7 @@ beforeAll(() => {
 
 afterEach(() => {
   apiServer.resetHandlers();
+  apiServer.events.removeAllListeners();
   sessionStorage.clear();
   cleanup();
 });

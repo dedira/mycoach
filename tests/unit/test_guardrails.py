@@ -136,9 +136,10 @@ def test_unknown_available_time_is_refused() -> None:
 
 def test_coached_hard_sessions_over_the_cap_are_refused() -> None:
     """Practice, match and two hard runs make four hard sessions in seven days."""
-    report = _report([session(0, zone=4), session(6, zone=3)])
+    report = _report([session(0, zone=4, title="Hills"), session(6, zone=3, title="Tempo")])
 
     assert set(_violations(report)) == {Check.HARD_SESSIONS}
+    assert {f.subject for f in report.violations} <= {"Hills", "Tempo"}
 
 
 def test_hard_sessions_of_the_days_before_count() -> None:

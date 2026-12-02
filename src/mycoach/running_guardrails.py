@@ -53,7 +53,9 @@ def run_spikes(plan: WeekPlan, spike: RunningSessionSpike, history: History) -> 
                 f"longest run of the {spike.lookback_days} days before "
                 f"({result.previous_longest_km:.1f} km)"
             )
-            violations.append(Finding(check=Check.RUN_SPIKE, day=run.day, reason=reason))
+            violations.append(
+                Finding(check=Check.RUN_SPIKE, day=run.day, reason=reason, subject=run.label)
+            )
     return GuardrailReport(violations=violations, notices=notices)
 
 
