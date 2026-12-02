@@ -90,13 +90,13 @@ describe("The daily view's failed reads", () => {
     );
 
     openDaily();
-    expect(await screen.findByText("This week, from 2026-11-23")).toBeInTheDocument();
+    expect(await screen.findByText("This week, from Monday 23 November")).toBeInTheDocument();
     await showTab("Recorded");
     fireEvent.click(await screen.findByRole("button", { name: /Remove: check-in/ }));
 
     expect(await screen.findByText(STALE)).toBeInTheDocument();
     expect(screen.getAllByText(STALE)).toHaveLength(1);
-    expect(screen.getByText("This week, from 2026-11-23")).toBeInTheDocument();
+    expect(screen.getByText("This week, from Monday 23 November")).toBeInTheDocument();
     expect(screen.queryByText(BROKEN.detail)).toBeNull();
   });
 });

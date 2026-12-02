@@ -15,6 +15,7 @@ import {
 } from "@/api/client";
 import type { components } from "@/api/schema";
 import { describeFact, SESSION_FACT } from "@/chat/describeFact";
+import { formatDay, formatWeekdays } from "@/format";
 import { ProblemMessage } from "@/components/ProblemMessage";
 import { ReadProblem } from "@/components/ReadProblem";
 import { EffortBadge } from "@/components/EffortBadge";
@@ -136,16 +137,16 @@ function Remembered({ memory }: { readonly memory: MemoryView }) {
   const items = [
     ...weekly.map((commitment) => ({
       kind: "Every week",
-      text: `${commitment.name}, ${commitment.weekdays.join(", ")}`,
+      text: `${commitment.name}, ${formatWeekdays(commitment.weekdays)}`,
     })),
     ...(preferences.rest_weekdays.length > 0
-      ? [{ kind: "Rest days", text: preferences.rest_weekdays.join(", ") }]
+      ? [{ kind: "Rest days", text: formatWeekdays(preferences.rest_weekdays) }]
       : []),
     ...(preferences.long_run_weekdays.length > 0
-      ? [{ kind: "Long runs", text: preferences.long_run_weekdays.join(", ") }]
+      ? [{ kind: "Long runs", text: formatWeekdays(preferences.long_run_weekdays) }]
       : []),
     ...memory.upcoming_dated_commitments.map((commitment) => ({
-      kind: commitment.date,
+      kind: formatDay(commitment.date),
       text: commitment.name,
     })),
   ];

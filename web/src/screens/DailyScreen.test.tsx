@@ -116,7 +116,7 @@ describe("DailyScreen", () => {
 
     openDaily();
 
-    const week = await screen.findByRole("heading", { name: "This week, from 2026-11-23" });
+    const week = await screen.findByRole("heading", { name: "This week, from Monday 23 November" });
     const strip = week.closest("section");
     if (strip === null) {
       throw new Error("The week has no section");
@@ -283,7 +283,7 @@ describe("DailyScreen", () => {
     });
     const readsBefore = todayReads;
     const replanReadsBefore = replanReads;
-    fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, moderate" }));
+    fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, Moderate" }));
 
     await waitFor(() => {
       expect(todayReads).toBeGreaterThan(readsBefore);
@@ -311,9 +311,9 @@ describe("DailyScreen", () => {
       name: /^Indoor ride, .*: effort unknown\. Rate it/,
     });
     expect(badge).toHaveTextContent("Unknown");
-    expect(screen.queryByRole("button", { name: "Effort 5 of 10, moderate" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Effort 5 of 10, Moderate" })).toBeNull();
     fireEvent.click(badge);
-    fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, moderate" }));
+    fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, Moderate" }));
 
     expect(await screen.findByText(/Saved for Indoor ride, .*: 5\/10/)).toBeInTheDocument();
     expect(sent).toMatchObject({ activity_id: "1", effort: 5 });
@@ -345,11 +345,11 @@ describe("DailyScreen", () => {
     });
     expect(badge).toHaveTextContent("Moderate 5");
     fireEvent.click(badge);
-    expect(screen.getByRole("button", { name: "Effort 5 of 10, moderate" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "Effort 5 of 10, Moderate" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
-    fireEvent.click(screen.getByRole("button", { name: "Effort 7 of 10, high" }));
+    fireEvent.click(screen.getByRole("button", { name: "Effort 7 of 10, High" }));
 
     expect(await screen.findByText(/Saved for Indoor ride, .*: 7\/10/)).toBeInTheDocument();
     expect(sent).toMatchObject({ activity_id: "1", effort: 7 });
@@ -386,7 +386,7 @@ describe("DailyScreen", () => {
 
     openDaily();
     fireEvent.click(await screen.findByRole("button", { name: /^Indoor ride/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, moderate" }));
+    fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, Moderate" }));
 
     expect(await screen.findByText(gone.detail)).toBeInTheDocument();
     await waitFor(() => {
@@ -411,13 +411,13 @@ describe("DailyScreen", () => {
 
     openDaily();
     fireEvent.click(await screen.findByRole("button", { name: /^Indoor ride/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, moderate" }));
+    fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, Moderate" }));
     expect(await screen.findByText(removed.detail)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Effort 5 of 10, moderate" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "Effort 5 of 10, Moderate" })).toHaveAttribute(
       "aria-pressed",
       "false",
     );
-    fireEvent.click(await screen.findByRole("button", { name: "Effort 5 of 10, moderate" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Effort 5 of 10, Moderate" }));
 
     expect(await screen.findByText(/Saved for Indoor ride, .*: 5\/10/)).toBeInTheDocument();
     expect(tapIds).toHaveLength(2);
@@ -441,9 +441,9 @@ describe("DailyScreen", () => {
 
     openDaily();
     fireEvent.click(await screen.findByRole("button", { name: /^Indoor ride/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, moderate" }));
+    fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, Moderate" }));
     expect(await screen.findByText(busy.detail)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, moderate" }));
+    fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, Moderate" }));
 
     expect(await screen.findByText(/Saved for Indoor ride, .*: 5\/10/)).toBeInTheDocument();
     expect(tapIds).toHaveLength(2);
@@ -468,12 +468,12 @@ describe("DailyScreen", () => {
     openDaily();
     const badge = await screen.findByRole("button", { name: /^Indoor ride/ });
     fireEvent.click(badge);
-    fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, moderate" }));
+    fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, Moderate" }));
     expect(await screen.findByText(busy.detail)).toBeInTheDocument();
     fireEvent.click(badge);
-    expect(screen.queryByRole("button", { name: "Effort 5 of 10, moderate" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Effort 5 of 10, Moderate" })).toBeNull();
     fireEvent.click(badge);
-    fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, moderate" }));
+    fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, Moderate" }));
 
     expect(await screen.findByText(/Saved for Indoor ride, .*: 5\/10/)).toBeInTheDocument();
     expect(tapIds).toHaveLength(2);
@@ -497,12 +497,12 @@ describe("DailyScreen", () => {
 
     openDaily();
     fireEvent.click(await screen.findByRole("button", { name: /^Indoor ride/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, moderate" }));
+    fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, Moderate" }));
     expect(await screen.findByText(busy.detail)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, moderate" }));
+    fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, Moderate" }));
     expect(await screen.findByText(/Saved for Indoor ride, .*: 5\/10/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /^Indoor ride/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, moderate" }));
+    fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, Moderate" }));
 
     await waitFor(() => {
       expect(tapIds).toHaveLength(3);
@@ -536,13 +536,13 @@ describe("DailyScreen", () => {
 
     openDaily();
     fireEvent.click(await screen.findByRole("button", { name: /^Indoor ride/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, moderate" }));
+    fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, Moderate" }));
     expect(await screen.findByText(busy.detail)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     await screen.findByText("Older run");
     fireEvent.click(screen.getByRole("button", { name: "Previous" }));
     fireEvent.click(await screen.findByRole("button", { name: /^Indoor ride/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, moderate" }));
+    fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, Moderate" }));
 
     expect(await screen.findByText(/Saved for Indoor ride, .*: 5\/10/)).toBeInTheDocument();
     expect(tapIds).toHaveLength(2);
@@ -576,14 +576,14 @@ describe("DailyScreen", () => {
 
     openDaily();
     fireEvent.click(await screen.findByRole("button", { name: /^Indoor ride/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, moderate" }));
+    fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, Moderate" }));
     expect(await screen.findByText(busy.detail)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /^Indoor ride/ }));
     isRatedInChat = true;
     sendMessage("RPE 7 for the ride");
     const badge = await screen.findByRole("button", { name: /^Indoor ride, .*7 of 10/ });
     fireEvent.click(badge);
-    fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, moderate" }));
+    fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, Moderate" }));
 
     await waitFor(() => {
       expect(tapIds).toHaveLength(2);
@@ -618,14 +618,14 @@ describe("DailyScreen", () => {
 
     openDaily();
     fireEvent.click(await screen.findByRole("button", { name: /^Indoor ride/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, moderate" }));
+    fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, Moderate" }));
     expect(await screen.findByText(busy.detail)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /^Indoor ride/ }));
     isListedAgain = true;
     sendMessage("Slept well");
     const badge = await screen.findByRole("button", { name: /^Indoor ride, .*5 of 10/ });
     fireEvent.click(badge);
-    fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, moderate" }));
+    fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, Moderate" }));
 
     await waitFor(() => {
       expect(tapIds).toHaveLength(2);
@@ -1107,5 +1107,37 @@ describe("DailyScreen", () => {
     await screen.findByRole("button", { name: /^Indoor ride, .*counts/ });
 
     expect(screen.queryByTitle(/^Heart rate:/)).toBeNull();
+  });
+
+  it("writes the weekdays and days the memory remembers in words", async () => {
+    const memory = memoryView();
+    const practice = {
+      name: "Practice",
+      kind: "practice" as const,
+      sport: "water_polo" as const,
+      start: null,
+      duration_minutes: null,
+      intensity: null,
+    };
+    apiServer.use(
+      http.get("/api/v1/memory", () =>
+        HttpResponse.json({
+          ...memory,
+          constraints: {
+            ...memory.constraints,
+            weekly_commitments: [
+              { ...practice, weekdays: ["tuesday", "thursday"], skipped_dates: [] },
+            ],
+          },
+          upcoming_dated_commitments: [{ ...practice, name: "Match", date: "2026-11-28" }],
+        }),
+      ),
+    );
+
+    openDaily();
+    await showTab(MEMORY_TAB);
+
+    expect(await screen.findByText("Practice, Tuesday, Thursday")).toBeInTheDocument();
+    expect(screen.getByText("Saturday 28 November")).toBeInTheDocument();
   });
 });

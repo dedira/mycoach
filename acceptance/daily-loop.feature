@@ -154,3 +154,10 @@ Feature: Daily coaching loop
     When the athlete opens the app
     Then the activities table shows Friday's indoor ride with two effort badges in their band colours
     And only the maximal effort estimated from its power is outlined
+
+  @AC-320 @N-02 @N-06 @poc @deterministic
+  Scenario: An effort estimated from power says its measure in the activities table
+    Given the athlete's threshold power is 230 watts
+    And a virtual ride with power and without heart rate was imported for Saturday
+    When the athlete opens the app
+    Then the activities table shows the virtual ride with an effort estimated from its power, which counts

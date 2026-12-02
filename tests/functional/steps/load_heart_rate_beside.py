@@ -19,7 +19,7 @@ from tests.fixtures.recorded_week import VIRTUAL_RIDE_DAY
 from tests.functional.steps.load import RULES_DIR, LoadRun
 from tests.functional.steps.load_heart_rate import only_session
 
-BUILT_SCENARIOS = frozenset({"AC-216", "AC-217", "AC-318"})
+BUILT_SCENARIOS = frozenset({"AC-216", "AC-217", "AC-318", "AC-320"})
 """Scenarios fully built and verified here."""
 
 RATING_TAP = "00000000-0000-4000-8000-0000000000a7"
@@ -122,3 +122,19 @@ def counted_outlined(page: Page) -> None:
     expect(heart_rate).to_have_count(1)
     assert counted_badge.evaluate(SHADOW) != NO_SHADOW
     assert heart_rate.evaluate(SHADOW) == NO_SHADOW
+
+
+@then(
+    "the activities table shows the virtual ride with an effort estimated from its power,"
+    " which counts"
+)
+def power_estimate_shown(page: Page) -> None:
+    """The ride's badge names power as the measure of its effort, and no heart rate badge.
+
+    Args:
+        page: The athlete's browser tab.
+    """
+    table = page.get_by_role("table", name="Activities")
+    badge = table.get_by_role("button", name=re.compile("estimated from power, counts"))
+    expect(badge).to_have_count(1)
+    expect(table.get_by_title(re.compile("^Heart rate:"))).to_have_count(0)

@@ -1,8 +1,9 @@
 /**
  * How the app reads the days the API gives and writes the values it returns: days,
- * durations and distances. It only reads and formats, it never computes.
+ * weekdays, durations and distances. It only reads and formats, it never computes.
  */
 import { UnreadableRecord } from "./api/errors";
+import type { components } from "./api/schema";
 
 /** Language of the app's own words and dates. */
 export const DISPLAY_LOCALE = "en-GB";
@@ -100,4 +101,27 @@ export function formatMinutes(minutes: number): string {
  */
 export function formatKilometres(kilometres: number): string {
   return `${kilometres.toFixed(1)} km`;
+}
+
+type Weekday = components["schemas"]["Weekday"];
+
+/** The athlete's word for each weekday the API names in lower case. */
+const WEEKDAY_NAMES: Readonly<Record<Weekday, string>> = {
+  monday: "Monday",
+  tuesday: "Tuesday",
+  wednesday: "Wednesday",
+  thursday: "Thursday",
+  friday: "Friday",
+  saturday: "Saturday",
+  sunday: "Sunday",
+};
+
+/**
+ * Write weekdays the API names, such as "tuesday" and "thursday", as the athlete reads them.
+ *
+ * @param weekdays - The weekdays.
+ * @returns The weekdays in words, such as "Tuesday, Thursday".
+ */
+export function formatWeekdays(weekdays: readonly Weekday[]): string {
+  return weekdays.map((weekday) => WEEKDAY_NAMES[weekday]).join(", ");
 }
