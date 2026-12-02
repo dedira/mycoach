@@ -14,6 +14,7 @@ import {
   FETCH_JOB_PATH,
   FETCHES_LATEST_PATH,
   MEMORY_PATH,
+  TODAY_PATH,
   WEEK_PATH,
 } from "@/api/client";
 import { MockTag } from "@/components/MockTag";
@@ -44,7 +45,7 @@ const FETCH_READS = [FETCHES_LATEST_PATH, FETCH_JOB_PATH];
 const WEEK_READS = [WEEK_PATH, "/api/v1/week-proposals/{job_id}"];
 
 /** What the chat reads. */
-const CHAT_READS = ["/api/v1/messages/latest", "/api/v1/messages/{job_id}"];
+const CHAT_READS = [TODAY_PATH, "/api/v1/messages/latest", "/api/v1/messages/{job_id}"];
 
 /** What the memory panel reads. */
 const MEMORY_READS = [MEMORY_PATH];

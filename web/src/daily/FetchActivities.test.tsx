@@ -10,7 +10,7 @@ import { App } from "../App";
 import type { Problem } from "../api/errors";
 import { apiServer } from "../test/setup";
 import { AFTER_ONE_POLL, STILL_TRYING } from "../test/waits";
-import { activityPage, fetchedActivity, fetchJob } from "../test/records";
+import { activityPage, dueToday, fetchedActivity, fetchJob } from "../test/records";
 
 /** What a fetch of the last 28 days brought: two activities, one set aside. */
 const FETCHED = {
@@ -57,10 +57,15 @@ function fetchButton(): Promise<HTMLElement> {
 }
 
 describe("FetchActivities", () => {
-  it("fetches the latest activities, says what came, and reads the activities again", async () => {
+  it("fetches the latest activities, says what came, and reads the activities and the debrief again", async () => {
     let activityReads = 0;
+    let todayReads = 0;
     let started = 0;
     apiServer.use(
+      http.get("/api/v1/today", () => {
+        todayReads += 1;
+        return HttpResponse.json(dueToday());
+      }),
       http.get("/api/v1/activities", () => {
         activityReads += 1;
         return HttpResponse.json(activityPage());
@@ -78,6 +83,7 @@ describe("FetchActivities", () => {
     const button = await fetchButton();
     await waitFor(() => {
       expect(activityReads).toBe(1);
+      expect(todayReads).toBe(1);
     });
     fireEvent.click(button);
 
@@ -89,6 +95,7 @@ describe("FetchActivities", () => {
     expect(started).toBe(1);
     await waitFor(() => {
       expect(activityReads).toBeGreaterThan(1);
+      expect(todayReads).toBeGreaterThan(1);
     });
   });
 

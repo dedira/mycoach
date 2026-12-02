@@ -5,7 +5,14 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
-import { ACTIVITIES_PATH, api, FACTS_PATH, MEMORY_PATH, WEEK_PATH } from "../api/client";
+import {
+  ACTIVITIES_PATH,
+  api,
+  FACTS_PATH,
+  MEMORY_PATH,
+  TODAY_PATH,
+  WEEK_PATH,
+} from "../api/client";
 import { FAILED, freshUntilFinished, isFinished, pollUntilFinished, SUCCEEDED } from "../api/jobs";
 import type { components } from "../api/schema";
 import { ProblemMessage } from "../components/ProblemMessage";
@@ -71,7 +78,7 @@ export function Exchange({
   const hasSucceeded = data?.status === SUCCEEDED;
   useEffect(() => {
     if (hasSucceeded) {
-      for (const path of [ACTIVITIES_PATH, MEMORY_PATH, FACTS_PATH, WEEK_PATH]) {
+      for (const path of [ACTIVITIES_PATH, MEMORY_PATH, FACTS_PATH, WEEK_PATH, TODAY_PATH]) {
         void queryClient.invalidateQueries({ queryKey: ["get", path] });
       }
     }
