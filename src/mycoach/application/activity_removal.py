@@ -9,7 +9,8 @@ activity the athlete is taking out or putting back.
 
 Both are made of steps a crash may cut, so both resume: what is kept of the activity is
 written first and deleted last, a fact is removed only while the journal still holds it,
-and recorded again only when it no longer does.
+and recorded again only when it no longer does. Facts are told apart by value: two
+equal facts share their day and sport, so they reach the same activity.
 """
 
 import datetime as dt

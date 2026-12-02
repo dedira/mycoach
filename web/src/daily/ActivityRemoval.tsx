@@ -9,8 +9,11 @@ import { Trash2 } from "lucide-react";
 import { useEffect } from "react";
 
 import { ACTIVITIES_PATH, api, FACTS_PATH, TODAY_PATH, WEEK_PATH } from "@/api/client";
+import type { components } from "@/api/schema";
 import { ProblemMessage } from "@/components/ProblemMessage";
 import { Button } from "@/components/ui/button";
+
+type RemovedActivity = components["schemas"]["RemovedActivity"];
 
 /** How long the Undo button stays, after which the removal stands. */
 export const UNDO_MS = 10_000;
@@ -76,7 +79,7 @@ export function RemoveActivity({
    * @param answer - What the removal answered.
    * @param answer.removed_facts - The efforts and reports that left with it.
    */
-  function offerUndo(answer: { readonly removed_facts: readonly unknown[] }): void {
+  function offerUndo(answer: RemovedActivity): void {
     onRemoved({ activityId, label, hasEfforts: answer.removed_facts.length > 0 });
   }
   return (

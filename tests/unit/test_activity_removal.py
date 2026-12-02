@@ -1,4 +1,8 @@
-"""Unit tests for removing a recorded activity and undoing it, cut or not by a crash."""
+"""Unit tests for removing a recorded activity and undoing it, cut or not by a crash.
+
+They write files, which functional tests usually cover, because only here can a crash
+be simulated between two steps of one operation.
+"""
 
 import datetime as dt
 from pathlib import Path
