@@ -1,7 +1,11 @@
-"""Record the real answer of the reasoning model to the invented replanning scenario.
+"""Record the real answer of the reasoning model to the invented replanning scenarios.
 
-Usage, from the repository root, one line:
+Usage, from the repository root, one line, with `after-import` at its end for the second:
 set -a && . ./.env && set +a && PYTHONPATH=. pdm run python scripts/record_replanning_responses.py
+
+The first records the replanning the athlete asks for, after a run reported on Monday and
+Saturday said unavailable. The second records the one the coach asks for by itself once
+a ride the plan does not hold is imported for Tuesday.
 
 Needs `MISTRAL_API_KEY`. Only invented data and the anonymised recorded activities are
 sent. The clock is set to the scenario's Wednesday. Response identifiers and timestamps
@@ -22,20 +26,42 @@ import time_machine
 
 from mycoach.application.replanning import replan_this_week
 from mycoach.errors import MyCoachError
+from mycoach.quality import quality_issues
+from mycoach.sources.garmin_personal_api import SOURCE_NAME, parse_activity
+from mycoach.store import LocalActivityStore
+from mycoach.write_lock import WriteLock
 from tests.fixtures.extraction import canonical_request
 from tests.fixtures.mistral_recording import FIXED_CREATED, FIXED_RESPONSE_ID, without_thinking
 from tests.fixtures.planning_scenario import ATHLETE_TIME_ZONE, prepare
 from tests.fixtures.replanning_scenario import (
+    AFTER_IMPORT_RECORDINGS_FILE,
     REPLAN_NOON,
     REPLANNING_RECORDINGS_FILE,
     SATURDAY,
     record_facts,
     store_proposed_plan,
+    unplanned_ride,
 )
+
+AFTER_IMPORT = "after-import"
+"""Argument that records the replanning after the unplanned ride is imported."""
+
+
+def import_unplanned_ride(data_dir: Path) -> None:
+    """Store the ride of Tuesday as a fetch stores it.
+
+    Args:
+        data_dir: Data folder of the invented athlete, already prepared.
+    """
+    payload = unplanned_ride()
+    activity = parse_activity(payload)
+    store = LocalActivityStore(data_dir, SOURCE_NAME, WriteLock(data_dir))
+    store.save_payload(activity.source_id, payload, quality_issues(activity))
 
 
 def main_record() -> None:
     """Replan the invented week on its Wednesday and write every request and response."""
+    is_after_import = sys.argv[1:] == [AFTER_IMPORT]
     captured: list[dict[str, Any]] = []
     original = httpx2.HTTPTransport.handle_request
 
@@ -68,7 +94,10 @@ def main_record() -> None:
     with tempfile.TemporaryDirectory() as folder:
         os.environ.update(prepare(Path(folder)))
         store_proposed_plan(Path(folder) / "data")
-        record_facts(Path(folder) / "data")
+        if is_after_import:
+            import_unplanned_ride(Path(folder) / "data")
+        else:
+            record_facts(Path(folder) / "data")
         with time_machine.travel(REPLAN_NOON, tick=False):
             try:
                 outcome = replan_this_week()
@@ -85,9 +114,8 @@ def main_record() -> None:
     print(f"sessions: {[(f'{s.day:%A}', s.sport.value, s.title) for s in plan.sessions]}")
     print(f"on Saturday: {on_saturday}")
     print(f"rationale: {plan.rationale}")
-    REPLANNING_RECORDINGS_FILE.write_text(
-        json.dumps(captured, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
-    )
+    target = AFTER_IMPORT_RECORDINGS_FILE if is_after_import else REPLANNING_RECORDINGS_FILE
+    target.write_text(json.dumps(captured, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

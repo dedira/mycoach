@@ -18,10 +18,11 @@ from mycoach.plan_store import LocalPlanStore, PlanAuthor
 from mycoach.planning import ProposedWeek, to_plan
 from mycoach.week_plan import WeekPlan, commitments_on, week_days
 from mycoach.write_lock import WriteLock
-from tests.fixtures import FIXTURES_DIR
+from tests.fixtures import FIXTURES_DIR, load_garmin_payload
 from tests.fixtures.planning import constraints_document
 from tests.fixtures.planning_scenario import (
     MATCH_OFFSET,
+    MOUNTAIN_BIKE_RIDE,
     SCENARIO_NOON,
     load_planning_recordings,
 )
@@ -29,11 +30,29 @@ from tests.fixtures.planning_scenario import (
 REPLANNING_RECORDINGS_FILE = FIXTURES_DIR / "mistral" / "replanning.json"
 """Recorded request and response pairs of the replanning scenario."""
 
+AFTER_IMPORT_RECORDINGS_FILE = FIXTURES_DIR / "mistral" / "replanning_after_import.json"
+"""Recorded pairs of the replanning the coach asks by itself after an unplanned ride."""
+
 WEEK_START = SCENARIO_NOON.date() + dt.timedelta(days=1)
 """Monday of the week planned again: the week proposed in the proposal scenario."""
 
 REPLAN_NOON = dt.datetime.combine(WEEK_START + dt.timedelta(days=2), dt.time(12), tzinfo=dt.UTC)
 """When the athlete asks to replan: the Wednesday of that week, at noon."""
+
+TUESDAY = WEEK_START + dt.timedelta(days=1)
+"""The day of the ride the plan does not hold."""
+
+UNPLANNED_RIDE_ID = 900000099
+"""Activity identifier of the ride the plan does not hold, unlike any recorded one."""
+
+GARMIN_TIME_FIELDS = ("startTimeLocal", "startTimeGMT", "endTimeGMT")
+"""Fields of a Garmin payload that hold a date and time, shifted with the activity."""
+
+GARMIN_TIMESTAMP_FIELD = "beginTimestamp"
+"""Field of a Garmin payload that holds the start in milliseconds, shifted too."""
+
+MILLISECONDS_PER_DAY = 86_400_000
+"""Milliseconds in a day, to shift a timestamp."""
 
 SATURDAY = WEEK_START + dt.timedelta(days=5)
 """The day the athlete cannot train."""
@@ -96,13 +115,33 @@ def record_facts(data_dir: Path) -> None:
     LocalJournal(data_dir, WriteLock(data_dir)).record_facts(FACTS)
 
 
+def unplanned_ride() -> dict[str, Any]:
+    """Build the recorded mountain bike ride, shifted to the Tuesday of the week planned.
+
+    The plan holds a water-polo practice that day, no ride. The payload is the recorded
+    one, its dates shifted like every recorded fixture, under an identifier of its own.
+
+    Returns:
+        The Garmin payload.
+    """
+    payload = load_garmin_payload(MOUNTAIN_BIKE_RIDE)
+    recorded_day = dt.datetime.fromisoformat(payload["startTimeLocal"]).date()
+    shift = TUESDAY - recorded_day
+    for field in GARMIN_TIME_FIELDS:
+        moved = dt.datetime.fromisoformat(payload[field]) + shift
+        payload[field] = moved.strftime("%Y-%m-%d %H:%M:%S")
+    payload[GARMIN_TIMESTAMP_FIELD] += shift.days * MILLISECONDS_PER_DAY
+    payload["activityId"] = UNPLANNED_RIDE_ID
+    return payload
+
+
 def load_replanning_recordings() -> list[dict[str, Any]]:
-    """Load the recorded pairs of the replanning scenario.
+    """Load the recorded pairs of the replanning scenarios.
 
     Returns:
         Each recording, with the request sent, the response status and body.
     """
-    recordings: list[dict[str, Any]] = json.loads(
-        REPLANNING_RECORDINGS_FILE.read_text(encoding="utf-8")
-    )
+    recordings: list[dict[str, Any]] = []
+    for path in (REPLANNING_RECORDINGS_FILE, AFTER_IMPORT_RECORDINGS_FILE):
+        recordings += json.loads(path.read_text(encoding="utf-8"))
     return recordings

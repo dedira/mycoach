@@ -149,10 +149,14 @@ The functional tests replay real answers of the reasoning model to an invented a
 set -a && . ./.env && set +a && PYTHONPATH=. pdm run python scripts/record_planning_responses.py
 ```
 
-The replanning scenario replays its own answer, on the Wednesday of the week proposed. Record it again after any change of the replanning instructions or context:
+The replanning scenarios replay their own answers, on the Wednesday of the week proposed: the one the athlete asks for, and the one the coach asks for by itself after a ride the plan does not hold is imported. Record them again after any change of the replanning instructions or context:
 
 ```bash
 set -a && . ./.env && set +a && PYTHONPATH=. pdm run python scripts/record_replanning_responses.py
+```
+
+```bash
+set -a && . ./.env && set +a && PYTHONPATH=. pdm run python scripts/record_replanning_responses.py after-import
 ```
 
 ## Planning inputs

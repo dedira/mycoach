@@ -41,4 +41,4 @@ The athlete chose on 2026-12-02.
 - No coaching threshold is added: the bands come from existing rules.
 - A change may now cost one paid call without the athlete asking; the log names the deviations that caused it.
 - The replanning request is unchanged: the model sees the new inputs, not the trigger.
-- The week strip follows a replanning made by itself, through the latest one read again after each change, says which version is the plan and who made it, and offers to restore the previous one. AC-117, an unplanned hard activity imported, needs a recorded import and a recorded answer (next step).
+- The week strip follows a replanning made by itself, through the latest one read again after each change, says which version is the plan and who made it, and offers to restore the previous one. AC-117 imports a recorded ride, shifted to a Tuesday the plan does not hold, and replays the answer recorded for the replanning that follows; the effort of a ride without a heart rate profile is unknown, so the scenario checks the replanning, not a hard-session count.

@@ -120,7 +120,7 @@ The triggers are a day said unavailable that holds a session to come, a session 
 
 - **Brief of the day** (AC-300), shown when the coach is opened on a training day.
 - **Weekly review** on Sunday evening (AC-600).
-- **Replanning from a message** (AC-100 to AC-104), and the scenarios of a replanning by itself not built yet (AC-111, AC-112, AC-115, AC-117, AC-118). A new version becomes the plan at once and stays reversible (ADR 0018, ADR 0022).
+- **Replanning from a message** (AC-100 to AC-104), and the scenarios of a replanning by itself not built yet (AC-111, AC-112, AC-115, AC-118). A new version becomes the plan at once and stays reversible (ADR 0018, ADR 0022).
 - **Evenings out** (AC-105 to AC-110, AC-119, AC-120): recorded as facts, they may lighten the day after.
 - **Answers written by the coach**, beyond recording facts.
 

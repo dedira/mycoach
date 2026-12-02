@@ -149,12 +149,12 @@ Feature: Replanning when life changes
     And the week is not planned again
 
   @AC-117 @N-03 @N-06 @poc @deterministic
-  Scenario: An unplanned hard activity imported during the week replans the days to come
+  Scenario: An activity that was not planned, imported during the week, replans the days to come
     Given the week's plan is stored and today is its Wednesday
-    And 1 hard session was done on Monday
-    And the plan holds 2 hard sessions from Wednesday to Sunday, with a cap of 3 in 7 days
-    When a hard activity that was not planned is imported for Tuesday
-    Then the coach proposes a new version holding at most 1 hard session from Wednesday to Sunday
+    And a mountain bike ride the plan does not hold is on the activity platform for Tuesday
+    When the athlete fetches their activities
+    Then the coach plans the rest of the week again by itself
+    And the new version passes every rule, the ride counted among the days past
 
   @AC-118 @N-03 @poc @deterministic
   Scenario: A new input with no plan for the week proposes none
