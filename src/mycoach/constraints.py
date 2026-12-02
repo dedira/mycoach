@@ -24,17 +24,9 @@ from pydantic import (
 
 from mycoach.clock import ClockTime
 from mycoach.days import WEEKDAY_ORDER, Weekday
+from mycoach.days import Slot as Slot
 from mycoach.errors import ConfigurationError
 from mycoach.facts import Intensity, Sport
-
-
-class Slot(StrEnum):
-    """Part of the day when the athlete can train."""
-
-    MORNING = "morning"
-    MIDDAY = "midday"
-    AFTERNOON = "afternoon"
-    EVENING = "evening"
 
 
 class HillAccess(StrEnum):

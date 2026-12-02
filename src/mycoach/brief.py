@@ -15,11 +15,11 @@ from pydantic import BaseModel, ConfigDict, NonNegativeInt, PositiveFloat, Posit
 
 from mycoach.activities import SportFamily
 from mycoach.constraints import Slot
-from mycoach.facts import Fact, Intensity, SessionFact, SessionStatus, SkippedSessionFact, Sport
+from mycoach.facts import Fact, Intensity, SessionFact, SessionStatus, Sport, standing_skips
 from mycoach.load import FACT_SPORT_FAMILIES, EffortSource, SessionLoad
 from mycoach.plan_store import PlanAuthor, StoredPlan
 from mycoach.planning_rules import PlanningRules, Zone
-from mycoach.week_plan import PlannedCommitment, WeekGoal
+from mycoach.week_plan import PlannedCommitment, PlannedSession, WeekGoal
 
 
 class SessionState(StrEnum):
@@ -146,13 +146,9 @@ def brief_of(
         The brief.
     """
     done_today = [s for s in done if s.day == today]
-    done_families = {s.sport_family for s in done_today}
-    skipped = {
-        FACT_SPORT_FAMILIES[f.sport]
-        for f in facts
-        if isinstance(f, SkippedSessionFact) and f.day == today
-    }
+    skipped = {(f.sport, f.slot) for f in standing_skips(facts) if f.day == today}
     sessions = [s for s in stored.plan.sessions if s.day == today]
+    states = _states(sessions, done_today, skipped)
     return TodayBrief(
         day=today,
         plan_version=stored.version,
@@ -170,7 +166,7 @@ def brief_of(
                 is_key=s.is_key,
                 purpose=s.purpose,
                 description=s.description,
-                state=_state(FACT_SPORT_FAMILIES[s.sport], done_families, skipped),
+                state=states[index],
             )
             for index, s in enumerate(sessions)
         ],
@@ -209,21 +205,37 @@ def todays_sessions(stored: StoredPlan, today: dt.date) -> list[int]:
     return [place for place, s in enumerate(stored.plan.sessions) if s.day == today]
 
 
-def _state(
-    family: SportFamily, done: set[SportFamily | None], skipped: set[SportFamily]
-) -> SessionState:
-    """Tell where a session stands from what was done and skipped today.
+def _states(
+    sessions: Sequence[PlannedSession],
+    done_today: Sequence[SessionLoad],
+    skipped: set[tuple[Sport, Slot]],
+) -> list[SessionState]:
+    """Tell where each session of today stands.
+
+    The sessions done today are matched to the planned ones of their sport family in the
+    plan's order, one each, so two sessions of a family are done one at a time. A session
+    done wins over its skip: the athlete did it after all.
 
     Args:
-        family: Its sport family.
-        done: The sport families of the sessions done today.
-        skipped: The sport families the athlete skipped today.
+        sessions: Today's planned sessions, in the version's order.
+        done_today: Sessions recorded or reported today.
+        skipped: Sport and part of the day of each session skipped today.
 
     Returns:
-        Skipped first, as the athlete's own word, then done, else planned.
+        The state of each session, in the same order.
     """
-    if family in skipped:
-        return SessionState.SKIPPED
-    if family in done:
-        return SessionState.DONE
-    return SessionState.PLANNED
+    left: dict[SportFamily | None, int] = {}
+    for done in done_today:
+        left[done.sport_family] = left.get(done.sport_family, 0) + 1
+    states: list[SessionState] = []
+    for planned in sessions:
+        family = FACT_SPORT_FAMILIES[planned.sport]
+        is_done = left.get(family, 0) > 0
+        if is_done:
+            left[family] -= 1
+            states.append(SessionState.DONE)
+        elif (planned.sport, planned.slot) in skipped:
+            states.append(SessionState.SKIPPED)
+        else:
+            states.append(SessionState.PLANNED)
+    return states

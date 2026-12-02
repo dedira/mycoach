@@ -2185,13 +2185,16 @@ export interface components {
          * SkippedSessionFact
          * @description A planned session the athlete said they skip, from the brief of the day.
          *
-         *     Only that session falls: the day stays available for another one.
+         *     Only that session falls: the day stays available for another one. The session is
+         *     named by its sport and part of the day, so another session of the same sport family
+         *     that day stays as it was.
          *
          *     Attributes:
          *         kind: Always `FactKind.SKIPPED_SESSION`.
          *         message_id: The tap that skipped it.
          *         day: Its day.
          *         sport: Its sport, as planned.
+         *         slot: Its part of the day, as planned.
          */
         SkippedSessionFact: {
             /**
@@ -2207,6 +2210,7 @@ export interface components {
              */
             day: string;
             sport: components["schemas"]["Sport"];
+            slot: components["schemas"]["Slot"];
         };
         /**
          * SleepQuality

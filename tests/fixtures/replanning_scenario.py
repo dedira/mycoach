@@ -165,8 +165,9 @@ def skip_wednesday_session(data_dir: Path) -> None:
     Args:
         data_dir: Data folder of the invented athlete, already prepared.
     """
+    session = wednesday_session()
     fact = SkippedSessionFact(
-        message_id=SKIP_TAP, day=REPLAN_NOON.date(), sport=wednesday_session().sport
+        message_id=SKIP_TAP, day=REPLAN_NOON.date(), sport=session.sport, slot=session.slot
     )
     LocalJournal(data_dir, WriteLock(data_dir)).record_facts([fact])
 

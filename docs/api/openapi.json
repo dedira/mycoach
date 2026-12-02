@@ -4591,16 +4591,20 @@
           },
           "sport": {
             "$ref": "#/components/schemas/Sport"
+          },
+          "slot": {
+            "$ref": "#/components/schemas/Slot"
           }
         },
         "type": "object",
         "required": [
           "message_id",
           "day",
-          "sport"
+          "sport",
+          "slot"
         ],
         "title": "SkippedSessionFact",
-        "description": "A planned session the athlete said they skip, from the brief of the day.\n\nOnly that session falls: the day stays available for another one.\n\nAttributes:\n    kind: Always `FactKind.SKIPPED_SESSION`.\n    message_id: The tap that skipped it.\n    day: Its day.\n    sport: Its sport, as planned."
+        "description": "A planned session the athlete said they skip, from the brief of the day.\n\nOnly that session falls: the day stays available for another one. The session is\nnamed by its sport and part of the day, so another session of the same sport family\nthat day stays as it was.\n\nAttributes:\n    kind: Always `FactKind.SKIPPED_SESSION`.\n    message_id: The tap that skipped it.\n    day: Its day.\n    sport: Its sport, as planned.\n    slot: Its part of the day, as planned."
       },
       "SleepQuality": {
         "type": "string",

@@ -24,9 +24,10 @@ The athlete chose on 2026-12-02.
 
 ## Decision
 
-- `GET /api/v1/today` adds `brief`: the latest version of the current week for today, each session with its place, band, purpose, description and state (planned, done once a session of its family is recorded or reported today, skipped once said so), today's commitments, what was done and announced today, the rationale and the goal; `null` when the week has no plan.
-- `POST /api/v1/today/sessions/done` (tap, version, place, effort) records a reported session of today, of the planned sport and duration, with the effort; `POST /api/v1/today/sessions/skip` (tap, version, place) records a `SkippedSessionFact`. Both are recorded by code, once per tap identifier, and refused when the version named is no longer the plan.
-- A session skipped from the days to come is a fifth trigger of the replanning by itself (ADR 0022). The replanning context lists the skipped sessions, and a new version that plans one again on its day goes back to the model.
+- `GET /api/v1/today` adds `brief`: the latest version of the current week for today, each session with its place, band, purpose, description and state (planned; done once a session of its family is recorded or reported today, the sessions done matched to the planned ones of their family one each, in the plan's order; skipped once said so, unless done after all), today's commitments, what was done and announced today, the rationale and the goal; `null` when the week has no plan.
+- `POST /api/v1/today/sessions/done` (tap, version, place, effort) records a reported session of today, of the planned sport and duration, with the effort; `POST /api/v1/today/sessions/skip` (tap, version, place) records a `SkippedSessionFact`, named by its sport and part of the day, so another session of its family that day stays. Both are recorded by code, once per tap identifier: a tap sent again is answered with what it recorded, even after the replanning it caused; a tap whose fact was removed is refused; a new tap is refused when the version it names is no longer the plan.
+- A skip is taken back by a session of the same day and sport announced or reported after it, as when the athlete says in the chat they do it after all.
+- A session skipped from the days to come is a fifth trigger of the replanning by itself (ADR 0022). The replanning context lists the skipped sessions, and a new version that plans a session of that sport again in that part of that day goes back to the model.
 - "Something else" opens the chat tab with its box holding "Today, instead: ", focused; nothing is sent until the athlete completes it.
 
 ## Consequences

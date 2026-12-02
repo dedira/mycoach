@@ -69,6 +69,19 @@ export function formatShortDay(isoDay: string): string {
   return SHORT_DAY_FORMAT.format(parseDay(isoDay));
 }
 
+/** Characters of a time of day the athlete reads: hours and minutes, such as "19:00". */
+const CLOCK_LENGTH = 5;
+
+/**
+ * Write a time of day in hours and minutes, without its seconds.
+ *
+ * @param time - The time, as the API gives it, such as "19:00:00".
+ * @returns The time, such as "19:00".
+ */
+export function formatClock(time: string): string {
+  return time.slice(0, CLOCK_LENGTH);
+}
+
 /**
  * Write a duration in whole minutes.
  *

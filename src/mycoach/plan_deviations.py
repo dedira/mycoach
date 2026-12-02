@@ -12,7 +12,7 @@ athlete's choice, recorded in ADR 0022:
   for that session, harder or easier;
 - a rule the current version breaks on the days to come after a memory change, read
   from the guardrail report;
-- a session to come skipped from the brief of the day (#97), the day staying available.
+- a session to come skipped from the brief of the day, the day staying available.
 
 Efforts estimated from a device are left out: only what the athlete said counts.
 """
@@ -28,8 +28,8 @@ from mycoach.facts import (
     Intensity,
     SessionFact,
     SessionStatus,
-    SkippedSessionFact,
     UnavailabilityFact,
+    standing_skips,
 )
 from mycoach.guardrail_report import GuardrailReport, when
 from mycoach.load import FACT_SPORT_FAMILIES, EffortSource, SessionLoad
@@ -306,19 +306,17 @@ def _skipped_sessions(state: WeekState) -> list[Deviation]:
         state: The plan and the facts.
 
     Returns:
-        One deviation per day and sport family skipped.
+        One deviation per session skipped, by day, sport and part of the day.
     """
     skipped = {
-        (f.day, FACT_SPORT_FAMILIES[f.sport])
-        for f in state.facts
-        if isinstance(f, SkippedSessionFact) and f.day >= state.plans_from
+        (f.day, f.sport, f.slot) for f in standing_skips(state.facts) if f.day >= state.plans_from
     }
-    planned = {(s.day, FACT_SPORT_FAMILIES[s.sport]) for s in state.plan.sessions}
+    planned = {(s.day, s.sport, s.slot) for s in state.plan.sessions}
     return [
         Deviation(
             trigger=Trigger.SKIPPED_SESSION,
             day=day,
-            detail=f"the {family} session of {day:%A} skipped",
+            detail=f"the {sport} session of the {slot} of {day:%A} skipped",
         )
-        for day, family in sorted(skipped & planned)
+        for day, sport, slot in sorted(skipped & planned)
     ]

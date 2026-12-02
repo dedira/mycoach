@@ -6,6 +6,7 @@ from pathlib import Path
 from mycoach.activities import SportFamily
 from mycoach.brief import SessionState, brief_of, todays_sessions
 from mycoach.constraints import AthleteConstraints
+from mycoach.days import Slot
 from mycoach.facts import (
     Fact,
     Intensity,
@@ -92,7 +93,9 @@ def test_a_session_skipped_or_done_today_says_so() -> None:
     strength = _ride_done().model_copy(
         update={"sport": "strength", "sport_family": SportFamily.STRENGTH}
     )
-    facts: list[Fact] = [SkippedSessionFact(message_id="tap", day=WEDNESDAY, sport=Sport.RUNNING)]
+    facts: list[Fact] = [
+        SkippedSessionFact(message_id="tap", day=WEDNESDAY, sport=Sport.RUNNING, slot=Slot.MORNING)
+    ]
 
     brief = brief_of(_stored(), WEDNESDAY, [strength], facts, RULES)
 
@@ -123,3 +126,52 @@ def test_the_brief_shows_what_was_done_and_announced_today() -> None:
 def test_todays_sessions_are_found_by_their_place_in_the_version() -> None:
     """The actions name a session by its place among today's: Wednesday's two."""
     assert todays_sessions(_stored(), WEDNESDAY) == [1, 2]
+
+
+def _two_rides() -> StoredPlan:
+    """Store a Wednesday with a road ride in the morning and an indoor ride in the evening.
+
+    Returns:
+        The version.
+    """
+    constraints = AthleteConstraints.model_validate(constraints_document())
+    plan = week(
+        constraints,
+        [
+            session(2, sport=Sport.ROAD_CYCLING, zone=2, km=None, title="Road ride"),
+            session(
+                2,
+                sport=Sport.INDOOR_CYCLING,
+                zone=3,
+                km=None,
+                slot=Slot.EVENING,
+                title="Indoor ride",
+            ),
+        ],
+    )
+    created = dt.datetime.combine(WEDNESDAY, dt.time(8), tzinfo=dt.UTC)
+    return StoredPlan(version=1, created_at=created, author=PlanAuthor.COACH, plan=plan)
+
+
+def test_two_sessions_of_one_family_are_done_or_skipped_one_at_a_time() -> None:
+    """A ride done marks the first ride done; the evening ride skipped is the only one."""
+    skip = SkippedSessionFact(
+        message_id="tap", day=WEDNESDAY, sport=Sport.INDOOR_CYCLING, slot=Slot.EVENING
+    )
+
+    done_one = brief_of(_two_rides(), WEDNESDAY, [_ride_done()], [], RULES)
+    skipped_one = brief_of(_two_rides(), WEDNESDAY, [], [skip], RULES)
+
+    assert [s.state for s in done_one.sessions] == [SessionState.DONE, SessionState.PLANNED]
+    assert [s.state for s in skipped_one.sessions] == [SessionState.PLANNED, SessionState.SKIPPED]
+
+
+def test_a_session_skipped_then_done_is_done() -> None:
+    """The athlete skipped the road ride, then rode after all: it is done."""
+    skip = SkippedSessionFact(
+        message_id="tap", day=WEDNESDAY, sport=Sport.ROAD_CYCLING, slot=Slot.MORNING
+    )
+
+    brief = brief_of(_two_rides(), WEDNESDAY, [_ride_done()], [skip], RULES)
+
+    assert brief.sessions[0].state is SessionState.DONE

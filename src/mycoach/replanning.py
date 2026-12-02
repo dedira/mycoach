@@ -12,10 +12,9 @@ from collections.abc import Callable, Sequence
 
 from pydantic import BaseModel, ConfigDict
 
-from mycoach.days import WEEKDAY_ORDER, Weekday
-from mycoach.facts import Fact, Intensity, SessionFact, SessionStatus, SkippedSessionFact, Sport
+from mycoach.days import WEEKDAY_ORDER, Slot, Weekday
+from mycoach.facts import Fact, Intensity, SessionFact, SessionStatus, Sport, standing_skips
 from mycoach.guardrail_report import GuardrailReport, WeekSoFar
-from mycoach.load import FACT_SPORT_FAMILIES
 from mycoach.model_gateway import ModelGateway
 from mycoach.planning import (
     PLANNING_INSTRUCTIONS,
@@ -43,8 +42,9 @@ days and strength sessions already done count towards the week.
 - announced_sessions are sessions the athlete said they will do: plan each one as a \
 coached session on its day, of its sport, around its duration and intensity, unless a \
 rule forbids it.
-- skipped_sessions are planned sessions the athlete said they skip: do not plan them \
-again on their day; the day stays available for another session if the week needs one.
+- skipped_sessions are planned sessions the athlete said they skip: do not plan a \
+session of that sport again in that part of that day; the day stays available for \
+another session if the week needs one.
 - previous_sessions are the sessions the current version plans from plans_from on. Keep \
 them unless the new inputs call for a change, and change as few as you can.
 - Keep previous_goal for the week unless the new inputs call for another axis; when \
@@ -109,12 +109,14 @@ class SkippedSession(BaseModel):
     Attributes:
         weekday: Its day.
         sport: Its sport.
+        slot: Its part of the day.
     """
 
     model_config = ConfigDict(frozen=True)
 
     weekday: Weekday
     sport: Sport
+    slot: Slot
 
 
 class ReplanningContext(PlanningContext):
@@ -198,9 +200,9 @@ def build_replanning_context(
             if f.day is not None
         ],
         skipped_sessions=[
-            SkippedSession(weekday=_weekday(f.day), sport=f.sport)
-            for f in facts
-            if isinstance(f, SkippedSessionFact) and f.day in to_plan_days
+            SkippedSession(weekday=_weekday(f.day), sport=f.sport, slot=f.slot)
+            for f in standing_skips(facts)
+            if f.day in to_plan_days
         ],
         previous_sessions=[
             ProposedSession(weekday=_weekday(s.day), **s.model_dump(exclude={"day"})) for s in kept
@@ -254,11 +256,11 @@ def replan_week(
         early = sorted({f"{s.day:%A}" for s in planned.sessions if s.day < plans_from})
         if early:
             raise ValueError(f"sessions on days already past: {', '.join(early)}")
-        skipped = {(s.weekday, FACT_SPORT_FAMILIES[s.sport]) for s in context.skipped_sessions}
+        skipped = {(s.weekday, s.sport, s.slot) for s in context.skipped_sessions}
         again = sorted(
-            f"{s.title} on {s.day:%A}"
+            f"{s.title} on {s.day:%A} {s.slot}"
             for s in planned.sessions
-            if (_weekday(s.day), FACT_SPORT_FAMILIES[s.sport]) in skipped
+            if (_weekday(s.day), s.sport, s.slot) in skipped
         )
         if again:
             raise ValueError(f"sessions the athlete skipped, planned again: {', '.join(again)}")

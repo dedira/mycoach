@@ -15,6 +15,7 @@ import time_machine
 from mycoach.application.brief_actions import BriefTap, DoneTap, mark_done, mark_skipped
 from mycoach.application.settings import DATA_DIR_ENV
 from mycoach.constraints import AthleteConstraints
+from mycoach.days import Slot
 from mycoach.errors import BriefSessionNotFoundError, TapReusedError, VersionChangedError
 from mycoach.facts import SessionFact, SkippedSessionFact, Sport
 from mycoach.journal import LocalJournal
@@ -72,7 +73,10 @@ def test_a_session_skipped_is_recorded_as_skipped(data_dir: Path) -> None:
     answer = mark_skipped(BriefTap(tap_id=uuid.uuid4(), version=1, index=0))
 
     assert answer.fact == SkippedSessionFact(
-        message_id=answer.fact.message_id, day=day_of_week(2), sport=Sport.RUNNING
+        message_id=answer.fact.message_id,
+        day=day_of_week(2),
+        sport=Sport.RUNNING,
+        slot=Slot.MORNING,
     )
 
 
@@ -95,3 +99,28 @@ def test_a_tap_sent_again_for_another_action_is_refused(data_dir: Path) -> None:
 
     with pytest.raises(TapReusedError):
         mark_skipped(BriefTap(tap_id=tap_id, version=1, index=0))
+
+
+def test_a_tap_whose_fact_was_removed_is_refused(data_dir: Path) -> None:
+    """The run marked done, its fact removed: the same tap again must be drawn anew."""
+    tap = DoneTap(tap_id=uuid.uuid4(), version=1, index=0, effort=EFFORT)
+    recorded = mark_done(tap).fact
+    journal = LocalJournal(data_dir, WriteLock(data_dir))
+    journal.remove_facts({0: recorded}, WEDNESDAY_NOON)
+
+    with pytest.raises(TapReusedError, match="removed"):
+        mark_done(tap)
+
+
+def test_a_tap_sent_again_after_the_week_was_replanned_gets_its_answer(data_dir: Path) -> None:
+    """The skip replanned the week to version 2: the same tap again is answered, not refused."""
+    tap = BriefTap(tap_id=uuid.uuid4(), version=1, index=0)
+    first = mark_skipped(tap)
+    store = LocalPlanStore(data_dir, WriteLock(data_dir))
+    latest = store.latest(day_of_week(0))
+    assert latest is not None
+    store.add(latest.plan, PlanAuthor.COACH, WEDNESDAY_NOON)
+
+    again = mark_skipped(tap)
+
+    assert (again.fact, again.recorded) == (first.fact, False)

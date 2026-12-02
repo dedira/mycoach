@@ -20,6 +20,7 @@ from mycoach.facts import (
     MAX_EFFORT,
     MIN_EFFORT,
     Fact,
+    FactKind,
     SessionFact,
     SessionStatus,
     SkippedSessionFact,
@@ -107,7 +108,7 @@ def mark_done(tap: DoneTap) -> BriefAnswer:
             in_group=None,
         )
 
-    return _record(tap, done)
+    return _record(tap, done, FactKind.SESSION)
 
 
 def mark_skipped(tap: BriefTap) -> BriefAnswer:
@@ -136,19 +137,26 @@ def mark_skipped(tap: BriefTap) -> BriefAnswer:
         Returns:
             The fact.
         """
-        return SkippedSessionFact(message_id=str(tap.tap_id), day=today, sport=session.sport)
+        return SkippedSessionFact(
+            message_id=str(tap.tap_id), day=today, sport=session.sport, slot=session.slot
+        )
 
-    return _record(tap, skipped)
+    return _record(tap, skipped, FactKind.SKIPPED_SESSION)
 
 
-def _record(tap: BriefTap, build: Callable[[PlannedSession, dt.date], Fact]) -> BriefAnswer:
+def _record(
+    tap: BriefTap, build: Callable[[PlannedSession, dt.date], Fact], kind: FactKind
+) -> BriefAnswer:
     """Record the fact a tap stands for, once, against the version it names.
 
-    The write lock is held from reading the journal to recording the fact.
+    The write lock is held from reading the journal to recording the fact. A tap sent
+    again is answered with what it recorded before it is checked against the plan, so a
+    replanning it caused, or midnight, never makes its second sending fail.
 
     Args:
         tap: The tap.
         build: Builds the fact from the session tapped and today.
+        kind: The kind of fact the tap records.
 
     Returns:
         The fact recorded, or the one the same tap recorded before.
@@ -156,13 +164,23 @@ def _record(tap: BriefTap, build: Callable[[PlannedSession, dt.date], Fact]) -> 
     Raises:
         VersionChangedError: The week was planned again since the brief was read.
         BriefSessionNotFoundError: No session of today has that place.
-        TapReusedError: The tap's identifier already recorded something else.
+        TapReusedError: The tap's identifier already recorded something else, or what
+            it recorded was removed since.
     """
     lock = write_lock()
     journal = LocalJournal(data_directory(), lock)
     source = str(tap.tap_id)
     today = dt.datetime.now().astimezone().date()
     with lock.held():
+        earlier = [f for f in journal.facts() if f.message_id == source]
+        removed = [r.fact for r in journal.removed_facts() if r.fact.message_id == source]
+        if removed and not earlier:
+            raise TapReusedError(f"what the tap {source} recorded was removed: tap again")
+        if earlier:
+            [first, *others] = earlier
+            if others or first.kind is not kind:
+                raise TapReusedError(f"the tap {source} already recorded something else")
+            return BriefAnswer(fact=first, recorded=False)
         stored = LocalPlanStore(data_directory(), lock).latest(week_start_of(today))
         if stored is None or stored.version != tap.version:
             raise VersionChangedError(
@@ -172,10 +190,5 @@ def _record(tap: BriefTap, build: Callable[[PlannedSession, dt.date], Fact]) -> 
         if not 0 <= tap.index < len(places):
             raise BriefSessionNotFoundError(f"no session of today has the place {tap.index}")
         fact = build(stored.plan.sessions[places[tap.index]], today)
-        earlier = [f for f in journal.facts() if f.message_id == source]
-        if earlier:
-            if earlier != [fact]:
-                raise TapReusedError(f"the tap {source} already recorded something else")
-            return BriefAnswer(fact=fact, recorded=False)
         journal.record_facts([fact])
     return BriefAnswer(fact=fact, recorded=True)

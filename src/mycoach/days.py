@@ -217,3 +217,12 @@ class DayOfMonth(BaseModel):
 DayReference = OffsetDay | NamedWeekday | DayOfMonth
 """A day as the athlete referred to it, one way or another. A plain union, which the
 model's JSON schema states as `anyOf`; the `kind` of each form tells them apart."""
+
+
+class Slot(StrEnum):
+    """Part of the day when the athlete can train."""
+
+    MORNING = "morning"
+    MIDDAY = "midday"
+    AFTERNOON = "afternoon"
+    EVENING = "evening"

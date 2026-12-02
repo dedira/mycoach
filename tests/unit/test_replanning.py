@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from mycoach.constraints import AthleteConstraints
-from mycoach.days import Weekday
+from mycoach.days import Slot, Weekday
 from mycoach.facts import Fact, Intensity, SessionFact, SessionStatus, SkippedSessionFact, Sport
 from mycoach.guardrail_report import Check, History, WeekSoFar
 from mycoach.guardrails import check_week
@@ -354,7 +354,9 @@ def test_the_running_still_planned_today_is_told_apart_from_the_running_done() -
     assert done.running_km_left_this_week == context.rules.max_running_km_this_week - 16
 
 
-SKIPPED_RIDE = SkippedSessionFact(message_id="tap", day=WEDNESDAY, sport=Sport.INDOOR_CYCLING)
+SKIPPED_RIDE = SkippedSessionFact(
+    message_id="tap", day=WEDNESDAY, sport=Sport.INDOOR_CYCLING, slot=Slot.MORNING
+)
 """The ride of Wednesday, skipped from the brief."""
 
 
@@ -379,3 +381,15 @@ def test_a_skipped_session_planned_again_on_its_day_goes_back_to_the_model(
     assert proposal.plan is not None
     assert [a.violations[0].check for a in proposal.attempts[:1]] == [Check.PLAN_SHAPE]
     assert "skipped" in model.received[1][-1].content
+
+
+def test_a_session_of_the_skipped_sport_in_another_part_of_the_day_is_kept(
+    tmp_path: Path,
+) -> None:
+    """The morning ride skipped, an evening ride that day is not refused."""
+    evening = {**_ride("wednesday"), "slot": "evening"}
+
+    proposal, _ = _replan(tmp_path, [evening], extra=[SKIPPED_RIDE])
+
+    assert proposal.plan is not None
+    assert len(proposal.attempts) == 1

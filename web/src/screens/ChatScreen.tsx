@@ -123,16 +123,19 @@ function Composer({ onSent }: { readonly onSent: (message: SentMessage) => void 
   const box = useRef<HTMLTextAreaElement>(null);
   const { request } = useChatPrompt();
   const [taken, setTaken] = useState(request?.number ?? 0);
+  const [focusAsked, setFocusAsked] = useState(0);
   const isNewRequest = request !== null && request.number !== taken;
   if (isNewRequest) {
     setTaken(request.number);
-    setText(request.words);
+    setFocusAsked(request.number);
+    const hasDraft = text.trim().length > 0;
+    setText(hasDraft ? `${request.words}${text}` : request.words);
   }
   useEffect(() => {
-    if (taken > 0) {
+    if (focusAsked > 0) {
       box.current?.focus();
     }
-  }, [taken]);
+  }, [focusAsked]);
   const [failed, setFailed] = useKeptAttempt(FAILED_KEY);
   const [mayHaveArrived, setMayHaveArrived] = useKeptAttempt(MAY_HAVE_ARRIVED_KEY);
   const send = api.useMutation("post", "/api/v1/messages");

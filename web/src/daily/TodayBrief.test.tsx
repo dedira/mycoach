@@ -62,7 +62,7 @@ describe("TodayBrief", () => {
     expect(run).toHaveTextContent("Easy · zone 2");
     expect(run).toHaveTextContent("Why today: Keep the legs moving after yesterday's match");
     expect(run).toHaveTextContent("Flat route, conversation pace.");
-    expect(screen.getByText(/Done today: swimming, 30 min, effort 3\/10/)).toBeInTheDocument();
+    expect(screen.getByText(/Done today: Swimming, 30 min, effort 3\/10/)).toBeInTheDocument();
     expect(screen.getByText("This week: Build week, aerobic.")).toBeInTheDocument();
   });
 
@@ -166,5 +166,20 @@ describe("TodayBrief", () => {
 
     expect(run).toHaveTextContent("<b>Flat</b> route");
     expect(run.querySelector("b")).toBeNull();
+  });
+
+  it("keeps what the athlete was writing when they do something else", async () => {
+    apiServer.use(http.get("/api/v1/today", () => HttpResponse.json(dueToday({}, todayBrief()))));
+
+    openDaily();
+    const run = await todaysRun();
+    fireEvent.change(screen.getByRole("textbox", { name: "Message to the coach" }), {
+      target: { value: "a swim with friends" },
+    });
+    fireEvent.click(within(run).getByRole("button", { name: "Something else" }));
+
+    expect(screen.getByRole("textbox", { name: "Message to the coach" })).toHaveValue(
+      `${INSTEAD_WORDS}a swim with friends`,
+    );
   });
 });

@@ -25,7 +25,8 @@ import { ReadProblem } from "@/components/ReadProblem";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { formatDay, formatKilometres, formatMinutes } from "@/format";
+import { formatClock, formatDay, formatKilometres, formatMinutes } from "@/format";
+import { SPORT_NAMES, sportName } from "@/sports";
 
 type Brief = components["schemas"]["TodayBrief"];
 type BriefSession = components["schemas"]["BriefSession"];
@@ -106,7 +107,7 @@ function BriefBody({
       {brief.commitments.map((commitment) => (
         <p key={commitment.name} className="m-0 text-sm">
           <span className="font-semibold">{commitment.name}</span>
-          {commitment.start !== null && `, at ${commitment.start.slice(0, 5)}`}
+          {commitment.start !== null && `, at ${formatClock(commitment.start)}`}
           {commitment.duration_minutes !== null &&
             `, ${formatMinutes(commitment.duration_minutes)}`}
         </p>
@@ -117,7 +118,7 @@ function BriefBody({
           {brief.done
             .map(
               (done) =>
-                `${done.sport ?? "a session"}${
+                `${done.sport === null ? "a session" : sportName(done.sport)}${
                   done.duration_minutes === null ? "" : `, ${formatMinutes(done.duration_minutes)}`
                 }${done.effort === null ? "" : `, effort ${String(done.effort)}/10`}`,
             )
@@ -131,7 +132,7 @@ function BriefBody({
           {brief.announced
             .map(
               (announced) =>
-                `${announced.sport ?? "a session"}${
+                `${announced.sport === null ? "a session" : SPORT_NAMES[announced.sport]}${
                   announced.duration_minutes === null
                     ? ""
                     : `, ${formatMinutes(announced.duration_minutes)}`
@@ -177,7 +178,15 @@ function SessionBrief({
       void queryClient.invalidateQueries({ queryKey: ["get", path] });
     }
   }
-  const done = api.useMutation("post", "/api/v1/today/sessions/done", readAgain);
+  const done = api.useMutation("post", "/api/v1/today/sessions/done", {
+    ...readAgain,
+    onSuccess: closeScale,
+  });
+
+  /** Close the scale once the effort is recorded, so a later tap draws a new tap id. */
+  function closeScale(): void {
+    setTapId(null);
+  }
   const skip = api.useMutation("post", "/api/v1/today/sessions/skip", readAgain);
   const isSending = done.isPending || skip.isPending;
   const isPlanned = session.state !== DONE && session.state !== SKIPPED;
