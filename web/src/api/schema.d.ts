@@ -2488,6 +2488,8 @@ export interface components {
          *             out.
          *         unknown_sessions: Sessions done whose systemic load is unknown.
          *         on_foot_km: Distance done on foot.
+         *         on_foot_without_distance: Sessions on foot done without a known distance, left
+         *             out of the distance.
          *         target: What its plan targeted, None when the week has no plan.
          */
         WeekLoad: {
@@ -2504,6 +2506,8 @@ export interface components {
             unknown_sessions: number;
             /** On Foot Km */
             on_foot_km: number;
+            /** On Foot Without Distance */
+            on_foot_without_distance: number;
             target: components["schemas"]["WeekTarget"] | null;
         };
         /**
@@ -2632,6 +2636,8 @@ export interface components {
          *     Attributes:
          *         systemic_load: Duration x effort of its sessions and commitments.
          *         on_foot_km: Distance of its sessions on foot.
+         *         on_foot_without_distance: Sessions on foot planned without a distance, left out
+         *             of the distance.
          *         untargeted_commitments: Commitments without duration or intensity, left out.
          *         plan_version: The version of the plan the target comes from.
          */
@@ -2640,6 +2646,8 @@ export interface components {
             systemic_load: number;
             /** On Foot Km */
             on_foot_km: number;
+            /** On Foot Without Distance */
+            on_foot_without_distance: number;
             /** Untargeted Commitments */
             untargeted_commitments: number;
             /** Plan Version */

@@ -2,6 +2,7 @@
 
 import datetime as dt
 import json
+import os
 import uuid
 from http import HTTPStatus
 from pathlib import Path
@@ -12,12 +13,15 @@ from fastapi.testclient import TestClient
 from mycoach.api.app import API_PREFIX
 from mycoach.api.errors import ErrorKind
 from mycoach.application.memory import MemoryProposal, propose_changes
+from mycoach.application.settings import DATA_DIR_ENV
 from mycoach.constraints import AthleteConstraints
 from mycoach.days import Weekday
 from mycoach.facts import AthleteMessage, UnavailabilityFact
 from mycoach.journal import LocalJournal
 from mycoach.memory import PreferenceUpdate
 from mycoach.memory_store import DECISIONS_FILE, MEMORY_DIR
+from mycoach.sources.garmin_personal_api import SOURCE_NAME
+from mycoach.store import LocalActivityStore
 from mycoach.write_lock import WriteLock
 
 MESSAGE = AthleteMessage(
@@ -211,3 +215,30 @@ def test_a_removal_must_name_a_fact(client: TestClient) -> None:
 
     assert response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
     assert response.json()["kind"] == ErrorKind.INVALID
+
+
+def test_an_unknown_activity_is_not_found_for_removal(client: TestClient) -> None:
+    """No recorded activity has the identifier: a problem of kind not found."""
+    response = client.post(f"{API_PREFIX}/activities/unknown/removal")
+
+    assert response.status_code == HTTPStatus.NOT_FOUND
+    assert response.json()["kind"] == ErrorKind.NOT_FOUND
+
+
+def test_an_activity_removed_twice_is_removed_once(client: TestClient) -> None:
+    """The second removal finds it removed already; the restore brings it back."""
+    stored = LocalActivityStore(
+        Path(os.environ[DATA_DIR_ENV]), SOURCE_NAME, WriteLock(Path(os.environ[DATA_DIR_ENV]))
+    ).plausible_payloads()
+    activity_id = str(stored[0]["activityId"])
+
+    first = client.post(f"{API_PREFIX}/activities/{activity_id}/removal")
+    again = client.post(f"{API_PREFIX}/activities/{activity_id}/removal")
+    restored = client.post(f"{API_PREFIX}/activities/{activity_id}/restore")
+
+    assert (first.status_code, again.status_code, restored.status_code) == (
+        HTTPStatus.OK,
+        HTTPStatus.OK,
+        HTTPStatus.OK,
+    )
+    assert (first.json()["removed_now"], again.json()["removed_now"]) == (True, False)

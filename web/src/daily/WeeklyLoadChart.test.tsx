@@ -25,6 +25,7 @@ function weekLoad(changes: Partial<WeekLoad> = {}): WeekLoad {
     systemic_load: 400,
     unknown_sessions: 0,
     on_foot_km: 20,
+    on_foot_without_distance: 0,
     target: null,
     ...changes,
   };
@@ -54,6 +55,7 @@ describe("WeeklyLoadChart", () => {
               target: {
                 systemic_load: 600,
                 on_foot_km: 30,
+                on_foot_without_distance: 1,
                 untargeted_commitments: 1,
                 plan_version: 2,
               },
@@ -83,6 +85,9 @@ describe("WeeklyLoadChart", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(/1 commitment without duration or intensity: missing from the targets/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/1 session on foot planned without a distance: missing from the target/),
     ).toBeInTheDocument();
   });
 

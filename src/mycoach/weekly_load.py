@@ -7,7 +7,8 @@ version of its plan, by code and never by a model: each coached session counts i
 duration times the effort of its zone's band, each fixed commitment its duration times
 the effort of its declared intensity, and the target distance on foot sums the planned
 distances of the sessions on foot. A commitment without duration or intensity cannot be
-targeted, and is counted apart. A week without a plan has no target.
+targeted, and is counted apart. Sessions on foot without a distance, done or planned, are
+counted apart too, each on its side. A week without a plan has no target.
 """
 
 import datetime as dt
@@ -29,6 +30,8 @@ class WeekTarget(BaseModel):
     Attributes:
         systemic_load: Duration x effort of its sessions and commitments.
         on_foot_km: Distance of its sessions on foot.
+        on_foot_without_distance: Sessions on foot planned without a distance, left out
+            of the distance.
         untargeted_commitments: Commitments without duration or intensity, left out.
         plan_version: The version of the plan the target comes from.
     """
@@ -37,6 +40,7 @@ class WeekTarget(BaseModel):
 
     systemic_load: NonNegativeFloat
     on_foot_km: NonNegativeFloat
+    on_foot_without_distance: NonNegativeInt
     untargeted_commitments: NonNegativeInt
     plan_version: int
 
@@ -51,6 +55,8 @@ class WeekLoad(BaseModel):
             out.
         unknown_sessions: Sessions done whose systemic load is unknown.
         on_foot_km: Distance done on foot.
+        on_foot_without_distance: Sessions on foot done without a known distance, left
+            out of the distance.
         target: What its plan targeted, None when the week has no plan.
     """
 
@@ -61,6 +67,7 @@ class WeekLoad(BaseModel):
     systemic_load: NonNegativeFloat
     unknown_sessions: NonNegativeInt
     on_foot_km: NonNegativeFloat
+    on_foot_without_distance: NonNegativeInt
     target: WeekTarget | None
 
 
@@ -111,6 +118,9 @@ def weekly_loads(
                 systemic_load=sum(s.systemic_load for s in done if s.systemic_load is not None),
                 unknown_sessions=sum(1 for s in done if s.systemic_load is None),
                 on_foot_km=sum(s.distance_km for s in done if s.distance_km is not None),
+                on_foot_without_distance=sum(
+                    1 for s in done if s.on_foot and s.distance_km is None
+                ),
                 target=None if planned is None else _target(planned, rules, anchors),
             )
         )
@@ -129,6 +139,7 @@ def _target(planned: PlanVersion, rules: PlanningRules, anchors: RpeCategoryAnch
         The target.
     """
     plan = planned.plan
+    on_foot = [s for s in plan.sessions if FACT_SPORT_FAMILIES[s.sport] in ON_FOOT]
     sessions = sum(
         s.duration_minutes * _effort(rules.zone_bands.band(s.zone), anchors) for s in plan.sessions
     )
@@ -139,11 +150,8 @@ def _target(planned: PlanVersion, rules: PlanningRules, anchors: RpeCategoryAnch
     ]
     return WeekTarget(
         systemic_load=sessions + sum(commitment_loads),
-        on_foot_km=sum(
-            s.distance_km
-            for s in plan.sessions
-            if s.distance_km is not None and FACT_SPORT_FAMILIES[s.sport] in ON_FOOT
-        ),
+        on_foot_km=sum(s.distance_km for s in on_foot if s.distance_km is not None),
+        on_foot_without_distance=sum(1 for s in on_foot if s.distance_km is None),
         untargeted_commitments=len(plan.commitments) - len(commitment_loads),
         plan_version=planned.version,
     )

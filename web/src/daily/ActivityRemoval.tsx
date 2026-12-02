@@ -4,7 +4,7 @@
  * server sets the activity aside with the efforts given to it, and brings both back on
  * Undo; a fetch of its day imports it again, without them.
  */
-import { useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useQueryClient } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import { useEffect } from "react";
 
@@ -14,6 +14,18 @@ import { ProblemMessage } from "@/components/ProblemMessage";
 import { Button } from "@/components/ui/button";
 
 type RemovedActivity = components["schemas"]["RemovedActivity"];
+
+/** Address that brings a removed activity back, which names its Undo while on its way. */
+export const RESTORE_ACTIVITY_PATH = "/api/v1/activities/{activity_id}/restore";
+
+/**
+ * Tell whether an Undo is on its way, so no other activity is removed meanwhile.
+ *
+ * @returns True while a removed activity is being brought back.
+ */
+export function useIsUndoing(): boolean {
+  return useIsMutating({ mutationKey: ["post", RESTORE_ACTIVITY_PATH] }) > 0;
+}
 
 /** How long the Undo button stays, after which the removal stands. */
 export const UNDO_MS = 10_000;
@@ -118,7 +130,7 @@ export function UndoRemoval({
 }) {
   const readAgain = useReadAgain();
   const { activityId } = removed;
-  const restore = api.useMutation("post", "/api/v1/activities/{activity_id}/restore", {
+  const restore = api.useMutation("post", RESTORE_ACTIVITY_PATH, {
     onSuccess: close,
     onSettled: readAgain,
   });

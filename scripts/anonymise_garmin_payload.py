@@ -1,6 +1,7 @@
 """Turn recorded Garmin Personal API activity payloads into anonymised test fixtures.
 
-Usage, one line: pdm run python scripts/anonymise_garmin_payload.py SOURCE.json TARGET.json NUMBER
+Usage, from the repository root, one line:
+PYTHONPATH=. pdm run python scripts/anonymise_garmin_payload.py SOURCE.json TARGET.json NUMBER
 
 Identity, location and free-text fields are removed. The activity identifier and dates
 are replaced by fake values derived from NUMBER, keeping the time of day and every
@@ -12,6 +13,8 @@ import sys
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
+
+from tests.fixtures.garmin_payloads import moved, start_of
 
 REMOVED_FIELDS = frozenset(
     {
@@ -34,20 +37,8 @@ REMOVED_FIELDS = frozenset(
 )
 """Fields that identify the athlete or a place, dropped from every fixture."""
 
-DATE_FIELDS = ("startTimeLocal", "startTimeGMT", "endTimeGMT")
-"""Text timestamps moved to the fake date."""
-
-TIMESTAMP_FORMAT = "%Y-%m-%d %H:%M:%S"
-"""Format of Garmin text timestamps."""
-
-FAKE_ID_BASE = 900_000_000
-"""Base of fake activity identifiers, far from real ones."""
-
 FAKE_DATE_ORIGIN = datetime(2030, 1, 1)
 """First fake day. Fixture NUMBER n is moved to this day plus n days."""
-
-MILLISECONDS_PER_SECOND = 1000
-"""Milliseconds in one second, for `beginTimestamp`."""
 
 
 def anonymise(payload: dict[str, Any], number: int) -> dict[str, Any]:
@@ -60,20 +51,10 @@ def anonymise(payload: dict[str, Any], number: int) -> dict[str, Any]:
     Returns:
         The anonymised payload.
     """
-    result = {key: value for key, value in payload.items() if key not in REMOVED_FIELDS}
-    result["activityId"] = FAKE_ID_BASE + number
-    result["activityName"] = f"{payload['activityType']['typeKey']} activity {number}"
-    start = datetime.strptime(payload["startTimeLocal"], TIMESTAMP_FORMAT)
+    kept = {key: value for key, value in payload.items() if key not in REMOVED_FIELDS}
+    start = start_of(payload)
     shift = FAKE_DATE_ORIGIN + timedelta(days=number) - start.replace(hour=0, minute=0, second=0)
-    for field in DATE_FIELDS:
-        if field in payload:
-            moved = datetime.strptime(payload[field], TIMESTAMP_FORMAT) + shift
-            result[field] = moved.strftime(TIMESTAMP_FORMAT)
-    if "beginTimestamp" in payload:
-        result["beginTimestamp"] = payload["beginTimestamp"] + int(
-            shift.total_seconds() * MILLISECONDS_PER_SECOND
-        )
-    return result
+    return moved(kept, shift, number)
 
 
 def main() -> None:

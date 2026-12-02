@@ -154,3 +154,64 @@ def test_an_unknown_activity_is_not_found(data_dir: Path) -> None:
         remove_activity("unknown")
     with pytest.raises(ActivityNotFoundError):
         restore_activity("unknown")
+
+
+def test_a_removal_cut_before_dropping_the_activity_is_finished_by_the_next(
+    data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The effort already left the journal: the next request drops the activity, once."""
+
+    def crash(store: LocalActivityStore, source_id: str) -> None:
+        """Fail before the activity leaves the listed ones.
+
+        Raises:
+            ConfigurationError: Always.
+        """
+        raise ConfigurationError("disk full")
+
+    original = LocalActivityStore.drop_listed
+    monkeypatch.setattr(LocalActivityStore, "drop_listed", crash)
+    with pytest.raises(ConfigurationError):
+        remove_activity(_ride_id())
+    monkeypatch.setattr(LocalActivityStore, "drop_listed", original)
+
+    assert remove_activity(_ride_id()).removed_facts == [_effort()]
+    assert _facts(data_dir) == []
+    restore_activity(_ride_id())
+    assert _facts(data_dir) == [_effort()]
+
+
+def test_a_restore_cut_before_the_journal_records_the_effort_on_the_next(
+    data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The activity is back but not its effort: the next restore records it, once."""
+    remove_activity(_ride_id())
+    original = LocalJournal.record_facts
+
+    def crash(journal: LocalJournal, facts: object) -> None:
+        """Fail like a full disk.
+
+        Raises:
+            ConfigurationError: Always.
+        """
+        raise ConfigurationError("disk full")
+
+    monkeypatch.setattr(LocalJournal, "record_facts", crash)
+    with pytest.raises(ConfigurationError):
+        restore_activity(_ride_id())
+    monkeypatch.setattr(LocalJournal, "record_facts", original)
+
+    assert restore_activity(_ride_id()).restored_facts == [_effort()]
+    assert _facts(data_dir) == [_effort()]
+
+
+def test_a_kept_copy_that_is_not_valid_stops_the_operations(data_dir: Path) -> None:
+    """A torn or edited kept copy is refused as a configuration error, not guessed."""
+    remove_activity(_ride_id())
+    kept = data_dir / SOURCE_NAME / "removed" / f"{_ride_id()}.json"
+    kept.write_text("{", encoding="utf-8")
+
+    with pytest.raises(ConfigurationError):
+        restore_activity(_ride_id())
+    with pytest.raises(ConfigurationError):
+        remove_activity(_ride_id())

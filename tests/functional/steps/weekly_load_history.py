@@ -200,6 +200,20 @@ def unknown_load(weekly_history: dict[str, Any]) -> None:
     assert sum(w["unknown_sessions"] for w in weeks) > 0
 
 
+@then("each week says how many of its sessions on foot have no distance, done and planned")
+def on_foot_without_distance(weekly_history: dict[str, Any]) -> None:
+    """Each week counts its sessions on foot done without a distance; each target, planned.
+
+    Args:
+        weekly_history: The history.
+    """
+    weeks = weekly_history["weeks"]
+    assert all(w["on_foot_without_distance"] >= 0 for w in weeks)
+    targets = [w["target"] for w in weeks if w["target"] is not None]
+    assert targets
+    assert all(t["on_foot_without_distance"] >= 0 for t in targets)
+
+
 @then("the top of the page shows the actual and target systemic load of each week")
 def chart_on_top(page: Page) -> None:
     """The weekly load chart comes first, and names each week's load and target.

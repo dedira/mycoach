@@ -137,4 +137,38 @@ describe("ActivityRemoval", () => {
       vi.useRealTimers();
     }
   });
+
+  it("keeps the other activities from being removed while an Undo is on its way", async () => {
+    let release: () => void = () => undefined;
+    const answered = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let isRideListed = true;
+    const run = listedActivity({ activity_id: "2", name: "Easy run", sport: "running" });
+    apiServer.use(
+      http.get("/api/v1/activities", () =>
+        HttpResponse.json(activityPage(isRideListed ? [listedActivity(), run] : [run])),
+      ),
+      http.post("/api/v1/activities/1/removal", () => {
+        isRideListed = false;
+        return HttpResponse.json({ activity_id: "1", removed_facts: [], removed_now: true });
+      }),
+      http.post("/api/v1/activities/1/restore", async () => {
+        await answered;
+        return HttpResponse.json({ activity_id: "1", restored_facts: [] });
+      }),
+    );
+
+    openDaily();
+    fireEvent.click(await screen.findByRole("button", { name: REMOVE }));
+    await waitFor(() => {
+      expect(screen.queryByRole("button", { name: REMOVE })).toBeNull();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /^Remove Easy run, / })).toBeDisabled();
+    });
+    release();
+  });
 });

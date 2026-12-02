@@ -27,6 +27,7 @@ from mycoach.planning import ProposedWeek, to_plan
 from mycoach.week_plan import PlannedSession, WeekPlan, commitments_on, week_days
 from mycoach.write_lock import WriteLock
 from tests.fixtures import FIXTURES_DIR, load_garmin_payload
+from tests.fixtures.garmin_payloads import FAKE_ID_BASE, moved, start_of
 from tests.fixtures.planning import constraints_document
 from tests.fixtures.planning_scenario import (
     MATCH_OFFSET,
@@ -53,17 +54,11 @@ REPLAN_NOON = dt.datetime.combine(WEEK_START + dt.timedelta(days=2), dt.time(12)
 TUESDAY = WEEK_START + dt.timedelta(days=1)
 """The day of the ride the plan does not hold."""
 
-UNPLANNED_RIDE_ID = 900000099
-"""Activity identifier of the ride the plan does not hold, unlike any recorded one."""
+UNPLANNED_RIDE_NUMBER = 99
+"""Fixture number of the ride the plan does not hold, unlike any recorded one."""
 
-GARMIN_TIME_FIELDS = ("startTimeLocal", "startTimeGMT", "endTimeGMT")
-"""Fields of a Garmin payload that hold a date and time, shifted with the activity."""
-
-GARMIN_TIMESTAMP_FIELD = "beginTimestamp"
-"""Field of a Garmin payload that holds the start in milliseconds, shifted too."""
-
-MILLISECONDS_PER_DAY = 86_400_000
-"""Milliseconds in a day, to shift a timestamp."""
+UNPLANNED_RIDE_ID = FAKE_ID_BASE + UNPLANNED_RIDE_NUMBER
+"""Activity identifier of that ride."""
 
 SATURDAY = WEEK_START + dt.timedelta(days=5)
 """The day the athlete cannot train."""
@@ -139,14 +134,8 @@ def unplanned_ride() -> dict[str, Any]:
         The Garmin payload.
     """
     payload = load_garmin_payload(MOUNTAIN_BIKE_RIDE)
-    recorded_day = dt.datetime.fromisoformat(payload["startTimeLocal"]).date()
-    shift = TUESDAY - recorded_day
-    for field in GARMIN_TIME_FIELDS:
-        moved = dt.datetime.fromisoformat(payload[field]) + shift
-        payload[field] = moved.strftime("%Y-%m-%d %H:%M:%S")
-    payload[GARMIN_TIMESTAMP_FIELD] += shift.days * MILLISECONDS_PER_DAY
-    payload["activityId"] = UNPLANNED_RIDE_ID
-    return payload
+    shift = TUESDAY - start_of(payload).date()
+    return moved(payload, shift, UNPLANNED_RIDE_NUMBER)
 
 
 def wednesday_session() -> PlannedSession:

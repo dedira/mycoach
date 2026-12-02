@@ -6,6 +6,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, JsonValue, ValidationError
 
+from mycoach.disk import write_whole
 from mycoach.errors import ConfigurationError
 from mycoach.quality import QualityIssue
 from mycoach.write_lock import WriteLock
@@ -90,7 +91,7 @@ class LocalActivityStore:
             document = payload
         with self._lock.held():
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(json.dumps(document, indent=2, ensure_ascii=False), encoding="utf-8")
+            write_whole(target, json.dumps(document, indent=2, ensure_ascii=False))
             other.unlink(missing_ok=True)
             (self._removed_dir / name).unlink(missing_ok=True)
         return target
@@ -146,7 +147,7 @@ class LocalActivityStore:
         path = self._removed_dir / f"{source_id}.json"
         with self._lock.held():
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(document.model_dump_json(indent=2), encoding="utf-8")
+            write_whole(path, document.model_dump_json(indent=2))
 
     def drop_listed(self, source_id: str) -> None:
         """Take an activity out of the plausible ones, once what is kept of it is written.
@@ -175,7 +176,7 @@ class LocalActivityStore:
             if path.is_file():
                 return
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+            write_whole(path, json.dumps(payload, indent=2, ensure_ascii=False))
 
     def forget_removed(self, source_id: str) -> None:
         """Delete what was kept of a removed activity, once it is back in full.
