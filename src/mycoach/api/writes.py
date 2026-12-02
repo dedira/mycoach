@@ -4,25 +4,33 @@ Each is quick: no model call, one write under the write lock. Each is safe to se
 twice, as a double tap or a retry after a lost answer does: deciding a proposal again
 the same way changes nothing, removing facts checks they are still where they were
 listed, and an effort tapped twice under one identifier is recorded once. The slow
-operations, which call a model or the activity platform, are jobs and live elsewhere.
+operations, which call a model or the activity platform, are jobs and live elsewhere:
+an effort or a memory change that departs from the current week's plan only asks for
+its replanning job.
 """
 
 import datetime as dt
 import uuid
+from functools import partial
 from http import HTTPStatus
 from typing import Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from pydantic import BaseModel, ConfigDict, Field, NonNegativeInt
 
 from mycoach.api.errors import Problem
+from mycoach.api.jobs import runner_of
+from mycoach.application.auto_replan import Watched, replan_after
 from mycoach.application.efforts import RatedEffort, rate_effort
 from mycoach.application.facts import remove_listed_facts
+from mycoach.application.jobs import start_follow_up_replan
 from mycoach.application.memory import (
     MemoryProposal,
     accept_proposal_by_id,
     reject_proposal_by_id,
 )
+from mycoach.application.restore import RestoredWeek, restore_previous_version
+from mycoach.application.week_inputs import Week
 from mycoach.facts import MAX_EFFORT, MIN_EFFORT, Fact
 
 
@@ -151,6 +159,14 @@ class RemovedFactsAnswer(BaseModel):
     facts: list[Fact]
 
 
+RESTORE_ERRORS = _problems(
+    (HTTPStatus.CONFLICT, "The week has no earlier version to restore"),
+    BUSY,
+    FAILED,
+)
+"""Error answers of restoring the previous version of a week."""
+
+
 def write_routes() -> APIRouter:
     """Build the quick write routes.
 
@@ -173,6 +189,13 @@ def write_routes() -> APIRouter:
         responses=REJECT_ERRORS,
     )
     router.add_api_route(
+        "/weeks/{week}/restore",
+        restore_week,
+        methods=["POST"],
+        response_model=RestoredWeek,
+        responses=RESTORE_ERRORS,
+    )
+    router.add_api_route(
         "/efforts",
         rate_tapped_effort,
         methods=["POST"],
@@ -189,16 +212,23 @@ def write_routes() -> APIRouter:
     return router
 
 
-def accept_memory_proposal(proposal_id: uuid.UUID) -> MemoryProposal:
+def accept_memory_proposal(proposal_id: uuid.UUID, request: Request) -> MemoryProposal:
     """Remember a proposed change: it is applied to the memory as it is now.
+
+    When the current week's plan breaks a rule after it, the week is planned again.
 
     Args:
         proposal_id: The proposal's identifier, as listed by the memory.
+        request: The request, for the application's jobs.
 
     Returns:
         The proposal accepted, now or by an earlier request.
     """
-    return accept_proposal_by_id(str(proposal_id), dt.datetime.now().astimezone())
+    return replan_after(
+        partial(accept_proposal_by_id, str(proposal_id), dt.datetime.now().astimezone()),
+        partial(start_follow_up_replan, runner_of(request)),
+        Watched.DEPARTURES_AND_RULES,
+    )
 
 
 def reject_memory_proposal(proposal_id: uuid.UUID) -> MemoryProposal:
@@ -226,13 +256,32 @@ def remove_recorded_facts(removal: FactRemoval) -> RemovedFactsAnswer:
     return RemovedFactsAnswer(facts=remove_listed_facts(listed).facts)
 
 
-def rate_tapped_effort(tap: EffortTap) -> RatedEffort:
+def rate_tapped_effort(tap: EffortTap, request: Request) -> RatedEffort:
     """Record the effort the athlete tapped on a recorded activity, without a model.
+
+    When the effort departs from the plan, the week is planned again.
 
     Args:
         tap: The tap.
+        request: The request, for the application's jobs.
 
     Returns:
         The reported session recorded, or the one the same tap recorded before.
     """
-    return rate_effort(tap.tap_id, tap.activity_id, tap.effort)
+    return replan_after(
+        partial(rate_effort, tap.tap_id, tap.activity_id, tap.effort),
+        partial(start_follow_up_replan, runner_of(request)),
+        Watched.DEPARTURES,
+    )
+
+
+def restore_week(week: Week) -> RestoredWeek:
+    """Bring the previous version of a week back, with the athlete as author.
+
+    Args:
+        week: Which week.
+
+    Returns:
+        The version stored, or the rules it breaks now, when nothing was stored.
+    """
+    return restore_previous_version(week)

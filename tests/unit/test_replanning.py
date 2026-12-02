@@ -19,6 +19,7 @@ from mycoach.replanning import (
     build_replanning_context,
     changed_days,
     replan_week,
+    restored,
 )
 from mycoach.rules import RunningSessionSpike
 from mycoach.run_spikes import DatedRun
@@ -302,3 +303,28 @@ def test_a_week_without_plan_keeps_the_commitments_of_its_days_past(tmp_path: Pa
 
     assert proposal.plan is not None
     assert proposal.plan.commitments == commitments
+
+
+def test_a_restored_version_keeps_the_days_past_and_brings_back_the_days_to_come() -> None:
+    """Monday stays as it is now; from Wednesday the earlier sessions and goal come back."""
+    goal = WeekGoal.model_validate(PROPOSED_GOAL)
+    earlier = PREVIOUS.model_copy(update={"goal": goal, "rationale": "Earlier intent"})
+    latest = week(
+        CONSTRAINTS,
+        [
+            session(0, km=12, title="Monday run done longer"),
+            session(3, km=6, title="Thursday run"),
+        ],
+    )
+    to_come = [c for c in latest.commitments if c.day >= WEDNESDAY]
+
+    plan = restored(latest, earlier, WEDNESDAY, to_come)
+
+    assert [s.title for s in plan.sessions] == [
+        "Monday run done longer",
+        "Wednesday run",
+        "Saturday ride",
+    ]
+    assert plan.commitments == latest.commitments
+    assert plan.goal == goal
+    assert plan.rationale == "Earlier intent"

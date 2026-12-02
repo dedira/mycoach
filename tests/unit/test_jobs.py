@@ -361,3 +361,56 @@ def test_an_identifier_that_is_not_a_job_is_not_found(data_dir: Path) -> None:
         runner.get(ORPHAN_ID)
     with pytest.raises(JobNotFoundError):
         runner.get("../constraints")
+
+
+def test_a_follow_up_waits_after_the_running_job_and_is_asked_for_once(data_dir: Path) -> None:
+    """Changes made while a job runs queue one more after it, never two."""
+    runner = JobRunner()
+    release = threading.Event()
+    calls: list[int] = []
+
+    def operation() -> Answer:
+        """Count the call, wait until released, then answer.
+
+        Returns:
+            The answer.
+        """
+        calls.append(1)
+        release.wait(WAIT_SECONDS)
+        return Answer(value=1)
+
+    running = runner.start_follow_up(JobKind.WEEK_REPLAN, operation)
+    deadline = time.monotonic() + WAIT_SECONDS
+    while runner.get(running.job_id).status is not JobStatus.RUNNING:
+        assert time.monotonic() < deadline
+        time.sleep(POLL_SECONDS)
+    waiting = runner.start_follow_up(JobKind.WEEK_REPLAN, operation)
+    again = runner.start_follow_up(JobKind.WEEK_REPLAN, operation)
+    release.set()
+    assert runner.join_all(WAIT_SECONDS)
+
+    assert waiting.job_id != running.job_id
+    assert again.job_id == waiting.job_id
+    assert calls == [1, 1]
+
+
+def test_a_start_returns_the_follow_up_waiting(data_dir: Path) -> None:
+    """Asking for a replanning while one waits after a change answers that one."""
+    runner = JobRunner()
+    release = threading.Event()
+
+    def operation() -> Answer:
+        """Wait until released, then answer.
+
+        Returns:
+            The answer.
+        """
+        release.wait(WAIT_SECONDS)
+        return Answer(value=1)
+
+    waiting = runner.start_follow_up(JobKind.WEEK_REPLAN, operation)
+    asked = runner.start_once(JobKind.WEEK_REPLAN, operation)
+    release.set()
+    assert runner.join_all(WAIT_SECONDS)
+
+    assert asked.job_id == waiting.job_id

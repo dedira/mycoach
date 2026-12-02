@@ -6,7 +6,10 @@ Feature: Replanning when life changes
   A new version of the week proposed by the coach becomes the plan at once, with the days
   it changed and why; earlier versions stay stored, so a change can be undone (ADR 0018,
   which deprecates AC-113 and AC-114). The days already past, and today once a session is
-  done, stay as they were. Which evening out lightens the next day comes from a rule still
+  done, stay as they were. The coach plans the rest of the week again by itself when a
+  change departs from the plan: a day said unavailable that holds a session, a session
+  the plan does not hold, an effort outside the planned band, or a memory change after
+  which the plan breaks a rule (ADR 0022). Which evening out lightens the next day comes from a rule still
   to write (Q-26): the scenarios that depend on it stay draft until then.
 
   @AC-100 @N-03 @J-02 @poc @deterministic
@@ -139,11 +142,11 @@ Feature: Replanning when life changes
     And the athlete is not offered to decline it
 
   @AC-116 @N-03 @N-07 @poc @deterministic
-  Scenario: An effort rated within the planned band proposes no new version
-    Given a zone 2 run was done as planned yesterday
-    When the athlete writes "RPE 3 pour la course d'hier"
+  Scenario: An effort rated within the planned band does not replan the week
+    Given the week's plan holds a zone 3 ride yesterday
+    When the athlete writes "RPE 5 pour le vélo d'hier"
     Then the effort is recorded
-    And no new version of the week is proposed
+    And the week is not planned again
 
   @AC-117 @N-03 @N-06 @poc @deterministic
   Scenario: An unplanned hard activity imported during the week replans the days to come
@@ -169,3 +172,10 @@ Feature: Replanning when life changes
     And in it, Monday and Tuesday are unchanged
     And no coached session is planned on Saturday
     And the days whose sessions changed are listed, with the coach's reason
+
+  @AC-122 @N-03 @N-12 @J-02 @poc @deterministic
+  Scenario: The athlete restores the previous version of the week
+    Given the coach planned the rest of the week again by itself
+    When the athlete restores the previous version
+    Then it is the plan again for the days to come, with the athlete as author
+    And the days already past stay as they are

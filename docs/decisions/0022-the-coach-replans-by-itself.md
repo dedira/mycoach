@@ -1,0 +1,41 @@
+# 0022: The coach plans the rest of the week again by itself, on four triggers
+
+- **Status:** Accepted
+- **Date:** 2026-12-02
+- **Related needs:** N-03, N-06, N-12
+- **Related:** AC-116, AC-117, AC-122; ADR 0018 (the week replanned as it goes); issue #96
+
+> **TL;DR**
+> - After a message, a fetch, an effort tapped or a memory change, the coach plans the rest of the current week again by itself when the change departs from the plan in a way it did not before.
+> - Four triggers, chosen by the athlete: a day said unavailable that holds a session to come, a session the plan does not hold, an effort outside the planned band, a rule the plan breaks after a memory change.
+> - One replanning at a time, plus at most one waiting. The athlete can restore the previous version, as their own decision, if it still passes the rules.
+
+## Context
+
+ADR 0018 made the current week replannable on demand and planned for the coach to do it by itself after a relevant change (#96). Each new version is a paid call of the reasoning model, so the triggers must be few and stated explicitly. A version made without asking must also be reversible.
+
+## Options considered
+
+The athlete chose on 2026-12-02.
+
+1. **Which changes trigger a replanning.** Any subset of: a day said unavailable, a session out of plan, an effort out of band, a memory change. All four were chosen.
+2. **How many calls.** One at a time, plus one waiting that covers every change made while one runs (chosen); the same with a daily cap; or nothing new while one runs, which can miss a change read too late.
+3. **How a trigger is detected.** By event, each source deciding on its own; or by comparing the deviations of the week before and after a change (chosen). The comparison reads the same rules whatever the source, and a change already accounted for, such as an activity imported after the athlete reported it, or an effort rated again in the same band, never costs another call.
+
+## Decision
+
+- `plan_deviations` lists how the current week departs from its latest version, each deviation named by its trigger, day and a detail without exact figures:
+  - **Unavailable day:** a day from the first day to plan on, said unavailable, that holds a coached session.
+  - **Unplanned session:** a session done this week up to today, or announced for a day to come, on a day without a session of its sport family, coached or fixed; one without a sport counts only on a day without any session.
+  - **Effort outside the band:** an effort the athlete gave, rated or as a level, whose band differs from the band of every coached session of that family on that day, through `rules/zone-effort-bands.toml` and `rules/rpe-category-anchors.toml`. Efforts estimated from a device are left out. A fixed commitment holds its session whatever the effort.
+  - **Rule broken:** after a memory change only, each violation of the current version on the days to come.
+- `application.auto_replan.replan_after` reads the deviations before and after a change and asks for a replanning when a new one appears. A week without a plan, or with no day left to plan, has none. Reading the week never blocks the change: a failure is logged and nothing is asked.
+- `JobRunner.start_follow_up` queues the replanning after the one running, or joins the one waiting; a job reads its inputs when it starts, so one waiting covers every change before it. "Replan this week" returns that waiting job.
+- `POST /api/v1/weeks/{week}/restore` brings the version before the current one back for the days to come: the days past stay as they are, the commitments are the ones declared now, the goal and rationale are the earlier version's. It is checked by the guardrails; one that breaks a rule now is refused with the reasons. It is stored with the athlete as author; restoring again brings back the version it replaced.
+
+## Consequences
+
+- No coaching threshold is added: the bands come from existing rules.
+- A change may now cost one paid call without the athlete asking; the log names the deviations that caused it.
+- The replanning request is unchanged: the model sees the new inputs, not the trigger.
+- The week strip shows a replanning made by itself and offers to restore the previous version (issue #96, next step). AC-117, an unplanned hard activity imported, needs a recorded import and a recorded answer (next step).

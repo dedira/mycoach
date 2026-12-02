@@ -184,8 +184,11 @@ export interface paths {
          * Accept Memory Proposal
          * @description Remember a proposed change: it is applied to the memory as it is now.
          *
+         *     When the current week's plan breaks a rule after it, the week is planned again.
+         *
          *     Args:
          *         proposal_id: The proposal's identifier, as listed by the memory.
+         *         request: The request, for the application's jobs.
          *
          *     Returns:
          *         The proposal accepted, now or by an earlier request.
@@ -223,6 +226,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/weeks/{week}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore Week
+         * @description Bring the previous version of a week back, with the athlete as author.
+         *
+         *     Args:
+         *         week: Which week.
+         *
+         *     Returns:
+         *         The version stored, or the rules it breaks now, when nothing was stored.
+         */
+        post: operations["restore_week"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/efforts": {
         parameters: {
             query?: never;
@@ -236,8 +265,11 @@ export interface paths {
          * Rate Tapped Effort
          * @description Record the effort the athlete tapped on a recorded activity, without a model.
          *
+         *     When the effort departs from the plan, the week is planned again.
+         *
          *     Args:
          *         tap: The tap.
+         *         request: The request, for the application's jobs.
          *
          *     Returns:
          *         The reported session recorded, or the one the same tap recorded before.
@@ -1155,6 +1187,11 @@ export interface components {
             /** Notices */
             notices: components["schemas"]["Finding"][];
         };
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
+        };
         /**
          * Health
          * @description Answer of the health route.
@@ -1724,6 +1761,25 @@ export interface components {
             facts: components["schemas"]["Fact"][];
         };
         /**
+         * RestoredWeek
+         * @description The outcome of restoring the previous version of a week.
+         *
+         *     Attributes:
+         *         restored_version: The version brought back.
+         *         checked: The new version stored and its report, None when it was refused.
+         *         changed_days: Days whose sessions differ from the version replaced, empty when
+         *             nothing was stored.
+         *         refused: What the restored version breaks now, None when it was stored.
+         */
+        RestoredWeek: {
+            /** Restored Version */
+            restored_version: number;
+            checked: components["schemas"]["CheckedPlan"] | null;
+            /** Changed Days */
+            changed_days: string[];
+            refused: components["schemas"]["GuardrailReport"] | null;
+        };
+        /**
          * SessionFact
          * @description A session the athlete announced or reported.
          *
@@ -1979,6 +2035,19 @@ export interface components {
              * Format: date
              */
             day: string;
+        };
+        /** ValidationError */
+        ValidationError: {
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
         };
         /**
          * Week
@@ -2609,6 +2678,64 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The server cannot read or write its files, or failed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Another write held the lock too long: try again */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    restore_week: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                week: components["schemas"]["Week"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoredWeek"];
+                };
+            };
+            /** @description The week has no earlier version to restore */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description The server cannot read or write its files, or failed */

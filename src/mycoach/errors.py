@@ -115,3 +115,7 @@ class JobPendingError(MyCoachError):
 
 class MessageProcessedError(MyCoachError):
     """A message was already processed, so it is not processed again."""
+
+
+class NoEarlierVersionError(MyCoachError):
+    """The week has no version before the current one to restore."""
