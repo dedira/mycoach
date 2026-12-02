@@ -4,7 +4,8 @@
  * distance on foot done on the second (right) axis, each a line of its own colour, its
  * target the dashed line of the same colour. A target line breaks over the weeks without
  * plan. Each series has its own point shape too, so the two read apart without colour.
- * Each axis reaches a round value at or above the highest of its done and target values,
+ * Each target line has its series' dash pattern. Each axis reaches a round value, 1 at
+ * least, at or above the highest of its done and target values,
  * so no target is cut off. The current week's points are hollow, as in progress. The same
  * values are kept in a table inside the figure, for screen readers. The chart draws no
  * threshold: none is sourced yet.
@@ -75,9 +76,6 @@ const TICK_FRACTIONS = [0, 0.5, 1];
 /** Half the width of the dash drawn for a target with no planned week beside it. */
 const LONE_TARGET_HALF_WIDTH = 8;
 
-/** Dash pattern of a target line: dash length, then gap. */
-const TARGET_DASH = "5 3";
-
 /** Height kept above the highest value of an axis, so its top point is never cut off. */
 const HEADROOM = 1.1;
 
@@ -115,6 +113,8 @@ interface Series {
   readonly side: AxisSide;
   /** The shape of its points. */
   readonly shape: PointShape;
+  /** Dash pattern of its target line, dash length then gap, its own so targets read apart without colour. */
+  readonly dash: string;
   /** Class colouring its lines and its axis values. */
   readonly stroke: string;
   /** Class filling its points and its axis values. */
@@ -171,6 +171,7 @@ const SERIES: readonly Series[] = [
     marksUnknown: true,
     side: "left",
     shape: "circle",
+    dash: "6 3",
     stroke: "stroke-load-series",
     fill: "fill-load-series",
   },
@@ -182,6 +183,7 @@ const SERIES: readonly Series[] = [
     marksUnknown: false,
     side: "right",
     shape: "square",
+    dash: "2 2",
     stroke: "stroke-distance-series",
     fill: "fill-distance-series",
   },
@@ -254,7 +256,7 @@ function Legend() {
               y1={middle}
               y2={middle}
               strokeWidth={DONE_STROKE}
-              strokeDasharray={TARGET_DASH}
+              strokeDasharray={series.dash}
               className={series.stroke}
             />
           </svg>
@@ -338,10 +340,10 @@ function axisTop(series: Series, weeks: readonly WeekLoad[]): number {
   if (highest <= 0) {
     return EMPTY_AXIS_TOP;
   }
-  const power = 10 ** Math.floor(Math.log10(highest));
+  const power = Math.max(10 ** Math.floor(Math.log10(highest)), 1);
   const round = ROUND_TOPS.map((step) => step * power).find((top) => top >= highest);
   if (round === undefined) {
-    throw new Error(`No round top found above ${String(highest)}`);
+    throw new RangeError(`No round top found above ${String(highest)}`);
   }
   return round;
 }
@@ -477,7 +479,13 @@ function TwoAxesChart({ weeks }: { readonly weeks: readonly WeekLoad[] }) {
           const axisX = isLeft ? AXIS_WIDTH : width - AXIS_WIDTH;
           return (
             <g key={series.title}>
-              <line x1={axisX} x2={axisX} y1={TOP_SPACE} y2={bottom} className="stroke-border" />
+              <line
+                x1={axisX}
+                x2={axisX}
+                y1={y(axis, axis.top)}
+                y2={bottom}
+                className="stroke-border"
+              />
               {TICK_FRACTIONS.map((fraction) => (
                 <text
                   key={fraction}
@@ -495,7 +503,7 @@ function TwoAxesChart({ weeks }: { readonly weeks: readonly WeekLoad[] }) {
                   d={targetPath(axis, run)}
                   fill="none"
                   strokeWidth={TARGET_STROKE}
-                  strokeDasharray={TARGET_DASH}
+                  strokeDasharray={series.dash}
                   className={series.stroke}
                 />
               ))}

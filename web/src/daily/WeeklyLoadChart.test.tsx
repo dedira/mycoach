@@ -184,9 +184,18 @@ describe("WeeklyLoadChart", () => {
     const svg = await drawing(FOUR_WEEKS);
 
     const [lone] = [...svg.querySelectorAll("path[stroke-dasharray]")];
-    const numbers = (lone?.getAttribute("d") ?? "").match(/[\d.]+/g)?.map(Number) ?? [];
+    const numbers = lone
+      ?.getAttribute("d")
+      ?.match(/[\d.]+/g)
+      ?.map(Number);
+    if (numbers === undefined) {
+      throw new Error("The lone target has no drawing");
+    }
     expect(numbers).toHaveLength(4);
-    const [x1 = 0, y1, x2 = 0, y2] = numbers;
+    const [x1, y1, x2, y2] = numbers;
+    if (x1 === undefined || x2 === undefined) {
+      throw new Error("The lone target has no ends");
+    }
     expect(x2 - x1).toBe(16);
     expect(y2).toBe(y1);
   });
@@ -203,6 +212,24 @@ describe("WeeklyLoadChart", () => {
     for (const dash of dashes) {
       expect(dash.getAttribute("d")?.endsWith(` ${String(bottom)}`)).toBe(true);
     }
+  });
+
+  it("dashes each series' target in its own pattern", async () => {
+    const svg = await drawing(FOUR_WEEKS);
+
+    const patterns = new Set(
+      [...svg.querySelectorAll("path[stroke-dasharray]")].map((path) =>
+        path.getAttribute("stroke-dasharray"),
+      ),
+    );
+    expect(patterns.size).toBe(2);
+  });
+
+  it("keeps whole axis values when every distance is under one km", async () => {
+    const svg = await drawing([weekLoad({ on_foot_km: 0.3, target: target(400, 0.2) })]);
+
+    const values = [...svg.querySelectorAll("text")].map((text) => text.textContent);
+    expect(values).toEqual(expect.arrayContaining(["0 km", "0.5 km", "1 km"]));
   });
 
   it("says there is no week yet when the history holds none", async () => {

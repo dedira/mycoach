@@ -3,8 +3,8 @@
  * app, thin borders and one dark primary colour. Each effort band has one colour,
  * shared by every badge and button: rest grey, easy blue, moderate green, high orange,
  * maximal red. The two series of the weekly load chart have colours of their own, so
- * they are never read as effort bands: dark sky for the systemic load, a lighter fuchsia
- * for the distance on foot, apart in lightness so they stay apart without hue.
+ * they are never read as effort bands: dark sky for the systemic load, fuchsia for the
+ * distance on foot. The chart also tells them apart by point shape and dash pattern.
  */
 @import "tailwindcss";
 @import "@fontsource-variable/inter";

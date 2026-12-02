@@ -285,9 +285,8 @@ def current_in_progress(page: Page) -> None:
     table = page.get_by_role("table", name="Weekly load, done and targeted")
     expect(table.get_by_role("row").last).to_contain_text("in progress")
     expect(page.get_by_text("This week, in progress")).to_be_visible()
+    sample = page.get_by_text("This week, in progress").locator("circle")
+    hollow_fill = sample.evaluate("c => getComputedStyle(c).fill")
     points = page.get_by_role("figure", name=CHART_CAPTION).locator("circle, rect")
-    hollow = points.evaluate_all(
-        "points => points.filter(p => getComputedStyle(p).fill"
-        " === getComputedStyle(p.closest('section')).backgroundColor).length"
-    )
-    assert hollow == 2
+    fills = points.evaluate_all("points => points.map(p => getComputedStyle(p).fill)")
+    assert fills.count(hollow_fill) == 2
