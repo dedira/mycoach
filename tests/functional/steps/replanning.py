@@ -311,17 +311,13 @@ def restore_previous(
     page: Page,
     monkeypatch: pytest.MonkeyPatch,
     replan_run: ReplanRun,
-    product: Product,
 ) -> None:
-    """Restore the previous version from the week strip, then send the same request again.
-
-    The second request names a version that is no longer the plan, so it changes nothing.
+    """Restore the previous version from the week strip.
 
     Args:
         page: The athlete's browser tab.
         monkeypatch: Pytest helper to change the environment.
         replan_run: Run of the scenario, holding the answer.
-        product: The product's API, for the request sent again.
     """
     monkeypatch.setenv(WEB_DIR_ENV, str(DEFAULT_WEB_DIR.resolve()))
     with served_daily_view() as address:
@@ -333,8 +329,6 @@ def restore_previous(
         expect(strip.get_by_text("Version 3, by you")).to_be_visible()
     result = answered.value.json()
     replan_run.job = {"status": JobStatus.SUCCEEDED, "result": result}
-    again = product.client.post(f"{API_PREFIX}{RESTORE}", json={"replaces": 2})
-    assert again.status_code == HTTPStatus.CONFLICT, again.text
 
 
 @then("it is the plan again for the days to come, with the athlete as author")
@@ -354,6 +348,40 @@ def restored_for_days_to_come(tmp_path: Path, replan_run: ReplanRun, product: Pr
     to_come = tuple(d for d in week_days(WEEK_START) if d >= REPLAN_NOON.date())
     assert _on_days(restored.plan, to_come) == _on_days(first.plan, to_come)
     assert product.get(CURRENT_WEEK)["checked"]["stored"]["version"] == restored.version
+
+
+@then("the same restore sent again is answered with it, nothing more stored")
+def restore_sent_again(tmp_path: Path, replan_run: ReplanRun, product: Product) -> None:
+    """The request sent again, as after a lost answer, gets the restore already made.
+
+    Args:
+        tmp_path: Temporary directory of the test.
+        replan_run: Run of the scenario, holding the first answer.
+        product: The product's API.
+    """
+    again = product.client.post(f"{API_PREFIX}{RESTORE}", json={"replaces": 2})
+
+    assert again.status_code == HTTPStatus.OK, again.text
+    first = replan_run.result()
+    answer = again.json()
+    assert answer["restored_version"] == first["restored_version"]
+    assert answer["checked"]["stored"]["version"] == first["checked"]["stored"]["version"]
+    assert answer["changed_days"] == first["changed_days"]
+    assert [v.version for v in _store(tmp_path).versions(WEEK_START)] == [1, 2, 3]
+
+
+@then("a restore naming an older version than the one replaced is refused")
+def restore_of_an_older_version_refused(tmp_path: Path, product: Product) -> None:
+    """A request naming version 1, no longer the plan nor the one restored over, conflicts.
+
+    Args:
+        tmp_path: Temporary directory of the test.
+        product: The product's API.
+    """
+    stale = product.client.post(f"{API_PREFIX}{RESTORE}", json={"replaces": 1})
+
+    assert stale.status_code == HTTPStatus.CONFLICT, stale.text
+    assert [v.version for v in _store(tmp_path).versions(WEEK_START)] == [1, 2, 3]
 
 
 @then("the days already past stay as they are")

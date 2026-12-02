@@ -141,6 +141,7 @@ def _commitments_changed(
                 check=Check.COMMITMENTS,
                 day=c.day,
                 reason=f"{c.name} is declared but missing from the plan, or changed",
+                subject=c.name,
             )
             for c in missing
         ),
@@ -149,6 +150,7 @@ def _commitments_changed(
                 check=Check.COMMITMENTS,
                 day=c.day,
                 reason=f"{c.name} is in the plan but not declared like this",
+                subject=c.name,
             )
             for c in extra
         ),
@@ -185,6 +187,7 @@ def _over_availability(plan: WeekPlan, constraints: AthleteConstraints) -> list[
                 check=Check.AVAILABILITY,
                 day=day,
                 reason=f"{s.title} planned in the {s.slot}, not an available slot of this day",
+                subject=s.title,
             )
             for s in coached
             if s.slot not in available.slots
@@ -207,6 +210,7 @@ def _on_unavailable_days(plan: WeekPlan, history: History) -> list[Finding]:
             check=Check.AVAILABILITY,
             day=s.day,
             reason=f"{s.title} planned on a day you said you cannot train",
+            subject=s.title,
         )
         for s in plan.sessions
         if s.day in history.unavailable_days
@@ -259,6 +263,7 @@ def _hard_sessions(
                 f"{plan.sessions[index].title}: makes {total} hard sessions in "
                 f"{cap.window_days} days, at most {cap.max_hard_sessions}"
             ),
+            subject=plan.sessions[index].title,
         )
         for index, total in sorted(worst.items())
     ]
@@ -328,7 +333,14 @@ def _runs_after_matches(
                     f"{session.title}: hard run less than {recovery.hours_after_match} h "
                     f"after the water-polo match of {match.day:%A %Y-%m-%d}"
                 )
-                findings.append(Finding(check=Check.MATCH_RECOVERY, day=session.day, reason=reason))
+                findings.append(
+                    Finding(
+                        check=Check.MATCH_RECOVERY,
+                        day=session.day,
+                        reason=reason,
+                        subject=session.title,
+                    )
+                )
     return findings
 
 

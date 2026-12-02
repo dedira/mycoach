@@ -9,9 +9,13 @@ import { describe, expect, it } from "vitest";
 import { App } from "../App";
 import type { Problem } from "../api/errors";
 import { apiServer } from "../test/setup";
+import { showTab } from "../test/tabs";
 import {
+  fetchJob,
+  memoryView,
   plannedSession,
   plannedWeek,
+  restoredWeek,
   storedWeekReplanJob,
   weekAtVersion,
   weekReplanJob,
@@ -34,6 +38,68 @@ const REPLANNED = "This week is replanned.";
 
 /** The coach's reason in the recorded new version. */
 const REASON = "Thursday becomes an indoor ride, as you announced.";
+
+/** The answer when the week was never planned again. */
+const NEVER_REPLANNED: Problem = {
+  kind: "not_found",
+  detail: "No week replan job was asked for yet.",
+};
+
+/** What a fetch that brought nothing answers. */
+const FETCHED_NOTHING = {
+  since: "2026-10-31",
+  until: "2026-11-27",
+  activities: [],
+  issues: {},
+  missing: {},
+};
+
+/** A change the coach proposes to remember: Monday becomes a rest day. */
+const PROPOSAL = {
+  proposal_id: "p-1",
+  message_id: "8f14e45f-ceea-467f-a1f0-7a9e5c1b2d3e",
+  proposed_at: "2026-11-26T08:00:00+01:00",
+  description: "Monday is a rest day",
+  update: {
+    kind: "preference" as const,
+    long_run_weekdays: null,
+    rest_weekdays: ["monday" as const],
+  },
+};
+
+/** Wait long enough for an answer received to be shown: past React Query's batching. */
+const SHOWN_MS = 50;
+
+/**
+ * Answer the latest replanning as never asked for until a change, then as one the coach
+ * runs by itself, and its job as running, then as stored once read again.
+ *
+ * @returns A function that marks the change made.
+ */
+function replanningAfterAChange(): () => void {
+  let isChanged = false;
+  let jobReads = 0;
+  apiServer.use(
+    http.get("/api/v1/weeks/:week", () =>
+      HttpResponse.json(weekAtVersion(jobReads > 1 ? REPLANNED_VERSION : 1, "coach")),
+    ),
+    http.get("/api/v1/week-replans/latest", () =>
+      isChanged
+        ? HttpResponse.json(weekReplanJob({ status: "running" }))
+        : HttpResponse.json(NEVER_REPLANNED, { status: 404 }),
+    ),
+    http.get("/api/v1/week-replans/r-1", () => {
+      jobReads += 1;
+      const isDone = jobReads > 1;
+      return HttpResponse.json(
+        isDone ? storedWeekReplanJob(REASON) : weekReplanJob({ status: "running" }),
+      );
+    }),
+  );
+  return () => {
+    isChanged = true;
+  };
+}
 
 /**
  * Open the app on the daily view.
@@ -149,25 +215,36 @@ describe("ReplanThisWeek", () => {
     expect(screen.queryByText(REPLANNING)).toBeNull();
   });
 
-  it("follows a replanning the coach asked for by itself, and shows what it changed", async () => {
-    let jobReads = 0;
+  it("follows a replanning pending when the view opens, without saying who asked for it", async () => {
     apiServer.use(
-      http.get("/api/v1/weeks/:week", () =>
-        HttpResponse.json(weekAtVersion(jobReads > 1 ? REPLANNED_VERSION : 1, "coach")),
-      ),
       http.get("/api/v1/week-replans/latest", () =>
         HttpResponse.json(weekReplanJob({ status: "running" })),
       ),
-      http.get("/api/v1/week-replans/r-1", () => {
-        jobReads += 1;
-        const isDone = jobReads > 1;
-        return HttpResponse.json(
-          isDone ? storedWeekReplanJob(REASON) : weekReplanJob({ status: "running" }),
-        );
-      }),
+      http.get("/api/v1/week-replans/r-1", () =>
+        HttpResponse.json(weekReplanJob({ status: "running" })),
+      ),
     );
 
     openDaily();
+
+    expect(await screen.findByText(REPLANNING)).toBeInTheDocument();
+    expect(screen.queryByText(BY_ITSELF)).toBeNull();
+  });
+
+  it("follows a replanning the coach asked for by itself after a fetch, and shows what it changed", async () => {
+    const markChanged = replanningAfterAChange();
+    apiServer.use(
+      http.post("/api/v1/fetches", () => {
+        markChanged();
+        return HttpResponse.json(fetchJob(), { status: 202 });
+      }),
+      http.get("/api/v1/fetches/f-1", () =>
+        HttpResponse.json(fetchJob({ status: "succeeded", result: FETCHED_NOTHING })),
+      ),
+    );
+
+    openDaily();
+    fireEvent.click(await screen.findByRole("button", { name: "Fetch activities" }));
 
     expect(await screen.findByText(BY_ITSELF)).toBeInTheDocument();
     expect(
@@ -176,21 +253,71 @@ describe("ReplanThisWeek", () => {
     expect(screen.getByText(REASON)).toBeInTheDocument();
   });
 
-  it("shows nothing of a replanning that ended before the view opened", async () => {
-    let latestReads = 0;
+  it("follows a replanning the coach asked for by itself after a memory change accepted", async () => {
+    let isAccepted = false;
+    const markChanged = replanningAfterAChange();
     apiServer.use(
-      http.get("/api/v1/week-replans/latest", () => {
-        latestReads += 1;
-        return HttpResponse.json(storedWeekReplanJob(REASON));
+      http.get("/api/v1/memory", () =>
+        HttpResponse.json(memoryView({ pending: isAccepted ? [] : [PROPOSAL] })),
+      ),
+      http.post("/api/v1/memory/proposals/:id/accept", () => {
+        isAccepted = true;
+        markChanged();
+        return HttpResponse.json(PROPOSAL);
       }),
     );
+
+    openDaily();
+    await showTab(/^Memory/);
+    fireEvent.click(await screen.findByRole("button", { name: "Remember it" }));
+
+    expect(await screen.findByText(BY_ITSELF)).toBeInTheDocument();
+  });
+
+  it("stops saying the week is replanned once another version is shown", async () => {
+    let replanned = false;
+    let restored = false;
+    apiServer.use(
+      http.get("/api/v1/weeks/:week", () => {
+        const version = restored ? 3 : replanned ? REPLANNED_VERSION : 1;
+        return HttpResponse.json(weekAtVersion(version, restored ? "athlete" : "coach"));
+      }),
+      http.post("/api/v1/week-replans", () => HttpResponse.json(weekReplanJob(), { status: 202 })),
+      http.get("/api/v1/week-replans/r-1", () => {
+        replanned = true;
+        return HttpResponse.json(storedWeekReplanJob(REASON));
+      }),
+      http.post("/api/v1/weeks/current/restore", () => {
+        restored = true;
+        return HttpResponse.json(restoredWeek());
+      }),
+    );
+
+    openDaily();
+    fireEvent.click(await replanButton());
+    expect(await screen.findByText(REPLANNED)).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "Restore previous version" }));
+
+    expect(await screen.findByText("Version 3, by you")).toBeInTheDocument();
+    expect(screen.queryByText(REPLANNED)).toBeNull();
+  });
+
+  it("shows nothing of a replanning that ended before the view opened", async () => {
+    let isAnswered = false;
+    apiServer.use(
+      http.get("/api/v1/week-replans/latest", () => HttpResponse.json(storedWeekReplanJob(REASON))),
+    );
+    apiServer.events.on("response:mocked", ({ request }) => {
+      isAnswered ||= request.url.endsWith("/api/v1/week-replans/latest");
+    });
 
     openDaily();
 
     expect(await replanButton()).toBeEnabled();
     await waitFor(() => {
-      expect(latestReads).toBeGreaterThan(0);
+      expect(isAnswered).toBe(true);
     });
+    await new Promise((resolve) => setTimeout(resolve, SHOWN_MS));
     expect(screen.queryByText(REPLANNED)).toBeNull();
     expect(screen.queryByText(REASON)).toBeNull();
   });

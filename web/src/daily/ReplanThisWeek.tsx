@@ -3,7 +3,9 @@
  * until it ends. The new version is the plan at once: the week is read again, and the
  * days it changed and the coach's reason are handed to the strip. A replanning the coach
  * asked for by itself, after a change that departs from the plan, is found through the
- * latest one, read again after each such change, and followed the same way.
+ * latest one, read again after each such change, and followed the same way. One already
+ * pending when the view opens is followed without saying who asked for it: the athlete
+ * may have asked for it before opening the view again.
  */
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -68,9 +70,16 @@ export function ReplanThisWeek({
   const found = latest.data;
   const foundPendingId = found !== undefined && !isFinished(found) ? found.job_id : null;
   const isNewFound = foundPendingId !== null && !seenIds.includes(foundPendingId);
+  const latestReadAt = Math.max(latest.dataUpdatedAt, latest.errorUpdatedAt);
+  const [openReadAt, setOpenReadAt] = useState<number | null>(null);
+  const hasLatestAnswered = latest.status !== "pending";
+  if (hasLatestAnswered && openReadAt === null) {
+    setOpenReadAt(latestReadAt);
+  }
+  const isFirstRead = openReadAt === null || latestReadAt === openReadAt;
   if (isNewFound) {
     setSeenIds([...seenIds, foundPendingId]);
-    setIsByItself(true);
+    setIsByItself(!isFirstRead);
     setJobId(foundPendingId);
   }
   const latestError = isNotFound(latest.error) ? null : lastingError(latest);

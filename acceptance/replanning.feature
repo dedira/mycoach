@@ -179,6 +179,8 @@ Feature: Replanning when life changes
     When the athlete restores the previous version
     Then it is the plan again for the days to come, with the athlete as author
     And the days already past stay as they are
+    And the same restore sent again is answered with it, nothing more stored
+    And a restore naming an older version than the one replaced is refused
 
   @AC-123 @N-03 @N-12 @poc @deterministic
   Scenario: A version the coach makes while the athlete restores one is not stored

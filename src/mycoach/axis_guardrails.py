@@ -73,6 +73,7 @@ def _stays_below(plan: WeekPlan, top: Zone, first: dt.date) -> list[Finding]:
             check=Check.WEEK_AXIS,
             day=s.day,
             reason=f"{s.title}: zone {s.zone} in an aerobic week, at most zone {top}",
+            subject=s.title,
         )
         for s in plan.sessions
         if s.day >= first and s.zone > top

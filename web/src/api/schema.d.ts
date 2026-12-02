@@ -1428,6 +1428,9 @@ export interface components {
          *         check: What it concerns.
          *         day: Day concerned, None for the whole week.
          *         reason: Why, with the numbers involved.
+         *         subject: The session or commitment concerned, by its name and without figures,
+         *             so two findings of one check on one day stay apart; None when the finding
+         *             concerns the day or the week as a whole.
          */
         Finding: {
             check: components["schemas"]["Check"];
@@ -1435,6 +1438,8 @@ export interface components {
             day: string | null;
             /** Reason */
             reason: string;
+            /** Subject */
+            subject?: string | null;
         };
         /**
          * GuardrailReport

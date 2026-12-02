@@ -53,6 +53,37 @@ describe("RestorePrevious", () => {
     expect(await screen.findByText("Version 3, by you")).toBeInTheDocument();
   });
 
+  it("keeps the button disabled after a restore until the new version is shown", async () => {
+    let restored = false;
+    let release: () => void = () => undefined;
+    const isReleased = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    apiServer.use(
+      http.get("/api/v1/weeks/:week", async () => {
+        if (!restored) {
+          return HttpResponse.json(weekAtVersion(2, "coach"));
+        }
+        await isReleased;
+        return HttpResponse.json(weekAtVersion(3, "athlete"));
+      }),
+      http.post("/api/v1/weeks/current/restore", () => {
+        restored = true;
+        return HttpResponse.json(restoredWeek());
+      }),
+    );
+
+    openDaily();
+    fireEvent.click(await screen.findByRole("button", { name: RESTORE }));
+
+    expect(await screen.findByText("Version 1 is the plan again.")).toBeInTheDocument();
+    expect(screen.getByText("Version 2, by the coach")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: RESTORE })).toBeDisabled();
+    release();
+    expect(await screen.findByText("Version 3, by you")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: RESTORE })).toBeEnabled();
+  });
+
   it("says why the previous version stays aside when it breaks a rule now", async () => {
     const reason = "90 min planned for 60 min available";
     apiServer.use(

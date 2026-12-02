@@ -3014,6 +3014,17 @@
           "reason": {
             "type": "string",
             "title": "Reason"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject"
           }
         },
         "type": "object",
@@ -3023,7 +3034,7 @@
           "reason"
         ],
         "title": "Finding",
-        "description": "One way a plan breaks, or comes close to, a rule or a constraint.\n\nAttributes:\n    check: What it concerns.\n    day: Day concerned, None for the whole week.\n    reason: Why, with the numbers involved."
+        "description": "One way a plan breaks, or comes close to, a rule or a constraint.\n\nAttributes:\n    check: What it concerns.\n    day: Day concerned, None for the whole week.\n    reason: Why, with the numbers involved.\n    subject: The session or commitment concerned, by its name and without figures,\n        so two findings of one check on one day stay apart; None when the finding\n        concerns the day or the week as a whole."
       },
       "GuardrailReport": {
         "properties": {

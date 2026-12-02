@@ -6,7 +6,7 @@ from collections.abc import Iterator
 import pytest
 
 from mycoach.application import auto_replan
-from mycoach.application.auto_replan import Watched, replan_after
+from mycoach.application.auto_replan import Watched, WeekDeviations, replan_after
 from mycoach.errors import ConfigurationError, MyCoachError
 from mycoach.plan_deviations import Deviation, Trigger
 
@@ -22,17 +22,33 @@ NEW = Deviation(trigger=Trigger.UNAVAILABLE_DAY, day=DAY, detail="Thursday said 
 RESULT = "changed"
 """What the invented change returns."""
 
+VERSION = 2
+"""Version of the plan the invented deviations are read against."""
 
-def _reads(monkeypatch: pytest.MonkeyPatch, *reads: frozenset[Deviation] | MyCoachError) -> None:
+
+def _at(version: int, *found: Deviation) -> WeekDeviations:
+    """Read these deviations against a version.
+
+    Args:
+        version: The version of the plan.
+        *found: The deviations.
+
+    Returns:
+        The read.
+    """
+    return WeekDeviations(version=version, deviations=frozenset(found))
+
+
+def _reads(monkeypatch: pytest.MonkeyPatch, *reads: WeekDeviations | MyCoachError) -> None:
     """Make the week read give these deviations, or raise, one read after the other.
 
     Args:
         monkeypatch: Pytest helper to replace the read.
         *reads: What each read gives, before then after the change.
     """
-    answers: Iterator[frozenset[Deviation] | MyCoachError] = iter(reads)
+    answers: Iterator[WeekDeviations | MyCoachError] = iter(reads)
 
-    def read(watched: Watched) -> frozenset[Deviation]:
+    def read(watched: Watched) -> WeekDeviations:
         """Give the next answer.
 
         Args:
@@ -72,7 +88,7 @@ def test_a_change_bringing_a_new_deviation_asks_for_a_replanning(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A deviation that was not there before the change asks once."""
-    _reads(monkeypatch, frozenset({KNOWN}), frozenset({KNOWN, NEW}))
+    _reads(monkeypatch, _at(VERSION, KNOWN), _at(VERSION, KNOWN, NEW))
     starts = Starts()
 
     assert replan_after(lambda: RESULT, starts, Watched.DEPARTURES) == RESULT
@@ -81,7 +97,7 @@ def test_a_change_bringing_a_new_deviation_asks_for_a_replanning(
 
 def test_a_change_bringing_nothing_new_asks_for_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
     """A deviation already accounted for, or one that went away, costs no call."""
-    _reads(monkeypatch, frozenset({KNOWN, NEW}), frozenset({KNOWN}))
+    _reads(monkeypatch, _at(VERSION, KNOWN, NEW), _at(VERSION, KNOWN))
     starts = Starts()
 
     replan_after(lambda: RESULT, starts, Watched.DEPARTURES)
@@ -104,7 +120,7 @@ def test_a_replanning_that_cannot_be_queued_never_blocks_the_change(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The change stands when the job store refuses the replanning."""
-    _reads(monkeypatch, frozenset(), frozenset({NEW}))
+    _reads(monkeypatch, _at(VERSION), _at(VERSION, NEW))
 
     def refuse() -> None:
         """Refuse like a job store that cannot be written.
@@ -115,3 +131,25 @@ def test_a_replanning_that_cannot_be_queued_never_blocks_the_change(
         raise ConfigurationError("jobs cannot be written")
 
     assert replan_after(lambda: RESULT, refuse, Watched.DEPARTURES) == RESULT
+
+
+def test_a_version_stored_during_the_change_asks_for_the_replanning_that_follows(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Reads of two versions say nothing of the change, so it is planned with anyway."""
+    _reads(monkeypatch, _at(VERSION, KNOWN, NEW), _at(VERSION + 1))
+    starts = Starts()
+
+    replan_after(lambda: RESULT, starts, Watched.DEPARTURES)
+
+    assert starts.count == 1
+
+
+def test_a_first_plan_without_deviation_asks_for_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A week first planned during the change is not planned again for that alone."""
+    _reads(monkeypatch, WeekDeviations(version=None, deviations=frozenset()), _at(1))
+    starts = Starts()
+
+    replan_after(lambda: RESULT, starts, Watched.DEPARTURES)
+
+    assert starts.count == 0

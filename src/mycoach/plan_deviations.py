@@ -31,7 +31,7 @@ from mycoach.facts import (
     UnavailabilityFact,
     standing_skips,
 )
-from mycoach.guardrail_report import GuardrailReport, when
+from mycoach.guardrail_report import Finding, GuardrailReport, when
 from mycoach.load import FACT_SPORT_FAMILIES, EffortSource, SessionLoad
 from mycoach.planning_rules import PlanningRules
 from mycoach.rules import RpeCategoryAnchors
@@ -120,8 +120,9 @@ def deviations(
 def broken_rules(state: WeekState, report: GuardrailReport) -> frozenset[Deviation]:
     """Name the rules the current version breaks on the days to come.
 
-    A deviation names the rule and the day, not the figures of the reason, so a rule
-    already broken on a day that breaks it a little more is not a new one.
+    A deviation names the rule, the day and the session or commitment concerned, not the
+    figures of the reason, so a rule already broken on a day that breaks it a little more
+    is not a new one, while the same rule broken on that day by another session is.
 
     Args:
         state: The plan and the first day to plan.
@@ -133,13 +134,22 @@ def broken_rules(state: WeekState, report: GuardrailReport) -> frozenset[Deviati
     if state.plans_from > state.plan.days()[-1]:
         return frozenset()
     return frozenset(
-        Deviation(
-            trigger=Trigger.RULE_BROKEN,
-            day=v.day,
-            detail=f"{when(v)}: {v.check}",
-        )
+        Deviation(trigger=Trigger.RULE_BROKEN, day=v.day, detail=_rule_detail(v))
         for v in report.violations
     )
+
+
+def _rule_detail(violation: Finding) -> str:
+    """Name a violation without its figures.
+
+    Args:
+        violation: A violation of the guardrail report.
+
+    Returns:
+        Its day and rule, with the session or commitment concerned when it names one.
+    """
+    rule = f"{when(violation)}: {violation.check}"
+    return rule if violation.subject is None else f"{rule}, {violation.subject}"
 
 
 def _unavailable_days(state: WeekState) -> list[Deviation]:
