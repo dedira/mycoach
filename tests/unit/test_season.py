@@ -112,3 +112,53 @@ def test_the_transition_follows_the_last_race() -> None:
     assert outline.current.kind is PhaseKind.TRANSITION
     assert outline.current.end == SUMMER + dt.timedelta(weeks=2)
     assert outline.next_race is None
+
+
+def test_a_phase_starts_on_its_own_first_day_even_before_today() -> None:
+    """Inside the spring build, the build still starts eight weeks before the taper."""
+    outline = season_outline(RACES, RULES, dt.date(2030, 3, 1))
+
+    assert outline.current is not None
+    assert (outline.current.kind, outline.current.start) == (PhaseKind.BUILD, dt.date(2030, 1, 28))
+
+
+def test_on_race_day_the_taper_ends_and_no_week_is_left() -> None:
+    """On race day, today is the taper's last day and the race is less than a week away."""
+    outline = season_outline(RACES, RULES, SPRING)
+
+    assert outline.current is not None
+    assert (outline.current.kind, outline.current.end) == (PhaseKind.TAPER, SPRING)
+    assert outline.next_race is not None
+    assert outline.next_race.weeks_until == 0
+
+
+def test_a_close_second_race_keeps_its_whole_taper_and_the_recovery_ends_early() -> None:
+    """Three weeks apart, the second taper keeps two weeks; the recovery gets one."""
+    close = [_race(SPRING, "Spring"), _race(SPRING + dt.timedelta(weeks=3), "Close")]
+
+    phases = season_outline(close, RULES, SPRING).phases
+
+    assert [(p.kind, p.end - p.start + dt.timedelta(days=1)) for p in phases] == [
+        (PhaseKind.TAPER, dt.timedelta(weeks=2)),
+        (PhaseKind.RECOVERY, dt.timedelta(weeks=1)),
+        (PhaseKind.TAPER, dt.timedelta(weeks=2)),
+        (PhaseKind.TRANSITION, dt.timedelta(weeks=2)),
+    ]
+
+
+def test_two_races_on_the_same_day_end_the_season_once() -> None:
+    """The second race of the day adds no phase but its transition."""
+    twin = [_race(SPRING, "Spring"), _race(SPRING, "Twin")]
+
+    phases = season_outline(twin, RULES, SPRING).phases
+
+    assert [p.kind for p in phases] == [PhaseKind.TAPER, PhaseKind.TRANSITION]
+
+
+def test_a_race_a_season_before_the_next_ends_with_a_transition() -> None:
+    """A race a year before the next is followed by a transition, then a base."""
+    seasons = [_race(SPRING - dt.timedelta(weeks=52), "Last year"), _race(SPRING, "Spring")]
+
+    outline = season_outline(seasons, RULES, SPRING - dt.timedelta(weeks=51))
+
+    assert [p.kind for p in outline.phases[:2]] == [PhaseKind.TRANSITION, PhaseKind.BASE]

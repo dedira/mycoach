@@ -1,10 +1,12 @@
 """The season outline: where each day sits between the athlete's A races.
 
 The phases are counted around each A race with the lengths of `rules/season-phases`: a
-specific build, then a taper ending on race day, then a recovery, or a transition after
-the last race. The base fills the days before a build. When two races are too close for
-every phase, the later phase starts once the earlier one ends, so phases never overlap.
-B and C races shape no phase.
+specific build, then a taper ending on race day, then a recovery when another A race
+follows within one cycle (recovery, build and taper), or a transition when the season
+ends with it. The base fills the days before a build. When two races are too close for
+every phase, the taper keeps its length, as the periodisation card wants both races
+tapered: the recovery before it ends early, then the build is cut. B and C races shape
+no phase.
 """
 
 import datetime as dt
@@ -106,6 +108,19 @@ def _weeks(count: int) -> dt.timedelta:
     return dt.timedelta(days=DAYS_IN_WEEK * count)
 
 
+def _taper_start(race_day: dt.date, rules: SeasonPhases) -> dt.date:
+    """Find the first day of the taper that ends on a race day.
+
+    Args:
+        race_day: Race day, the taper's last day.
+        rules: The phase lengths.
+
+    Returns:
+        The first day of the taper.
+    """
+    return race_day - _weeks(rules.taper_weeks) + ONE_DAY
+
+
 def _phases_of(
     race: TargetRace, free_from: dt.date, rules: SeasonPhases, follows: dt.date | None
 ) -> list[SeasonPhase]:
@@ -120,13 +135,14 @@ def _phases_of(
     Returns:
         Its phases, the empty ones left out.
     """
-    taper_start = max(race.date - _weeks(rules.taper_weeks) + ONE_DAY, free_from)
+    taper_start = max(_taper_start(race.date, rules), free_from)
     build_start = max(taper_start - _weeks(rules.build_weeks), free_from)
-    is_last = follows is None
+    cycle = _weeks(rules.recovery_weeks + rules.build_weeks + rules.taper_weeks)
+    is_last = follows is None or follows - race.date > cycle
     after = rules.transition_weeks if is_last else rules.recovery_weeks
     after_end = race.date + _weeks(after)
     if follows is not None:
-        after_end = min(after_end, follows - ONE_DAY)
+        after_end = min(after_end, _taper_start(follows, rules) - ONE_DAY)
     spans = [
         (PhaseKind.BASE, free_from, build_start - ONE_DAY),
         (PhaseKind.BUILD, build_start, taper_start - ONE_DAY),
@@ -155,7 +171,8 @@ def season_outline(
     """
     peaks = sorted((r for r in races if r.priority is RacePriority.A), key=lambda r: r.date)
     phases: list[SeasonPhase] = []
-    free_from = min([today, *(r.date for r in peaks)])
+    first_build = [_taper_start(r.date, rules) - _weeks(rules.build_weeks) for r in peaks[:1]]
+    free_from = min([today, *first_build])
     for index, race in enumerate(peaks):
         follows = peaks[index + 1].date if index + 1 < len(peaks) else None
         laid = _phases_of(race, free_from, rules, follows)
