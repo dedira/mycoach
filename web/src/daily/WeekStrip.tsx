@@ -3,7 +3,8 @@
  * fixed commitments with their effort band, length and distance, the brief of each
  * session from today on, whether the week passes the rules, and the buttons that ask the
  * coach to replan the rest of it or to plan next week; once replanned, the days changed
- * and the coach's reason.
+ * and the coach's reason. Which version is the plan and who made it, and, once there is
+ * an earlier one, the button that restores it.
  */
 import { useState } from "react";
 
@@ -19,8 +20,19 @@ import { cn } from "@/lib/utils";
 import { isoDay, weekDays } from "./days";
 import { PlanNextWeek } from "./PlanNextWeek";
 import { ReplanThisWeek, type Replanned } from "./ReplanThisWeek";
+import { RestorePrevious } from "./RestorePrevious";
 
 type PlannedWeek = components["schemas"]["PlannedWeek"];
+type PlanAuthor = components["schemas"]["PlanAuthor"];
+
+/** Who made a version, as the strip says it. */
+const AUTHOR_NAMES: Readonly<Record<PlanAuthor, string>> = {
+  coach: "the coach",
+  athlete: "you",
+};
+
+/** The first version of a week, which has none before it to restore. */
+const FIRST_VERSION = 1;
 type WeekGoal = components["schemas"]["WeekGoal"];
 
 /** One line of a day: a planned session or a fixed commitment. */
@@ -88,6 +100,22 @@ export function WeekStrip() {
       </div>
       {week.isPending && <p className="m-0 text-sm text-muted-foreground">Loading the week.</p>}
       <ReadProblem read={week} />
+      {week.data?.checked != null && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs text-muted-foreground">
+            Version {String(week.data.checked.stored.version)}, by{" "}
+            {AUTHOR_NAMES[week.data.checked.stored.author]}
+          </span>
+          {week.data.checked.stored.version > FIRST_VERSION && (
+            <RestorePrevious
+              replaces={week.data.checked.stored.version}
+              onRestored={() => {
+                setReplanned(null);
+              }}
+            />
+          )}
+        </div>
+      )}
       {week.data?.checked != null && <Goal goal={week.data.checked.stored.plan.goal ?? null} />}
       {replanned !== null && <Changes replanned={replanned} />}
       {week.data !== undefined && (

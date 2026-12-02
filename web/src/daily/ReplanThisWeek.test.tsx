@@ -14,6 +14,12 @@ import { plannedSession, plannedWeek, storedWeekReplanJob, weekReplanJob } from 
 /** What the strip says while the coach replans. */
 const REPLANNING = "The coach is replanning this week.";
 
+/** What the strip says while the coach replans after a change of the athlete's. */
+const BY_ITSELF = "Your change departs from the plan: the coach is replanning this week.";
+
+/** Longest wait for a job polled at the slow pace to end: two polls and a margin. */
+const SLOW_JOB_WAIT_MS = 6_000;
+
 /** What the strip says once the new version is the plan. */
 const REPLANNED = "This week is replanned.";
 
@@ -123,5 +129,41 @@ describe("ReplanThisWeek", () => {
       expect(await replanButton()).toBeEnabled();
     });
     expect(screen.queryByText(REPLANNING)).toBeNull();
+  });
+
+  it("follows a replanning the coach asked for by itself, and shows what it changed", async () => {
+    let jobReads = 0;
+    apiServer.use(
+      http.get("/api/v1/week-replans/latest", () =>
+        HttpResponse.json(weekReplanJob({ status: "running" })),
+      ),
+      http.get("/api/v1/week-replans/r-1", () => {
+        jobReads += 1;
+        const isDone = jobReads > 1;
+        return HttpResponse.json(
+          isDone ? storedWeekReplanJob(REASON) : weekReplanJob({ status: "running" }),
+        );
+      }),
+    );
+
+    openDaily();
+
+    expect(await screen.findByText(BY_ITSELF)).toBeInTheDocument();
+    expect(
+      await screen.findByText(REPLANNED, {}, { timeout: SLOW_JOB_WAIT_MS }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(REASON)).toBeInTheDocument();
+  });
+
+  it("shows nothing of a replanning that ended before the view opened", async () => {
+    apiServer.use(
+      http.get("/api/v1/week-replans/latest", () => HttpResponse.json(storedWeekReplanJob(REASON))),
+    );
+
+    openDaily();
+
+    expect(await replanButton()).toBeEnabled();
+    expect(screen.queryByText(REPLANNED)).toBeNull();
+    expect(screen.queryByText(REASON)).toBeNull();
   });
 });

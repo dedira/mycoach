@@ -21,6 +21,7 @@ type RatedEffort = components["schemas"]["RatedEffort"];
 type Activity = components["schemas"]["Activity"];
 type ListedActivity = components["schemas"]["ListedActivity"];
 type ActivityPage = components["schemas"]["ActivityPage"];
+type RestoredWeek = components["schemas"]["RestoredWeek"];
 
 /**
  * Build the totals of an empty load window.
@@ -425,6 +426,49 @@ export function storedWeekReplanJob(rationale: string): WeekReplanJob {
       refused: null,
     },
   });
+}
+
+/**
+ * Build a week of 23 November at a later version, made by the coach or the athlete.
+ *
+ * @param version - Its version.
+ * @param author - Who made it.
+ * @returns The week, with one easy run.
+ */
+export function weekAtVersion(version: number, author: "coach" | "athlete"): PlannedWeek {
+  const week = plannedWeek([plannedSession()]);
+  return week.checked === null
+    ? week
+    : {
+        ...week,
+        checked: { ...week.checked, stored: { ...week.checked.stored, version, author } },
+      };
+}
+
+/**
+ * Build the answer to restoring the previous version of the week of 23 November.
+ *
+ * @param refusedReasons - Why the previous version is refused now; restored when left out.
+ * @returns The answer: version 1 restored as version 3, or refused.
+ */
+export function restoredWeek(refusedReasons?: string[]): RestoredWeek {
+  const restored = weekAtVersion(3, "athlete").checked;
+  if (refusedReasons !== undefined) {
+    return {
+      restored_version: 1,
+      checked: null,
+      changed_days: [],
+      refused: {
+        violations: refusedReasons.map((reason) => ({
+          check: "constraints/availability",
+          day: "2026-11-26",
+          reason,
+        })),
+        notices: [],
+      },
+    };
+  }
+  return { restored_version: 1, checked: restored, changed_days: ["2026-11-26"], refused: null };
 }
 
 /**

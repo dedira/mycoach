@@ -12,6 +12,7 @@ import {
   MEMORY_PATH,
   TODAY_PATH,
   WEEK_PATH,
+  WEEK_REPLANS_LATEST_PATH,
 } from "../api/client";
 import { FAILED, freshUntilFinished, isFinished, pollUntilFinished, SUCCEEDED } from "../api/jobs";
 import type { components } from "../api/schema";
@@ -78,7 +79,14 @@ export function Exchange({
   const hasSucceeded = data?.status === SUCCEEDED;
   useEffect(() => {
     if (hasSucceeded) {
-      for (const path of [ACTIVITIES_PATH, MEMORY_PATH, FACTS_PATH, WEEK_PATH, TODAY_PATH]) {
+      for (const path of [
+        ACTIVITIES_PATH,
+        MEMORY_PATH,
+        FACTS_PATH,
+        WEEK_PATH,
+        TODAY_PATH,
+        WEEK_REPLANS_LATEST_PATH,
+      ]) {
         void queryClient.invalidateQueries({ queryKey: ["get", path] });
       }
     }

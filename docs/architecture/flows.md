@@ -101,7 +101,7 @@ flowchart LR
 
 The new version is the plan at once (ADR 0018); the same check again of inputs changed meanwhile applies as for next week. If the first day to plan moved meanwhile, nothing is stored and the athlete asks again; on a Sunday already trained, nothing is left to plan.
 
-## Replan by itself, and restore (Built, the week strip Planned)
+## Replan by itself, and restore (Built)
 
 ```mermaid
 flowchart LR

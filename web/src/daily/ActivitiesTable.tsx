@@ -16,6 +16,7 @@ import {
   EFFORTS_PATH,
   FACTS_PATH,
   TODAY_PATH,
+  WEEK_REPLANS_LATEST_PATH,
   WEEK_PATH,
 } from "@/api/client";
 import { newClientId } from "@/api/clientId";
@@ -477,7 +478,13 @@ function EffortScale({
     if (answer.fact.effort !== null) {
       onSaved(answer.fact.effort);
     }
-    for (const path of [ACTIVITIES_PATH, FACTS_PATH, WEEK_PATH, TODAY_PATH]) {
+    for (const path of [
+      ACTIVITIES_PATH,
+      FACTS_PATH,
+      WEEK_PATH,
+      TODAY_PATH,
+      WEEK_REPLANS_LATEST_PATH,
+    ]) {
       void queryClient.invalidateQueries({ queryKey: ["get", path] });
     }
   }
