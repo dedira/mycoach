@@ -1,6 +1,7 @@
 /**
  * The Chat screen: the athlete writes to the coach and sees what it recorded and
- * proposes. It opens on the last message sent, and adds each message sent from it.
+ * proposes. It opens on the coach's debrief question, when activities wait for their
+ * effort, then the last message sent, and adds each message sent from it.
  */
 import { useRef, useState, type SubmitEvent } from "react";
 
@@ -8,6 +9,7 @@ import { api } from "../api/client";
 import { isProblem, NOT_FOUND } from "../api/errors";
 import type { components } from "../api/schema";
 import { FAILED_KEY, MAY_HAVE_ARRIVED_KEY, useKeptAttempt } from "../chat/attempts";
+import { DebriefQuestion } from "../chat/DebriefQuestion";
 import { Exchange } from "../chat/Exchange";
 import { newClientId } from "../api/clientId";
 import { ProblemMessage } from "../components/ProblemMessage";
@@ -58,6 +60,7 @@ export function ChatScreen() {
         </h2>
       </div>
       <div className="flex grow flex-col gap-3.5 overflow-y-auto p-4">
+        <DebriefQuestion />
         <LastMessage hiddenJobs={sent.map((message) => message.jobId)} />
         {sent.map((message) => (
           <ScreenBoundary key={message.jobId}>

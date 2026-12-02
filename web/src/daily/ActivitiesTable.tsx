@@ -10,7 +10,14 @@ import { Gauge, Heart, Pencil, Zap } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 
-import { ACTIVITIES_PATH, api, EFFORTS_PATH, FACTS_PATH, WEEK_PATH } from "@/api/client";
+import {
+  ACTIVITIES_PATH,
+  api,
+  EFFORTS_PATH,
+  FACTS_PATH,
+  TODAY_PATH,
+  WEEK_PATH,
+} from "@/api/client";
 import { newClientId } from "@/api/clientId";
 import { isConflict, isNotFound } from "@/api/errors";
 import { isLasting } from "@/api/jobs";
@@ -407,7 +414,7 @@ function EffortScale({
   /**
    * Say what was saved, then read again what the recorded effort changes: the
    * activities, which show the effort that counts now, the facts and the week, whose
-   * checks read the facts.
+   * checks read the facts, and the debrief question, which no longer asks about it.
    *
    * @param answer - The fact recorded, holding the effort saved.
    */
@@ -415,7 +422,7 @@ function EffortScale({
     if (answer.fact.effort !== null) {
       onSaved(answer.fact.effort);
     }
-    for (const path of [ACTIVITIES_PATH, FACTS_PATH, WEEK_PATH]) {
+    for (const path of [ACTIVITIES_PATH, FACTS_PATH, WEEK_PATH, TODAY_PATH]) {
       void queryClient.invalidateQueries({ queryKey: ["get", path] });
     }
   }

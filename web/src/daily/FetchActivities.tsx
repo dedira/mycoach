@@ -14,6 +14,7 @@ import {
   FETCH_JOB_PATH,
   FETCHES_LATEST_PATH,
   FETCHES_PATH,
+  TODAY_PATH,
   WEEK_PATH,
 } from "@/api/client";
 import { isConflict, isNotFound } from "@/api/errors";
@@ -158,7 +159,7 @@ export function FetchActivities() {
     if (hasAwaitedSucceeded) {
       awaitedId.current = null;
       setSince("");
-      for (const path of [ACTIVITIES_PATH, WEEK_PATH]) {
+      for (const path of [ACTIVITIES_PATH, WEEK_PATH, TODAY_PATH]) {
         void queryClient.invalidateQueries({ queryKey: ["get", path] });
       }
     }

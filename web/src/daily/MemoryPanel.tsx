@@ -4,7 +4,7 @@
  */
 import { useQueryClient } from "@tanstack/react-query";
 
-import { ACTIVITIES_PATH, api, FACTS_PATH, MEMORY_PATH, WEEK_PATH } from "@/api/client";
+import { ACTIVITIES_PATH, api, FACTS_PATH, MEMORY_PATH, TODAY_PATH, WEEK_PATH } from "@/api/client";
 import type { components } from "@/api/schema";
 import { describeFact, SESSION_FACT } from "@/chat/describeFact";
 import { ProblemMessage } from "@/components/ProblemMessage";
@@ -167,11 +167,12 @@ export function RecentFacts() {
   /**
    * Read the facts again once a removal is answered, refused too: a refusal means the
    * list changed, and only a fresh list can be removed from. The activities are read
-   * again as well, since a removed effort changes the one an activity counts, and so is
-   * the week, whose checks read the facts.
+   * again as well, since a removed effort changes the one an activity counts, and so are
+   * the week, whose checks read the facts, and the debrief question, which may ask about
+   * that activity again.
    */
   function refreshFacts(): void {
-    for (const path of [FACTS_PATH, ACTIVITIES_PATH, WEEK_PATH]) {
+    for (const path of [FACTS_PATH, ACTIVITIES_PATH, WEEK_PATH, TODAY_PATH]) {
       void queryClient.invalidateQueries({ queryKey: ["get", path] });
     }
   }

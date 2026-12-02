@@ -14,6 +14,7 @@ import { apiServer } from "../test/setup";
 import { showTab } from "../test/tabs";
 import {
   activityPage,
+  dueToday,
   listedActivity,
   memoryView,
   plannedSession,
@@ -195,6 +196,60 @@ describe("DailyScreen", () => {
     expect(screen.queryByText("Hills.")).toBeNull();
     expect(screen.getByText("50 min · 8.0 km")).toBeInTheDocument();
     expect(screen.getAllByText("Easy · zone 2").length).toBeGreaterThan(0);
+  });
+
+  it("opens the chat on the coach's debrief question and its example answer", async () => {
+    apiServer.use(
+      http.get("/api/v1/today", () =>
+        HttpResponse.json(
+          dueToday({
+            ask: {
+              question: "How hard did each one feel, from 1 to 10? Answer in one message",
+              example_answer: "RPE 5 pour le vélo d'hier",
+            },
+          }),
+        ),
+      ),
+    );
+
+    openDaily();
+
+    const question = await screen.findByRole("article", { name: "Coach's question" });
+    expect(question).toHaveTextContent("How hard did each one feel, from 1 to 10?");
+    expect(within(question).getByText("RPE 5 pour le vélo d'hier")).toBeInTheDocument();
+  });
+
+  it("asks nothing in the chat when no activity waits for its effort", async () => {
+    openDaily();
+
+    await screen.findByLabelText("Message to the coach");
+    await waitFor(() => {
+      expect(screen.queryByRole("article", { name: "Coach's question" })).toBeNull();
+    });
+  });
+
+  it("reads the debrief question again once an effort is tapped, so a rated activity leaves it", async () => {
+    let todayReads = 0;
+    apiServer.use(
+      http.get("/api/v1/today", () => {
+        todayReads += 1;
+        return HttpResponse.json(dueToday());
+      }),
+      http.get("/api/v1/activities", () => HttpResponse.json(activityPage([listedActivity()]))),
+      http.post("/api/v1/efforts", () => HttpResponse.json(ratedEffort(5))),
+    );
+
+    openDaily();
+    fireEvent.click(await screen.findByRole("button", { name: /Indoor ride/ }));
+    await waitFor(() => {
+      expect(todayReads).toBeGreaterThan(0);
+    });
+    const readsBefore = todayReads;
+    fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, moderate" }));
+
+    await waitFor(() => {
+      expect(todayReads).toBeGreaterThan(readsBefore);
+    });
   });
 
   it("lists the activities with their effort, and rates one in one tap through the API", async () => {
