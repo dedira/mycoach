@@ -5,8 +5,8 @@ specific build, then a taper ending on race day, then a recovery when another A 
 follows within one cycle (recovery, build and taper), or a transition when the season
 ends with it. The base fills the days before a build. When two races are too close for
 every phase, the taper keeps its length, as the periodisation card wants both races
-tapered: the recovery before it ends early, then the build is cut. B and C races shape
-no phase.
+tapered: the recovery before it ends early, then the build is cut. Only races less than
+one taper apart cut the second taper. B and C races shape no phase.
 """
 
 import datetime as dt
