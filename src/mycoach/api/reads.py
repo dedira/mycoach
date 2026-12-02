@@ -12,9 +12,11 @@ from mycoach.application.history import ActivityPage, activity_page
 from mycoach.application.load_history import WeeklyLoadHistory, weekly_load_history
 from mycoach.application.memory import MemoryView, show_memory
 from mycoach.application.plans import PlannedWeek, planned_week
+from mycoach.application.season import current_season
 from mycoach.application.today import DueToday, due_today
 from mycoach.application.training import LoadReading, current_load
 from mycoach.application.week_inputs import Week
+from mycoach.season import SeasonOutline
 
 READ_ERRORS: dict[int | str, dict[str, Any]] = {
     HTTPStatus.INTERNAL_SERVER_ERROR.value: {
@@ -59,6 +61,7 @@ def read_routes() -> APIRouter:
         response_model=PlannedWeek,
         responses=INVALID_REQUEST,
     )
+    router.add_api_route("/season", read_season, methods=["GET"], response_model=SeasonOutline)
     router.add_api_route("/memory", read_memory, methods=["GET"], response_model=MemoryView)
     router.add_api_route("/facts", read_facts, methods=["GET"], response_model=RecordedFacts)
     return router
@@ -113,6 +116,15 @@ def read_week(week: Week) -> PlannedWeek:
         The week, without a plan when none is stored.
     """
     return planned_week(week)
+
+
+def read_season() -> SeasonOutline:
+    """Give where today sits in the season, between the athlete's A races.
+
+    Returns:
+        The phases from today on, the current one and the next A race.
+    """
+    return current_season()
 
 
 def read_memory() -> MemoryView:

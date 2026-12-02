@@ -24,6 +24,7 @@ type ActivityPage = components["schemas"]["ActivityPage"];
 type RestoredWeek = components["schemas"]["RestoredWeek"];
 type TodayBrief = components["schemas"]["TodayBrief"];
 type BriefSession = components["schemas"]["BriefSession"];
+type SeasonOutline = components["schemas"]["SeasonOutline"];
 
 /**
  * Build the totals of an empty load window.
@@ -596,6 +597,28 @@ export function todayBrief(
     goal: null,
     done: [],
     announced: [],
+    ...changes,
+  };
+}
+
+/**
+ * Build the season outline of 26 November 2026, in the base before a race in April.
+ *
+ * @param changes - Fields that differ from that outline.
+ * @returns The outline.
+ */
+export function seasonOutline(changes: Partial<SeasonOutline> = {}): SeasonOutline {
+  const base = {
+    kind: "base" as const,
+    start: "2026-11-26",
+    end: "2027-01-24",
+    race: "Spring trail",
+  };
+  return {
+    today: "2026-11-26",
+    next_race: { name: "Spring trail", date: "2027-04-04", weeks_until: 18 },
+    current: base,
+    phases: [base],
     ...changes,
   };
 }

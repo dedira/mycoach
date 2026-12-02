@@ -148,6 +148,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/season": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Season
+         * @description Give where today sits in the season, between the athlete's A races.
+         *
+         *     Returns:
+         *         The phases from today on, the current one and the next A race.
+         */
+        get: operations["read_season"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/memory": {
         parameters: {
             query?: never;
@@ -1784,6 +1807,12 @@ export interface components {
          */
         ModelRole: "extraction" | "writing" | "reasoning" | "conversation";
         /**
+         * PhaseKind
+         * @description What a phase of the season is for.
+         * @enum {string}
+         */
+        PhaseKind: "base" | "build" | "taper" | "recovery" | "transition";
+        /**
          * PlanAuthor
          * @description Who made a version of the plan.
          * @enum {string}
@@ -1993,6 +2022,26 @@ export interface components {
          */
         QualityIssue: "elevation_below_ground" | "elevation_gain_too_steep" | "effort_speed_impossible";
         /**
+         * RaceAhead
+         * @description The next A race.
+         *
+         *     Attributes:
+         *         name: The athlete's name for it.
+         *         date: Race day.
+         *         weeks_until: Whole weeks from today to race day.
+         */
+        RaceAhead: {
+            /** Name */
+            name: string;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Weeks Until */
+            weeks_until: number;
+        };
+        /**
          * RatedEffort
          * @description An effort recorded from a tap.
          *
@@ -2112,6 +2161,52 @@ export interface components {
             /** Changed Days */
             changed_days: string[];
             refused: components["schemas"]["GuardrailReport"] | null;
+        };
+        /**
+         * SeasonOutline
+         * @description Where today sits in the season.
+         *
+         *     Attributes:
+         *         today: The athlete's current date.
+         *         next_race: The next A race, None once none is ahead.
+         *         current: The phase today is in, None once the season is over.
+         *         phases: The phases from today on, the current one first.
+         */
+        SeasonOutline: {
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+            next_race: components["schemas"]["RaceAhead"] | null;
+            current: components["schemas"]["SeasonPhase"] | null;
+            /** Phases */
+            phases: components["schemas"]["SeasonPhase"][];
+        };
+        /**
+         * SeasonPhase
+         * @description One phase of the season.
+         *
+         *     Attributes:
+         *         kind: What it is for.
+         *         start: Its first day.
+         *         end: Its last day.
+         *         race: The race it leads to, or follows for a recovery or a transition.
+         */
+        SeasonPhase: {
+            kind: components["schemas"]["PhaseKind"];
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Race */
+            race: string;
         };
         /**
          * SessionFact
@@ -3003,6 +3098,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The server cannot read its files or settings, or failed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    read_season: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeasonOutline"];
                 };
             };
             /** @description The server cannot read its files or settings, or failed */

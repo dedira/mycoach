@@ -36,7 +36,7 @@ flowchart LR
     week --> chat
 ```
 
-The daily view (Built, at `/`) holds the daily use in one view on the computer, after the prototype in `docs/prototype/` (ADR 0019): the current week on top, then the activities table beside the coach's three tabs (Chat, Memory, Recorded), stacked on a narrow window. Its parts, and what the API does not serve yet, marked **mock** on screen:
+The daily view (Built, at `/`) holds the daily use in one view on the computer, after the prototype in `docs/prototype/` (ADR 0019): the current week on top, then the activities table beside the coach's three tabs (Chat, Memory, Recorded), stacked on a narrow window. Its parts:
 
 | Part | What it shows | From the API |
 | --- | --- | --- |
@@ -47,7 +47,7 @@ The daily view (Built, at `/`) holds the daily use in one view on the computer, 
 | Chat | The first of the coach's tabs, as below, opening on the debrief question when activities wait for their effort; every tab stays mounted, so a message being written or followed is kept | Built: `/messages`, `/today`; the question verified in a browser by AC-306 and AC-307 |
 | Memory | A tab named with the count of proposals waiting, or a question mark when the memory could not be read: the proposals, to accept or reject; what is remembered of the week | Built: `/memory`, `/memory/proposals/.../accept` and `/reject` |
 | Recorded | A tab: the six most recent facts, each removable as listed | Built: `/facts`, `/facts/removals` |
-| Header | The weeks before the race and the build phase | **mock**: no route gives the season outline yet |
+| Header | Today's date, the weeks left before the next A race, or that none is ahead, and the phase of the season today is in (base, specific build, taper, recovery or transition) until its last day, counted by the API around the A races with the lengths of `rules/season-phases` | Built: `/season` (AC-321), verified in a browser |
 | Fetch activities | Above the activities table: a Fetch since date, empty for the last 28 days, and a button that fetches from the activity platform, says while it runs, then how many activities came, over which days, and how many were set aside for impossible measurements, or why it failed in the API's words; a fetch still running when the view opens is found again with `/fetches/latest` and followed, the button disabled until it ends; once it succeeds, the activities, the week and the debrief question are read again | Built: `/fetches`, `/fetches/latest`, `/fetches/{job_id}`; verified in a browser by AC-706, AC-707, AC-708 and AC-710 (a refused key is said, naming the activity source and the step) |
 
 The weekly review of the coach joins the view when it is built. An unknown address shows a way back.

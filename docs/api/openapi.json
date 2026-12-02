@@ -212,6 +212,35 @@
         }
       }
     },
+    "/api/v1/season": {
+      "get": {
+        "summary": "Read Season",
+        "description": "Give where today sits in the season, between the athlete's A races.\n\nReturns:\n    The phases from today on, the current one and the next A race.",
+        "operationId": "read_season",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeasonOutline"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server cannot read its files or settings, or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/memory": {
       "get": {
         "summary": "Read Memory",
@@ -3728,6 +3757,18 @@
         "title": "ModelRole",
         "description": "Logical model name of a task. Configuration maps each one to a pinned model version."
       },
+      "PhaseKind": {
+        "type": "string",
+        "enum": [
+          "base",
+          "build",
+          "taper",
+          "recovery",
+          "transition"
+        ],
+        "title": "PhaseKind",
+        "description": "What a phase of the season is for."
+      },
       "PlanAuthor": {
         "type": "string",
         "enum": [
@@ -4143,6 +4184,31 @@
         "title": "QualityIssue",
         "description": "Reasons for setting an activity aside."
       },
+      "RaceAhead": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "weeks_until": {
+            "type": "integer",
+            "title": "Weeks Until"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "date",
+          "weeks_until"
+        ],
+        "title": "RaceAhead",
+        "description": "The next A race.\n\nAttributes:\n    name: The athlete's name for it.\n    date: Race day.\n    weeks_until: Whole weeks from today to race day."
+      },
       "RatedEffort": {
         "properties": {
           "fact": {
@@ -4340,6 +4406,81 @@
         ],
         "title": "RestoredWeek",
         "description": "The outcome of restoring the previous version of a week.\n\nAttributes:\n    restored_version: The version brought back.\n    checked: The new version stored and its report, None when it was refused.\n    changed_days: Days whose sessions differ from the version replaced, empty when\n        nothing was stored.\n    refused: What the restored version breaks now, None when it was stored."
+      },
+      "SeasonOutline": {
+        "properties": {
+          "today": {
+            "type": "string",
+            "format": "date",
+            "title": "Today"
+          },
+          "next_race": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RaceAhead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "current": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SeasonPhase"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "phases": {
+            "items": {
+              "$ref": "#/components/schemas/SeasonPhase"
+            },
+            "type": "array",
+            "title": "Phases"
+          }
+        },
+        "type": "object",
+        "required": [
+          "today",
+          "next_race",
+          "current",
+          "phases"
+        ],
+        "title": "SeasonOutline",
+        "description": "Where today sits in the season.\n\nAttributes:\n    today: The athlete's current date.\n    next_race: The next A race, None once none is ahead.\n    current: The phase today is in, None once the season is over.\n    phases: The phases from today on, the current one first."
+      },
+      "SeasonPhase": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/PhaseKind"
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "race": {
+            "type": "string",
+            "title": "Race"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "start",
+          "end",
+          "race"
+        ],
+        "title": "SeasonPhase",
+        "description": "One phase of the season.\n\nAttributes:\n    kind: What it is for.\n    start: Its first day.\n    end: Its last day.\n    race: The race it leads to, or follows for a recovery or a transition."
       },
       "SessionFact": {
         "properties": {

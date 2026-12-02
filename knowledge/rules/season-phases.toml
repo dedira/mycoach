@@ -1,0 +1,9 @@
+id = "season-phases"
+card = "principles/periodisation-double-peak"
+evidence = "practice"
+summary = "Phases of the season counted around each A race: a base, a specific build, a taper ending on race day, then a recovery, or a transition after the last race; lengths chosen by the athlete on 2026-12-02 within the card's ranges."
+
+build_weeks = 8
+taper_weeks = 2
+recovery_weeks = 2
+transition_weeks = 2

@@ -8,7 +8,14 @@ import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll } from "vitest";
 
-import { activityPage, dueToday, memoryView, plannedWeek, recordedFacts } from "./records";
+import {
+  activityPage,
+  dueToday,
+  memoryView,
+  plannedWeek,
+  recordedFacts,
+  seasonOutline,
+} from "./records";
 
 /** The answer when no message was ever sent. */
 const NEVER_SENT = { kind: "not_found", detail: "No message was sent yet." };
@@ -35,6 +42,7 @@ export const apiServer = setupServer(
   http.get("/api/v1/messages/latest", () => HttpResponse.json(NEVER_SENT, { status: 404 })),
   http.get("/api/v1/fetches/latest", () => HttpResponse.json(NEVER_FETCHED, { status: 404 })),
   http.get("/api/v1/load/weeks", () => HttpResponse.json({ weeks: [] })),
+  http.get("/api/v1/season", () => HttpResponse.json(seasonOutline())),
   http.get("/api/v1/week-replans/latest", () =>
     HttpResponse.json(NEVER_REPLANNED, { status: 404 }),
   ),
