@@ -636,9 +636,7 @@ def _match(
         The loads, by day, recorded before reported, and the reports that fit no single
         session, which add nothing.
     """
-    by_day: dict[date, list[Activity]] = {}
-    for activity in activities:
-        by_day.setdefault(activity.start_local.date(), []).append(activity)
+    by_day = _by_day(activities)
     assignment = _assign(_groups(facts), by_day)
     loads = [
         load for load in (_reported(g, rules) for g in assignment.reported) if load is not None
@@ -648,6 +646,21 @@ def _match(
         loads.append(_recorded(activity, [r.fact for r in reports], profile, references, rules))
     ordered = sorted(loads, key=lambda load: (load.day, load.origin is LoadOrigin.REPORTED))
     return _Matching(loads=ordered, unassigned=assignment.unassigned)
+
+
+def _by_day(activities: Iterable[Activity]) -> dict[date, list[Activity]]:
+    """Group recorded activities by their local day.
+
+    Args:
+        activities: Recorded activities.
+
+    Returns:
+        The activities of each day, in the order given.
+    """
+    by_day: dict[date, list[Activity]] = {}
+    for activity in activities:
+        by_day.setdefault(activity.start_local.date(), []).append(activity)
+    return by_day
 
 
 def reports_reaching(
@@ -663,9 +676,7 @@ def reports_reaching(
     Returns:
         The places in the journal of the reports that reach it, oldest first.
     """
-    by_day: dict[date, list[Activity]] = {}
-    for activity in activities:
-        by_day.setdefault(activity.start_local.date(), []).append(activity)
+    by_day = _by_day(activities)
     assignment = _assign(_groups(facts), by_day)
     return sorted(report.order for report in assignment.reports_of[source_id])
 

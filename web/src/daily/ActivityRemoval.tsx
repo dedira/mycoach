@@ -24,6 +24,8 @@ export interface Removed {
   readonly activityId: string;
   /** Its name and day, as the table describes it. */
   readonly label: string;
+  /** Whether efforts given to it left with it. */
+  readonly hasEfforts: boolean;
 }
 
 /**
@@ -68,9 +70,14 @@ export function RemoveActivity({
     onSettled: readAgain,
   });
 
-  /** Tell the table the activity left, so Undo is offered. */
-  function offerUndo(): void {
-    onRemoved({ activityId, label });
+  /**
+   * Tell the table the activity left, so Undo is offered.
+   *
+   * @param answer - What the removal answered.
+   * @param answer.removed_facts - The efforts and reports that left with it.
+   */
+  function offerUndo(answer: { readonly removed_facts: readonly unknown[] }): void {
+    onRemoved({ activityId, label, hasEfforts: answer.removed_facts.length > 0 });
   }
   return (
     <span className="flex items-center gap-1">
@@ -95,7 +102,8 @@ export function RemoveActivity({
  *
  * @param props - The removal.
  * @param props.removed - The activity removed.
- * @param props.onDone - Told when the line goes: undone, or once the time passed.
+ * @param props.onDone - Told, with the activity, when its line goes: undone, or once the
+ * time passed; a line of another activity shown since stays.
  * @returns The line.
  */
 export function UndoRemoval({
@@ -103,32 +111,42 @@ export function UndoRemoval({
   onDone,
 }: {
   readonly removed: Removed;
-  readonly onDone: () => void;
+  readonly onDone: (activityId: string) => void;
 }) {
   const readAgain = useReadAgain();
+  const { activityId } = removed;
   const restore = api.useMutation("post", "/api/v1/activities/{activity_id}/restore", {
-    onSuccess: onDone,
+    onSuccess: close,
     onSettled: readAgain,
   });
+
+  /** Close the line of this activity. */
+  function close(): void {
+    onDone(activityId);
+  }
   const isUndoing = restore.isPending || restore.isError;
   useEffect(() => {
     if (isUndoing) {
       return undefined;
     }
-    const timer = setTimeout(onDone, UNDO_MS);
+    const timer = setTimeout(() => {
+      onDone(activityId);
+    }, UNDO_MS);
     return () => {
       clearTimeout(timer);
     };
-  }, [isUndoing, onDone, removed]);
+  }, [isUndoing, onDone, activityId]);
   return (
     <span role="status" className="flex flex-wrap items-center gap-2 text-xs text-zinc-700">
-      Removed {removed.label}, with the effort given to it.
+      {removed.hasEfforts
+        ? `Removed ${removed.label}, with the effort given to it.`
+        : `Removed ${removed.label}.`}
       <Button
         variant="outline"
         size="sm"
         disabled={restore.isPending}
         onClick={() => {
-          restore.mutate({ params: { path: { activity_id: removed.activityId } } });
+          restore.mutate({ params: { path: { activity_id: activityId } } });
         }}
       >
         Undo

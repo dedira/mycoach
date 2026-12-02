@@ -154,8 +154,8 @@ export function ActivitiesTable() {
   const [isSending, setSending] = useState(false);
   const [unanswered, setUnanswered] = useState<Readonly<Record<string, UnansweredTap>>>({});
   const [removed, setRemoved] = useState<Removed | null>(null);
-  const forgetRemoved = useCallback(() => {
-    setRemoved(null);
+  const forgetRemoved = useCallback((activityId: string) => {
+    setRemoved((shown) => (shown?.activityId === activityId ? null : shown));
   }, []);
   const listed = api.useQuery(
     "get",
@@ -249,6 +249,7 @@ export function ActivitiesTable() {
                 onRemoved={(gone) => {
                   setSaved(null);
                   setOpenId(null);
+                  keepUnanswered(gone.activityId, null);
                   setRemoved(gone);
                 }}
                 onSaved={(effort) => {

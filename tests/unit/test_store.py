@@ -4,11 +4,10 @@ import json
 from pathlib import Path
 
 import pytest
-from pydantic import JsonValue
 
-from mycoach.errors import ActivityNotFoundError
+from mycoach.errors import ConfigurationError
 from mycoach.quality import QualityIssue
-from mycoach.store import LocalActivityStore
+from mycoach.store import LocalActivityStore, RemovedDocument
 from mycoach.write_lock import WriteLock
 from tests.fixtures import load_garmin_payload
 
@@ -29,44 +28,42 @@ def test_quarantined_activity_leaves_the_activity_folder(tmp_path: Path) -> None
     }
 
 
-def test_a_removed_activity_is_no_longer_read_and_comes_back_with_its_facts(
-    tmp_path: Path,
-) -> None:
-    """A removal moves the activity aside with its facts; bringing it back returns both."""
+def test_a_removed_activity_is_kept_aside_until_forgotten(tmp_path: Path) -> None:
+    """What is kept of a removed activity is read back as written, then forgotten."""
     store = LocalActivityStore(tmp_path, "source", WriteLock(tmp_path))
     payload = load_garmin_payload("virtual_ride")
     store.save_payload("1", payload, [])
-    facts: list[JsonValue] = [{"kind": "session", "effort": 5}]
+    document = RemovedDocument(payload=payload, facts=[{"kind": "session", "effort": 5}])
 
-    assert store.remove("1", facts) is True
+    store.keep_removed("1", document)
+    store.drop_listed("1")
+
     assert store.plausible_payloads() == []
-    assert store.remove("1", []) is False
+    assert store.removed("1") == document
+    store.put_back("1", payload)
+    store.forget_removed("1")
+    assert store.listed_payload("1") == payload
+    assert store.removed("1") is None
 
-    assert store.bring_back("1") == facts
-    assert store.plausible_payloads() == [payload]
-    assert store.bring_back("1") is None
 
-
-def test_an_activity_fetched_again_after_its_removal_comes_back_without_its_facts(
-    tmp_path: Path,
-) -> None:
-    """Saving the activity again clears its removal: undoing it then brings nothing."""
+def test_an_activity_fetched_again_after_its_removal_is_no_longer_removed(tmp_path: Path) -> None:
+    """Saving the activity again deletes what was kept of its removal."""
     store = LocalActivityStore(tmp_path, "source", WriteLock(tmp_path))
     payload = load_garmin_payload("virtual_ride")
-    store.save_payload("1", payload, [])
-    store.remove("1", [{"kind": "session"}])
+    store.keep_removed("1", RemovedDocument(payload=payload, facts=[]))
 
     store.save_payload("1", payload, [])
 
+    assert store.removed("1") is None
     assert store.plausible_payloads() == [payload]
-    assert store.bring_back("1") is None
 
 
-def test_an_unknown_activity_cannot_be_removed_or_brought_back(tmp_path: Path) -> None:
-    """Neither listed nor removed, the activity is not found."""
+def test_a_removed_document_that_is_not_valid_stops_with_its_path(tmp_path: Path) -> None:
+    """A document without its facts is refused as a configuration error, naming it."""
     store = LocalActivityStore(tmp_path, "source", WriteLock(tmp_path))
+    path = tmp_path / "source" / "removed" / "1.json"
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps({"payload": {}}), encoding="utf-8")
 
-    with pytest.raises(ActivityNotFoundError):
-        store.remove("1", [])
-    with pytest.raises(ActivityNotFoundError):
-        store.bring_back("1")
+    with pytest.raises(ConfigurationError, match="removed"):
+        store.removed("1")

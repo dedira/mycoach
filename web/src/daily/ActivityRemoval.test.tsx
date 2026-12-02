@@ -2,13 +2,14 @@
  * Tests of removing an activity from the activities table and undoing it, against a
  * simulated API answering with the contract's records.
  */
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { App } from "../App";
 import type { Problem } from "../api/errors";
 import { apiServer } from "../test/setup";
+import { UNDO_MS } from "./ActivityRemoval";
 import { activityPage, listedActivity, ratedEffort } from "../test/records";
 
 /** The trash button of the indoor ride. */
@@ -101,5 +102,39 @@ describe("ActivityRemoval", () => {
     expect(await screen.findByText(gone.detail)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: REMOVE })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+  });
+
+  it("says only the activity left when no effort was given to it", async () => {
+    apiServer.use(
+      http.get("/api/v1/activities", () => HttpResponse.json(activityPage([listedActivity()]))),
+      http.post("/api/v1/activities/1/removal", () =>
+        HttpResponse.json({ activity_id: "1", removed_facts: [], removed_now: true }),
+      ),
+    );
+
+    openDaily();
+    fireEvent.click(await screen.findByRole("button", { name: REMOVE }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      /^Removed Indoor ride, [^,]*\.Undo$/,
+    );
+  });
+
+  it("stops offering Undo once its time has passed", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      serveRemovableRide();
+
+      openDaily();
+      fireEvent.click(await screen.findByRole("button", { name: REMOVE }));
+      expect(await screen.findByRole("button", { name: "Undo" })).toBeInTheDocument();
+      act(() => {
+        vi.advanceTimersByTime(UNDO_MS);
+      });
+
+      expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

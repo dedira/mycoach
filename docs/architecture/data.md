@@ -19,10 +19,11 @@ Which files hold what, who writes them, and what is private. There is no databas
 | `private/training-references.json` | Athlete | Free-form training references sent to the planner |
 | `data/garmin_connect/activities/<id>.json` | A fetch (`POST /fetches`) | Raw activity payloads |
 | `data/garmin_connect/quarantine/<id>.json` | A fetch | Payloads with an impossible measurement, with the reasons |
+| `data/garmin_connect/removed/<id>.json` | A removal from the activities table (`POST /activities/{activity_id}/removal`); deleted by its undoing or a new fetch of it | The removed activity's payload and the facts removed with it (ADR 0023) |
 | `data/garmin_connect/files/<id>.zip` | Planned (AC-704): nothing writes it since the commands were removed | Original FIT files |
 | `data/coach/messages.jsonl`, `outcomes.jsonl` | A message (`POST /messages`) | The athlete's messages, and whether each was understood |
-| `data/coach/facts.jsonl` | A message, an effort tapped in the activities table (`POST /efforts`), a removal (`POST /facts/removals`) | Facts recorded from messages, and from taps (ADR 0015) |
-| `data/coach/removed_facts.jsonl` | A removal | Facts the athlete removed |
+| `data/coach/facts.jsonl` | A message, an effort tapped in the activities table (`POST /efforts`), a removal (`POST /facts/removals`), an activity removed or brought back | Facts recorded from messages, and from taps (ADR 0015) |
+| `data/coach/removed_facts.jsonl` | A removal, of facts or of an activity | Facts the athlete removed, kept there even once an activity is brought back |
 | `data/coach/memory_proposals.jsonl`, `memory_decisions.jsonl`, `memory_changes.jsonl` | A message, a decision on a proposal | Proposed changes, decisions, and each written change before and after |
 | `data/plans/<monday>.jsonl` | A week proposal (`POST /week-proposals`) or a replanning (`POST /week-replans`) | Every version of a week's plan, with its author |
 | `data/usage/model_usage.jsonl` | Every model call | Tokens per call |

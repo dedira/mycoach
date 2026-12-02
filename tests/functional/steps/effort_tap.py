@@ -283,15 +283,15 @@ def removes(page: Page) -> None:
 
 
 @then("the ride is no longer listed, and no effort is recorded for it")
-def no_longer_listed(page: Page, load_dir: Path) -> None:
-    """The table holds no ride, and the journal no fact.
+def no_longer_listed(page: Page, product: Product) -> None:
+    """The table holds no ride, and no fact is listed.
 
     Args:
         page: The athlete's browser tab.
-        load_dir: Data directory.
+        product: The product's API.
     """
     expect(page.get_by_role("button", name=RIDE_REMOVE)).to_have_count(0)
-    assert LocalJournal(load_dir, write_lock()).facts() == []
+    assert product.get(FACTS)["facts"] == []
 
 
 @when("the athlete undoes the removal")

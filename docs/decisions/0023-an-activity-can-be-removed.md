@@ -33,4 +33,6 @@ The athlete chose on 2026-12-02.
 ## Consequences
 
 - The removed copy stays in the data folder until the activity is brought back or fetched again; it is personal data, outside the repository like the rest.
+- Undo lives in the open view: once the view is reloaded or ten seconds passed, only a fetch brings the activity back, without its efforts.
+- Both operations resume after a crash: the copy is written first and deleted last, a fact is removed only while the journal holds it and recorded again only when it no longer does. Facts brought back are recorded at the end of the journal, in their own order, which changes nothing the coach reads.
 - A removed activity's day may show nothing done, as if the session was skipped.

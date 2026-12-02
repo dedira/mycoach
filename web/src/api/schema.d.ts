@@ -1808,8 +1808,7 @@ export interface components {
          *
          *     Attributes:
          *         activity_id: The activity.
-         *         removed_facts: The efforts and reports removed with it, empty when it had none
-         *             or was already removed.
+         *         removed_facts: The efforts and reports removed with it, empty when it had none.
          *         removed_now: False when it had already been removed by an earlier request.
          */
         RemovedActivity: {
