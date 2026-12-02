@@ -61,9 +61,6 @@ const PROPOSAL = {
   },
 };
 
-/** Wait long enough for an answer received to be shown: past React Query's batching. */
-const SHOWN_MS = 50;
-
 /**
  * Answer the latest replanning as never asked for until a change, then as one the coach
  * runs by itself, and its job as running, then as stored once read again.
@@ -297,21 +294,30 @@ describe("ReplanThisWeek", () => {
   });
 
   it("shows nothing of a replanning that ended before the view opened", async () => {
-    let isAnswered = false;
-    apiServer.use(
-      http.get("/api/v1/week-replans/latest", () => HttpResponse.json(storedWeekReplanJob(REASON))),
-    );
-    apiServer.events.on("response:mocked", ({ request }) => {
-      isAnswered ||= request.url.endsWith("/api/v1/week-replans/latest");
+    let isFollowed = false;
+    let tellAnswered: () => void = () => undefined;
+    const isAnswered = new Promise<void>((resolve) => {
+      tellAnswered = resolve;
     });
+    apiServer.use(
+      http.get("/api/v1/week-replans/latest", () => {
+        tellAnswered();
+        return HttpResponse.json(storedWeekReplanJob(REASON));
+      }),
+      http.get("/api/v1/weeks/:week", async () => {
+        await isAnswered;
+        return HttpResponse.json(weekAtVersion(REPLANNED_VERSION, "coach"));
+      }),
+      http.get("/api/v1/week-replans/r-1", () => {
+        isFollowed = true;
+        return HttpResponse.json(storedWeekReplanJob(REASON));
+      }),
+    );
 
     openDaily();
 
-    expect(await replanButton()).toBeEnabled();
-    await waitFor(() => {
-      expect(isAnswered).toBe(true);
-    });
-    await new Promise((resolve) => setTimeout(resolve, SHOWN_MS));
+    expect(await screen.findByText("Version 2, by the coach")).toBeInTheDocument();
+    expect(isFollowed).toBe(false);
     expect(screen.queryByText(REPLANNED)).toBeNull();
     expect(screen.queryByText(REASON)).toBeNull();
   });
