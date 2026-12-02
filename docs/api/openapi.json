@@ -1656,6 +1656,7 @@
           "rules/weekly-running-volume",
           "rules/rest-days",
           "rules/injury-prevention-strength",
+          "rules/week-axis-sessions",
           "plan/shape"
         ],
         "title": "Check",

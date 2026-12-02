@@ -13,6 +13,7 @@ import datetime as dt
 from collections.abc import Sequence
 
 from mycoach.activities import SportFamily
+from mycoach.axis_guardrails import axis_supported
 from mycoach.constraints import AthleteConstraints, CommitmentKind
 from mycoach.days import WEEKDAY_ORDER
 from mycoach.facts import Sport
@@ -96,6 +97,7 @@ def check_week(
     notices.extend(volume.notices)
     violations.extend(_rest_days(planned, rules, history))
     violations.extend(_strength(planned, rules, history))
+    violations.extend(axis_supported(plan, rules, first))
     return GuardrailReport(
         violations=sorted(violations, key=_order),
         notices=sorted(notices, key=_order),

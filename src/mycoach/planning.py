@@ -69,8 +69,11 @@ the phase given by the weeks before each race, strength or mobility for the inju
 areas, and how water-polo weighs on running.
 - goal names the axis of the week from the energy systems card: energy_system is \
 the system the week mainly develops or maintains, sport is the sport it targets, or \
-null for a general week across sports. summary says which system, why now, and \
-whether the week builds, consolidates or maintains it, in one or two sentences.
+null for a general week across sports. The sessions support it: an anaerobic_lactic \
+week has a session in lactic_axis_zone, an anaerobic_alactic week one in \
+alactic_axis_zone, an aerobic week none above aerobic_axis_top_zone. summary says \
+which system, why now, and whether the week builds, consolidates or maintains it, in \
+one or two sentences.
 - Write title, purpose, description, rationale and the goal's summary in French, \
 short. description gives the structure, the targets and one feel cue. rationale gives \
 the intent of the week in at most four sentences.
@@ -244,6 +247,12 @@ class RulesContext(BaseModel):
             covers less than a week.
         min_rest_days: Days without any session, coached or fixed.
         min_strength_sessions: Strength or mobility sessions a week.
+        lactic_axis_zone: A week whose axis is anaerobic lactic has a session in this
+            zone.
+        alactic_axis_zone: A week whose axis is anaerobic alactic has a session in this
+            zone.
+        aerobic_axis_top_zone: A week whose axis is aerobic has no session above this
+            zone.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -261,6 +270,9 @@ class RulesContext(BaseModel):
     max_running_km_this_week: float
     min_rest_days: int
     min_strength_sessions: int
+    lactic_axis_zone: int
+    alactic_axis_zone: int
+    aerobic_axis_top_zone: int
 
 
 class PlanningContext(BaseModel):
@@ -441,6 +453,9 @@ def build_context(
             max_running_km_this_week=weekly_cap_km(baseline, rules),
             min_rest_days=rules.rest_days.min_rest_days,
             min_strength_sessions=rules.strength.min_sessions,
+            lactic_axis_zone=rules.axis.lactic_zone,
+            alactic_axis_zone=rules.axis.alactic_zone,
+            aerobic_axis_top_zone=rules.axis.aerobic_top_zone,
         ),
         knowledge=list(knowledge),
     )

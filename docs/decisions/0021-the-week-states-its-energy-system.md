@@ -32,4 +32,5 @@ Option 1, chosen by the athlete on 2026-12-01, with the axis they defined: the e
 
 - The daily view shows the goal above the days; a plan stored before this change shows that it has none.
 - The goal is not checked against the sessions yet: a lactic axis without a zone 6 session would be stored. A guardrail can be added once the card is reviewed (issue #109).
+- Update, 2026-12-02: the athlete reviewed the card, and `rules/week-axis-sessions.toml` now checks the goal against the sessions: a lactic week needs a zone 6 session, an alactic week a zone 7 session, and an aerobic week has none above zone 5. A week that breaks it goes back to the model to repair. The recordings were made again, and the scenario of a memory change during a proposal now uses the morning of Monday, where the new answer places its session.
 - The planning and replanning recordings were made again; the scenario of a memory change during a proposal now uses the evening of Monday, where the new answer places its session.

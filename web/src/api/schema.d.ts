@@ -789,7 +789,7 @@ export interface components {
          * @description What a finding concerns: a rule file or the athlete's constraints.
          * @enum {string}
          */
-        Check: "constraints/commitments" | "constraints/availability" | "rules/hard-session-cap" | "rules/water-polo-match-recovery" | "rules/running-session-spike" | "rules/weekly-running-volume" | "rules/rest-days" | "rules/injury-prevention-strength" | "plan/shape";
+        Check: "constraints/commitments" | "constraints/availability" | "rules/hard-session-cap" | "rules/water-polo-match-recovery" | "rules/running-session-spike" | "rules/weekly-running-volume" | "rules/rest-days" | "rules/injury-prevention-strength" | "rules/week-axis-sessions" | "plan/shape";
         /**
          * CheckInFact
          * @description How the athlete feels, on the day of the message.
