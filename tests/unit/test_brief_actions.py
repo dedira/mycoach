@@ -124,3 +124,12 @@ def test_a_tap_sent_again_after_the_week_was_replanned_gets_its_answer(data_dir:
     again = mark_skipped(tap)
 
     assert (again.fact, again.recorded) == (first.fact, False)
+
+
+def test_a_done_tap_sent_again_with_another_effort_is_refused(data_dir: Path) -> None:
+    """The same tap cannot record two efforts."""
+    tap_id = uuid.uuid4()
+    mark_done(DoneTap(tap_id=tap_id, version=1, index=0, effort=EFFORT))
+
+    with pytest.raises(TapReusedError):
+        mark_done(DoneTap(tap_id=tap_id, version=1, index=0, effort=EFFORT + 1))

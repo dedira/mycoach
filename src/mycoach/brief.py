@@ -212,9 +212,9 @@ def _states(
 ) -> list[SessionState]:
     """Tell where each session of today stands.
 
-    The sessions done today are matched to the planned ones of their sport family in the
-    plan's order, one each, so two sessions of a family are done one at a time. A session
-    done wins over its skip: the athlete did it after all.
+    The sessions done today are matched to the planned ones of their sport family one
+    each, in the plan's order, first to those not skipped, then to the skipped ones: a
+    session done beyond the others of its family is a skipped one done after all.
 
     Args:
         sessions: Today's planned sessions, in the version's order.
@@ -227,15 +227,14 @@ def _states(
     left: dict[SportFamily | None, int] = {}
     for done in done_today:
         left[done.sport_family] = left.get(done.sport_family, 0) + 1
-    states: list[SessionState] = []
-    for planned in sessions:
-        family = FACT_SPORT_FAMILIES[planned.sport]
-        is_done = left.get(family, 0) > 0
-        if is_done:
+    is_skipped = [(s.sport, s.slot) in skipped for s in sessions]
+    states = [SessionState.SKIPPED if skip else SessionState.PLANNED for skip in is_skipped]
+    order = [place for place, skip in enumerate(is_skipped) if not skip] + [
+        place for place, skip in enumerate(is_skipped) if skip
+    ]
+    for place in order:
+        family = FACT_SPORT_FAMILIES[sessions[place].sport]
+        if left.get(family, 0) > 0:
             left[family] -= 1
-            states.append(SessionState.DONE)
-        elif (planned.sport, planned.slot) in skipped:
-            states.append(SessionState.SKIPPED)
-        else:
-            states.append(SessionState.PLANNED)
+            states[place] = SessionState.DONE
     return states

@@ -166,12 +166,27 @@ def test_two_sessions_of_one_family_are_done_or_skipped_one_at_a_time() -> None:
     assert [s.state for s in skipped_one.sessions] == [SessionState.PLANNED, SessionState.SKIPPED]
 
 
-def test_a_session_skipped_then_done_is_done() -> None:
-    """The athlete skipped the road ride, then rode after all: it is done."""
+def test_a_ride_done_goes_to_the_ride_not_skipped() -> None:
+    """The morning ride skipped, one ride done: the evening ride is done, not the skipped one."""
     skip = SkippedSessionFact(
         message_id="tap", day=WEDNESDAY, sport=Sport.ROAD_CYCLING, slot=Slot.MORNING
     )
 
     brief = brief_of(_two_rides(), WEDNESDAY, [_ride_done()], [skip], RULES)
 
-    assert brief.sessions[0].state is SessionState.DONE
+    assert [s.state for s in brief.sessions] == [SessionState.SKIPPED, SessionState.DONE]
+
+
+def test_a_session_skipped_then_done_is_done() -> None:
+    """The only ride of the day skipped, then ridden after all: it is done."""
+    rides = _two_rides()
+    morning_only = rides.model_copy(
+        update={"plan": rides.plan.model_copy(update={"sessions": rides.plan.sessions[:1]})}
+    )
+    skip = SkippedSessionFact(
+        message_id="tap", day=WEDNESDAY, sport=Sport.ROAD_CYCLING, slot=Slot.MORNING
+    )
+
+    brief = brief_of(morning_only, WEDNESDAY, [_ride_done()], [skip], RULES)
+
+    assert [s.state for s in brief.sessions] == [SessionState.DONE]

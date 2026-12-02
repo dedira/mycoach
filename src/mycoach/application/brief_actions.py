@@ -178,7 +178,10 @@ def _record(
             raise TapReusedError(f"what the tap {source} recorded was removed: tap again")
         if earlier:
             [first, *others] = earlier
-            if others or first.kind is not kind:
+            is_same_effort = not isinstance(tap, DoneTap) or (
+                isinstance(first, SessionFact) and first.effort == tap.effort
+            )
+            if others or first.kind is not kind or not is_same_effort:
                 raise TapReusedError(f"the tap {source} already recorded something else")
             return BriefAnswer(fact=first, recorded=False)
         stored = LocalPlanStore(data_directory(), lock).latest(week_start_of(today))

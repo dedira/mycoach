@@ -214,8 +214,9 @@ type Fact = Annotated[
 def standing_skips(facts: Sequence[Fact]) -> list[SkippedSessionFact]:
     """Keep the skipped sessions the athlete did not take back since.
 
-    A skip is taken back by a session of the same day and sport announced or reported
-    after it: the athlete does it after all.
+    A skip is taken back by a session of the same day and sport announced after it: the
+    athlete says they do it after all. A session reported done does not take it back,
+    since it may be another session of that sport that day; the brief tells them apart.
 
     Args:
         facts: Every fact recorded, oldest first.
@@ -228,7 +229,10 @@ def standing_skips(facts: Sequence[Fact]) -> list[SkippedSessionFact]:
         if not isinstance(fact, SkippedSessionFact):
             continue
         is_taken_back = any(
-            isinstance(later, SessionFact) and later.day == fact.day and later.sport is fact.sport
+            isinstance(later, SessionFact)
+            and later.status is SessionStatus.ANNOUNCED
+            and later.day == fact.day
+            and later.sport is fact.sport
             for later in facts[place + 1 :]
         )
         if not is_taken_back:

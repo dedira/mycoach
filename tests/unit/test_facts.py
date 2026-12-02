@@ -25,3 +25,22 @@ def test_a_skip_is_taken_back_by_the_same_session_announced_after_it() -> None:
 
     assert standing_skips([skip, other, run]) == [other]
     assert standing_skips([run, skip]) == [skip]
+
+
+def test_a_session_reported_done_does_not_take_a_skip_back() -> None:
+    """Another run reported that day may be the evening one: the skip still stands."""
+    day = date(2030, 1, 16)
+    skip = SkippedSessionFact(message_id="tap", day=day, sport=Sport.RUNNING, slot=Slot.MORNING)
+    done = SessionFact(
+        message_id="m",
+        status=SessionStatus.REPORTED,
+        day=day,
+        sport=Sport.RUNNING,
+        label=None,
+        duration_minutes=None,
+        intensity=None,
+        effort=3,
+        in_group=None,
+    )
+
+    assert standing_skips([skip, done]) == [skip]
