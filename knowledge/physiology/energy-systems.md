@@ -2,11 +2,11 @@
 id: physiology/energy-systems
 title: Energy systems and the axis of a training week
 domain: physiology
-status: draft
+status: reviewed
 evidence: strong
 applies_to: [running, trail, cycling, swimming, water-polo, strength]
 related: [principles/intensity-zones-and-session-types, principles/intensity-distribution, principles/periodisation-double-peak, disciplines/water-polo-demands]
-last_reviewed: null
+last_reviewed: 2026-12-02
 ---
 
 # Energy systems and the axis of a training week
