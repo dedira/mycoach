@@ -8,6 +8,7 @@ import type { KeyboardEvent, ReactNode } from "react";
 import { useState } from "react";
 
 import { api, MEMORY_PATH } from "@/api/client";
+import { useChatPrompt } from "@/chat/ChatPrompt";
 import { cn } from "@/lib/utils";
 
 /** Said in the memory's tab when the memory could not be read. */
@@ -45,6 +46,13 @@ export function CoachTabs({
   readonly recorded: ReactNode;
 }) {
   const [shown, setShown] = useState<Tab>("chat");
+  const { request } = useChatPrompt();
+  const [answered, setAnswered] = useState(request?.number ?? 0);
+  const isNewRequest = request !== null && request.number !== answered;
+  if (isNewRequest) {
+    setAnswered(request.number);
+    setShown("chat");
+  }
   const panels: Readonly<Record<Tab, ReactNode>> = { chat, memory, recorded };
 
   /**

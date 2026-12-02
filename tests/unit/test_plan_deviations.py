@@ -5,11 +5,13 @@ from pathlib import Path
 
 from mycoach.activities import SportFamily
 from mycoach.constraints import AthleteConstraints
+from mycoach.days import Slot
 from mycoach.facts import (
     Fact,
     Intensity,
     SessionFact,
     SessionStatus,
+    SkippedSessionFact,
     Sport,
     UnavailabilityFact,
 )
@@ -263,3 +265,17 @@ def test_a_broken_rule_on_the_days_to_come_is_a_deviation() -> None:
     assert found.day == day_of_week(4)
     assert Check.AVAILABILITY in found.detail
     assert "too long" not in found.detail
+
+
+def test_a_session_to_come_skipped_from_the_brief_is_a_deviation() -> None:
+    """Friday's run skipped: a deviation of Friday; one skipped on a past day is not."""
+    facts: list[Fact] = [
+        SkippedSessionFact(
+            message_id="tap", day=day_of_week(4), sport=Sport.RUNNING, slot=Slot.MORNING
+        ),
+        SkippedSessionFact(
+            message_id="old", day=day_of_week(0), sport=Sport.RUNNING, slot=Slot.MORNING
+        ),
+    ]
+
+    assert _triggers(facts=facts) == [(Trigger.SKIPPED_SESSION, day_of_week(4))]

@@ -770,6 +770,164 @@
         }
       }
     },
+    "/api/v1/today/sessions/done": {
+      "post": {
+        "summary": "Mark Session Done",
+        "description": "Record a session of today as done, with the effort the athlete gave.\n\nArgs:\n    tap: The tap.\n    request: The request, for the application's jobs.\n\nReturns:\n    The reported session, or the one the same tap recorded before.",
+        "operationId": "mark_session_done",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DoneTap"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BriefAnswer"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No session of today has this place in the version named",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The week was planned again since the brief was read, or the tap recorded another fact",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The body holds no tap identifier, version, place or effort",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Another write held the lock too long: try again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server cannot read or write its files, or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/today/sessions/skip": {
+      "post": {
+        "summary": "Skip Session",
+        "description": "Record a session of today as skipped; the week is planned again for it.\n\nArgs:\n    tap: The tap.\n    request: The request, for the application's jobs.\n\nReturns:\n    The skipped session, or the one the same tap recorded before.",
+        "operationId": "skip_session",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BriefTap"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BriefAnswer"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No session of today has this place in the version named",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The week was planned again since the brief was read, or the tap recorded another fact",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The body holds no tap identifier, version, place or effort",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Another write held the lock too long: try again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server cannot read or write its files, or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/week-proposals": {
       "post": {
         "summary": "Start Next Week Proposal",
@@ -1688,6 +1846,49 @@
         "title": "ActivityPage",
         "description": "One page of the recorded activities, newest first.\n\nAttributes:\n    activities: The activities of the page.\n    page: Number of the page, the newest activities on page 1.\n    page_count: Pages in all, at least 1.\n    total: Recorded activities in all.\n    first_day: Day of the oldest recorded activity, None when there is none.\n    effort_bands: The efforts of the 0 to 10 scale each level covers, so a client\n        shows an effort's level as the coach counts it."
       },
+      "AnnouncedToday": {
+        "properties": {
+          "sport": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Sport"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "duration_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Minutes"
+          },
+          "intensity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Intensity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "sport",
+          "duration_minutes",
+          "intensity"
+        ],
+        "title": "AnnouncedToday",
+        "description": "A session the athlete announced for today, without their words for it.\n\nAttributes:\n    sport: Its sport, None when not said.\n    duration_minutes: Its duration, None when not said.\n    intensity: Its intensity, None when not said."
+      },
       "AthleteConstraints": {
         "properties": {
           "schema_version": {
@@ -1852,6 +2053,136 @@
         ],
         "title": "AvailabilityUpdate",
         "description": "The usual time the athlete has on one weekday.\n\nAttributes:\n    kind: Always \"availability\".\n    weekday: The day.\n    minutes: Minutes besides fixed commitments, None when not given.\n    slots: Parts of the day when it is possible."
+      },
+      "BriefAnswer": {
+        "properties": {
+          "fact": {
+            "$ref": "#/components/schemas/Fact"
+          },
+          "recorded": {
+            "type": "boolean",
+            "title": "Recorded"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fact",
+          "recorded"
+        ],
+        "title": "BriefAnswer",
+        "description": "What a tap on the brief recorded.\n\nAttributes:\n    fact: The fact recorded.\n    recorded: False when the same tap had already recorded it."
+      },
+      "BriefSession": {
+        "properties": {
+          "index": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Index"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "sport": {
+            "$ref": "#/components/schemas/Sport"
+          },
+          "slot": {
+            "$ref": "#/components/schemas/Slot"
+          },
+          "zone": {
+            "type": "integer",
+            "enum": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "title": "Zone"
+          },
+          "band": {
+            "$ref": "#/components/schemas/Intensity"
+          },
+          "duration_minutes": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Duration Minutes"
+          },
+          "distance_km": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance Km"
+          },
+          "is_key": {
+            "type": "boolean",
+            "title": "Is Key"
+          },
+          "purpose": {
+            "type": "string",
+            "title": "Purpose"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "state": {
+            "$ref": "#/components/schemas/SessionState"
+          }
+        },
+        "type": "object",
+        "required": [
+          "index",
+          "title",
+          "sport",
+          "slot",
+          "zone",
+          "band",
+          "duration_minutes",
+          "distance_km",
+          "is_key",
+          "purpose",
+          "description",
+          "state"
+        ],
+        "title": "BriefSession",
+        "description": "One coached session of today, as the brief shows it.\n\nAttributes:\n    index: Its place among today's sessions of the version, which the actions name.\n    title: Short name.\n    sport: Its sport.\n    slot: Part of the day.\n    zone: Main zone.\n    band: Effort band of that zone.\n    duration_minutes: Planned duration.\n    distance_km: Planned distance, None when not planned.\n    is_key: True for a session the week is built around.\n    purpose: Why it is in the week.\n    description: Structure, targets and a feel cue.\n    state: Still planned, done or skipped."
+      },
+      "BriefTap": {
+        "properties": {
+          "tap_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tap Id"
+          },
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Version"
+          },
+          "index": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Index"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tap_id",
+          "version",
+          "index"
+        ],
+        "title": "BriefTap",
+        "description": "A tap on a session of the brief.\n\nAttributes:\n    tap_id: Identifier the client draws for the tap, the same when sent again.\n    version: Version of the week the brief came from.\n    index: Place of the session among today's sessions of that version."
       },
       "ChangedInput": {
         "type": "string",
@@ -2175,10 +2506,104 @@
         "title": "Debrief",
         "description": "Activities of the short window that wait for the athlete's effort.\n\nAttributes:\n    to_ask: Activities an answer can reach, newest day first.\n    estimated: Activities whose effort was estimated from heart rate, power or pace,\n        which an answer or a tap can still correct, newest day first; they are not\n        asked.\n    cannot_reach: Activities without the athlete's effort that no answer or tap can\n        reach yet, whether their effort is unknown or estimated, newest day first.\n    ask: The question asking their efforts, with an example; `None` when there is\n        no activity to ask about.\n    answer_words: The athlete's word for the sport family of each activity to ask\n        about, the one an answer uses to reach it."
       },
+      "DoneTap": {
+        "properties": {
+          "tap_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tap Id"
+          },
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Version"
+          },
+          "index": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Index"
+          },
+          "effort": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Effort"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tap_id",
+          "version",
+          "index",
+          "effort"
+        ],
+        "title": "DoneTap",
+        "description": "A session marked done from the brief, with the effort the athlete gave.\n\nAttributes:\n    effort: The effort, from 1 to 10."
+      },
+      "DoneToday": {
+        "properties": {
+          "sport": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sport"
+          },
+          "duration_minutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Minutes"
+          },
+          "effort": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effort"
+          },
+          "effort_source": {
+            "$ref": "#/components/schemas/EffortSource"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sport",
+          "duration_minutes",
+          "effort",
+          "effort_source"
+        ],
+        "title": "DoneToday",
+        "description": "A session recorded or reported today.\n\nAttributes:\n    sport: Its sport key, None when the athlete named none.\n    duration_minutes: Its duration, None when unknown.\n    effort: Its effort, None when unknown.\n    effort_source: Where that effort comes from."
+      },
       "DueToday": {
         "properties": {
           "summary": {
             "$ref": "#/components/schemas/LoadSummary"
+          },
+          "brief": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TodayBrief"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "debrief": {
             "$ref": "#/components/schemas/Debrief"
@@ -2194,11 +2619,12 @@
         "type": "object",
         "required": [
           "summary",
+          "brief",
           "debrief",
           "effort_bands"
         ],
         "title": "DueToday",
-        "description": "What is due today.\n\nAttributes:\n    summary: The load up to today.\n    debrief: The activities waiting for an effort.\n    effort_bands: The efforts of the 0 to 10 scale each level covers, so a client\n        shows an effort's level as the coach counts it."
+        "description": "What is due today.\n\nAttributes:\n    summary: The load up to today.\n    brief: Today's sessions in the latest version of the week, and why; None when\n        the current week has no plan.\n    debrief: The activities waiting for an effort.\n    effort_bands: The efforts of the 0 to 10 scale each level covers, so a client\n        shows an effort's level as the coach counts it."
       },
       "EffortQuestion": {
         "properties": {
@@ -2366,6 +2792,9 @@
           },
           {
             "$ref": "#/components/schemas/UnavailabilityFact"
+          },
+          {
+            "$ref": "#/components/schemas/SkippedSessionFact"
           }
         ],
         "discriminator": {
@@ -2373,6 +2802,7 @@
           "mapping": {
             "check_in": "#/components/schemas/CheckInFact",
             "session": "#/components/schemas/SessionFact",
+            "skipped_session": "#/components/schemas/SkippedSessionFact",
             "unavailability": "#/components/schemas/UnavailabilityFact"
           }
         }
@@ -4123,6 +4553,16 @@
         "title": "SessionLoad",
         "description": "The load of one session.\n\nAttributes:\n    day: Day of the session.\n    sport: Sport key of the activity, or the sport the athlete named; None when the\n        athlete named none.\n    sport_family: Broad sport group of that sport, None when the athlete named none.\n    on_foot: True for running, trail or hiking.\n    is_run: True for running or trail, the only activities the spike flag compares.\n    origin: Recorded by a device, or only reported by the athlete.\n    activity_id: Identifier of the recorded activity, if any.\n    duration_minutes: Duration, None when the athlete did not give it.\n    effort: Effort on the 0 to 10 scale, None when unknown.\n    effort_source: Rated by the athlete, taken from a verbal level, estimated from\n        the average heart rate, or unknown.\n    lowest_effort: Lowest effort a verbal level or the estimated band may mean,\n        None otherwise.\n    highest_effort: Highest effort a verbal level or the estimated band may mean,\n        None otherwise.\n    systemic_load: Duration x effort (sRPE), None when either is unknown.\n    trimp: Banister heart rate impulse of this session alone, never summed across\n        sports. None without heart rate or profile.\n    heart_rate_outside_profile: True when the average heart rate lies outside the\n        profile's reserve, which points to a wrong profile.\n    distance_km: Distance on foot.\n    elevation_gain_m: Elevation gain on foot.\n    elevation_loss_m: Elevation loss on foot."
       },
+      "SessionState": {
+        "type": "string",
+        "enum": [
+          "planned",
+          "done",
+          "skipped"
+        ],
+        "title": "SessionState",
+        "description": "Where a session of today stands."
+      },
       "SessionStatus": {
         "type": "string",
         "enum": [
@@ -4131,6 +4571,40 @@
         ],
         "title": "SessionStatus",
         "description": "Whether the athlete announces a session or reports one already done."
+      },
+      "SkippedSessionFact": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "skipped_session",
+            "title": "Kind",
+            "default": "skipped_session"
+          },
+          "message_id": {
+            "type": "string",
+            "title": "Message Id"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "sport": {
+            "$ref": "#/components/schemas/Sport"
+          },
+          "slot": {
+            "$ref": "#/components/schemas/Slot"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message_id",
+          "day",
+          "sport",
+          "slot"
+        ],
+        "title": "SkippedSessionFact",
+        "description": "A planned session the athlete said they skip, from the brief of the day.\n\nOnly that session falls: the day stays available for another one. The session is\nnamed by its sport and part of the day, so another session of the same sport family\nthat day stays as it was.\n\nAttributes:\n    kind: Always `FactKind.SKIPPED_SESSION`.\n    message_id: The tap that skipped it.\n    day: Its day.\n    sport: Its sport, as planned.\n    slot: Its part of the day, as planned."
       },
       "SleepQuality": {
         "type": "string",
@@ -4250,6 +4724,79 @@
         ],
         "title": "StoredPlan",
         "description": "One version of a week's plan.\n\nAttributes:\n    version: 1 for the first version of the week, then one more each time.\n    created_at: When it was stored, with the time zone.\n    author: Who made it.\n    plan: The plan."
+      },
+      "TodayBrief": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "plan_version": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Plan Version"
+          },
+          "plan_author": {
+            "$ref": "#/components/schemas/PlanAuthor"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/BriefSession"
+            },
+            "type": "array",
+            "title": "Sessions"
+          },
+          "commitments": {
+            "items": {
+              "$ref": "#/components/schemas/PlannedCommitment"
+            },
+            "type": "array",
+            "title": "Commitments"
+          },
+          "rationale": {
+            "type": "string",
+            "title": "Rationale"
+          },
+          "goal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WeekGoal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "done": {
+            "items": {
+              "$ref": "#/components/schemas/DoneToday"
+            },
+            "type": "array",
+            "title": "Done"
+          },
+          "announced": {
+            "items": {
+              "$ref": "#/components/schemas/AnnouncedToday"
+            },
+            "type": "array",
+            "title": "Announced"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "plan_version",
+          "plan_author",
+          "sessions",
+          "commitments",
+          "rationale",
+          "goal",
+          "done",
+          "announced"
+        ],
+        "title": "TodayBrief",
+        "description": "The brief of the day.\n\nAttributes:\n    day: Today.\n    plan_version: Version of the week it comes from, which the actions name.\n    plan_author: Who made that version.\n    sessions: Today's coached sessions, in the version's order.\n    commitments: Today's fixed commitments.\n    rationale: The intent of the week, in the coach's words.\n    goal: What the week is for, None for a plan stored before plans had a goal.\n    done: Sessions recorded or reported today.\n    announced: Sessions announced for today."
       },
       "TokenUsage": {
         "properties": {

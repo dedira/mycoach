@@ -11,7 +11,8 @@ athlete's choice, recorded in ADR 0022:
 - an effort the athlete gave, rated or as a level, outside the band of the zone planned
   for that session, harder or easier;
 - a rule the current version breaks on the days to come after a memory change, read
-  from the guardrail report.
+  from the guardrail report;
+- a session to come skipped from the brief of the day, the day staying available.
 
 Efforts estimated from a device are left out: only what the athlete said counts.
 """
@@ -22,7 +23,14 @@ from enum import StrEnum
 from pydantic import BaseModel, ConfigDict
 
 from mycoach.activities import SportFamily
-from mycoach.facts import Fact, Intensity, SessionFact, SessionStatus, UnavailabilityFact
+from mycoach.facts import (
+    Fact,
+    Intensity,
+    SessionFact,
+    SessionStatus,
+    UnavailabilityFact,
+    standing_skips,
+)
 from mycoach.guardrail_report import GuardrailReport, when
 from mycoach.load import FACT_SPORT_FAMILIES, EffortSource, SessionLoad
 from mycoach.planning_rules import PlanningRules
@@ -40,6 +48,7 @@ class Trigger(StrEnum):
     UNPLANNED_SESSION = "unplanned_session"
     EFFORT_OUTSIDE_BAND = "effort_outside_band"
     RULE_BROKEN = "rule_broken"
+    SKIPPED_SESSION = "skipped_session"
 
 
 class Deviation(BaseModel):
@@ -103,6 +112,7 @@ def deviations(
             *_unavailable_days(state),
             *_done_sessions(state, rules, anchors),
             *_announced_sessions(state, rules, anchors),
+            *_skipped_sessions(state),
         ]
     )
 
@@ -287,3 +297,26 @@ def _announced_sessions(
         if departure is not None:
             found.append(departure)
     return found
+
+
+def _skipped_sessions(state: WeekState) -> list[Deviation]:
+    """Find the sessions to come the athlete skipped that the plan still holds.
+
+    Args:
+        state: The plan and the facts.
+
+    Returns:
+        One deviation per session skipped, by day, sport and part of the day.
+    """
+    skipped = {
+        (f.day, f.sport, f.slot) for f in standing_skips(state.facts) if f.day >= state.plans_from
+    }
+    planned = {(s.day, s.sport, s.slot) for s in state.plan.sessions}
+    return [
+        Deviation(
+            trigger=Trigger.SKIPPED_SESSION,
+            day=day,
+            detail=f"the {sport} session of the {slot} of {day:%A} skipped",
+        )
+        for day, sport, slot in sorted(skipped & planned)
+    ]

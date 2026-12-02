@@ -1,12 +1,13 @@
 """Unit tests for planning the rest of the current week again, with a scripted model."""
 
 import json
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
 from mycoach.constraints import AthleteConstraints
-from mycoach.days import Weekday
-from mycoach.facts import Intensity, SessionFact, SessionStatus, Sport
+from mycoach.days import Slot, Weekday
+from mycoach.facts import Fact, Intensity, SessionFact, SessionStatus, SkippedSessionFact, Sport
 from mycoach.guardrail_report import Check, History, WeekSoFar
 from mycoach.guardrails import check_week
 from mycoach.model_gateway import ModelGateway
@@ -136,13 +137,17 @@ def _whole() -> PlanningContext:
     )
 
 
-def _context() -> ReplanningContext:
+def _context(extra: Sequence[Fact] = ()) -> ReplanningContext:
     """Build the context of the invented week planned again on its Wednesday.
+
+    Args:
+        extra: Facts recorded besides the announced sessions.
 
     Returns:
         The context.
     """
-    return build_replanning_context(_whole(), WEDNESDAY, SO_FAR, [ANNOUNCED, EARLIER], PREVIOUS)
+    facts = [ANNOUNCED, EARLIER, *extra]
+    return build_replanning_context(_whole(), WEDNESDAY, SO_FAR, facts, PREVIOUS)
 
 
 def _ride(weekday: str, sport: str = "indoor_cycling") -> dict[str, Any]:
@@ -169,12 +174,15 @@ def _ride(weekday: str, sport: str = "indoor_cycling") -> dict[str, Any]:
     }
 
 
-def _replan(tmp_path: Path, *answers: list[dict[str, Any]]) -> tuple[Proposal, ScriptedModel]:
+def _replan(
+    tmp_path: Path, *answers: list[dict[str, Any]], extra: Sequence[Fact] = ()
+) -> tuple[Proposal, ScriptedModel]:
     """Plan the invented week again from Wednesday with scripted answers.
 
     Args:
         tmp_path: Folder for the usage log.
         *answers: Sessions of each answer of the model, in order.
+        extra: Facts recorded besides the announced sessions.
 
     Returns:
         The proposal and the model.
@@ -203,7 +211,7 @@ def _replan(tmp_path: Path, *answers: list[dict[str, Any]]) -> tuple[Proposal, S
         return check_week(plan, CONSTRAINTS, RULES, SPIKE, HISTORY)
 
     commitments = commitments_on(CONSTRAINTS, week_days(MONDAY))
-    proposal = replan_week(_context(), WEDNESDAY, PREVIOUS, commitments, gateway, check)
+    proposal = replan_week(_context(extra), WEDNESDAY, PREVIOUS, commitments, gateway, check)
     return proposal, model
 
 
@@ -344,3 +352,44 @@ def test_the_running_still_planned_today_is_told_apart_from_the_running_done() -
     assert (done.running_km, done.running_km_still_planned_today) == (10, 6)
     assert done.runs_without_distance == 1
     assert done.running_km_left_this_week == context.rules.max_running_km_this_week - 16
+
+
+SKIPPED_RIDE = SkippedSessionFact(
+    message_id="tap", day=WEDNESDAY, sport=Sport.INDOOR_CYCLING, slot=Slot.MORNING
+)
+"""The ride of Wednesday, skipped from the brief."""
+
+
+def test_a_skipped_session_is_told_to_the_model() -> None:
+    """The model sees the ride skipped on Wednesday, and nothing of the tap."""
+    context = _context([SKIPPED_RIDE])
+
+    assert [(s.weekday, s.sport) for s in context.skipped_sessions] == [
+        (Weekday.WEDNESDAY, Sport.INDOOR_CYCLING)
+    ]
+    assert "tap" not in context.model_dump_json()
+
+
+def test_a_skipped_session_planned_again_on_its_day_goes_back_to_the_model(
+    tmp_path: Path,
+) -> None:
+    """A ride placed again on the Wednesday it was skipped is refused, then moved."""
+    proposal, model = _replan(
+        tmp_path, [_ride("wednesday")], [_ride("thursday")], extra=[SKIPPED_RIDE]
+    )
+
+    assert proposal.plan is not None
+    assert [a.violations[0].check for a in proposal.attempts[:1]] == [Check.PLAN_SHAPE]
+    assert "skipped" in model.received[1][-1].content
+
+
+def test_a_session_of_the_skipped_sport_in_another_part_of_the_day_is_kept(
+    tmp_path: Path,
+) -> None:
+    """The morning ride skipped, an evening ride that day is not refused."""
+    evening = {**_ride("wednesday"), "slot": "evening"}
+
+    proposal, _ = _replan(tmp_path, [evening], extra=[SKIPPED_RIDE])
+
+    assert proposal.plan is not None
+    assert len(proposal.attempts) == 1

@@ -3,12 +3,13 @@
  * proposes. It opens on the coach's debrief question, when activities wait for their
  * effort, then the last message sent, and adds each message sent from it.
  */
-import { useRef, useState, type SubmitEvent } from "react";
+import { useEffect, useRef, useState, type SubmitEvent } from "react";
 
 import { api } from "../api/client";
 import { isProblem, NOT_FOUND } from "../api/errors";
 import type { components } from "../api/schema";
 import { FAILED_KEY, MAY_HAVE_ARRIVED_KEY, useKeptAttempt } from "../chat/attempts";
+import { useChatPrompt } from "../chat/ChatPrompt";
 import { DebriefQuestion } from "../chat/DebriefQuestion";
 import { Exchange } from "../chat/Exchange";
 import { newClientId } from "../api/clientId";
@@ -119,6 +120,24 @@ function LastMessage({ hiddenJobs }: { readonly hiddenJobs: readonly string[] })
  */
 function Composer({ onSent }: { readonly onSent: (message: SentMessage) => void }) {
   const [text, setText] = useState("");
+  const box = useRef<HTMLTextAreaElement>(null);
+  const { request } = useChatPrompt();
+  const [taken, setTaken] = useState(request?.number ?? 0);
+  const [focusAsked, setFocusAsked] = useState(0);
+  const isNewRequest = request !== null && request.number !== taken;
+  if (isNewRequest) {
+    setTaken(request.number);
+    setFocusAsked(request.number);
+    const hasDraft = text.trim().length > 0;
+    const isAlreadyPrefixed = text.startsWith(request.words);
+    const prefixed = hasDraft ? `${request.words}${text}` : request.words;
+    setText(isAlreadyPrefixed ? text : prefixed);
+  }
+  useEffect(() => {
+    if (focusAsked > 0) {
+      box.current?.focus();
+    }
+  }, [focusAsked]);
   const [failed, setFailed] = useKeptAttempt(FAILED_KEY);
   const [mayHaveArrived, setMayHaveArrived] = useKeptAttempt(MAY_HAVE_ARRIVED_KEY);
   const send = api.useMutation("post", "/api/v1/messages");
@@ -219,6 +238,7 @@ function Composer({ onSent }: { readonly onSent: (message: SentMessage) => void 
         Message to the coach
       </label>
       <Textarea
+        ref={box}
         id="message"
         placeholder="Write to the coach: a session, how you feel, a change of plan"
         value={text}

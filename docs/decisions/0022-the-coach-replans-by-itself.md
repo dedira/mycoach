@@ -38,6 +38,7 @@ The athlete chose on 2026-12-02.
 
 - A deviation names a rule broken by its check and day, not the figures of its reason, so a day that breaks a rule a little more after a memory change asks for nothing new.
 - A replanning that stores a version between the two reads of a change of another kind compares two plans: at most one extra replanning, or rarely a missed one.
+- Update, 2026-12-02 (#97, ADR 0024): a session to come skipped from the brief of the day is a fifth trigger.
 - No coaching threshold is added: the bands come from existing rules.
 - A change may now cost one paid call without the athlete asking; the log names the deviations that caused it.
 - The replanning request is unchanged: the model sees the new inputs, not the trigger.

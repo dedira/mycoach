@@ -4,11 +4,14 @@ Every fact points to the message it came from. A detail the athlete did not give
 `None`: it is never filled with a default value.
 """
 
+from collections.abc import Sequence
 from datetime import date
 from enum import StrEnum
 from typing import Annotated, Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, PositiveInt
+
+from mycoach.days import Slot
 
 MIN_EFFORT = 1
 """Lowest rating of perceived exertion, on the usual 1 to 10 scale."""
@@ -75,6 +78,7 @@ class FactKind(StrEnum):
     SESSION = "session"
     CHECK_IN = "check_in"
     UNAVAILABILITY = "unavailability"
+    SKIPPED_SESSION = "skipped_session"
 
 
 class AthleteMessage(BaseModel):
@@ -176,5 +180,61 @@ class UnavailabilityFact(BaseModel):
     day: date
 
 
-type Fact = Annotated[SessionFact | CheckInFact | UnavailabilityFact, Field(discriminator="kind")]
+class SkippedSessionFact(BaseModel):
+    """A planned session the athlete said they skip, from the brief of the day.
+
+    Only that session falls: the day stays available for another one. The session is
+    named by its sport and part of the day, so another session of the same sport family
+    that day stays as it was.
+
+    Attributes:
+        kind: Always `FactKind.SKIPPED_SESSION`.
+        message_id: The tap that skipped it.
+        day: Its day.
+        sport: Its sport, as planned.
+        slot: Its part of the day, as planned.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    kind: Literal[FactKind.SKIPPED_SESSION] = FactKind.SKIPPED_SESSION
+    message_id: str
+    day: date
+    sport: Sport
+    slot: Slot
+
+
+type Fact = Annotated[
+    SessionFact | CheckInFact | UnavailabilityFact | SkippedSessionFact,
+    Field(discriminator="kind"),
+]
 """Any recorded fact, told apart by its kind."""
+
+
+def standing_skips(facts: Sequence[Fact]) -> list[SkippedSessionFact]:
+    """Keep the skipped sessions the athlete did not take back since.
+
+    A skip is taken back by a session of the same day and sport announced after it: the
+    athlete says they do it after all. A session reported done does not take it back,
+    since it may be another session of that sport that day; the brief tells them apart.
+
+    Args:
+        facts: Every fact recorded, oldest first.
+
+    Returns:
+        The skips still standing, oldest first.
+    """
+    standing: list[SkippedSessionFact] = []
+    for place, fact in enumerate(facts):
+        if not isinstance(fact, SkippedSessionFact):
+            continue
+        is_taken_back = any(
+            isinstance(later, SessionFact)
+            and later.status is SessionStatus.ANNOUNCED
+            and later.day == fact.day
+            and later.sport is fact.sport
+            for later in facts[place + 1 :]
+        )
+        if not is_taken_back:
+            standing.append(fact)
+    return standing

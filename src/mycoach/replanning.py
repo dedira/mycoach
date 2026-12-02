@@ -12,8 +12,8 @@ from collections.abc import Callable, Sequence
 
 from pydantic import BaseModel, ConfigDict
 
-from mycoach.days import WEEKDAY_ORDER, Weekday
-from mycoach.facts import Fact, Intensity, SessionFact, SessionStatus, Sport
+from mycoach.days import WEEKDAY_ORDER, Slot, Weekday
+from mycoach.facts import Fact, Intensity, SessionFact, SessionStatus, Sport, standing_skips
 from mycoach.guardrail_report import GuardrailReport, WeekSoFar
 from mycoach.model_gateway import ModelGateway
 from mycoach.planning import (
@@ -42,6 +42,9 @@ days and strength sessions already done count towards the week.
 - announced_sessions are sessions the athlete said they will do: plan each one as a \
 coached session on its day, of its sport, around its duration and intensity, unless a \
 rule forbids it.
+- skipped_sessions are planned sessions the athlete said they skip: do not plan a \
+session of that sport again in that part of that day; the day stays available for \
+another session if the week needs one.
 - previous_sessions are the sessions the current version plans from plans_from on. Keep \
 them unless the new inputs call for a change, and change as few as you can.
 - Keep previous_goal for the week unless the new inputs call for another axis; when \
@@ -100,6 +103,22 @@ class AnnouncedSession(BaseModel):
     in_group: bool | None
 
 
+class SkippedSession(BaseModel):
+    """A planned session the athlete skipped.
+
+    Attributes:
+        weekday: Its day.
+        sport: Its sport.
+        slot: Its part of the day.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    weekday: Weekday
+    sport: Sport
+    slot: Slot
+
+
 class ReplanningContext(PlanningContext):
     """Everything the model may use to plan the rest of the current week.
 
@@ -107,6 +126,7 @@ class ReplanningContext(PlanningContext):
         plans_from: First weekday to plan.
         done_this_week: What was done in the days before it.
         announced_sessions: Sessions the athlete announced from that day on.
+        skipped_sessions: Planned sessions the athlete skipped from that day on.
         previous_sessions: Sessions the current version plans from that day on.
         previous_goal: The goal of the current version, None when it has no plan or a
             plan stored before plans had a goal.
@@ -115,6 +135,7 @@ class ReplanningContext(PlanningContext):
     plans_from: Weekday
     done_this_week: DoneThisWeek
     announced_sessions: list[AnnouncedSession]
+    skipped_sessions: list[SkippedSession]
     previous_sessions: list[ProposedSession]
     previous_goal: WeekGoal | None
 
@@ -178,6 +199,11 @@ def build_replanning_context(
             for f in announced
             if f.day is not None
         ],
+        skipped_sessions=[
+            SkippedSession(weekday=_weekday(f.day), sport=f.sport, slot=f.slot)
+            for f in standing_skips(facts)
+            if f.day in to_plan_days
+        ],
         previous_sessions=[
             ProposedSession(weekday=_weekday(s.day), **s.model_dump(exclude={"day"})) for s in kept
         ],
@@ -222,13 +248,22 @@ def replan_week(
             The new version.
 
         Raises:
-            ValueError: A session falls on a day already past.
+            ValueError: A session falls on a day already past, or a session skipped is
+                planned again on its day.
         """
         to_come = [c for c in commitments if c.day >= plans_from]
         planned = to_plan(proposed, context.week_start, to_come)
         early = sorted({f"{s.day:%A}" for s in planned.sessions if s.day < plans_from})
         if early:
             raise ValueError(f"sessions on days already past: {', '.join(early)}")
+        skipped = {(s.weekday, s.sport, s.slot) for s in context.skipped_sessions}
+        again = sorted(
+            f"{s.title} on {s.day:%A} {s.slot}"
+            for s in planned.sessions
+            if (_weekday(s.day), s.sport, s.slot) in skipped
+        )
+        if again:
+            raise ValueError(f"sessions the athlete skipped, planned again: {', '.join(again)}")
         past_sessions = [] if previous is None else previous.sessions
         past_commitments = commitments if previous is None else previous.commitments
         kept_sessions = [s for s in past_sessions if s.day < plans_from]

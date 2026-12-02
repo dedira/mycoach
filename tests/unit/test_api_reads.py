@@ -31,12 +31,13 @@ STORED_AT = dt.datetime(2030, 1, 6, 18, tzinfo=dt.UTC)
 """When the invented plan was stored: the Sunday before its week."""
 
 
-def test_today_gives_the_load_and_the_debrief(client: TestClient) -> None:
-    """What is due today comes with the load it is computed from."""
+def test_today_gives_the_load_the_brief_and_the_debrief(client: TestClient) -> None:
+    """What is due today comes with the load it is computed from; no plan, no brief."""
     response = client.get(f"{API_PREFIX}/today")
 
     assert response.status_code == HTTPStatus.OK
-    assert set(response.json()) == {"summary", "debrief", "effort_bands"}
+    assert set(response.json()) == {"summary", "brief", "debrief", "effort_bands"}
+    assert response.json()["brief"] is None
     assert [r["band"] for r in response.json()["effort_bands"]] == [
         "easy",
         "moderate",

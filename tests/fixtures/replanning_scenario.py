@@ -12,11 +12,19 @@ from pathlib import Path
 from typing import Any
 
 from mycoach.constraints import AthleteConstraints
-from mycoach.facts import Fact, Intensity, SessionFact, SessionStatus, Sport, UnavailabilityFact
+from mycoach.facts import (
+    Fact,
+    Intensity,
+    SessionFact,
+    SessionStatus,
+    SkippedSessionFact,
+    Sport,
+    UnavailabilityFact,
+)
 from mycoach.journal import LocalJournal
 from mycoach.plan_store import LocalPlanStore, PlanAuthor
 from mycoach.planning import ProposedWeek, to_plan
-from mycoach.week_plan import WeekPlan, commitments_on, week_days
+from mycoach.week_plan import PlannedSession, WeekPlan, commitments_on, week_days
 from mycoach.write_lock import WriteLock
 from tests.fixtures import FIXTURES_DIR, load_garmin_payload
 from tests.fixtures.planning import constraints_document
@@ -32,6 +40,9 @@ REPLANNING_RECORDINGS_FILE = FIXTURES_DIR / "mistral" / "replanning.json"
 
 AFTER_IMPORT_RECORDINGS_FILE = FIXTURES_DIR / "mistral" / "replanning_after_import.json"
 """Recorded pairs of the replanning the coach asks by itself after an unplanned ride."""
+
+AFTER_SKIP_RECORDINGS_FILE = FIXTURES_DIR / "mistral" / "replanning_after_skip.json"
+"""Recorded pairs of the replanning the coach asks by itself after a session skipped."""
 
 WEEK_START = SCENARIO_NOON.date() + dt.timedelta(days=1)
 """Monday of the week planned again: the week proposed in the proposal scenario."""
@@ -56,6 +67,9 @@ MILLISECONDS_PER_DAY = 86_400_000
 
 SATURDAY = WEEK_START + dt.timedelta(days=5)
 """The day the athlete cannot train."""
+
+SKIP_TAP = "00000000-0000-4000-8000-00000000c0de"
+"""Tap that skips Wednesday's session when the replanning after it is recorded."""
 
 MESSAGE_ID = "replanning-message"
 """Message the invented facts come from."""
@@ -135,6 +149,29 @@ def unplanned_ride() -> dict[str, Any]:
     return payload
 
 
+def wednesday_session() -> PlannedSession:
+    """Find the session the proposed week plans on its Wednesday, the day of the scenarios.
+
+    Returns:
+        The session.
+    """
+    [session] = [s for s in proposed_plan().sessions if s.day == REPLAN_NOON.date()]
+    return session
+
+
+def skip_wednesday_session(data_dir: Path) -> None:
+    """Record Wednesday's session as skipped, as the brief does.
+
+    Args:
+        data_dir: Data folder of the invented athlete, already prepared.
+    """
+    session = wednesday_session()
+    fact = SkippedSessionFact(
+        message_id=SKIP_TAP, day=REPLAN_NOON.date(), sport=session.sport, slot=session.slot
+    )
+    LocalJournal(data_dir, WriteLock(data_dir)).record_facts([fact])
+
+
 def load_replanning_recordings() -> list[dict[str, Any]]:
     """Load the recorded pairs of the replanning scenarios.
 
@@ -142,6 +179,10 @@ def load_replanning_recordings() -> list[dict[str, Any]]:
         Each recording, with the request sent, the response status and body.
     """
     recordings: list[dict[str, Any]] = []
-    for path in (REPLANNING_RECORDINGS_FILE, AFTER_IMPORT_RECORDINGS_FILE):
+    for path in (
+        REPLANNING_RECORDINGS_FILE,
+        AFTER_IMPORT_RECORDINGS_FILE,
+        AFTER_SKIP_RECORDINGS_FILE,
+    ):
         recordings += json.loads(path.read_text(encoding="utf-8"))
     return recordings

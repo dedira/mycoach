@@ -42,7 +42,7 @@ from mycoach.application.week_inputs import Week
 from mycoach.facts import MAX_EFFORT, MIN_EFFORT, Fact
 
 
-def _problems(*answers: tuple[HTTPStatus, str]) -> dict[int | str, dict[str, Any]]:
+def problems(*answers: tuple[HTTPStatus, str]) -> dict[int | str, dict[str, Any]]:
     """Describe error answers for the OpenAPI document.
 
     Args:
@@ -66,7 +66,7 @@ BUSY = (HTTPStatus.SERVICE_UNAVAILABLE, "Another write held the lock too long: t
 FAILED = (HTTPStatus.INTERNAL_SERVER_ERROR, "The server cannot read or write its files, or failed")
 """Answer of any write when the server cannot do it."""
 
-ACCEPT_ERRORS = _problems(
+ACCEPT_ERRORS = problems(
     NOT_A_PROPOSAL,
     (
         HTTPStatus.CONFLICT,
@@ -79,7 +79,7 @@ ACCEPT_ERRORS = _problems(
 )
 """Error answers of accepting a proposal."""
 
-REJECT_ERRORS = _problems(
+REJECT_ERRORS = problems(
     NOT_A_PROPOSAL,
     (HTTPStatus.CONFLICT, "The proposal was already accepted"),
     NOT_AN_IDENTIFIER,
@@ -88,7 +88,7 @@ REJECT_ERRORS = _problems(
 )
 """Error answers of rejecting a proposal."""
 
-REMOVAL_ERRORS = _problems(
+REMOVAL_ERRORS = problems(
     (
         HTTPStatus.CONFLICT,
         "A fact is no longer where it was listed, already removed for instance: list them again",
@@ -100,7 +100,7 @@ REMOVAL_ERRORS = _problems(
 """Error answers of removing facts."""
 
 
-EFFORT_ERRORS = _problems(
+EFFORT_ERRORS = problems(
     (
         HTTPStatus.NOT_FOUND,
         "No recorded activity that a rating can reach has this identifier",
@@ -167,14 +167,14 @@ class RemovedFactsAnswer(BaseModel):
     facts: list[Fact]
 
 
-ACTIVITY_ERRORS = _problems(
+ACTIVITY_ERRORS = problems(
     (HTTPStatus.NOT_FOUND, "No recorded activity, listed or removed, has this identifier"),
     BUSY,
     FAILED,
 )
 """Error answers of removing an activity, or bringing it back."""
 
-RESTORE_ERRORS = _problems(
+RESTORE_ERRORS = problems(
     (
         HTTPStatus.CONFLICT,
         "The week has no earlier version, the version named is no longer the plan,"

@@ -16,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { DISPLAY_LOCALE, formatKilometres, formatMinutes, parseDay } from "@/format";
 import { cn } from "@/lib/utils";
+import { SPORT_NAMES } from "@/sports";
 
 import { isoDay, weekDays } from "./days";
 import { PlanNextWeek } from "./PlanNextWeek";
@@ -54,20 +55,6 @@ const ENERGY_SYSTEM_NAMES: Readonly<Record<WeekGoal["energy_system"], string>> =
   aerobic: "Aerobic",
   anaerobic_lactic: "Anaerobic lactic",
   anaerobic_alactic: "Anaerobic alactic",
-};
-
-/** The athlete's word for each sport a week can target. */
-const SPORT_NAMES: Readonly<Record<NonNullable<WeekGoal["sport"]>, string>> = {
-  running: "Running",
-  trail_running: "Trail running",
-  hiking: "Hiking",
-  road_cycling: "Road cycling",
-  mountain_biking: "Mountain biking",
-  indoor_cycling: "Indoor cycling",
-  swimming: "Swimming",
-  water_polo: "Water-polo",
-  strength: "Strength",
-  other: "Other sport",
 };
 
 /** Said of a week that works its energy system across sports. */
