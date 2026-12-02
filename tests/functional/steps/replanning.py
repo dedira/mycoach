@@ -12,17 +12,21 @@ from http import HTTPStatus
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pytest
+import respx
 from playwright.sync_api import Page, expect
 from pytest_bdd import given, then, when
 
 from mycoach.api.app import API_PREFIX
+from mycoach.application.fetching import API_KEY_ENV as GARMIN_KEY_ENV
 from mycoach.application.model import API_KEY_ENV
 from mycoach.application.settings import DEFAULT_WEB_DIR, WEB_DIR_ENV
 from mycoach.constraints import AthleteConstraints
 from mycoach.facts import Sport
 from mycoach.job_store import JobStatus
 from mycoach.plan_store import LocalPlanStore, PlanAuthor
+from mycoach.sources.garmin_personal_api import ACTIVITY_SEARCH_PATH, TOKEN_PATH
 from mycoach.week_plan import WeekPlan, commitments_on, week_days, week_start_of
 from mycoach.write_lock import WriteLock
 from tests.fixtures.planning import constraints_document, session
@@ -30,17 +34,20 @@ from tests.fixtures.planning_scenario import PLACEHOLDER_KEY, prepare
 from tests.fixtures.replanning_scenario import (
     REPLAN_NOON,
     SATURDAY,
+    TUESDAY,
+    UNPLANNED_RIDE_ID,
     WEEK_START,
     proposed_plan,
     record_facts,
     store_proposed_plan,
+    unplanned_ride,
 )
 from tests.fixtures.say_run import SayRun
 from tests.fixtures.simulated_mistral import SimulatedMistral
 from tests.functional.daily_view import served_daily_view
-from tests.functional.product import CURRENT_WEEK, WEEK_REPLANS, Product
+from tests.functional.product import CURRENT_WEEK, FETCHES, WEEK_REPLANS, Product
 
-BUILT_SCENARIOS = frozenset({"AC-116", "AC-121", "AC-122", "AC-123"})
+BUILT_SCENARIOS = frozenset({"AC-116", "AC-117", "AC-121", "AC-122", "AC-123"})
 """Scenarios fully built and verified here."""
 
 PAST_DAYS = (WEEK_START, WEEK_START + dt.timedelta(days=1))
@@ -53,9 +60,11 @@ class ReplanRun:
 
     Attributes:
         job: The replanning job, once it ended.
+        fetch: The fetch job, once it ended.
     """
 
     job: dict[str, Any] | None = None
+    fetch: dict[str, Any] | None = None
 
     def result(self) -> dict[str, Any]:
         """Return the outcome of a replanning that ran to its end.
@@ -205,9 +214,6 @@ def changed_days_listed(replan_run: ReplanRun) -> None:
 
 RESTORE = "/weeks/current/restore"
 """Route that brings the previous version of the current week back."""
-
-TUESDAY = WEEK_START + dt.timedelta(days=1)
-"""The day before the Wednesday of the scenarios."""
 
 RIDE_EFFORT = 5
 """Effort the athlete gives the ride: moderate, the band of zone 3."""
@@ -430,3 +436,91 @@ def restore_stays(tmp_path: Path) -> None:
     latest = _store(tmp_path).latest(WEEK_START)
     assert latest is not None
     assert (latest.version, latest.author) == (3, PlanAuthor.ATHLETE)
+
+
+GARMIN_KEY = "replanning-garmin-key"  # pragma: allowlist secret
+"""Personal key of the activity platform set for the scenario."""
+
+GARMIN_TOKEN = "replanning-garmin-token"  # noqa: S105  # nosec B105
+"""Token answered by the simulated token exchange."""
+
+
+@given("a mountain bike ride the plan does not hold is on the activity platform for Tuesday")
+def ride_on_platform(garmin: respx.MockRouter, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Make the simulated platform hold the recorded ride, shifted to Tuesday.
+
+    Args:
+        garmin: Router replacing the activity platform.
+        monkeypatch: Pytest helper to change the environment.
+    """
+    monkeypatch.setenv(GARMIN_KEY_ENV, GARMIN_KEY)
+    payload = unplanned_ride()
+    garmin.post(TOKEN_PATH).respond(HTTPStatus.OK, text=GARMIN_TOKEN)
+
+    def search(request: httpx.Request) -> httpx.Response:
+        """Answer the search with the ride on its first page only.
+
+        Args:
+            request: Search request.
+
+        Returns:
+            The page.
+        """
+        is_first_page = int(request.url.params["start"]) == 0
+        return httpx.Response(HTTPStatus.OK, json=[payload] if is_first_page else [])
+
+    garmin.get(ACTIVITY_SEARCH_PATH).mock(side_effect=search)
+
+
+@when("the athlete fetches their activities")
+def fetches(replan_run: ReplanRun, product: Product) -> None:
+    """Fetch Tuesday's activities and wait until the fetch ends, as the fetch button does.
+
+    No replanning was asked for before, so the one found after comes from the server.
+
+    Args:
+        replan_run: Run of the scenario.
+        product: The product's API.
+    """
+    before = product.client.get(f"{API_PREFIX}{WEEK_REPLANS}/latest")
+    assert before.status_code == HTTPStatus.NOT_FOUND, before.text
+    day = f"{TUESDAY:%Y-%m-%d}"
+    replan_run.fetch = product.run_job(FETCHES, {"since": day, "until": day})
+    assert replan_run.fetch["status"] == JobStatus.SUCCEEDED, replan_run.fetch["failure"]
+
+
+@then("the coach plans the rest of the week again by itself")
+def planned_again_by_itself(
+    tmp_path: Path, replan_run: ReplanRun, product: Product, mistral: SimulatedMistral
+) -> None:
+    """A replanning was asked for without the athlete, and stored a second version.
+
+    Args:
+        tmp_path: Temporary directory of the test.
+        replan_run: Run of the scenario.
+        product: The product's API.
+        mistral: The simulated model, asked once, by that replanning.
+    """
+    latest = product.get(f"{WEEK_REPLANS}/latest")
+    replan_run.job = product.follow(WEEK_REPLANS, latest["job_id"])
+    stored = replan_run.result()["checked"]["stored"]
+    assert (stored["version"], stored["author"]) == (2, PlanAuthor.COACH)
+    assert [v.version for v in _store(tmp_path).versions(WEEK_START)] == [1, 2]
+    assert mistral.requests == 1
+
+
+@then("the new version passes every rule, the ride counted among the days past")
+def passes_with_the_ride(replan_run: ReplanRun, product: Product) -> None:
+    """The week read now has no violation, and the ride is among the activities recorded.
+
+    That the ride counted is proved by the replay itself: the recorded request holds it
+    among the sessions done this week, and only an identical request is answered.
+
+    Args:
+        replan_run: Run of the scenario.
+        product: The product's API.
+    """
+    assert replan_run.result()["checked"]["report"]["violations"] == []
+    assert product.get(CURRENT_WEEK)["checked"]["report"]["violations"] == []
+    listed = product.get("/activities")["activities"]
+    assert str(UNPLANNED_RIDE_ID) in {a["activity_id"] for a in listed}
