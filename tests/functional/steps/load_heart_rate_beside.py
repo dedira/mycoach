@@ -25,6 +25,12 @@ BUILT_SCENARIOS = frozenset({"AC-216", "AC-217", "AC-318"})
 RATING_TAP = "00000000-0000-4000-8000-0000000000a7"
 """Source of the rating the athlete gave the ride."""
 
+SHADOW = "element => getComputedStyle(element).boxShadow"
+"""Reads the computed shadow of an element, where its outline is drawn."""
+
+NO_SHADOW = "none"
+"""The computed shadow of an element without outline."""
+
 RIDE_EFFORT = re.compile(r", Friday .*(Rate|Change) it$")
 """Name of the ride's effort button, which finds its row in the activities table."""
 
@@ -100,13 +106,19 @@ def two_badges(page: Page) -> None:
 
 @then("only the maximal effort estimated from its power is outlined")
 def counted_outlined(page: Page) -> None:
-    """The effort that counts is the one said to count; the heart rate one is said not to.
+    """The badge of the effort that counts has an outline; the heart rate one has none.
+
+    The outline is drawn as an inset shadow, so it is read from the computed style.
 
     Args:
         page: The athlete's browser tab.
     """
     table = page.get_by_role("table", name="Activities")
     row = table.get_by_role("row").filter(has=page.get_by_role("button", name=RIDE_EFFORT))
-    counted = re.compile("Maximal 10 of 10, estimated from power, counts")
-    expect(row.get_by_role("button", name=counted)).to_have_count(1)
-    expect(row.get_by_label("Heart rate: Moderate 5 of 10, does not count")).to_have_count(1)
+    counted = row.get_by_role("button", name=re.compile("estimated from power, counts"))
+    heart_rate = row.get_by_title("Heart rate: Moderate 5 of 10, does not count")
+    counted_badge = counted.get_by_text("Maximal 10")
+    expect(counted_badge).to_have_count(1)
+    expect(heart_rate).to_have_count(1)
+    assert counted_badge.evaluate(SHADOW) != NO_SHADOW
+    assert heart_rate.evaluate(SHADOW) == NO_SHADOW

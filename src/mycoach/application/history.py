@@ -39,8 +39,8 @@ class ListedActivity(BaseModel):
         highest_effort: Highest effort a verbal level or the estimated band may mean,
             None otherwise.
         heart_rate_effort: The effort its average heart rate gives, shown beside the one
-            that counts when another measure or the athlete's rating counts; None without
-            heart rate or profile.
+            that counts when another measure or the athlete's rating counts; None when no
+            band its heart rate can place it in.
         rateable: True when a rating can reach it: it is alone of its family that day,
             in a family of one kind.
     """

@@ -1075,14 +1075,15 @@ describe("DailyScreen", () => {
 
     openDaily();
 
-    expect(
-      await screen.findByRole("button", {
-        name: /^Indoor ride, .*: Maximal 10 of 10, estimated from power, counts\. Change it/,
-      }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByLabelText("Heart rate: Moderate 5 of 10, does not count"),
-    ).toBeInTheDocument();
+    const counted = await screen.findByRole("button", {
+      name: /^Indoor ride, .*: Maximal 10 of 10, estimated from power, counts\. Change it/,
+    });
+    const heartRate = screen.getByTitle("Heart rate: Moderate 5 of 10, does not count");
+    const countedBadge = within(counted).getByText("Maximal 10");
+    expect(countedBadge).toHaveClass("bg-maximal-tint", "ring-maximal-solid");
+    expect(heartRate).toHaveClass("bg-moderate-tint");
+    expect(heartRate.className).not.toMatch(/ring-/);
+    expect(heartRate).toHaveTextContent("Heart rate, does not count:");
   });
 
   it("shows a single badge when the heart rate effort is the one that counts", async () => {
@@ -1105,6 +1106,6 @@ describe("DailyScreen", () => {
     openDaily();
     await screen.findByRole("button", { name: /^Indoor ride, .*counts/ });
 
-    expect(screen.queryByLabelText(/^Heart rate:/)).toBeNull();
+    expect(screen.queryByTitle(/^Heart rate:/)).toBeNull();
   });
 });

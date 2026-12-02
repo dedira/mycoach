@@ -107,6 +107,9 @@ const NO_NAME = "no name";
 /** The word for an unknown effort. */
 const UNKNOWN = "Unknown";
 
+/** What the legend shows in an outlined badge, the look of the effort that counts. */
+const OUTLINED = "Outlined";
+
 /** The source of an effort estimated from heart rate, whose badge then stands alone. */
 const HEART_RATE_SOURCE: EffortSource = "heart_rate";
 
@@ -322,6 +325,10 @@ function Legend({ ranges }: { readonly ranges: readonly EffortRange[] }) {
           </Badge>
         ))}
         <Badge className={UNKNOWN_LOOK}>{UNKNOWN}</Badge>
+        <span className="inline-flex items-center gap-1 text-xs text-zinc-700">
+          <Badge className={cn(TINTS.moderate, OUTLINES.moderate)}>{OUTLINED}</Badge>
+          the effort that counts
+        </span>
       </div>
       <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5">
         <span className="text-xs font-semibold text-zinc-700">Source</span>
@@ -429,14 +436,16 @@ function ActivityRow({
               title="Another activity of this sport that day, or a mixed sport: it cannot be rated yet"
               className="flex min-h-8 items-center"
             >
+              <span className="sr-only">{`${said}:`}</span>
               {badge}
             </span>
           )}
           {isHeartRateApart && (
             <Badge
-              aria-label={`Heart rate: ${TONE_LABELS[heartRate.band]} ${String(heartRate.effort)} of 10, does not count`}
+              title={`Heart rate: ${TONE_LABELS[heartRate.band]} ${String(heartRate.effort)} of 10, does not count`}
               className={cn("gap-1", TINTS[heartRate.band])}
             >
+              <span className="sr-only">Heart rate, does not count:</span>
               {SOURCE_ICONS[HEART_RATE_SOURCE]}
               {`${TONE_LABELS[heartRate.band]} ${String(heartRate.effort)}`}
             </Badge>

@@ -104,7 +104,8 @@ class SessionLoad(BaseModel):
         heart_rate_outside_profile: True when the average heart rate lies outside the
             profile's reserve, which points to a wrong profile.
         heart_rate_effort: The effort its average heart rate gives, shown beside the one
-            that counts and never counted itself; None without heart rate or profile.
+            that counts and never counted itself; None when its heart rate places it in no
+            band.
         distance_km: Distance on foot.
         elevation_gain_m: Elevation gain on foot.
         elevation_loss_m: Elevation loss on foot.

@@ -1513,8 +1513,8 @@ export interface components {
          *         highest_effort: Highest effort a verbal level or the estimated band may mean,
          *             None otherwise.
          *         heart_rate_effort: The effort its average heart rate gives, shown beside the one
-         *             that counts when another measure or the athlete's rating counts; None without
-         *             heart rate or profile.
+         *             that counts when another measure or the athlete's rating counts; None when no
+         *             band its heart rate can place it in.
          *         rateable: True when a rating can reach it: it is alone of its family that day,
          *             in a family of one kind.
          */
@@ -2151,7 +2151,8 @@ export interface components {
          *         heart_rate_outside_profile: True when the average heart rate lies outside the
          *             profile's reserve, which points to a wrong profile.
          *         heart_rate_effort: The effort its average heart rate gives, shown beside the one
-         *             that counts and never counted itself; None without heart rate or profile.
+         *             that counts and never counted itself; None when its heart rate places it in no
+         *             band.
          *         distance_km: Distance on foot.
          *         elevation_gain_m: Elevation gain on foot.
          *         elevation_loss_m: Elevation loss on foot.
