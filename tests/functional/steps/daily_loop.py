@@ -8,9 +8,10 @@ the app from the effort tap steps.
 
 from typing import Any
 
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Page, Response, expect
 from pytest_bdd import parsers, then
 
+from mycoach.api.app import API_PREFIX
 from mycoach.debrief import EFFORT_QUESTION
 from mycoach.sources.garmin_personal_api import parse_activity
 from tests.fixtures import load_garmin_payload
@@ -22,6 +23,18 @@ BUILT_SCENARIOS = frozenset({"AC-306", "AC-307"})
 
 QUESTION = "Coach's question"
 """Accessible name of the debrief question in the chat of the daily view."""
+
+
+def is_today_read(response: Response) -> bool:
+    """Tell whether a response answers the daily view's read of what is due today.
+
+    Args:
+        response: A response the browser received.
+
+    Returns:
+        Whether it answers that read.
+    """
+    return response.url.endswith(f"{API_PREFIX}{TODAY}")
 
 
 def debrief_of(product: Product) -> dict[str, Any]:
@@ -93,3 +106,16 @@ def nothing_due(product: Product) -> None:
     assert debrief["estimated"] == []
     assert debrief["cannot_reach"] == []
     assert debrief["ask"] is None
+
+
+@then("the chat of the daily view no longer asks it once the app is opened again")
+def no_question(page: Page) -> None:
+    """The chat, opened again, shows no debrief question.
+
+    Args:
+        page: The athlete's browser tab, on the daily view.
+    """
+    with page.expect_response(is_today_read):
+        page.reload()
+    expect(page.get_by_label("Message to the coach")).to_be_visible()
+    expect(page.get_by_role("article", name=QUESTION)).to_have_count(0)

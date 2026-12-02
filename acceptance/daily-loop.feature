@@ -33,6 +33,7 @@ Feature: Daily coaching loop
     Then the chat of the daily view gives the example answer "RPE 5 pour le vélo d'hier"
     When the athlete writes "RPE 5 pour le vélo d'hier"
     Then the coach has nothing to debrief
+    And the chat of the daily view no longer asks it once the app is opened again
 
   @AC-302 @N-07 @J-04 @poc @deterministic
   Scenario: A free-text check-in is understood
