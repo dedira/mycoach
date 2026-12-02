@@ -580,6 +580,48 @@ describe("DailyScreen", () => {
     expect(tapIds[1]).not.toBe(tapIds[0]);
   });
 
+  it("sends an unanswered tap again once its activity is listed with the effort it sent", async () => {
+    const busy: Problem = { kind: "busy", detail: "Another write held the lock too long." };
+    const tapIds: string[] = [];
+    let isListedAgain = false;
+    apiServer.use(
+      http.get("/api/v1/activities", () =>
+        HttpResponse.json(
+          activityPage([
+            isListedAgain
+              ? listedActivity({ effort: 5, effort_source: "rated" })
+              : listedActivity(),
+          ]),
+        ),
+      ),
+      http.post("/api/v1/efforts", async ({ request }) => {
+        const body = (await request.json()) as { tap_id: string };
+        tapIds.push(body.tap_id);
+        const isFirst = tapIds.length === 1;
+        return isFirst
+          ? HttpResponse.json(busy, { status: 503 })
+          : HttpResponse.json(ratedEffort(5));
+      }),
+      ...processedMessage(),
+    );
+
+    openDaily();
+    fireEvent.click(await screen.findByRole("button", { name: /Indoor ride/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, moderate" }));
+    expect(await screen.findByText(busy.detail)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Indoor ride/ }));
+    isListedAgain = true;
+    sendMessage("Slept well");
+    const badge = await screen.findByRole("button", { name: /Indoor ride, .*5 of 10/ });
+    fireEvent.click(badge);
+    fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, moderate" }));
+
+    await waitFor(() => {
+      expect(tapIds).toHaveLength(2);
+    });
+    expect(tapIds[1]).toBe(tapIds[0]);
+  });
+
   it("pages through the activities, the newest first", async () => {
     const pages: (string | null)[] = [];
     apiServer.use(
