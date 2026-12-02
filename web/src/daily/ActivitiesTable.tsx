@@ -36,6 +36,7 @@ type EffortRange = components["schemas"]["EffortRange"];
 type EffortSource = ListedActivity["effort_source"];
 type Band = EffortRange["band"];
 type RatedEffort = components["schemas"]["RatedEffort"];
+type EffortTap = components["schemas"]["EffortTap"];
 
 /** An effort saved, said once the table was read again. */
 interface Saved {
@@ -44,6 +45,20 @@ interface Saved {
   /** The effort saved. */
   readonly effort: number;
 }
+
+/**
+ * A tap whose answer may have been lost, with the activity's effort as listed when it
+ * failed: once another rating changed it, the tap is no longer sent again.
+ */
+interface UnansweredTap extends Tap {
+  /** The effort the activity was listed with when the tap failed. */
+  readonly seenEffort: number | null;
+  /** Where that effort came from. */
+  readonly seenSource: EffortSource;
+}
+
+/** Source of an effort the athlete tapped. */
+const RATED: EffortSource = "rated";
 
 /** An effort tapped, with the identifier it is sent under. */
 interface Tap {
@@ -134,7 +149,7 @@ export function ActivitiesTable() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [saved, setSaved] = useState<Saved | null>(null);
   const [isSending, setSending] = useState(false);
-  const [unanswered, setUnanswered] = useState<Readonly<Record<string, Tap>>>({});
+  const [unanswered, setUnanswered] = useState<Readonly<Record<string, UnansweredTap>>>({});
   const listed = api.useQuery(
     "get",
     ACTIVITIES_PATH,
@@ -164,7 +179,7 @@ export function ActivitiesTable() {
    * @param activityId - The activity tapped.
    * @param tap - The tap left unanswered, or `null` once one was answered.
    */
-  function keepUnanswered(activityId: string, tap: Tap | null): void {
+  function keepUnanswered(activityId: string, tap: UnansweredTap | null): void {
     setUnanswered((kept) => {
       const others = Object.fromEntries(
         Object.entries(kept).filter(([keptId]) => keptId !== activityId),
@@ -334,8 +349,8 @@ function ActivityRow({
   readonly isFirstRow: boolean;
   readonly isOpen: boolean;
   readonly isSending: boolean;
-  readonly unanswered: Tap | null;
-  readonly onUnanswered: (tap: Tap | null) => void;
+  readonly unanswered: UnansweredTap | null;
+  readonly onUnanswered: (tap: UnansweredTap | null) => void;
   readonly onToggle: () => void;
   readonly onSending: (isSending: boolean) => void;
   readonly onSaved: (effort: number) => void;
@@ -438,8 +453,8 @@ function EffortScale({
   readonly activity: ListedActivity;
   readonly current: number | null;
   readonly ranges: readonly EffortRange[];
-  readonly unanswered: Tap | null;
-  readonly onUnanswered: (tap: Tap | null) => void;
+  readonly unanswered: UnansweredTap | null;
+  readonly onUnanswered: (tap: UnansweredTap | null) => void;
   readonly onSending: (isSending: boolean) => void;
   readonly onSaved: (effort: number) => void;
 }) {
@@ -476,11 +491,18 @@ function EffortScale({
    * @param error - Why the tap was not rated.
    * @param sent - What was sent.
    * @param sent.body - The tap.
-   * @param sent.body.tap_id - Its identifier.
-   * @param sent.body.effort - The effort tapped.
    */
-  function notRated(error: unknown, sent: { body: { tap_id: string; effort: number } }): void {
-    onUnanswered(isLasting(error) ? null : { tapId: sent.body.tap_id, effort: sent.body.effort });
+  function notRated(error: unknown, sent: { body: EffortTap }): void {
+    onUnanswered(
+      isLasting(error)
+        ? null
+        : {
+            tapId: sent.body.tap_id,
+            effort: sent.body.effort,
+            seenEffort: activity.effort,
+            seenSource: activity.effort_source,
+          },
+    );
     const isOutdated = isNotFound(error) || isConflict(error);
     if (isOutdated) {
       void queryClient.invalidateQueries({ queryKey: ["get", ACTIVITIES_PATH] });
@@ -490,13 +512,23 @@ function EffortScale({
   /**
    * Record an effort tapped. The same effort tapped again after a failure that may pass
    * is sent under the same identifier, even once the scale was closed and opened again,
-   * so a first send whose answer was lost is not recorded twice; after a refusal, a new
-   * tap is drawn.
+   * so a first send whose answer was lost is not recorded twice; after a refusal, or
+   * once the activity is listed with an effort neither seen when the tap failed nor its
+   * own, a new tap is drawn.
    *
    * @param value - The effort tapped.
    */
   function send(value: number): void {
-    const isRetry = unanswered?.effort === value;
+    const isListedUnchanged =
+      unanswered !== null &&
+      activity.effort === unanswered.seenEffort &&
+      activity.effort_source === unanswered.seenSource;
+    const isListedAsTapped =
+      unanswered !== null &&
+      activity.effort === unanswered.effort &&
+      activity.effort_source === RATED;
+    const isRetry =
+      unanswered !== null && unanswered.effort === value && (isListedUnchanged || isListedAsTapped);
     const sent: Tap = isRetry ? unanswered : { tapId: newClientId(), effort: value };
     setTap(sent);
     rate.mutate({

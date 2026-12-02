@@ -469,6 +469,117 @@ describe("DailyScreen", () => {
     expect(tapIds[1]).toBe(tapIds[0]);
   });
 
+  it("forgets a tap left unanswered once a tap of its activity is saved", async () => {
+    const busy: Problem = { kind: "busy", detail: "Another write held the lock too long." };
+    const tapIds: string[] = [];
+    apiServer.use(
+      http.get("/api/v1/activities", () => HttpResponse.json(activityPage([listedActivity()]))),
+      http.post("/api/v1/efforts", async ({ request }) => {
+        const body = (await request.json()) as { tap_id: string };
+        tapIds.push(body.tap_id);
+        const isFirst = tapIds.length === 1;
+        return isFirst
+          ? HttpResponse.json(busy, { status: 503 })
+          : HttpResponse.json(ratedEffort(5));
+      }),
+    );
+
+    openDaily();
+    fireEvent.click(await screen.findByRole("button", { name: /Indoor ride/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, moderate" }));
+    expect(await screen.findByText(busy.detail)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, moderate" }));
+    expect(await screen.findByText(/Saved for Indoor ride, .*: 5\/10/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Indoor ride/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, moderate" }));
+
+    await waitFor(() => {
+      expect(tapIds).toHaveLength(3);
+    });
+    expect(tapIds[1]).toBe(tapIds[0]);
+    expect(tapIds[2]).not.toBe(tapIds[0]);
+  });
+
+  it("sends an unanswered tap again under its identifier after a page turned", async () => {
+    const busy: Problem = { kind: "busy", detail: "Another write held the lock too long." };
+    const tapIds: string[] = [];
+    apiServer.use(
+      http.get("/api/v1/activities", ({ request }) => {
+        const isSecond = new URL(request.url).searchParams.get("page") === "2";
+        const shown = isSecond
+          ? listedActivity({ activity_id: "2", name: "Older run" })
+          : listedActivity();
+        return HttpResponse.json(
+          activityPage([shown], { page: isSecond ? 2 : 1, page_count: 2, total: 21 }),
+        );
+      }),
+      http.post("/api/v1/efforts", async ({ request }) => {
+        const body = (await request.json()) as { tap_id: string };
+        tapIds.push(body.tap_id);
+        const isFirst = tapIds.length === 1;
+        return isFirst
+          ? HttpResponse.json(busy, { status: 503 })
+          : HttpResponse.json(ratedEffort(5));
+      }),
+    );
+
+    openDaily();
+    fireEvent.click(await screen.findByRole("button", { name: /Indoor ride/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, moderate" }));
+    expect(await screen.findByText(busy.detail)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await screen.findByText("Older run");
+    fireEvent.click(screen.getByRole("button", { name: "Previous" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Indoor ride/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, moderate" }));
+
+    expect(await screen.findByText(/Saved for Indoor ride, .*: 5\/10/)).toBeInTheDocument();
+    expect(tapIds).toHaveLength(2);
+    expect(tapIds[1]).toBe(tapIds[0]);
+  });
+
+  it("draws a new tap once its activity was rated otherwise since the unanswered one", async () => {
+    const busy: Problem = { kind: "busy", detail: "Another write held the lock too long." };
+    const tapIds: string[] = [];
+    let isRatedInChat = false;
+    apiServer.use(
+      http.get("/api/v1/activities", () =>
+        HttpResponse.json(
+          activityPage([
+            isRatedInChat
+              ? listedActivity({ effort: 7, effort_source: "level" })
+              : listedActivity(),
+          ]),
+        ),
+      ),
+      http.post("/api/v1/efforts", async ({ request }) => {
+        const body = (await request.json()) as { tap_id: string };
+        tapIds.push(body.tap_id);
+        const isFirst = tapIds.length === 1;
+        return isFirst
+          ? HttpResponse.json(busy, { status: 503 })
+          : HttpResponse.json(ratedEffort(5));
+      }),
+      ...processedMessage(),
+    );
+
+    openDaily();
+    fireEvent.click(await screen.findByRole("button", { name: /Indoor ride/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, moderate" }));
+    expect(await screen.findByText(busy.detail)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Indoor ride/ }));
+    isRatedInChat = true;
+    sendMessage("RPE 7 for the ride");
+    const badge = await screen.findByRole("button", { name: /Indoor ride, .*7 of 10/ });
+    fireEvent.click(badge);
+    fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, moderate" }));
+
+    await waitFor(() => {
+      expect(tapIds).toHaveLength(2);
+    });
+    expect(tapIds[1]).not.toBe(tapIds[0]);
+  });
+
   it("pages through the activities, the newest first", async () => {
     const pages: (string | null)[] = [];
     apiServer.use(
