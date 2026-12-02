@@ -1,7 +1,7 @@
 """Steps of the season line of the daily view, driven in a headless browser on the built app.
 
 The invented athlete is the one of the replanning scenarios, on the Wednesday of the week
-the model proposed, with one A race eight weeks later.
+the model proposed, with one A race eight weeks later, three days later or that day.
 """
 
 import datetime as dt
@@ -19,7 +19,7 @@ from tests.fixtures.planning_scenario import RACES, prepare
 from tests.fixtures.replanning_scenario import REPLAN_NOON
 from tests.functional.daily_view import served_daily_view
 
-BUILT_SCENARIOS = frozenset({"AC-321"})
+BUILT_SCENARIOS = frozenset({"AC-321", "AC-322", "AC-323"})
 """Scenarios fully built and verified here."""
 
 RULES_DIR = Path(__file__).parents[3] / "knowledge" / "rules"
@@ -41,23 +41,72 @@ RACE_NAME = INVENTED_RACES.races[0].name
 """Name of the invented A race."""
 
 
-@given("an A race is 8 weeks away")
-def race_eight_weeks_away(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, freeze_day: Callable[[dt.date], None]
+DAYS_AHEAD = 3
+"""Days from today to the race in its last week."""
+
+
+def _race_on(
+    race_day: dt.date,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    freeze_day: Callable[[dt.date], None],
 ) -> None:
-    """Write the invented athlete with the race moved eight weeks after the Wednesday.
+    """Write the invented athlete with the race moved to a day, and go to the Wednesday.
 
     Args:
+        race_day: The race's new day.
         tmp_path: Temporary directory of the test.
         monkeypatch: Pytest helper to change the environment.
         freeze_day: Freezes the clock.
     """
     for name, value in prepare(tmp_path).items():
         monkeypatch.setenv(name, value)
-    race = INVENTED_RACES.races[0].model_copy(update={"date": RACE_DAY})
+    race = INVENTED_RACES.races[0].model_copy(update={"date": race_day})
     races = INVENTED_RACES.model_copy(update={"races": [race]})
     (tmp_path / "races.json").write_text(races.model_dump_json(), encoding="utf-8")
     freeze_day(TODAY)
+
+
+@given("an A race is 8 weeks away")
+def race_eight_weeks_away(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, freeze_day: Callable[[dt.date], None]
+) -> None:
+    """Move the invented race eight weeks after the Wednesday.
+
+    Args:
+        tmp_path: Temporary directory of the test.
+        monkeypatch: Pytest helper to change the environment.
+        freeze_day: Freezes the clock.
+    """
+    _race_on(RACE_DAY, tmp_path, monkeypatch, freeze_day)
+
+
+@given("an A race is today")
+def race_today(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, freeze_day: Callable[[dt.date], None]
+) -> None:
+    """Move the invented race to the Wednesday itself.
+
+    Args:
+        tmp_path: Temporary directory of the test.
+        monkeypatch: Pytest helper to change the environment.
+        freeze_day: Freezes the clock.
+    """
+    _race_on(TODAY, tmp_path, monkeypatch, freeze_day)
+
+
+@given("an A race is 3 days away")
+def race_three_days_away(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, freeze_day: Callable[[dt.date], None]
+) -> None:
+    """Move the invented race three days after the Wednesday.
+
+    Args:
+        tmp_path: Temporary directory of the test.
+        monkeypatch: Pytest helper to change the environment.
+        freeze_day: Freezes the clock.
+    """
+    _race_on(TODAY + dt.timedelta(days=DAYS_AHEAD), tmp_path, monkeypatch, freeze_day)
 
 
 @pytest.fixture
@@ -100,3 +149,27 @@ def header_says_season(page: Page) -> None:
     expect(header.get_by_text(f"{WEEKS_AHEAD} weeks before {RACE_NAME}")).to_be_visible()
     until = f"{build_end:%a} {build_end.day} {build_end:%b}"
     expect(header.get_by_text(f"Specific build until {until}")).to_be_visible()
+
+
+@then("the header says it is race day, naming the race, without a week count")
+def header_says_race_day(page: Page) -> None:
+    """The header says race day with the race's name, and no weeks or phase end.
+
+    Args:
+        page: The athlete's browser tab.
+    """
+    main = page.get_by_role("main")
+    expect(main.get_by_text(f"Race day: {RACE_NAME}")).to_be_visible()
+    expect(main.get_by_text(f"before {RACE_NAME}")).to_have_count(0)
+    expect(main.get_by_text("Taper until")).to_have_count(0)
+
+
+@then("the header says 3 days before the race")
+def header_says_days(page: Page) -> None:
+    """The header counts the days left, not the weeks.
+
+    Args:
+        page: The athlete's browser tab.
+    """
+    main = page.get_by_role("main")
+    expect(main.get_by_text(f"{DAYS_AHEAD} days before {RACE_NAME}")).to_be_visible()

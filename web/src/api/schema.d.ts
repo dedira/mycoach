@@ -2029,6 +2029,7 @@ export interface components {
          *         name: The athlete's name for it.
          *         date: Race day.
          *         weeks_until: Whole weeks from today to race day.
+         *         days_until: Days from today to race day, 0 on race day.
          */
         RaceAhead: {
             /** Name */
@@ -2040,6 +2041,8 @@ export interface components {
             date: string;
             /** Weeks Until */
             weeks_until: number;
+            /** Days Until */
+            days_until: number;
         };
         /**
          * RatedEffort

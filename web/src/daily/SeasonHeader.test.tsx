@@ -36,14 +36,20 @@ describe("SeasonHeader", () => {
   });
 
   it.each([
-    [1, "1 week before Spring trail"],
-    [0, "Less than a week before Spring trail"],
-  ])("says %i weeks before the race in words", async (weeks, words) => {
+    [7, 1, "1 week before Spring trail"],
+    [3, 0, "3 days before Spring trail"],
+    [1, 0, "1 day before Spring trail"],
+  ])("says %i days before the race in words", async (days, weeks, words) => {
     apiServer.use(
       http.get("/api/v1/season", () =>
         HttpResponse.json(
           seasonOutline({
-            next_race: { name: "Spring trail", date: "2027-04-04", weeks_until: weeks },
+            next_race: {
+              name: "Spring trail",
+              date: "2027-04-04",
+              weeks_until: weeks,
+              days_until: days,
+            },
             current: TAPER,
             phases: [TAPER],
           }),
@@ -55,6 +61,26 @@ describe("SeasonHeader", () => {
 
     expect(await screen.findByText(words)).toBeInTheDocument();
     expect(screen.getByText("Taper until Sun 4 Apr")).toBeInTheDocument();
+  });
+
+  it("says it is race day, without a week count or the taper's last day", async () => {
+    apiServer.use(
+      http.get("/api/v1/season", () =>
+        HttpResponse.json(
+          seasonOutline({
+            next_race: { name: "Spring trail", date: "2027-04-04", weeks_until: 0, days_until: 0 },
+            current: TAPER,
+            phases: [TAPER],
+          }),
+        ),
+      ),
+    );
+
+    openDaily();
+
+    expect(await screen.findByText("Race day: Spring trail")).toBeInTheDocument();
+    expect(screen.queryByText(/ before /)).toBeNull();
+    expect(screen.queryByText(/Taper until/)).toBeNull();
   });
 
   it("says no A race is ahead once the season is over", async () => {
@@ -75,7 +101,7 @@ describe("SeasonHeader", () => {
       http.get("/api/v1/season", () =>
         HttpResponse.json(
           seasonOutline({
-            next_race: { name: "<b>Trail</b>", date: "2027-04-04", weeks_until: 3 },
+            next_race: { name: "<b>Trail</b>", date: "2027-04-04", weeks_until: 3, days_until: 21 },
           }),
         ),
       ),

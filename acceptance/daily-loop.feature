@@ -15,6 +15,18 @@ Feature: Daily coaching loop
     When the athlete opens the daily view
     Then the header says 8 weeks before the race, in its specific build until the taper starts
 
+  @AC-322 @N-20 @poc @deterministic
+  Scenario: The header says it is race day
+    Given an A race is today
+    When the athlete opens the daily view
+    Then the header says it is race day, naming the race, without a week count
+
+  @AC-323 @N-20 @poc @deterministic
+  Scenario: The header counts the days in the last week before the race
+    Given an A race is 3 days away
+    When the athlete opens the daily view
+    Then the header says 3 days before the race
+
   @AC-315 @N-06 @N-09 @J-04 @poc @deterministic
   Scenario: A session said done from the brief is recorded with its effort, without a call to a model
     Given the week's plan is stored and today is its Wednesday

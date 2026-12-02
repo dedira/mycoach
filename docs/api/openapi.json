@@ -4197,17 +4197,24 @@
           },
           "weeks_until": {
             "type": "integer",
+            "minimum": 0.0,
             "title": "Weeks Until"
+          },
+          "days_until": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Days Until"
           }
         },
         "type": "object",
         "required": [
           "name",
           "date",
-          "weeks_until"
+          "weeks_until",
+          "days_until"
         ],
         "title": "RaceAhead",
-        "description": "The next A race.\n\nAttributes:\n    name: The athlete's name for it.\n    date: Race day.\n    weeks_until: Whole weeks from today to race day."
+        "description": "The next A race.\n\nAttributes:\n    name: The athlete's name for it.\n    date: Race day.\n    weeks_until: Whole weeks from today to race day.\n    days_until: Days from today to race day, 0 on race day."
       },
       "RatedEffort": {
         "properties": {
