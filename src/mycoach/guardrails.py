@@ -13,6 +13,7 @@ import datetime as dt
 from collections.abc import Sequence
 
 from mycoach.activities import SportFamily
+from mycoach.axis_guardrails import axis_supported
 from mycoach.constraints import AthleteConstraints, CommitmentKind
 from mycoach.days import WEEKDAY_ORDER
 from mycoach.facts import Sport
@@ -65,6 +66,8 @@ def check_week(
 
     When the history holds the week so far, only the days from its first day planned are
     checked, and what was done on the days before counts in place of what was planned.
+    The axis check is the exception: a session planned on a day past counts toward the
+    axis, since the history keeps no zone of what was done.
 
     Args:
         plan: The week.
@@ -96,6 +99,7 @@ def check_week(
     notices.extend(volume.notices)
     violations.extend(_rest_days(planned, rules, history))
     violations.extend(_strength(planned, rules, history))
+    violations.extend(axis_supported(plan, rules, first))
     return GuardrailReport(
         violations=sorted(violations, key=_order),
         notices=sorted(notices, key=_order),

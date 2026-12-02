@@ -1,0 +1,8 @@
+id = "week-axis-sessions"
+card = "physiology/energy-systems"
+evidence = "practice"
+summary = "Zones a week's coached sessions must reach for its axis: a lactic week has at least one session in the lactic zone, an alactic week one in the alactic zone, and an aerobic week none above its top zone."
+
+lactic_zone = 6
+alactic_zone = 7
+aerobic_top_zone = 5

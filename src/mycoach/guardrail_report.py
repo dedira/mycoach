@@ -27,6 +27,7 @@ class Check(StrEnum):
     WEEKLY_VOLUME = "rules/weekly-running-volume"
     REST_DAYS = "rules/rest-days"
     STRENGTH = "rules/injury-prevention-strength"
+    WEEK_AXIS = "rules/week-axis-sessions"
     PLAN_SHAPE = "plan/shape"
 
 

@@ -138,7 +138,8 @@ Your fixed commitments are placed by code from `private/constraints.json`, at th
 - no hard run comes less than `rules/water-polo-match-recovery.toml` after a match ends, including a match the day before the week; the end of the match day is used when its time is unknown;
 - no planned run exceeds `rules/running-session-spike.toml`, against your recorded runs and the runs planned before it;
 - the running distance of the week stays within `rules/weekly-running-volume.toml`, 1.2 times the weekly mean of the 4 weeks before, over the days your activity history covers. With less than a week of history, or no run in it, no running is proposed: record runs first, a return-after-break rule is still to come;
-- at least one day without any session, `rules/rest-days.toml`, and one strength or mobility session as the injury prevention cards describe, `rules/injury-prevention-strength.toml`.
+- at least one day without any session, `rules/rest-days.toml`, and one strength or mobility session as the injury prevention cards describe, `rules/injury-prevention-strength.toml`;
+- the sessions support the week's axis, `rules/week-axis-sessions.toml`: an anaerobic lactic week has a zone 6 session, an anaerobic alactic week a zone 7 session, an aerobic week no session above zone 5. When the week is planned again, a session of a day already past counts, and is not refused.
 
 A run or a week with nothing to compare with is shown as unchecked. A stored week that breaks a rule, after a rule changed, is shown with the rule it breaks.
 

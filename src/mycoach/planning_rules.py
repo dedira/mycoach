@@ -141,6 +141,30 @@ class InjuryPreventionStrength(Rule):
     min_sessions: NonNegativeInt
 
 
+class WeekAxisSessions(Rule):
+    """Zones a week's coached sessions must reach for the energy system it is built on."""
+
+    FILE_NAME = "week-axis-sessions"
+
+    lactic_zone: Zone
+    alactic_zone: Zone
+    aerobic_top_zone: Zone
+
+    @model_validator(mode="after")
+    def _ordered(self) -> Self:
+        """Require the aerobic top below the lactic zone, itself below the alactic one.
+
+        Returns:
+            The rule, unchanged.
+
+        Raises:
+            ValueError: The zones are not in that order.
+        """
+        if not self.aerobic_top_zone < self.lactic_zone < self.alactic_zone:
+            raise ValueError("zones must rise from aerobic top to lactic to alactic")
+        return self
+
+
 class PlanningRules(BaseModel):
     """Every rule the weekly planner applies.
 
@@ -151,6 +175,7 @@ class PlanningRules(BaseModel):
         weekly_volume: Cap on the running distance of a week.
         rest_days: Days without any session.
         strength: Strength or mobility sessions for the injury areas.
+        axis: Zones the sessions must reach for the week's axis.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -161,6 +186,7 @@ class PlanningRules(BaseModel):
     weekly_volume: WeeklyRunningVolume
     rest_days: RestDays
     strength: InjuryPreventionStrength
+    axis: WeekAxisSessions
 
     @classmethod
     def load(cls, rules_dir: Path) -> PlanningRules:
@@ -182,4 +208,5 @@ class PlanningRules(BaseModel):
             weekly_volume=WeeklyRunningVolume.load(rules_dir),
             rest_days=RestDays.load(rules_dir),
             strength=InjuryPreventionStrength.load(rules_dir),
+            axis=WeekAxisSessions.load(rules_dir),
         )

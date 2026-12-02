@@ -12,7 +12,7 @@ from mycoach.guardrails import check_week
 from mycoach.planning_rules import PlanningRules
 from mycoach.rules import RunningSessionSpike
 from mycoach.run_spikes import DatedRun
-from mycoach.week_plan import PlannedSession
+from mycoach.week_plan import EnergySystem, PlannedSession, WeekGoal, WeekPlan
 from tests.fixtures.planning import constraints_document, day_of_week, session, week
 
 RULES_DIR = Path(__file__).parents[2] / "knowledge" / "rules"
@@ -452,3 +452,110 @@ def test_runs_done_without_distance_are_a_notice() -> None:
 
     assert report.passes
     assert any("without a known distance" in n.reason for n in report.notices)
+
+
+def _with_axis(plan: WeekPlan, system: EnergySystem) -> WeekPlan:
+    """Give a week a general goal on an energy system.
+
+    Args:
+        plan: The week.
+        system: Its axis.
+
+    Returns:
+        The same week with that goal.
+    """
+    goal = WeekGoal(energy_system=system, sport=None, summary="Axe de la semaine")
+    return plan.model_copy(update={"goal": goal})
+
+
+def _axis_report(sessions: list[PlannedSession], system: EnergySystem) -> GuardrailReport:
+    """Check the invented week with the given sessions and axis.
+
+    Args:
+        sessions: Coached sessions, besides the weekly strength session.
+        system: The week's axis.
+
+    Returns:
+        The report.
+    """
+    constraints = _constraints()
+    plan = _with_axis(week(constraints, [*sessions, STRENGTH]), system)
+    return check_week(plan, constraints, RULES, SPIKE, QUIET_HISTORY)
+
+
+def test_a_lactic_week_without_a_zone_6_session_is_refused() -> None:
+    """A week stated as anaerobic lactic, every session in zones 1 to 4, goes back."""
+    sessions = [session(0, zone=4), session(2), session(6, km=21, minutes=90)]
+
+    report = _axis_report(sessions, EnergySystem.ANAEROBIC_LACTIC)
+
+    [finding] = report.violations
+    assert finding.check is Check.WEEK_AXIS
+    assert finding.day is None
+    assert "anaerobic_lactic" in finding.reason
+    assert "zone 6" in finding.reason
+
+
+def test_a_lactic_week_with_a_zone_6_session_passes() -> None:
+    """One zone 6 session supports a lactic axis."""
+    sessions = [session(0, zone=6), session(2), session(6, km=21, minutes=90)]
+
+    assert _axis_report(sessions, EnergySystem.ANAEROBIC_LACTIC).passes
+
+
+def test_an_alactic_week_needs_a_zone_7_session() -> None:
+    """A zone 6 session does not support an alactic axis; a zone 7 one does."""
+    lactic = [session(0, zone=6), session(2), session(6, km=21, minutes=90)]
+    alactic = [session(0, zone=7), session(2), session(6, km=21, minutes=90)]
+
+    refused = _axis_report(lactic, EnergySystem.ANAEROBIC_ALACTIC)
+
+    assert _violations(refused) == [Check.WEEK_AXIS]
+    assert "zone 7" in refused.violations[0].reason
+    assert _axis_report(alactic, EnergySystem.ANAEROBIC_ALACTIC).passes
+
+
+def test_an_aerobic_week_refuses_a_session_above_zone_5() -> None:
+    """An aerobic week keeps its hard sessions in zones 3 to 5: a zone 6 one is named."""
+    sessions = [session(0, zone=6, title="Sprints"), session(2), session(6, km=21, minutes=90)]
+
+    report = _axis_report(sessions, EnergySystem.AEROBIC)
+
+    [finding] = report.violations
+    assert finding.check is Check.WEEK_AXIS
+    assert finding.day == day_of_week(0)
+    assert finding.reason.startswith("Sprints: zone 6")
+
+
+def test_an_aerobic_week_up_to_zone_5_passes() -> None:
+    """Sessions up to zone 5 support an aerobic axis."""
+    sessions = [session(0, zone=5), session(2), session(6, km=21, minutes=90)]
+
+    assert _axis_report(sessions, EnergySystem.AEROBIC).passes
+
+
+def test_a_zone_6_session_already_past_supports_a_lactic_week() -> None:
+    """When the week is planned again, a zone 6 session of a day past still counts."""
+    constraints = _constraints()
+    sessions = [session(1, zone=6), session(4, km=10), session(6, km=12, minutes=70), STRENGTH]
+    plan = _with_axis(week(constraints, sessions), EnergySystem.ANAEROBIC_LACTIC)
+    history = _replanned_from_wednesday(active_days=[day_of_week(1)], running_km=8)
+
+    assert check_week(plan, constraints, RULES, SPIKE, history).passes
+
+
+def test_a_zone_6_session_already_past_is_not_refused_in_an_aerobic_week() -> None:
+    """The days already past are out of reach: their sessions are not refused."""
+    constraints = _constraints()
+    sessions = [session(1, zone=6), session(4, km=10), session(6, km=12, minutes=70), STRENGTH]
+    plan = _with_axis(week(constraints, sessions), EnergySystem.AEROBIC)
+    history = _replanned_from_wednesday(active_days=[day_of_week(1)], running_km=8)
+
+    assert check_week(plan, constraints, RULES, SPIKE, history).passes
+
+
+def test_a_week_without_a_goal_is_not_checked_for_its_axis() -> None:
+    """A week stored before weeks had a goal gets no axis finding, whatever its zones."""
+    sessions = [session(0, zone=7), session(2), session(6, km=21, minutes=90)]
+
+    assert _report(sessions).passes

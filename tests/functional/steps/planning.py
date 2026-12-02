@@ -252,10 +252,10 @@ def _prepare(
 
 @given(
     "while the coach works, the athlete accepts a memory change: "
-    "on Monday, only the evening is free"
+    "on Monday, only the morning is free"
 )
-def accepts_monday_evening_only(mistral: SimulatedMistral, product: Product) -> None:
-    """Propose that only Monday evening is free now, and accept it while the model answers.
+def accepts_monday_morning_only(mistral: SimulatedMistral, product: Product) -> None:
+    """Propose that only Monday morning is free now, and accept it while the model answers.
 
     The availability is what the guardrails read, so the week is really checked against it.
 
@@ -264,7 +264,7 @@ def accepts_monday_evening_only(mistral: SimulatedMistral, product: Product) -> 
         product: The product's API.
     """
     update = AvailabilityUpdate(
-        weekday=Weekday.MONDAY, minutes=AVAILABLE_MINUTES, slots=[Slot.EVENING]
+        weekday=Weekday.MONDAY, minutes=AVAILABLE_MINUTES, slots=[Slot.MORNING]
     )
     (outcome,) = propose_changes([update], MESSAGE_ID, SCENARIO_NOON)
     assert outcome.proposal is not None
@@ -324,12 +324,12 @@ def told_the_week_started(plan_run: PlanRun) -> None:
     assert ASK_FOR_NEXT_WEEK in job["failure"]["detail"]
 
 
-@given("the proposed week has its Monday session in the evening")
-def monday_session_in_the_evening() -> None:
-    """The recorded answer of the model places every Monday session in the evening."""
+@given("the proposed week has its Monday session in the morning")
+def monday_session_in_the_morning() -> None:
+    """The recorded answer of the model places every Monday session in the morning."""
     monday = [slot for day, _, slot in _recorded_sessions() if day is Weekday.MONDAY]
     assert monday
-    assert set(monday) == {Slot.EVENING}
+    assert set(monday) == {Slot.MORNING}
 
 
 @given("the proposed week has a run on that Saturday")
