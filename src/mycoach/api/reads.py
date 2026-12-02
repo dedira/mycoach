@@ -9,6 +9,7 @@ from fastapi import APIRouter, Query
 from mycoach.api.errors import Problem
 from mycoach.application.facts import RecordedFacts, recorded_facts
 from mycoach.application.history import ActivityPage, activity_page
+from mycoach.application.load_history import WeeklyLoadHistory, weekly_load_history
 from mycoach.application.memory import MemoryView, show_memory
 from mycoach.application.plans import PlannedWeek, planned_week
 from mycoach.application.today import DueToday, due_today
@@ -41,6 +42,9 @@ def read_routes() -> APIRouter:
     router = APIRouter(responses=READ_ERRORS)
     router.add_api_route("/today", read_today, methods=["GET"], response_model=DueToday)
     router.add_api_route("/load", read_load, methods=["GET"], response_model=LoadReading)
+    router.add_api_route(
+        "/load/weeks", read_weekly_load, methods=["GET"], response_model=WeeklyLoadHistory
+    )
     router.add_api_route(
         "/activities",
         read_activities,
@@ -76,6 +80,15 @@ def read_load() -> LoadReading:
         The load.
     """
     return current_load()
+
+
+def read_weekly_load() -> WeeklyLoadHistory:
+    """Read the load of the recent calendar weeks, done and targeted by their plans.
+
+    Returns:
+        Twelve weeks before the current one and the current one, oldest first.
+    """
+    return weekly_load_history()
 
 
 def read_activities(page: Annotated[int, Query(ge=1)] = 1) -> ActivityPage:

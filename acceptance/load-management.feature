@@ -102,6 +102,24 @@ Feature: Global load management across sports
     When the load is computed
     Then the run counts with a moderate effort estimated from its heart rate
 
+  @AC-218 @N-02 @poc @deterministic
+  Scenario: Each week's load is set against the load its plan targeted
+    Given a plan was stored for the last three weeks and the current one
+    And activities were imported in those weeks
+    When the weekly load history is computed
+    Then each week, the current one included, has its systemic load and its on-foot load
+    And each planned week has a target systemic load from its sessions and commitments, and a target on-foot distance from its runs
+    And a week without a stored plan has no target
+    And each week says how much of its load is unknown
+
+  @AC-319 @N-02 @N-10 @poc @deterministic
+  Scenario: The page opens on the weekly load chart
+    Given a plan was stored for the last three weeks and the current one
+    When the athlete opens the app on that Wednesday
+    Then the top of the page shows the actual and target systemic load of each week
+    And the on-foot load as a second series
+    And the current week is marked as in progress
+
   @AC-216 @N-02 @N-06 @poc @deterministic
   Scenario: A ride with power also carries the effort its heart rate gives
     Given the athlete's threshold power is 230 watts

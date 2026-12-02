@@ -1,0 +1,237 @@
+"""Steps of the weekly load chart, through the API and in a headless browser.
+
+The invented athlete is the one of the replanning scenarios, on the Wednesday of the week
+the model proposed. The proposed week is stored for that week and, moved back by whole
+weeks, for the three weeks before; the recorded activities of the scenario fall in two of
+them.
+"""
+
+import datetime as dt
+from pathlib import Path
+from typing import Any
+
+import pytest
+from playwright.sync_api import Page, expect
+from pytest_bdd import given, then, when
+
+from mycoach.activities import ON_FOOT
+from mycoach.application.model import API_KEY_ENV
+from mycoach.days import DAYS_IN_WEEK
+from mycoach.load import FACT_SPORT_FAMILIES
+from mycoach.plan_store import LocalPlanStore, PlanAuthor
+from mycoach.planning_rules import PlanningRules
+from mycoach.rules import RpeCategoryAnchors
+from mycoach.week_plan import WeekPlan
+from mycoach.write_lock import WriteLock
+from tests.fixtures.planning_scenario import PLACEHOLDER_KEY, prepare
+from tests.fixtures.replanning_scenario import REPLAN_NOON, WEEK_START, proposed_plan
+from tests.functional.product import Product
+
+BUILT_SCENARIOS = frozenset({"AC-218", "AC-319"})
+"""Scenarios fully built and verified here."""
+
+RULES_DIR = Path(__file__).parents[3] / "knowledge" / "rules"
+"""The real coaching rules of the repository."""
+
+WEEKLY_LOAD = "/load/weeks"
+"""Route of the weekly load history."""
+
+PLANNED_WEEKS = 4
+"""Weeks with a plan: the current one and the three before."""
+
+WEEKS_SHOWN = 13
+"""Weeks the history holds: twelve before the current one, and the current one."""
+
+
+def _moved(plan: WeekPlan, weeks: int) -> WeekPlan:
+    """Move a plan back by whole weeks, its sessions and commitments with it.
+
+    Args:
+        plan: The plan.
+        weeks: Weeks to move it back.
+
+    Returns:
+        The same plan, weeks earlier.
+    """
+    shift = dt.timedelta(days=DAYS_IN_WEEK * weeks)
+    return plan.model_copy(
+        update={
+            "week_start": plan.week_start - shift,
+            "sessions": [s.model_copy(update={"day": s.day - shift}) for s in plan.sessions],
+            "commitments": [c.model_copy(update={"day": c.day - shift}) for c in plan.commitments],
+        }
+    )
+
+
+@given("a plan was stored for the last three weeks and the current one")
+def four_plans(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, freeze_day: Any) -> None:
+    """Write the invented athlete, store the four plans and go to the Wednesday.
+
+    Args:
+        tmp_path: Temporary directory of the test.
+        monkeypatch: Pytest helper to change the environment.
+        freeze_day: Freezes the clock.
+    """
+    for name, value in prepare(tmp_path).items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.setenv(API_KEY_ENV, PLACEHOLDER_KEY)
+    data = tmp_path / "data"
+    store = LocalPlanStore(data, WriteLock(data))
+    for weeks in range(PLANNED_WEEKS):
+        store.add(_moved(proposed_plan(), weeks), PlanAuthor.COACH, REPLAN_NOON)
+    freeze_day(REPLAN_NOON.date())
+
+
+@given("activities were imported in those weeks")
+def activities_in_weeks(product: Product) -> None:
+    """The recorded activities of the scenario are listed, some in the planned weeks.
+
+    Args:
+        product: The product's API.
+    """
+    first_planned = WEEK_START - dt.timedelta(days=DAYS_IN_WEEK * (PLANNED_WEEKS - 1))
+    days = [a["start_local"][:10] for a in product.get("/activities")["activities"]]
+    assert any(day >= f"{first_planned:%Y-%m-%d}" for day in days)
+
+
+@pytest.fixture
+def weekly_history() -> dict[str, Any]:
+    """Share the history the API answered between the steps of a scenario.
+
+    Returns:
+        An empty holder.
+    """
+    return {}
+
+
+@when("the weekly load history is computed")
+def computed(product: Product, weekly_history: dict[str, Any]) -> None:
+    """Read the weekly load history through the API.
+
+    Args:
+        product: The product's API.
+        weekly_history: Holder of the answer.
+    """
+    weekly_history.update(product.get(WEEKLY_LOAD))
+
+
+@then("each week, the current one included, has its systemic load and its on-foot load")
+def loads_of_each_week(weekly_history: dict[str, Any]) -> None:
+    """Thirteen weeks, the last one current, and some load done in the planned weeks.
+
+    Args:
+        weekly_history: The history.
+    """
+    weeks = weekly_history["weeks"]
+    assert len(weeks) == WEEKS_SHOWN
+    assert [w["is_current"] for w in weeks] == [False] * (WEEKS_SHOWN - 1) + [True]
+    assert weeks[-1]["week_start"] == f"{WEEK_START:%Y-%m-%d}"
+    planned = weeks[-PLANNED_WEEKS:]
+    assert sum(w["systemic_load"] for w in planned) + sum(w["on_foot_km"] for w in planned) > 0
+    current = weeks[-1]
+    assert (current["systemic_load"], current["on_foot_km"], current["unknown_sessions"]) == (
+        0,
+        0,
+        0,
+    )
+
+
+@then(
+    "each planned week has a target systemic load from its sessions and commitments, and a"
+    " target on-foot distance from its runs"
+)
+def targets_of_planned_weeks(weekly_history: dict[str, Any]) -> None:
+    """Each planned week targets what the plan's zones, commitments and runs give.
+
+    The expected target is read from the recorded plan and the rule files: each session
+    its duration times the effort of its zone's band, each commitment with a duration
+    and an intensity its duration times that intensity's effort, the runs their distance.
+
+    Args:
+        weekly_history: The history.
+    """
+    plan = proposed_plan()
+    rules = PlanningRules.load(RULES_DIR)
+    anchors = RpeCategoryAnchors.load(RULES_DIR)
+    sessions = sum(
+        s.duration_minutes * anchors.for_intensity(rules.zone_bands.band(s.zone)).rpe
+        for s in plan.sessions
+    )
+    commitments = [
+        c.duration_minutes * anchors.for_intensity(c.intensity).rpe
+        for c in plan.commitments
+        if c.duration_minutes is not None and c.intensity is not None
+    ]
+    on_foot = sum(
+        s.distance_km
+        for s in plan.sessions
+        if s.distance_km is not None and FACT_SPORT_FAMILIES[s.sport] in ON_FOOT
+    )
+    expected = {
+        "systemic_load": sessions + sum(commitments),
+        "on_foot_km": on_foot,
+        "untargeted_commitments": len(plan.commitments) - len(commitments),
+    }
+    for week in weekly_history["weeks"][-PLANNED_WEEKS:]:
+        target = week["target"]
+        assert target is not None
+        assert {key: target[key] for key in expected} == pytest.approx(expected)
+
+
+@then("a week without a stored plan has no target")
+def no_target_without_plan(weekly_history: dict[str, Any]) -> None:
+    """The weeks before the planned ones have no target.
+
+    Args:
+        weekly_history: The history.
+    """
+    assert all(w["target"] is None for w in weekly_history["weeks"][:-PLANNED_WEEKS])
+
+
+@then("each week says how much of its load is unknown")
+def unknown_load(weekly_history: dict[str, Any]) -> None:
+    """Each week counts its sessions of unknown load; without heart rate profile, some are.
+
+    Args:
+        weekly_history: The history.
+    """
+    weeks = weekly_history["weeks"]
+    assert all(w["unknown_sessions"] >= 0 for w in weeks)
+    assert sum(w["unknown_sessions"] for w in weeks) > 0
+
+
+@then("the top of the page shows the actual and target systemic load of each week")
+def chart_on_top(page: Page) -> None:
+    """The weekly load chart comes first, and names each week's load and target.
+
+    Args:
+        page: The athlete's browser tab.
+    """
+    first = page.get_by_role("main").get_by_role("region").first
+    expect(first).to_have_accessible_name("Weekly load")
+    table = page.get_by_role("table", name="Weekly load, done and targeted")
+    expect(table.get_by_role("row")).to_have_count(WEEKS_SHOWN + 1)
+    expect(table.get_by_role("row").last).to_contain_text("target")
+
+
+@then("the on-foot load as a second series")
+def on_foot_series(page: Page) -> None:
+    """The chart has a second series, the distance on foot.
+
+    Args:
+        page: The athlete's browser tab.
+    """
+    expect(page.get_by_role("figure", name="Distance on foot")).to_be_visible()
+    table = page.get_by_role("table", name="Weekly load, done and targeted")
+    expect(table.get_by_role("row").last).to_contain_text("km done, target")
+
+
+@then("the current week is marked as in progress")
+def current_in_progress(page: Page) -> None:
+    """The last week of the chart is said to be in progress.
+
+    Args:
+        page: The athlete's browser tab.
+    """
+    table = page.get_by_role("table", name="Weekly load, done and targeted")
+    expect(table.get_by_role("row").last).to_contain_text("in progress")
