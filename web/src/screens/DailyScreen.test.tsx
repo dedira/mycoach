@@ -25,6 +25,9 @@ import {
 
 type FactRemoval = components["schemas"]["FactRemoval"];
 
+/** The answer when the week was never planned again. */
+const NEVER_REPLANNED = { kind: "not_found", detail: "No week replan job was asked for yet." };
+
 /** The memory's tab, named with the count of changes waiting. */
 const MEMORY_TAB = /^Memory/;
 
@@ -256,12 +259,17 @@ describe("DailyScreen", () => {
     expect(question.querySelector("b, i")).toBeNull();
   });
 
-  it("reads the debrief question again once an effort is tapped, so a rated activity leaves it", async () => {
+  it("reads the debrief question and the latest replanning again once an effort is tapped", async () => {
     let todayReads = 0;
+    let replanReads = 0;
     apiServer.use(
       http.get("/api/v1/today", () => {
         todayReads += 1;
         return HttpResponse.json(dueToday());
+      }),
+      http.get("/api/v1/week-replans/latest", () => {
+        replanReads += 1;
+        return HttpResponse.json(NEVER_REPLANNED, { status: 404 });
       }),
       http.get("/api/v1/activities", () => HttpResponse.json(activityPage([listedActivity()]))),
       http.post("/api/v1/efforts", () => HttpResponse.json(ratedEffort(5))),
@@ -271,12 +279,15 @@ describe("DailyScreen", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Indoor ride/ }));
     await waitFor(() => {
       expect(todayReads).toBeGreaterThan(0);
+      expect(replanReads).toBeGreaterThan(0);
     });
     const readsBefore = todayReads;
+    const replanReadsBefore = replanReads;
     fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, moderate" }));
 
     await waitFor(() => {
       expect(todayReads).toBeGreaterThan(readsBefore);
+      expect(replanReads).toBeGreaterThan(replanReadsBefore);
     });
   });
 
@@ -810,10 +821,15 @@ describe("DailyScreen", () => {
     expect(document.querySelector("b")).toBeNull();
   });
 
-  it("reads the memory and the debrief again once a message is processed", async () => {
+  it("reads the memory, the debrief and the latest replanning again once a message is processed", async () => {
     let memoryReads = 0;
     let todayReads = 0;
+    let replanReads = 0;
     apiServer.use(
+      http.get("/api/v1/week-replans/latest", () => {
+        replanReads += 1;
+        return HttpResponse.json(NEVER_REPLANNED, { status: 404 });
+      }),
       http.get("/api/v1/memory", () => {
         memoryReads += 1;
         return HttpResponse.json(memoryView());
@@ -829,14 +845,17 @@ describe("DailyScreen", () => {
     await screen.findByText("Waiting for you");
     await waitFor(() => {
       expect(todayReads).toBeGreaterThan(0);
+      expect(replanReads).toBeGreaterThan(0);
     });
     const readsBefore = memoryReads;
     const todayReadsBefore = todayReads;
+    const replanReadsBefore = replanReads;
     sendMessage("Rest on Mondays");
 
     await waitFor(() => {
       expect(memoryReads).toBeGreaterThan(readsBefore);
       expect(todayReads).toBeGreaterThan(todayReadsBefore);
+      expect(replanReads).toBeGreaterThan(replanReadsBefore);
     });
   });
 

@@ -4,7 +4,15 @@
  */
 import { useQueryClient } from "@tanstack/react-query";
 
-import { ACTIVITIES_PATH, api, FACTS_PATH, MEMORY_PATH, TODAY_PATH, WEEK_PATH } from "@/api/client";
+import {
+  ACTIVITIES_PATH,
+  api,
+  FACTS_PATH,
+  MEMORY_PATH,
+  TODAY_PATH,
+  WEEK_PATH,
+  WEEK_REPLANS_LATEST_PATH,
+} from "@/api/client";
 import type { components } from "@/api/schema";
 import { describeFact, SESSION_FACT } from "@/chat/describeFact";
 import { ProblemMessage } from "@/components/ProblemMessage";
@@ -65,8 +73,9 @@ function Pending({ memory }: { readonly memory: MemoryView }) {
    * proposal was decided elsewhere, and only a fresh memory shows what still waits.
    */
   function refreshMemory(): void {
-    void queryClient.invalidateQueries({ queryKey: ["get", MEMORY_PATH] });
-    void queryClient.invalidateQueries({ queryKey: ["get", WEEK_PATH] });
+    for (const path of [MEMORY_PATH, WEEK_PATH, WEEK_REPLANS_LATEST_PATH]) {
+      void queryClient.invalidateQueries({ queryKey: ["get", path] });
+    }
   }
   const accept = api.useMutation("post", "/api/v1/memory/proposals/{proposal_id}/accept", refresh);
   const reject = api.useMutation("post", "/api/v1/memory/proposals/{proposal_id}/reject", refresh);

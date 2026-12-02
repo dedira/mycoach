@@ -5,6 +5,7 @@ the model proposed; the model's answer to the replanning was recorded once.
 """
 
 import datetime as dt
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from http import HTTPStatus
@@ -12,10 +13,12 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from playwright.sync_api import Page, expect
 from pytest_bdd import given, then, when
 
 from mycoach.api.app import API_PREFIX
 from mycoach.application.model import API_KEY_ENV
+from mycoach.application.settings import DEFAULT_WEB_DIR, WEB_DIR_ENV
 from mycoach.constraints import AthleteConstraints
 from mycoach.facts import Sport
 from mycoach.job_store import JobStatus
@@ -34,6 +37,7 @@ from tests.fixtures.replanning_scenario import (
 )
 from tests.fixtures.say_run import SayRun
 from tests.fixtures.simulated_mistral import SimulatedMistral
+from tests.functional.daily_view import served_daily_view
 from tests.functional.product import CURRENT_WEEK, WEEK_REPLANS, Product
 
 BUILT_SCENARIOS = frozenset({"AC-116", "AC-121", "AC-122", "AC-123"})
@@ -297,18 +301,33 @@ def replanned_by_itself(
 
 
 @when("the athlete restores the previous version")
-def restore_previous(replan_run: ReplanRun, product: Product) -> None:
-    """Restore the previous version, as the week strip does, then send it again.
+def restore_previous(
+    page: Page,
+    monkeypatch: pytest.MonkeyPatch,
+    replan_run: ReplanRun,
+    product: Product,
+) -> None:
+    """Restore the previous version from the week strip, then send the same request again.
 
     The second request names a version that is no longer the plan, so it changes nothing.
 
     Args:
+        page: The athlete's browser tab.
+        monkeypatch: Pytest helper to change the environment.
         replan_run: Run of the scenario, holding the answer.
-        product: The product's API.
+        product: The product's API, for the request sent again.
     """
-    body = {"replaces": 2}
-    replan_run.job = {"status": JobStatus.SUCCEEDED, "result": product.post(RESTORE, body)}
-    again = product.client.post(f"{API_PREFIX}{RESTORE}", json=body)
+    monkeypatch.setenv(WEB_DIR_ENV, str(DEFAULT_WEB_DIR.resolve()))
+    with served_daily_view() as address:
+        page.goto(address)
+        strip = page.get_by_role("region", name=re.compile("^This week"))
+        expect(strip.get_by_text("Version 2, by the coach")).to_be_visible()
+        with page.expect_response(lambda answer: answer.url.endswith(RESTORE)) as answered:
+            strip.get_by_role("button", name="Restore previous version").click()
+        expect(strip.get_by_text("Version 3, by you")).to_be_visible()
+    result = answered.value.json()
+    replan_run.job = {"status": JobStatus.SUCCEEDED, "result": result}
+    again = product.client.post(f"{API_PREFIX}{RESTORE}", json={"replaces": 2})
     assert again.status_code == HTTPStatus.CONFLICT, again.text
 
 

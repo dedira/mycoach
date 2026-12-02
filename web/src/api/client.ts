@@ -75,5 +75,15 @@ export const FETCH_JOB_PATH = "/api/v1/fetches/{job_id}";
 /** Address of a planned week, read again once the memory or a message changed its checks. */
 export const WEEK_PATH = "/api/v1/weeks/{week}";
 
+/**
+ * Address of the replanning of this week asked for last, read again after each change
+ * that may have asked for one: a message processed, a fetch, an effort tapped or a memory
+ * change accepted.
+ */
+export const WEEK_REPLANS_LATEST_PATH = "/api/v1/week-replans/latest";
+
+/** Address that brings the previous version of a week back, with the athlete as author. */
+export const WEEK_RESTORE_PATH = "/api/v1/weeks/{week}/restore";
+
 /** The query hooks of the API served from the page's own origin. */
 export const api = createApiHooks(window.location.origin);

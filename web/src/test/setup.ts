@@ -13,6 +13,9 @@ import { activityPage, dueToday, memoryView, plannedWeek, recordedFacts } from "
 /** The answer when no message was ever sent. */
 const NEVER_SENT = { kind: "not_found", detail: "No message was sent yet." };
 
+/** The answer when the week was never planned again. */
+const NEVER_REPLANNED = { kind: "not_found", detail: "No week replan job was asked for yet." };
+
 /** The answer when no fetch was ever asked for. */
 const NEVER_FETCHED = { kind: "not_found", detail: "No fetch was asked for yet." };
 
@@ -28,6 +31,9 @@ export const apiServer = setupServer(
   http.get("/api/v1/facts", () => HttpResponse.json(recordedFacts())),
   http.get("/api/v1/messages/latest", () => HttpResponse.json(NEVER_SENT, { status: 404 })),
   http.get("/api/v1/fetches/latest", () => HttpResponse.json(NEVER_FETCHED, { status: 404 })),
+  http.get("/api/v1/week-replans/latest", () =>
+    HttpResponse.json(NEVER_REPLANNED, { status: 404 }),
+  ),
 );
 
 beforeAll(() => {
