@@ -14,7 +14,7 @@ import { ReadProblem } from "@/components/ReadProblem";
 import { EffortBadge, REST, type Tone } from "@/components/EffortBadge";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { DISPLAY_LOCALE, formatKilometres, formatMinutes, parseDay } from "@/format";
+import { DISPLAY_LOCALE, formatDay, formatKilometres, formatMinutes, parseDay } from "@/format";
 import { cn } from "@/lib/utils";
 import { SPORT_NAMES } from "@/sports";
 
@@ -77,7 +77,9 @@ export function WeekStrip() {
     <Card aria-labelledby="week-title">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="week-title" className="m-0 text-[15px] font-semibold">
-          {week.data === undefined ? "This week" : `This week, from ${week.data.week_start}`}
+          {week.data === undefined
+            ? "This week"
+            : `This week, from ${formatDay(week.data.week_start)}`}
         </h2>
         <div className="flex flex-wrap items-center gap-3">
           {week.data !== undefined && <Verdict week={week.data} />}

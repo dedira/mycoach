@@ -625,7 +625,7 @@ function EffortScale({
               key={item.value}
               type="button"
               aria-pressed={isPicked}
-              aria-label={`Effort ${String(item.value)} of 10, ${item.band}`}
+              aria-label={`Effort ${String(item.value)} of 10, ${TONE_LABELS[item.band]}`}
               disabled={rate.isPending}
               onClick={() => {
                 send(item.value);
