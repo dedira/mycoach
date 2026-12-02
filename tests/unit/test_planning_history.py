@@ -11,7 +11,7 @@ from mycoach.load import EffortSource, LoadOrigin, SessionLoad
 from mycoach.planning_history import first_day_to_plan, history_before
 from mycoach.planning_rules import PlanningRules
 from mycoach.rules import RpeCategoryAnchors, RunningSessionSpike
-from mycoach.week_plan import PlannedCommitment, commitments_on
+from mycoach.week_plan import PlannedCommitment, commitments_on, week_days
 from tests.fixtures.planning import MONDAY, constraints_document, session, week
 
 RULES_DIR = Path(__file__).parents[2] / "knowledge" / "rules"
@@ -337,17 +337,18 @@ def test_a_running_commitment_still_to_come_today_is_named() -> None:
     assert history.week_so_far.running_commitments_today == ["Club run"]
 
 
-def test_a_hard_commitment_declared_today_counts_for_next_week() -> None:
-    """Proposing next week on a Sunday without a plan: tonight's match is a hard day."""
-    sunday = MONDAY + dt.timedelta(days=6)
-    constraints = AthleteConstraints.model_validate(constraints_document(match_offset=6))
-    tonight = commitments_on(constraints, [sunday])
+def test_a_hard_commitment_declared_later_this_week_counts_for_next_week() -> None:
+    """Proposing next week on a Thursday without a plan: Saturday's match is a hard day."""
+    thursday = MONDAY + dt.timedelta(days=3)
+    saturday = MONDAY + dt.timedelta(days=5)
+    constraints = AthleteConstraints.model_validate(constraints_document(match_offset=5))
+    to_come = commitments_on(constraints, [d for d in week_days(MONDAY) if d >= thursday])
 
     history = history_before(
-        NEXT_MONDAY, NEXT_MONDAY, sunday, [], [], None, RULES, ANCHORS, SPIKE, [], tonight
+        NEXT_MONDAY, NEXT_MONDAY, thursday, [], [], None, RULES, ANCHORS, SPIKE, [], to_come
     )
 
-    assert sunday in history.hard_days
+    assert saturday in history.hard_days
     assert history.week_so_far is None
 
 
