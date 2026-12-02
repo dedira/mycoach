@@ -249,6 +249,39 @@ def changed_days(previous: WeekPlan | None, plan: WeekPlan, plans_from: dt.date)
     ]
 
 
+def restored(
+    latest: WeekPlan,
+    earlier: WeekPlan,
+    plans_from: dt.date,
+    commitments_to_come: Sequence[PlannedCommitment],
+) -> WeekPlan:
+    """Bring an earlier version back for the days to come, the days past as they are.
+
+    Args:
+        latest: The version that is the plan now, whose days past are kept.
+        earlier: The version brought back, for its sessions, rationale and goal.
+        plans_from: First day the restored version decides.
+        commitments_to_come: The athlete's commitments of the days to come, as declared
+            now, since a commitment is never the plan's to change.
+
+    Returns:
+        The restored version.
+    """
+    return WeekPlan(
+        week_start=latest.week_start,
+        commitments=[
+            *(c for c in latest.commitments if c.day < plans_from),
+            *commitments_to_come,
+        ],
+        sessions=[
+            *(s for s in latest.sessions if s.day < plans_from),
+            *(s for s in earlier.sessions if s.day >= plans_from),
+        ],
+        rationale=earlier.rationale,
+        goal=earlier.goal,
+    )
+
+
 def _sessions_on(sessions: Sequence[PlannedSession], day: dt.date) -> list[str]:
     """Describe the sessions of a day, in a stable order, to compare two versions.
 

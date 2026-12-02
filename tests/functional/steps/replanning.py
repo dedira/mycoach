@@ -7,29 +7,36 @@ the model proposed; the model's answer to the replanning was recorded once.
 import datetime as dt
 from collections.abc import Callable
 from dataclasses import dataclass
+from http import HTTPStatus
 from pathlib import Path
 from typing import Any
 
 import pytest
 from pytest_bdd import given, then, when
 
+from mycoach.api.app import API_PREFIX
 from mycoach.application.model import API_KEY_ENV
+from mycoach.constraints import AthleteConstraints
+from mycoach.facts import Sport
 from mycoach.job_store import JobStatus
 from mycoach.plan_store import LocalPlanStore, PlanAuthor
-from mycoach.week_plan import WeekPlan
+from mycoach.week_plan import WeekPlan, commitments_on, week_days, week_start_of
 from mycoach.write_lock import WriteLock
+from tests.fixtures.planning import constraints_document, session
 from tests.fixtures.planning_scenario import PLACEHOLDER_KEY, prepare
 from tests.fixtures.replanning_scenario import (
     REPLAN_NOON,
     SATURDAY,
     WEEK_START,
+    proposed_plan,
     record_facts,
     store_proposed_plan,
 )
+from tests.fixtures.say_run import SayRun
 from tests.fixtures.simulated_mistral import SimulatedMistral
 from tests.functional.product import CURRENT_WEEK, WEEK_REPLANS, Product
 
-BUILT_SCENARIOS = frozenset({"AC-121"})
+BUILT_SCENARIOS = frozenset({"AC-116", "AC-121", "AC-122", "AC-123"})
 """Scenarios fully built and verified here."""
 
 PAST_DAYS = (WEEK_START, WEEK_START + dt.timedelta(days=1))
@@ -190,3 +197,217 @@ def changed_days_listed(replan_run: ReplanRun) -> None:
     assert f"{SATURDAY:%Y-%m-%d}" in result["changed_days"]
     assert all(day >= f"{REPLAN_NOON.date():%Y-%m-%d}" for day in result["changed_days"])
     assert result["checked"]["stored"]["plan"]["rationale"]
+
+
+RESTORE = "/weeks/current/restore"
+"""Route that brings the previous version of the current week back."""
+
+TUESDAY = WEEK_START + dt.timedelta(days=1)
+"""The day before the Wednesday of the scenarios."""
+
+RIDE_EFFORT = 5
+"""Effort the athlete gives the ride: moderate, the band of zone 3."""
+
+
+@given("the week's plan holds a zone 3 ride yesterday")
+def plan_with_a_ride_yesterday(
+    coach_dir: Path, freeze_day: Callable[[dt.date], None], mistral: SimulatedMistral
+) -> None:
+    """Store a plan of the current week holding a zone 3 ride on Tuesday, and go to Wednesday.
+
+    Args:
+        coach_dir: Data directory of the product, with the invented constraints.
+        freeze_day: Freezes the clock.
+        mistral: The simulated Mistral, replaying the recorded extraction.
+    """
+    freeze_day(REPLAN_NOON.date())
+    constraints = AthleteConstraints.model_validate(constraints_document())
+    monday = week_start_of(REPLAN_NOON.date())
+    ride = session(1, sport=Sport.ROAD_CYCLING, zone=3, km=None, title="Ride")
+    plan = WeekPlan(
+        week_start=monday,
+        commitments=commitments_on(constraints, week_days(monday)),
+        sessions=[ride.model_copy(update={"day": TUESDAY})],
+        rationale="Intent of the week",
+    )
+    LocalPlanStore(coach_dir, WriteLock(coach_dir)).add(plan, PlanAuthor.COACH, REPLAN_NOON)
+
+
+@then("the effort is recorded")
+def effort_recorded(say_run: SayRun) -> None:
+    """The ride of Tuesday is reported with the effort the athlete gave.
+
+    Args:
+        say_run: Run of the scenario.
+    """
+    efforts = [
+        (fact["day"], fact["effort"])
+        for fact in say_run.reply()["facts"]
+        if fact["kind"] == "session"
+    ]
+    assert efforts == [(f"{TUESDAY:%Y-%m-%d}", RIDE_EFFORT)]
+
+
+@then("the week is not planned again")
+def not_planned_again(coach_dir: Path, product: Product) -> None:
+    """No replanning was asked for, and the plan keeps its only version.
+
+    Args:
+        coach_dir: Data directory of the product.
+        product: The product's API.
+    """
+    latest = product.client.get(f"{API_PREFIX}{WEEK_REPLANS}/latest")
+    assert latest.status_code == HTTPStatus.NOT_FOUND, latest.text
+    versions = LocalPlanStore(coach_dir, WriteLock(coach_dir)).versions(WEEK_START)
+    assert [v.version for v in versions] == [1]
+
+
+@given("the coach planned the rest of the week again by itself")
+def replanned_by_itself(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    freeze_day: Callable[[dt.date], None],
+) -> None:
+    """Store the proposed week, then a second version by the coach, on the Wednesday.
+
+    The second version changed Monday, as a session done longer does, and moved
+    Saturday's sessions to Sunday.
+
+    Args:
+        tmp_path: Temporary directory of the test.
+        monkeypatch: Pytest helper to change the environment.
+        freeze_day: Freezes the clock.
+    """
+    for name, value in prepare(tmp_path).items():
+        monkeypatch.setenv(name, value)
+    store_proposed_plan(tmp_path / "data")
+    freeze_day(REPLAN_NOON.date())
+    first = proposed_plan()
+    sunday = SATURDAY + dt.timedelta(days=1)
+    sessions = [
+        s.model_copy(update={"title": f"{s.title} (done)"})
+        if s.day == WEEK_START
+        else s.model_copy(update={"day": sunday})
+        if s.day == SATURDAY
+        else s
+        for s in first.sessions
+    ]
+    second = first.model_copy(update={"sessions": sessions, "rationale": "Moved to Sunday"})
+    _store(tmp_path).add(second, PlanAuthor.COACH, REPLAN_NOON)
+
+
+@when("the athlete restores the previous version")
+def restore_previous(replan_run: ReplanRun, product: Product) -> None:
+    """Restore the previous version, as the week strip does, then send it again.
+
+    The second request names a version that is no longer the plan, so it changes nothing.
+
+    Args:
+        replan_run: Run of the scenario, holding the answer.
+        product: The product's API.
+    """
+    body = {"replaces": 2}
+    replan_run.job = {"status": JobStatus.SUCCEEDED, "result": product.post(RESTORE, body)}
+    again = product.client.post(f"{API_PREFIX}{RESTORE}", json=body)
+    assert again.status_code == HTTPStatus.CONFLICT, again.text
+
+
+@then("it is the plan again for the days to come, with the athlete as author")
+def restored_for_days_to_come(tmp_path: Path, replan_run: ReplanRun, product: Product) -> None:
+    """A third version by the athlete holds the first version's sessions from Wednesday.
+
+    Args:
+        tmp_path: Temporary directory of the test.
+        replan_run: Run of the scenario.
+        product: The product's API.
+    """
+    result = replan_run.result()
+    assert result["refused"] is None
+    assert result["restored_version"] == 1
+    first, _, restored = _store(tmp_path).versions(WEEK_START)
+    assert (restored.version, restored.author) == (3, PlanAuthor.ATHLETE)
+    to_come = tuple(d for d in week_days(WEEK_START) if d >= REPLAN_NOON.date())
+    assert _on_days(restored.plan, to_come) == _on_days(first.plan, to_come)
+    assert product.get(CURRENT_WEEK)["checked"]["stored"]["version"] == restored.version
+
+
+@then("the days already past stay as they are")
+def past_days_kept(tmp_path: Path) -> None:
+    """Monday and Tuesday are those of the version replaced, not of the one restored.
+
+    Args:
+        tmp_path: Temporary directory of the test.
+    """
+    _, replaced, restored = _store(tmp_path).versions(WEEK_START)
+    assert _on_days(restored.plan, PAST_DAYS) == _on_days(replaced.plan, PAST_DAYS)
+
+
+@given("the week's plan is stored twice and today is its Wednesday")
+def stored_twice(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    freeze_day: Callable[[dt.date], None],
+    mistral: SimulatedMistral,
+) -> None:
+    """Store a first version without Saturday, then the proposed week as version 2.
+
+    The replanning starts from version 2, as recorded; version 1 leaves Saturday free, so
+    restoring it passes the rules once Saturday is said unavailable.
+
+    Args:
+        tmp_path: Temporary directory of the test.
+        monkeypatch: Pytest helper to change the environment.
+        freeze_day: Freezes the clock.
+        mistral: The simulated Mistral, replaying the recorded answers.
+    """
+    for name, value in prepare(tmp_path).items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.setenv(API_KEY_ENV, PLACEHOLDER_KEY)
+    proposed = proposed_plan()
+    without_saturday = [s for s in proposed.sessions if s.day != SATURDAY]
+    store = _store(tmp_path)
+    store.add(
+        proposed.model_copy(update={"sessions": without_saturday}), PlanAuthor.COACH, REPLAN_NOON
+    )
+    store.add(proposed, PlanAuthor.COACH, REPLAN_NOON)
+    freeze_day(REPLAN_NOON.date())
+
+
+@given("while the coach replans, the athlete restores the previous version")
+def restores_while_replanning(mistral: SimulatedMistral, product: Product) -> None:
+    """Restore version 1 over version 2 while the model answers.
+
+    Args:
+        mistral: The simulated Mistral.
+        product: The product's API.
+    """
+
+    def restore() -> None:
+        """Restore through its route, as the week strip does."""
+        product.post(RESTORE, {"replaces": 2})
+
+    mistral.while_answering = restore
+
+
+@then("the coach's new version is not stored, and the athlete is told why")
+def not_stored_after_restore(replan_run: ReplanRun) -> None:
+    """The replanning fails with a conflict naming the restore.
+
+    Args:
+        replan_run: Run of the scenario.
+    """
+    assert replan_run.job is not None
+    assert replan_run.job["status"] == JobStatus.FAILED
+    assert "restored" in replan_run.job["failure"]["detail"]
+
+
+@then("the version the athlete restored stays the plan")
+def restore_stays(tmp_path: Path) -> None:
+    """The latest version is the athlete's restore.
+
+    Args:
+        tmp_path: Temporary directory of the test.
+    """
+    latest = _store(tmp_path).latest(WEEK_START)
+    assert latest is not None
+    assert (latest.version, latest.author) == (3, PlanAuthor.ATHLETE)

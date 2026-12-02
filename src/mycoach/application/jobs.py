@@ -32,6 +32,7 @@ from typing import Any
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, JsonValue, ValidationError
 
+from mycoach.application.auto_replan import Watched, replan_after
 from mycoach.application.fetching import FetchedActivities, FetchWindow, fetch_activities
 from mycoach.application.messages import (
     MessageResult,
@@ -52,6 +53,7 @@ from mycoach.errors import (
     MessageProcessedError,
     MyCoachError,
 )
+from mycoach.facts import AthleteMessage
 from mycoach.job_store import JobKind as JobKind
 from mycoach.job_store import JobStatus as JobStatus
 from mycoach.job_store import LocalJobStore, StoredJob
@@ -175,6 +177,34 @@ class JobRunner:
             if pending:
                 return pending[0]
             return self._queue(store, kind, str(uuid.uuid4()), operation, inputs)
+
+    def start_follow_up(self, kind: JobKind, operation: Operation) -> StoredJob:
+        """Ask for a job after the one running, or join the one already waiting.
+
+        A job that runs reads its inputs when it starts, so one waiting job covers every
+        change made before it starts; one running may have read them too early.
+
+        Args:
+            kind: Which operation.
+            operation: The operation.
+
+        Returns:
+            The job waiting, new or already there.
+
+        Raises:
+            ConfigurationError: A job file cannot be read or written.
+            WriteLockTimeoutError: Another writer held the write lock too long.
+        """
+        with self._guard:
+            store = self._open()
+            waiting = [
+                job
+                for job in (self._settled(store, job) for job in store.all() if job.kind is kind)
+                if job.status is JobStatus.QUEUED
+            ]
+            if waiting:
+                return waiting[0]
+            return self._queue(store, kind, str(uuid.uuid4()), operation)
 
     def enqueue(self, kind: JobKind, job_id: str, prepare: Callable[[], Operation]) -> StoredJob:
         """Queue a job named by its identifier, or return the job that already has it.
@@ -411,7 +441,7 @@ class JobRunner:
         if message is not None and not is_processed(message.message_id):
             queued = StoredJob.model_validate({**job.model_dump(), "status": JobStatus.QUEUED})
             store.save(queued)
-            self._hold(store, queued, lambda: process_message(message))
+            self._hold(store, queued, _watched_message(self, message))
             return queued
         failed = _failed(job, JobInterruptedError.__name__, INTERRUPTED)
         store.save(failed)
@@ -468,7 +498,12 @@ def start_fetch(runner: JobRunner, window: FetchWindow) -> TypedJob[FetchedActiv
         ConfigurationError: A job file cannot be read or written.
         WriteLockTimeoutError: Another writer held the write lock too long.
     """
-    operation = partial(fetch_activities, window.since, window.until)
+    operation = partial(
+        replan_after,
+        partial(fetch_activities, window.since, window.until),
+        partial(start_follow_up_replan, runner),
+        Watched.DEPARTURES,
+    )
     job = runner.start_once(JobKind.FETCH, operation, window.model_dump(mode="json"))
     return _typed(job, FetchedActivities)
 
@@ -499,9 +534,43 @@ def send_message_job(runner: JobRunner, message_id: str, text: str) -> TypedJob[
         message = receive_message(message_id, text)
         if is_processed(message.message_id):
             return lambda: _already_processed(message.message_id)
-        return lambda: process_message(message)
+        return _watched_message(runner, message)
 
     return _typed(runner.enqueue(JobKind.MESSAGE, message_id, prepare), MessageResult)
+
+
+def start_follow_up_replan(runner: JobRunner) -> TypedJob[WeekReplan]:
+    """Ask for the rest of this week again after a change, or join the one waiting.
+
+    Args:
+        runner: The jobs of the server.
+
+    Returns:
+        The job waiting.
+
+    Raises:
+        ConfigurationError: A job file cannot be read or written.
+        WriteLockTimeoutError: Another writer held the write lock too long.
+    """
+    return _typed(runner.start_follow_up(JobKind.WEEK_REPLAN, replan_this_week), WeekReplan)
+
+
+def _watched_message(runner: JobRunner, message: AthleteMessage) -> Operation:
+    """Give what processes a message, then plans the week again if it departs from it.
+
+    Args:
+        runner: The jobs of the server.
+        message: The message, saved.
+
+    Returns:
+        The operation.
+    """
+    return partial(
+        replan_after,
+        partial(process_message, message),
+        partial(start_follow_up_replan, runner),
+        Watched.DEPARTURES,
+    )
 
 
 def _already_processed(message_id: str) -> MessageResult:

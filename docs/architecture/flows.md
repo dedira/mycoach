@@ -101,11 +101,26 @@ flowchart LR
 
 The new version is the plan at once (ADR 0018); the same check again of inputs changed meanwhile applies as for next week. If the first day to plan moved meanwhile, nothing is stored and the athlete asks again; on a Sunday already trained, nothing is left to plan.
 
+## Replan by itself, and restore (Built, the week strip Planned)
+
+```mermaid
+flowchart LR
+    change["A message processed, a fetch,<br/>an effort tapped, a memory change"] --> before["Deviations of the week<br/>before and after it"]
+    before -- "a new one" --> queue["Replanning queued after<br/>the one running, or joined"]
+    before -- "none new" --> done["Nothing asked"]
+    queue --> replan["Replan this week,<br/>as above"]
+    restore["POST /weeks/{week}/restore"] --> check{"Previous version for the<br/>days to come, guardrails"}
+    check -- "passes" --> stored[("New version,<br/>athlete as author")]
+    check -- "breaks a rule" --> refused["Refused, with the reasons"]
+```
+
+The triggers are a day said unavailable that holds a session to come, a session the plan does not hold, an effort the athlete gave outside the planned band, and a rule the plan breaks after a memory change (ADR 0022). A change already accounted for never asks again.
+
 ## Planned
 
 - **Brief of the day** (AC-300), shown when the coach is opened on a training day.
 - **Weekly review** on Sunday evening (AC-600).
-- **Replanning from a message** (AC-100 to AC-104), and by itself during the week (AC-111, AC-112, AC-115 to AC-118, issue #96). A new version becomes the plan at once and stays reversible (ADR 0018).
+- **Replanning from a message** (AC-100 to AC-104), and the scenarios of a replanning by itself not built yet (AC-111, AC-112, AC-115, AC-117, AC-118). A new version becomes the plan at once and stays reversible (ADR 0018, ADR 0022).
 - **Evenings out** (AC-105 to AC-110, AC-119, AC-120): recorded as facts, they may lighten the day after.
 - **Answers written by the coach**, beyond recording facts.
 

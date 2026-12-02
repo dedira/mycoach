@@ -244,7 +244,7 @@
     "/api/v1/memory/proposals/{proposal_id}/accept": {
       "post": {
         "summary": "Accept Memory Proposal",
-        "description": "Remember a proposed change: it is applied to the memory as it is now.\n\nArgs:\n    proposal_id: The proposal's identifier, as listed by the memory.\n\nReturns:\n    The proposal accepted, now or by an earlier request.",
+        "description": "Remember a proposed change: it is applied to the memory as it is now.\n\nWhen the current week's plan breaks a rule after it, the week is planned again.\n\nArgs:\n    proposal_id: The proposal's identifier, as listed by the memory.\n    request: The request, for the application's jobs.\n\nReturns:\n    The proposal accepted, now or by an earlier request.",
         "operationId": "accept_memory_proposal",
         "parameters": [
           {
@@ -403,10 +403,89 @@
         }
       }
     },
+    "/api/v1/weeks/{week}/restore": {
+      "post": {
+        "summary": "Restore Week",
+        "description": "Bring the previous version of a week back, with the athlete as author.\n\nArgs:\n    week: Which week.\n    restore: The version it replaces.\n\nReturns:\n    The version stored, or the rules it breaks now, when nothing was stored.",
+        "operationId": "restore_week",
+        "parameters": [
+          {
+            "name": "week",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Week"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Restore"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestoredWeek"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The week has no earlier version, the version named is no longer the plan, or no day is left to plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The body names no version to replace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Another write held the lock too long: try again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server cannot read or write its files, or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/efforts": {
       "post": {
         "summary": "Rate Tapped Effort",
-        "description": "Record the effort the athlete tapped on a recorded activity, without a model.\n\nArgs:\n    tap: The tap.\n\nReturns:\n    The reported session recorded, or the one the same tap recorded before.",
+        "description": "Record the effort the athlete tapped on a recorded activity, without a model.\n\nWhen the effort departs from the plan, the week is planned again.\n\nArgs:\n    tap: The tap.\n    request: The request, for the application's jobs.\n\nReturns:\n    The reported session recorded, or the one the same tap recorded before.",
         "operationId": "rate_tapped_effort",
         "requestBody": {
           "content": {
@@ -3489,6 +3568,67 @@
         ],
         "title": "RemovedFactsAnswer",
         "description": "The facts removed. They are kept apart on the server, never lost.\n\nAttributes:\n    facts: The facts removed, in the order they were recorded."
+      },
+      "Restore": {
+        "properties": {
+          "replaces": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Replaces"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "replaces"
+        ],
+        "title": "Restore",
+        "description": "A restore of the previous version of a week.\n\nAttributes:\n    replaces: The version the athlete sees as the plan, which the restore replaces."
+      },
+      "RestoredWeek": {
+        "properties": {
+          "restored_version": {
+            "type": "integer",
+            "title": "Restored Version"
+          },
+          "checked": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CheckedPlan"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "changed_days": {
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "array",
+            "title": "Changed Days"
+          },
+          "refused": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GuardrailReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "restored_version",
+          "checked",
+          "changed_days",
+          "refused"
+        ],
+        "title": "RestoredWeek",
+        "description": "The outcome of restoring the previous version of a week.\n\nAttributes:\n    restored_version: The version brought back.\n    checked: The new version stored and its report, None when it was refused.\n    changed_days: Days whose sessions differ from the version replaced, empty when\n        nothing was stored.\n    refused: What the restored version breaks now, None when it was stored."
       },
       "SessionFact": {
         "properties": {
