@@ -66,6 +66,8 @@ def check_week(
 
     When the history holds the week so far, only the days from its first day planned are
     checked, and what was done on the days before counts in place of what was planned.
+    The axis check is the exception: a session planned on a day past counts toward the
+    axis, since the history keeps no zone of what was done.
 
     Args:
         plan: The week.

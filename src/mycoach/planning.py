@@ -270,9 +270,9 @@ class RulesContext(BaseModel):
     max_running_km_this_week: float
     min_rest_days: int
     min_strength_sessions: int
-    lactic_axis_zone: int
-    alactic_axis_zone: int
-    aerobic_axis_top_zone: int
+    lactic_axis_zone: Zone
+    alactic_axis_zone: Zone
+    aerobic_axis_top_zone: Zone
 
 
 class PlanningContext(BaseModel):

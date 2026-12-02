@@ -552,3 +552,10 @@ def test_a_zone_6_session_already_past_is_not_refused_in_an_aerobic_week() -> No
     history = _replanned_from_wednesday(active_days=[day_of_week(1)], running_km=8)
 
     assert check_week(plan, constraints, RULES, SPIKE, history).passes
+
+
+def test_a_week_without_a_goal_is_not_checked_for_its_axis() -> None:
+    """A week stored before weeks had a goal gets no axis finding, whatever its zones."""
+    sessions = [session(0, zone=7), session(2), session(6, km=21, minutes=90)]
+
+    assert _report(sessions).passes

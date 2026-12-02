@@ -40,7 +40,7 @@ From `principles/intensity-zones-and-session-types`, which cites the zone system
 - Each planned week names its axis: the energy system it mainly develops or maintains, aerobic, anaerobic lactic or anaerobic alactic.
 - The axis follows the phase: aerobic far from the races, to build or keep the base; a lactic or alactic axis only closer to a race that asks for it, on top of an aerobic base kept.
 - The axis is general when the week works it across sports, specific when it targets one sport, the one of the next race.
-- A lactic axis means at least one zone 6 session in the week; an alactic axis at least one zone 7 session; an aerobic axis keeps the hard sessions in zones 3 to 5.
+- Rule exported to `rules/week-axis-sessions.toml`: a lactic axis means at least one zone 6 session in the week; an alactic axis at least one zone 7 session; an aerobic axis keeps the hard sessions in zones 3 to 5, no session's main zone above 5, a stride staying inside an easier session. Evidence: practice, the coach's reading of the zone table.
 - The week's summary says in one or two sentences which system, why now, and whether the week builds it, consolidates it or maintains it.
 
 ## Safety notes

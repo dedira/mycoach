@@ -6,7 +6,7 @@ import pytest
 
 from mycoach.errors import ConfigurationError
 from mycoach.facts import Intensity
-from mycoach.planning_rules import ZONES, PlanningRules, ZoneEffortBands, at_least
+from mycoach.planning_rules import ZONES, PlanningRules, WeekAxisSessions, ZoneEffortBands, at_least
 
 RULES_DIR = Path(__file__).parents[2] / "knowledge" / "rules"
 """The real coaching rules of the repository."""
@@ -74,3 +74,14 @@ def test_every_zone_has_its_band() -> None:
         (6, Intensity.MAXIMAL),
         (7, Intensity.MAXIMAL),
     ]
+
+
+def test_axis_zones_out_of_order_are_refused(tmp_path: Path) -> None:
+    """An aerobic top as high as the lactic zone stops the planner."""
+    text = (RULES_DIR / "week-axis-sessions.toml").read_text(encoding="utf-8")
+    (tmp_path / "week-axis-sessions.toml").write_text(
+        text.replace("aerobic_top_zone = 5", "aerobic_top_zone = 6"), encoding="utf-8"
+    )
+
+    with pytest.raises(ConfigurationError):
+        WeekAxisSessions.load(tmp_path)
