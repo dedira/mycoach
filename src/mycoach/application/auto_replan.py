@@ -8,7 +8,9 @@ When the coach stores a version between the two reads, as a replanning running
 meanwhile does, the two reads compare two plans and say nothing of the change: the
 replanning that follows the running one is asked for, so the change is planned with.
 When the athlete restored one meanwhile, nothing is asked: a restore is the athlete's
-decision, and a replanning asked then would store over it.
+decision, and a replanning asked then would store over it. A deviation the change brought
+is then never asked for again, since the next change reads it before: the athlete
+replans by hand.
 
 Reading the week is a side effect of the change, never a condition of it: when it
 fails, the failure is logged and no replanning is asked for, and the change stands.
