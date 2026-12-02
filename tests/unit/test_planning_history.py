@@ -335,3 +335,41 @@ def test_a_running_commitment_still_to_come_today_is_named() -> None:
 
     assert history.week_so_far is not None
     assert history.week_so_far.running_commitments_today == ["Club run"]
+
+
+def test_a_hard_commitment_declared_today_counts_for_next_week() -> None:
+    """Proposing next week on a Sunday without a plan: tonight's match is a hard day."""
+    sunday = MONDAY + dt.timedelta(days=6)
+    constraints = AthleteConstraints.model_validate(constraints_document(match_offset=6))
+    tonight = commitments_on(constraints, [sunday])
+
+    history = history_before(
+        NEXT_MONDAY, NEXT_MONDAY, sunday, [], [], None, RULES, ANCHORS, SPIKE, [], tonight
+    )
+
+    assert sunday in history.hard_days
+    assert history.week_so_far is None
+
+
+def test_a_commitment_covered_by_a_session_done_today_counts_once() -> None:
+    """A morning run done, a club run tonight: it is the run done, neither hard day nor notice."""
+    wednesday = MONDAY + dt.timedelta(days=2)
+    club_run = PlannedCommitment(
+        name="Club run",
+        kind=CommitmentKind.PRACTICE,
+        sport=Sport.RUNNING,
+        day=wednesday,
+        start=None,
+        duration_minutes=60,
+        intensity=Intensity.HIGH,
+    )
+    done = [_done(wednesday, 3)]
+    plans_from = first_day_to_plan(MONDAY, wednesday, done)
+
+    history = history_before(
+        MONDAY, plans_from, wednesday, done, [], None, RULES, ANCHORS, SPIKE, [], [club_run]
+    )
+
+    assert wednesday not in history.hard_days
+    assert history.week_so_far is not None
+    assert history.week_so_far.running_commitments_today == []

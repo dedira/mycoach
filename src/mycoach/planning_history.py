@@ -50,7 +50,7 @@ def history_before(
     anchors: RpeCategoryAnchors,
     spike: RunningSessionSpike,
     unavailable_days: Sequence[dt.date],
-    declared_today: Sequence[PlannedCommitment] = (),
+    declared_to_come: Sequence[PlannedCommitment] = (),
 ) -> History:
     """Gather the hard sessions and runs that the windows of a planned week reach.
 
@@ -66,8 +66,8 @@ def history_before(
         anchors: The effort bands, to read a recorded effort.
         spike: The run spike rule, for its look-back window.
         unavailable_days: Days the athlete said they cannot train.
-        declared_today: The athlete's commitments of today, as declared, which count
-            when the current week has no plan to read them from.
+        declared_to_come: The athlete's commitments from today to the end of the current
+            week, as declared, which count when that week has no plan to read them from.
 
     Returns:
         Hard days and unrated sessions before the week, the runs that may serve as
@@ -119,14 +119,10 @@ def history_before(
         return today <= day < plans_from and not is_covered
 
     still_today: list[PlannedSession] = []
-    is_this_week_read = this_week is not None and this_week.week_start <= week_start
-    commitments = list(declared_today) if this_week is None else this_week.commitments
-    is_commitments_read = this_week is None or is_this_week_read
-    commitments_still = (
-        [c for c in commitments if still_planned(c.day, c.sport)] if is_commitments_read else []
-    )
+    commitments = list(declared_to_come) if this_week is None else this_week.commitments
+    commitments_still = [c for c in commitments if still_planned(c.day, c.sport)]
     hard_days.extend(c.day for c in commitments_still if commitment_is_hard(c, rules))
-    if this_week is not None and is_this_week_read:
+    if this_week is not None:
         hard_days.extend(
             s.day
             for s in this_week.sessions
@@ -188,9 +184,7 @@ def _week_so_far(
         running_km_planned_today=planned_km,
         runs_without_distance=sum(1 for s in past_runs if s.distance_km is None),
         running_commitments_today=[
-            c.name
-            for c in commitments_today
-            if c.day < plans_from and FACT_SPORT_FAMILIES[c.sport] is SportFamily.RUNNING
+            c.name for c in commitments_today if FACT_SPORT_FAMILIES[c.sport] is SportFamily.RUNNING
         ],
         strength_sessions=sum(1 for s in past if s.sport_family is SportFamily.STRENGTH)
         + sum(1 for s in still_today if s.sport is Sport.STRENGTH),

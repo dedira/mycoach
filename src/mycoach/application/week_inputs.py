@@ -159,7 +159,10 @@ class WeekInputs:
             RpeCategoryAnchors.load(rules_dir),
             self.spike,
             unavailable,
-            commitments_on(self.constraints, [self.today]),
+            commitments_on(
+                self.constraints,
+                [d for d in week_days(week_start_of(self.today)) if d >= self.today],
+            ),
         )
 
     def changes_since(self, earlier: WeekInputs) -> tuple[ChangedInput, ...]:

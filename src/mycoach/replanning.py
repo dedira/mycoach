@@ -65,7 +65,8 @@ class DoneThisWeek(BaseModel):
             running_km.
         running_km_left_this_week: Running distance the week still allows, once the
             running done and still planned today are counted.
-        strength_sessions: Strength or mobility sessions done.
+        strength_sessions: Strength or mobility sessions done, with those the current
+            version still plans today after a session done today.
     """
 
     model_config = ConfigDict(frozen=True)

@@ -63,9 +63,8 @@ days without any session, fixed ones included, and plan min_strength_sessions \
 strength or mobility sessions (sport strength), as the injury prevention cards \
 describe.
 - In recent_sessions, effort_source says where each effort comes from: rated and level \
-are what the athlete said; heart_rate, power and pace are estimates from a device, as \
-the effort estimate cards describe, and weigh less than what the athlete said when they \
-disagree with the athlete's other reports.
+are what the athlete said; heart_rate, power and pace are estimated by code from a \
+device's measure; unknown has no effort.
 - zone is the main zone of the 7-zone table. Give distance_km for running and trail \
 running, null otherwise.
 - Use the knowledge to balance the week: intensity distribution, load progression, \
