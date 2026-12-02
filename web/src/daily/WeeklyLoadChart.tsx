@@ -297,8 +297,9 @@ function describeWeek(week: WeekLoad, series: Series): string {
 }
 
 /**
- * Say what the bars and the targets leave out: sessions of unknown load, and commitments
- * without duration or intensity, which the target cannot count.
+ * Say what the bars and the targets leave out: sessions of unknown load, commitments
+ * without duration or intensity, which the target cannot count, and sessions on foot
+ * without a distance, done or planned.
  *
  * @param props - The weeks.
  * @param props.weeks - The weeks, oldest first.
@@ -310,7 +311,14 @@ function Gaps({ weeks }: { readonly weeks: readonly WeekLoad[] }) {
     (count, week) => count + (week.target === null ? 0 : week.target.untargeted_commitments),
     0,
   );
-  const isComplete = unknown === 0 && untargeted === 0;
+  const withoutDistance = weeks.reduce(
+    (count, week) =>
+      count +
+      week.on_foot_without_distance +
+      (week.target === null ? 0 : week.target.on_foot_without_distance),
+    0,
+  );
+  const isComplete = unknown === 0 && untargeted === 0 && withoutDistance === 0;
   if (isComplete) {
     return null;
   }
@@ -319,7 +327,9 @@ function Gaps({ weeks }: { readonly weeks: readonly WeekLoad[] }) {
       {unknown > 0 &&
         `${UNKNOWN_MARK} ${String(unknown)} session${unknown === 1 ? "" : "s"} of unknown effort: their load is missing from the bars. `}
       {untargeted > 0 &&
-        `${String(untargeted)} commitment${untargeted === 1 ? "" : "s"} without duration or intensity: missing from the targets.`}
+        `${String(untargeted)} commitment${untargeted === 1 ? "" : "s"} without duration or intensity: missing from the targets. `}
+      {withoutDistance > 0 &&
+        `${String(withoutDistance)} session${withoutDistance === 1 ? "" : "s"} on foot without a distance: missing from the distances.`}
     </p>
   );
 }

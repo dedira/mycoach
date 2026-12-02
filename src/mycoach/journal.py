@@ -4,14 +4,13 @@ One JSON Lines file each, under the data directory. Its content is personal and 
 committed. Facts the athlete removes are moved to a file of their own, never lost.
 """
 
-import os
 from collections.abc import Callable, Iterable, Mapping
 from datetime import datetime
 from pathlib import Path
-from typing import IO
 
 from pydantic import BaseModel, ConfigDict, TypeAdapter, ValidationError
 
+from mycoach.disk import to_disk, write_whole
 from mycoach.errors import ConfigurationError, JournalChangedError
 from mycoach.facts import AthleteMessage, Fact, MessageOutcome
 from mycoach.write_lock import WriteLock
@@ -30,10 +29,6 @@ OUTCOMES_FILE = "outcomes.jsonl"
 
 REMOVED_FACTS_FILE = "removed_facts.jsonl"
 """File of the facts the athlete removed, with when, one per line."""
-
-REWRITE_SUFFIX = ".rewrite"
-"""Suffix of the copy a journal file is written to before it replaces the file, so an
-interrupted rewrite never leaves a half-written journal."""
 
 FACT_ADAPTER: TypeAdapter[Fact] = TypeAdapter(Fact)
 """Reads and writes any kind of fact."""
@@ -189,13 +184,7 @@ class LocalJournal:
             name: File name.
             lines: JSON documents, one per line.
         """
-        path = self._dir / name
-        copy = path.with_name(name + REWRITE_SUFFIX)
-        with copy.open("w", encoding="utf-8") as rewritten:
-            rewritten.writelines(line + "\n" for line in lines)
-            _to_disk(rewritten)
-        copy.replace(path)
-        _to_disk_folder(self._dir)
+        write_whole(self._dir / name, "".join(line + "\n" for line in lines))
 
     def _append(self, name: str, lines: list[str]) -> None:
         """Append lines to one journal file.
@@ -210,7 +199,7 @@ class LocalJournal:
             self._dir.mkdir(parents=True, exist_ok=True)
             with (self._dir / name).open("a", encoding="utf-8") as journal:
                 journal.writelines(line + "\n" for line in lines)
-                _to_disk(journal)
+                to_disk(journal)
 
     def _read[T](self, name: str, parse: Callable[[str], T]) -> list[T]:
         """Read and validate every line of one journal file.
@@ -235,26 +224,3 @@ class LocalJournal:
             except ValidationError:
                 raise ConfigurationError(f"Invalid journal line {number} in {path}") from None
         return records
-
-
-def _to_disk(file: IO[str]) -> None:
-    """Write what an open file holds to the disk, so it survives a power cut.
-
-    Args:
-        file: The open file.
-    """
-    file.flush()
-    os.fsync(file.fileno())
-
-
-def _to_disk_folder(folder: Path) -> None:
-    """Write a folder's entries to the disk, so a file replaced in it stays replaced.
-
-    Args:
-        folder: The folder.
-    """
-    descriptor = os.open(folder, os.O_RDONLY)
-    try:
-        os.fsync(descriptor)
-    finally:
-        os.close(descriptor)

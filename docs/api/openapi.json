@@ -5090,6 +5090,11 @@
             "minimum": 0.0,
             "title": "On Foot Km"
           },
+          "on_foot_without_distance": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "On Foot Without Distance"
+          },
           "target": {
             "anyOf": [
               {
@@ -5108,10 +5113,11 @@
           "systemic_load",
           "unknown_sessions",
           "on_foot_km",
+          "on_foot_without_distance",
           "target"
         ],
         "title": "WeekLoad",
-        "description": "The load of one calendar week, done and targeted.\n\nAttributes:\n    week_start: Its Monday.\n    is_current: True for the week of today, still in progress.\n    systemic_load: Duration x effort of the sessions done, those of unknown load left\n        out.\n    unknown_sessions: Sessions done whose systemic load is unknown.\n    on_foot_km: Distance done on foot.\n    target: What its plan targeted, None when the week has no plan."
+        "description": "The load of one calendar week, done and targeted.\n\nAttributes:\n    week_start: Its Monday.\n    is_current: True for the week of today, still in progress.\n    systemic_load: Duration x effort of the sessions done, those of unknown load left\n        out.\n    unknown_sessions: Sessions done whose systemic load is unknown.\n    on_foot_km: Distance done on foot.\n    on_foot_without_distance: Sessions on foot done without a known distance, left\n        out of the distance.\n    target: What its plan targeted, None when the week has no plan."
       },
       "WeekPlan": {
         "properties": {
@@ -5392,6 +5398,11 @@
             "minimum": 0.0,
             "title": "On Foot Km"
           },
+          "on_foot_without_distance": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "On Foot Without Distance"
+          },
           "untargeted_commitments": {
             "type": "integer",
             "minimum": 0.0,
@@ -5406,11 +5417,12 @@
         "required": [
           "systemic_load",
           "on_foot_km",
+          "on_foot_without_distance",
           "untargeted_commitments",
           "plan_version"
         ],
         "title": "WeekTarget",
-        "description": "What a week's plan targeted.\n\nAttributes:\n    systemic_load: Duration x effort of its sessions and commitments.\n    on_foot_km: Distance of its sessions on foot.\n    untargeted_commitments: Commitments without duration or intensity, left out.\n    plan_version: The version of the plan the target comes from."
+        "description": "What a week's plan targeted.\n\nAttributes:\n    systemic_load: Duration x effort of its sessions and commitments.\n    on_foot_km: Distance of its sessions on foot.\n    on_foot_without_distance: Sessions on foot planned without a distance, left out\n        of the distance.\n    untargeted_commitments: Commitments without duration or intensity, left out.\n    plan_version: The version of the plan the target comes from."
       },
       "Weekday": {
         "type": "string",

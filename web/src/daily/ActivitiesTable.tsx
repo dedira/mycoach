@@ -32,7 +32,7 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { formatDay, formatKilometres, formatMinutes, formatShortDay } from "@/format";
 import { cn } from "@/lib/utils";
 
-import { type Removed, RemoveActivity, UndoRemoval } from "./ActivityRemoval";
+import { type Removed, RemoveActivity, UndoRemoval, useIsUndoing } from "./ActivityRemoval";
 
 type ListedActivity = components["schemas"]["ListedActivity"];
 type EffortRange = components["schemas"]["EffortRange"];
@@ -387,6 +387,7 @@ function ActivityRow({
   readonly onRemoved: (removed: Removed) => void;
   readonly onSaved: (effort: number) => void;
 }) {
+  const isUndoing = useIsUndoing();
   const day = activity.start_local.slice(0, 10);
   const { effort } = activity;
   const band = effort === null ? undefined : bandOf(effort, ranges);
@@ -455,7 +456,7 @@ function ActivityRow({
           <RemoveActivity
             activityId={activity.activity_id}
             label={describe(activity)}
-            disabled={isSending}
+            disabled={isSending || isUndoing}
             onRemoved={onRemoved}
           />
         </span>
