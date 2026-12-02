@@ -90,6 +90,7 @@ def _done(
         systemic_load=None,
         trimp=None,
         heart_rate_outside_profile=False,
+        heart_rate_effort=None,
         distance_km=8 if is_run else None,
         elevation_gain_m=None,
         elevation_loss_m=None,

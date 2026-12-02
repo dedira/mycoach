@@ -24,7 +24,7 @@ import { isConflict, isNotFound } from "@/api/errors";
 import { isLasting } from "@/api/jobs";
 import type { components } from "@/api/schema";
 import { ReadProblem } from "@/components/ReadProblem";
-import { SOLIDS, TINTS, TONE_LABELS } from "@/components/EffortBadge";
+import { OUTLINES, SOLIDS, TINTS, TONE_LABELS } from "@/components/EffortBadge";
 import { ProblemMessage } from "@/components/ProblemMessage";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -107,8 +107,14 @@ const NO_NAME = "no name";
 /** The word for an unknown effort. */
 const UNKNOWN = "Unknown";
 
+/** What the legend shows in an outlined badge, the look of the effort that counts. */
+const OUTLINED = "Outlined";
+
+/** The source of an effort estimated from heart rate, whose badge then stands alone. */
+const HEART_RATE_SOURCE: EffortSource = "heart_rate";
+
 /** The columns of the table, shared by its header and its rows. */
-const COLUMNS = "grid grid-cols-[110px_minmax(0,1fr)_80px_80px_150px_40px] items-center gap-3";
+const COLUMNS = "grid grid-cols-[110px_minmax(0,1fr)_80px_80px_230px_40px] items-center gap-3";
 
 /**
  * Show the panel of the activities: its title, the fetch, and the list.
@@ -319,6 +325,10 @@ function Legend({ ranges }: { readonly ranges: readonly EffortRange[] }) {
           </Badge>
         ))}
         <Badge className={UNKNOWN_LOOK}>{UNKNOWN}</Badge>
+        <span className="inline-flex items-center gap-1 text-xs text-zinc-700">
+          <Badge className={cn(TINTS.moderate, OUTLINES.moderate)}>{OUTLINED}</Badge>
+          the effort that counts
+        </span>
       </div>
       <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5">
         <span className="text-xs font-semibold text-zinc-700">Source</span>
@@ -382,14 +392,16 @@ function ActivityRow({
   const band = effort === null ? undefined : bandOf(effort, ranges);
   const isKnown = band !== undefined && effort !== null;
   const badge = (
-    <Badge className={cn("gap-1", isKnown ? TINTS[band] : UNKNOWN_LOOK)}>
+    <Badge className={cn("gap-1", isKnown ? cn(TINTS[band], OUTLINES[band]) : UNKNOWN_LOOK)}>
       {isKnown && SOURCE_ICONS[activity.effort_source]}
       {isKnown ? `${TONE_LABELS[band]} ${String(effort)}` : UNKNOWN}
     </Badge>
   );
   const said = isKnown
-    ? `${TONE_LABELS[band]} ${String(effort)} of 10, ${SOURCE_NAMES[activity.effort_source]}`
+    ? `${TONE_LABELS[band]} ${String(effort)} of 10, ${SOURCE_NAMES[activity.effort_source]}, counts`
     : "effort unknown";
+  const heartRate = activity.heart_rate_effort;
+  const isHeartRateApart = heartRate !== null && activity.effort_source !== HEART_RATE_SOURCE;
   return (
     <div
       className={cn(!isFirstRow && "border-t border-border", isOpen ? "bg-muted/50" : "bg-card")}
@@ -407,7 +419,7 @@ function ActivityRow({
         <span role="cell" className="text-zinc-700">
           {activity.distance_km === null ? "-" : formatKilometres(activity.distance_km)}
         </span>
-        <span role="cell">
+        <span role="cell" className="flex flex-wrap items-center gap-1.5">
           {activity.rateable ? (
             <button
               type="button"
@@ -424,8 +436,19 @@ function ActivityRow({
               title="Another activity of this sport that day, or a mixed sport: it cannot be rated yet"
               className="flex min-h-8 items-center"
             >
+              <span className="sr-only">{`${said}:`}</span>
               {badge}
             </span>
+          )}
+          {isHeartRateApart && (
+            <Badge
+              title={`Heart rate: ${TONE_LABELS[heartRate.band]} ${String(heartRate.effort)} of 10, does not count`}
+              className={cn("gap-1", TINTS[heartRate.band])}
+            >
+              <span className="sr-only">Heart rate, does not count:</span>
+              {SOURCE_ICONS[HEART_RATE_SOURCE]}
+              {`${TONE_LABELS[heartRate.band]} ${String(heartRate.effort)}`}
+            </Badge>
           )}
         </span>
         <span role="cell">

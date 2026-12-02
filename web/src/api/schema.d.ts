@@ -1443,6 +1443,25 @@ export interface components {
             status: components["schemas"]["Status"];
         };
         /**
+         * HeartRateEffort
+         * @description The effort a session's average heart rate gives, shown beside the one that counts.
+         *
+         *     Attributes:
+         *         band: The band the heart rate places it in.
+         *         effort: The middle of that band, rounded half up.
+         *         lowest: The lowest effort of the band.
+         *         highest: The highest effort of the band.
+         */
+        HeartRateEffort: {
+            band: components["schemas"]["Intensity"];
+            /** Effort */
+            effort: number;
+            /** Lowest */
+            lowest: number;
+            /** Highest */
+            highest: number;
+        };
+        /**
          * HillAccess
          * @description How often the athlete can reach hills to train climbing and descents.
          * @enum {string}
@@ -1493,6 +1512,9 @@ export interface components {
          *             None otherwise.
          *         highest_effort: Highest effort a verbal level or the estimated band may mean,
          *             None otherwise.
+         *         heart_rate_effort: The effort its average heart rate gives, shown beside the one
+         *             that counts when another measure or the athlete's rating counts; None when no
+         *             band its heart rate can place it in.
          *         rateable: True when a rating can reach it: it is alone of its family that day,
          *             in a family of one kind.
          */
@@ -1520,6 +1542,7 @@ export interface components {
             lowest_effort: number | null;
             /** Highest Effort */
             highest_effort: number | null;
+            heart_rate_effort: components["schemas"]["HeartRateEffort"] | null;
             /** Rateable */
             rateable: boolean;
         };
@@ -2127,6 +2150,9 @@ export interface components {
          *             sports. None without heart rate or profile.
          *         heart_rate_outside_profile: True when the average heart rate lies outside the
          *             profile's reserve, which points to a wrong profile.
+         *         heart_rate_effort: The effort its average heart rate gives, shown beside the one
+         *             that counts and never counted itself; None when its heart rate places it in no
+         *             band.
          *         distance_km: Distance on foot.
          *         elevation_gain_m: Elevation gain on foot.
          *         elevation_loss_m: Elevation loss on foot.
@@ -2162,6 +2188,7 @@ export interface components {
             trimp: number | null;
             /** Heart Rate Outside Profile */
             heart_rate_outside_profile: boolean;
+            heart_rate_effort: components["schemas"]["HeartRateEffort"] | null;
             /** Distance Km */
             distance_km: number | null;
             /** Elevation Gain M */

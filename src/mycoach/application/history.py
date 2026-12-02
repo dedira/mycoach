@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict
 from mycoach.activities import METRES_PER_KILOMETRE, SportFamily
 from mycoach.application.training import session_history
 from mycoach.debrief import rateable_activities
+from mycoach.heart_rate_effort import HeartRateEffort
 from mycoach.load import SECONDS_PER_MINUTE, EffortSource
 from mycoach.rules import EffortRange
 
@@ -37,6 +38,9 @@ class ListedActivity(BaseModel):
             None otherwise.
         highest_effort: Highest effort a verbal level or the estimated band may mean,
             None otherwise.
+        heart_rate_effort: The effort its average heart rate gives, shown beside the one
+            that counts when another measure or the athlete's rating counts; None when no
+            band its heart rate can place it in.
         rateable: True when a rating can reach it: it is alone of its family that day,
             in a family of one kind.
     """
@@ -54,6 +58,7 @@ class ListedActivity(BaseModel):
     effort_source: EffortSource
     lowest_effort: int | None
     highest_effort: int | None
+    heart_rate_effort: HeartRateEffort | None
     rateable: bool
 
 
@@ -113,6 +118,7 @@ def activity_page(page: int) -> ActivityPage:
                 effort_source=load.effort_source,
                 lowest_effort=load.lowest_effort,
                 highest_effort=load.highest_effort,
+                heart_rate_effort=load.heart_rate_effort,
                 rateable=activity.source_id in rateable,
             )
         )

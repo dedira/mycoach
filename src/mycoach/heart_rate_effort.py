@@ -6,9 +6,51 @@ maximal near the maximum heart rate. The bounds are rules from a sourced card; t
 counts at its middle, with its range, as a level the athlete gives does.
 """
 
+from pydantic import BaseModel, ConfigDict
+
 from mycoach.facts import Intensity
 from mycoach.heart_rate import HeartRateProfile
-from mycoach.rules import HeartRateReserveEffortBands
+from mycoach.rules import HeartRateReserveEffortBands, LoadRules
+
+
+class HeartRateEffort(BaseModel):
+    """The effort a session's average heart rate gives, shown beside the one that counts.
+
+    Attributes:
+        band: The band the heart rate places it in.
+        effort: The middle of that band, rounded half up.
+        lowest: The lowest effort of the band.
+        highest: The highest effort of the band.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    band: Intensity
+    effort: int
+    lowest: int
+    highest: int
+
+
+def heart_rate_effort(
+    average_bpm: float | None, profile: HeartRateProfile | None, rules: LoadRules
+) -> HeartRateEffort | None:
+    """Read the effort a session's heart rate gives, whatever measure or rating counts.
+
+    Args:
+        average_bpm: Average heart rate of the session, None when not recorded.
+        profile: The athlete's heart rate parameters, None when unknown.
+        rules: Coaching rules, for the heart rate bands and the band anchors.
+
+    Returns:
+        The band and its effort, None when the heart rate places it in no band.
+    """
+    band = estimated_band(average_bpm, profile, rules.heart_rate_bands)
+    if band is None:
+        return None
+    anchor = rules.anchors.for_intensity(band)
+    return HeartRateEffort(
+        band=band, effort=anchor.rpe, lowest=anchor.lowest_rpe, highest=anchor.highest_rpe
+    )
 
 
 def estimated_band(

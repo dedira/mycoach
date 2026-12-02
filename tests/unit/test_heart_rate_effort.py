@@ -6,7 +6,7 @@ import pytest
 
 from mycoach.facts import Intensity
 from mycoach.heart_rate import HeartRateProfile
-from mycoach.heart_rate_effort import estimated_band
+from mycoach.heart_rate_effort import HeartRateEffort, estimated_band, heart_rate_effort
 from mycoach.load import EffortSource, load_summary
 from mycoach.rules import CoefficientSet, HeartRateReserveEffortBands
 from tests.unit.test_load import PROFILE, RATED_EFFORT, RULES, TODAY, _activity, _fact
@@ -147,3 +147,25 @@ def test_the_window_totals_count_the_estimated_loads_apart() -> None:
     assert summary.short.estimated_load_highest == session.duration_minutes * moderate.highest_rpe
     assert summary.short.rated_load == 0
     assert summary.short.sessions_without_load == 0
+
+
+def test_the_heart_rate_effort_is_read_whatever_counts() -> None:
+    """A rated ride with heart rate keeps the athlete's effort and carries its heart rate one."""
+    ride = _activity(TODAY, average_hr=_bpm(0.5))
+    rated = [_fact(TODAY, sport=None, effort=RATED_EFFORT)]
+
+    [session] = load_summary([ride], rated, PROFILE, None, RULES, TODAY).sessions
+
+    anchor = RULES.anchors.for_intensity(Intensity.MODERATE)
+    assert (session.effort, session.effort_source) == (RATED_EFFORT, EffortSource.RATED)
+    assert session.heart_rate_effort == HeartRateEffort(
+        band=Intensity.MODERATE,
+        effort=anchor.rpe,
+        lowest=anchor.lowest_rpe,
+        highest=anchor.highest_rpe,
+    )
+
+
+def test_no_heart_rate_effort_without_a_profile() -> None:
+    """Without the athlete's heart rate profile, no band can be read."""
+    assert heart_rate_effort(_bpm(0.5), None, RULES) is None
