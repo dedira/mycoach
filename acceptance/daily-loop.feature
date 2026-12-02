@@ -4,10 +4,34 @@ Feature: Daily coaching loop
   So that I get follow-up in less than a minute a day
 
   @AC-300 @N-09 @J-04 @poc @deterministic
-  Scenario: A brief is shown on opening the app on a training day
-    Given a session is planned today
-    When the athlete opens the app
-    Then the coach shows the session goal, structure and target intensities
+  Scenario: The brief shows today's session of the latest version of the week, and why it is there
+    Given the week's plan is stored and today is its Wednesday
+    When the athlete opens the app on that Wednesday
+    Then the brief shows Wednesday's session of the latest version, with why it is there and how to run it
+
+  @AC-315 @N-06 @N-09 @J-04 @poc @deterministic
+  Scenario: A session said done from the brief is recorded with its effort, without a call to a model
+    Given the week's plan is stored and today is its Wednesday
+    When the athlete opens the app on that Wednesday
+    And the athlete says from the brief they did Wednesday's session, with an effort of 2
+    Then the session is recorded as done today with an effort of 2
+    And the brief says it is done, and the coach does not plan the week again
+
+  @AC-316 @N-03 @N-09 @N-12 @J-04 @poc @deterministic
+  Scenario: Skipping today's session from the brief replans the days to come
+    Given the week's plan is stored and today is its Wednesday
+    When the athlete opens the app on that Wednesday
+    And the athlete skips Wednesday's session from the brief
+    Then the session is recorded as skipped today
+    And the week strip shows the rest of the week planned again by the coach
+    And the new version does not plan that session again on Wednesday
+
+  @AC-317 @N-09 @J-04 @poc @deterministic
+  Scenario: Doing something else today is told to the coach in the chat
+    Given the week's plan is stored and today is its Wednesday
+    When the athlete opens the app on that Wednesday
+    And the athlete says from the brief they do something else today
+    Then the chat shows its box starting with "Today, instead: ", for the athlete to complete
 
   @AC-301 @N-06 @N-09 @J-04 @poc @deterministic
   Scenario: A new activity triggers a debrief

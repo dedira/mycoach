@@ -116,9 +116,12 @@ flowchart LR
 
 The triggers are a day said unavailable that holds a session to come, a session the plan does not hold, an effort the athlete gave outside the planned band, and a rule the plan breaks after a memory change (ADR 0022). A change already accounted for never asks again.
 
+## Brief of the day (Built)
+
+The daily view opens on the brief of the day, read from `/today`: today's sessions in the latest version of the week, why each is there and how to run it, and whether it is planned, done or skipped. A session said done records a reported session of today with the effort tapped; a session skipped records a skipped session; both are recorded by code, once per tap, against the version the brief came from, and a departure from the plan makes the coach replan by itself, as above. "Something else" opens the chat with "Today, instead: " to complete (ADR 0024, AC-300, AC-315 to AC-317).
+
 ## Planned
 
-- **Brief of the day** (AC-300), shown when the coach is opened on a training day.
 - **Weekly review** on Sunday evening (AC-600).
 - **Replanning from a message** (AC-100 to AC-104), and the scenarios of a replanning by itself not built yet (AC-111, AC-112, AC-115, AC-118). A new version becomes the plan at once and stays reversible (ADR 0018, ADR 0022).
 - **Evenings out** (AC-105 to AC-110, AC-119, AC-120): recorded as facts, they may lighten the day after.

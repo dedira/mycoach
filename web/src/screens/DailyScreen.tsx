@@ -23,6 +23,8 @@ import { ActivitiesPanel, ActivitiesTable } from "@/daily/ActivitiesTable";
 import { FetchActivities } from "@/daily/FetchActivities";
 import { CoachTabs } from "@/daily/CoachTabs";
 import { MemoryPanel, RecentFacts } from "@/daily/MemoryPanel";
+import { ChatPromptProvider } from "@/chat/ChatPrompt";
+import { TodayBrief } from "@/daily/TodayBrief";
 import { WeekStrip } from "@/daily/WeekStrip";
 import { DISPLAY_LOCALE } from "@/format";
 
@@ -40,6 +42,9 @@ const ACTIVITIES_READS = [ACTIVITIES_PATH];
 
 /** What the fetch of activities reads. */
 const FETCH_READS = [FETCHES_LATEST_PATH, FETCH_JOB_PATH];
+
+/** What the brief of the day reads. */
+const TODAY_READS = [TODAY_PATH];
 
 /** What the week strip reads. */
 const WEEK_READS = [WEEK_PATH, "/api/v1/week-proposals/{job_id}"];
@@ -60,52 +65,57 @@ const FACTS_READS = [FACTS_PATH];
  */
 export function DailyScreen() {
   return (
-    <div className="mx-auto flex max-w-[1400px] flex-col gap-5 px-6 pt-5 pb-7">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="text-sm text-muted-foreground">{TODAY_LABEL.format(new Date())}</span>
-        <span className="flex items-center gap-2 text-xs text-muted-foreground">
-          Weeks before the race and build phase
-          <MockTag missing="no route gives the season outline yet" />
-        </span>
-      </div>
-      <PanelBoundary reads={WEEK_READS}>
-        <WeekStrip />
-      </PanelBoundary>
-      <div className="flex flex-wrap items-start gap-5">
-        <div className="min-w-0 flex-[999_1_620px]">
-          <ActivitiesPanel
-            fetch={
-              <PanelBoundary reads={FETCH_READS}>
-                <FetchActivities />
-              </PanelBoundary>
-            }
-          >
-            <PanelBoundary reads={ACTIVITIES_READS}>
-              <ActivitiesTable />
-            </PanelBoundary>
-          </ActivitiesPanel>
+    <ChatPromptProvider>
+      <div className="mx-auto flex max-w-[1400px] flex-col gap-5 px-6 pt-5 pb-7">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span className="text-sm text-muted-foreground">{TODAY_LABEL.format(new Date())}</span>
+          <span className="flex items-center gap-2 text-xs text-muted-foreground">
+            Weeks before the race and build phase
+            <MockTag missing="no route gives the season outline yet" />
+          </span>
         </div>
-        <div className="max-w-[520px] min-w-0 flex-[1_1_380px]">
-          <CoachTabs
-            chat={
-              <PanelBoundary reads={CHAT_READS}>
-                <ChatScreen />
+        <PanelBoundary reads={TODAY_READS}>
+          <TodayBrief />
+        </PanelBoundary>
+        <PanelBoundary reads={WEEK_READS}>
+          <WeekStrip />
+        </PanelBoundary>
+        <div className="flex flex-wrap items-start gap-5">
+          <div className="min-w-0 flex-[999_1_620px]">
+            <ActivitiesPanel
+              fetch={
+                <PanelBoundary reads={FETCH_READS}>
+                  <FetchActivities />
+                </PanelBoundary>
+              }
+            >
+              <PanelBoundary reads={ACTIVITIES_READS}>
+                <ActivitiesTable />
               </PanelBoundary>
-            }
-            memory={
-              <PanelBoundary reads={MEMORY_READS}>
-                <MemoryPanel />
-              </PanelBoundary>
-            }
-            recorded={
-              <PanelBoundary reads={FACTS_READS}>
-                <RecentFacts />
-              </PanelBoundary>
-            }
-          />
+            </ActivitiesPanel>
+          </div>
+          <div className="max-w-[520px] min-w-0 flex-[1_1_380px]">
+            <CoachTabs
+              chat={
+                <PanelBoundary reads={CHAT_READS}>
+                  <ChatScreen />
+                </PanelBoundary>
+              }
+              memory={
+                <PanelBoundary reads={MEMORY_READS}>
+                  <MemoryPanel />
+                </PanelBoundary>
+              }
+              recorded={
+                <PanelBoundary reads={FACTS_READS}>
+                  <RecentFacts />
+                </PanelBoundary>
+              }
+            />
+          </div>
         </div>
       </div>
-    </div>
+    </ChatPromptProvider>
   );
 }
 

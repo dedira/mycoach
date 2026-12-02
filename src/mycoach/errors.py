@@ -131,3 +131,7 @@ class VersionChangedError(MyCoachError):
 
 class ActivityNotFoundError(MyCoachError):
     """No recorded activity, listed or removed, has the identifier given."""
+
+
+class BriefSessionNotFoundError(MyCoachError):
+    """No session of today in the version named has the place given."""

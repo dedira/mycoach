@@ -75,6 +75,7 @@ class FactKind(StrEnum):
     SESSION = "session"
     CHECK_IN = "check_in"
     UNAVAILABILITY = "unavailability"
+    SKIPPED_SESSION = "skipped_session"
 
 
 class AthleteMessage(BaseModel):
@@ -176,5 +177,28 @@ class UnavailabilityFact(BaseModel):
     day: date
 
 
-type Fact = Annotated[SessionFact | CheckInFact | UnavailabilityFact, Field(discriminator="kind")]
+class SkippedSessionFact(BaseModel):
+    """A planned session the athlete said they skip, from the brief of the day.
+
+    Only that session falls: the day stays available for another one.
+
+    Attributes:
+        kind: Always `FactKind.SKIPPED_SESSION`.
+        message_id: The tap that skipped it.
+        day: Its day.
+        sport: Its sport, as planned.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    kind: Literal[FactKind.SKIPPED_SESSION] = FactKind.SKIPPED_SESSION
+    message_id: str
+    day: date
+    sport: Sport
+
+
+type Fact = Annotated[
+    SessionFact | CheckInFact | UnavailabilityFact | SkippedSessionFact,
+    Field(discriminator="kind"),
+]
 """Any recorded fact, told apart by its kind."""

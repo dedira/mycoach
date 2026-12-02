@@ -10,6 +10,7 @@ type Fact = components["schemas"]["MessageReply"]["facts"][number];
 type SessionFact = components["schemas"]["SessionFact"];
 type CheckInFact = components["schemas"]["CheckInFact"];
 type UnavailabilityFact = components["schemas"]["UnavailabilityFact"];
+type SkippedSessionFact = components["schemas"]["SkippedSessionFact"];
 
 /** Kind of a session the athlete announced or reported. */
 export const SESSION_FACT: SessionFact["kind"] = "session";
@@ -19,6 +20,9 @@ export const CHECK_IN_FACT: CheckInFact["kind"] = "check_in";
 
 /** Kind of a day the athlete cannot train. */
 export const UNAVAILABILITY_FACT: UnavailabilityFact["kind"] = "unavailability";
+
+/** Kind of a planned session the athlete skipped from the brief of the day. */
+export const SKIPPED_SESSION_FACT: SkippedSessionFact["kind"] = "skipped_session";
 
 /** Shown for a detail the athlete did not give. */
 const UNKNOWN = "unknown";
@@ -38,6 +42,8 @@ export function describeFact(fact: Fact): string {
       return describeCheckIn(fact);
     case UNAVAILABILITY_FACT:
       return `unavailable, ${dayText(fact.day)}`;
+    case SKIPPED_SESSION_FACT:
+      return `skipped session, ${dayText(fact.day)}: ${fact.sport}`;
     default:
       throw new UnreadableRecord(
         `The coach sent a fact the app cannot read: ${JSON.stringify(fact)}`,

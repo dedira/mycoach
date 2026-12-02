@@ -22,6 +22,8 @@ type Activity = components["schemas"]["Activity"];
 type ListedActivity = components["schemas"]["ListedActivity"];
 type ActivityPage = components["schemas"]["ActivityPage"];
 type RestoredWeek = components["schemas"]["RestoredWeek"];
+type TodayBrief = components["schemas"]["TodayBrief"];
+type BriefSession = components["schemas"]["BriefSession"];
 
 /**
  * Build the totals of an empty load window.
@@ -87,9 +89,13 @@ export function unratedSession(changes: Partial<SessionLoad> = {}): SessionLoad 
  * Build what is due on 27 November 2026.
  *
  * @param debrief - The debrief; nothing to ask when left out.
+ * @param brief - The brief of the day; none, as for a week without plan, when left out.
  * @returns What is due.
  */
-export function dueToday(debrief: Partial<DueToday["debrief"]> = {}): DueToday {
+export function dueToday(
+  debrief: Partial<DueToday["debrief"]> = {},
+  brief: DueToday["brief"] = null,
+): DueToday {
   return {
     summary: {
       day: "2026-11-27",
@@ -110,6 +116,7 @@ export function dueToday(debrief: Partial<DueToday["debrief"]> = {}): DueToday {
       answer_words: {},
       ...debrief,
     },
+    brief,
     effort_bands: [
       { band: "easy", lowest: 1, highest: 3 },
       { band: "moderate", lowest: 4, highest: 6 },
@@ -538,6 +545,55 @@ export function activityPage(
     total: activities.length,
     first_day: activities.length === 0 ? null : "2026-11-26",
     effort_bands: dueToday().effort_bands,
+    ...changes,
+  };
+}
+
+/**
+ * Build a session of today as the brief gives it.
+ *
+ * @param changes - Fields that differ from an easy run still planned.
+ * @returns The session.
+ */
+export function briefSession(changes: Partial<BriefSession> = {}): BriefSession {
+  return {
+    index: 0,
+    title: "Easy run",
+    sport: "running",
+    slot: "morning",
+    zone: 2,
+    band: "easy",
+    duration_minutes: 50,
+    distance_km: 8,
+    is_key: false,
+    purpose: "Keep the legs moving after yesterday's match",
+    description: "Flat route, conversation pace.",
+    state: "planned",
+    ...changes,
+  };
+}
+
+/**
+ * Build the brief of Friday 27 November, from version 2 of the week.
+ *
+ * @param sessions - Today's sessions; one easy run still planned when left out.
+ * @param changes - Fields that differ.
+ * @returns The brief.
+ */
+export function todayBrief(
+  sessions: BriefSession[] = [briefSession()],
+  changes: Partial<TodayBrief> = {},
+): TodayBrief {
+  return {
+    day: "2026-11-27",
+    plan_version: 2,
+    plan_author: "coach",
+    sessions,
+    commitments: [],
+    rationale: "Build week, aerobic.",
+    goal: null,
+    done: [],
+    announced: [],
     ...changes,
   };
 }

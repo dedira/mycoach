@@ -360,6 +360,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/today/sessions/done": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark Session Done
+         * @description Record a session of today as done, with the effort the athlete gave.
+         *
+         *     Args:
+         *         tap: The tap.
+         *         request: The request, for the application's jobs.
+         *
+         *     Returns:
+         *         The reported session, or the one the same tap recorded before.
+         */
+        post: operations["mark_session_done"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/today/sessions/skip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Skip Session
+         * @description Record a session of today as skipped; the week is planned again for it.
+         *
+         *     Args:
+         *         tap: The tap.
+         *         request: The request, for the application's jobs.
+         *
+         *     Returns:
+         *         The skipped session, or the one the same tap recorded before.
+         */
+        post: operations["skip_session"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/week-proposals": {
         parameters: {
             query?: never;
@@ -772,6 +826,21 @@ export interface components {
             effort_bands: components["schemas"]["EffortRange"][];
         };
         /**
+         * AnnouncedToday
+         * @description A session the athlete announced for today, without their words for it.
+         *
+         *     Attributes:
+         *         sport: Its sport, None when not said.
+         *         duration_minutes: Its duration, None when not said.
+         *         intensity: Its intensity, None when not said.
+         */
+        AnnouncedToday: {
+            sport: components["schemas"]["Sport"] | null;
+            /** Duration Minutes */
+            duration_minutes: number | null;
+            intensity: components["schemas"]["Intensity"] | null;
+        };
+        /**
          * AthleteConstraints
          * @description Everything the planner must respect in a week.
          *
@@ -862,6 +931,82 @@ export interface components {
             minutes: number | null;
             /** Slots */
             slots: components["schemas"]["Slot"][];
+        };
+        /**
+         * BriefAnswer
+         * @description What a tap on the brief recorded.
+         *
+         *     Attributes:
+         *         fact: The fact recorded.
+         *         recorded: False when the same tap had already recorded it.
+         */
+        BriefAnswer: {
+            fact: components["schemas"]["Fact"];
+            /** Recorded */
+            recorded: boolean;
+        };
+        /**
+         * BriefSession
+         * @description One coached session of today, as the brief shows it.
+         *
+         *     Attributes:
+         *         index: Its place among today's sessions of the version, which the actions name.
+         *         title: Short name.
+         *         sport: Its sport.
+         *         slot: Part of the day.
+         *         zone: Main zone.
+         *         band: Effort band of that zone.
+         *         duration_minutes: Planned duration.
+         *         distance_km: Planned distance, None when not planned.
+         *         is_key: True for a session the week is built around.
+         *         purpose: Why it is in the week.
+         *         description: Structure, targets and a feel cue.
+         *         state: Still planned, done or skipped.
+         */
+        BriefSession: {
+            /** Index */
+            index: number;
+            /** Title */
+            title: string;
+            sport: components["schemas"]["Sport"];
+            slot: components["schemas"]["Slot"];
+            /**
+             * Zone
+             * @enum {integer}
+             */
+            zone: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+            band: components["schemas"]["Intensity"];
+            /** Duration Minutes */
+            duration_minutes: number;
+            /** Distance Km */
+            distance_km: number | null;
+            /** Is Key */
+            is_key: boolean;
+            /** Purpose */
+            purpose: string;
+            /** Description */
+            description: string;
+            state: components["schemas"]["SessionState"];
+        };
+        /**
+         * BriefTap
+         * @description A tap on a session of the brief.
+         *
+         *     Attributes:
+         *         tap_id: Identifier the client draws for the tap, the same when sent again.
+         *         version: Version of the week the brief came from.
+         *         index: Place of the session among today's sessions of that version.
+         */
+        BriefTap: {
+            /**
+             * Tap Id
+             * Format: uuid
+             */
+            tap_id: string;
+            /** Version */
+            version: number;
+            /** Index */
+            index: number;
         };
         /**
          * ChangedInput
@@ -1027,17 +1172,59 @@ export interface components {
             };
         };
         /**
+         * DoneTap
+         * @description A session marked done from the brief, with the effort the athlete gave.
+         *
+         *     Attributes:
+         *         effort: The effort, from 1 to 10.
+         */
+        DoneTap: {
+            /**
+             * Tap Id
+             * Format: uuid
+             */
+            tap_id: string;
+            /** Version */
+            version: number;
+            /** Index */
+            index: number;
+            /** Effort */
+            effort: number;
+        };
+        /**
+         * DoneToday
+         * @description A session recorded or reported today.
+         *
+         *     Attributes:
+         *         sport: Its sport key, None when the athlete named none.
+         *         duration_minutes: Its duration, None when unknown.
+         *         effort: Its effort, None when unknown.
+         *         effort_source: Where that effort comes from.
+         */
+        DoneToday: {
+            /** Sport */
+            sport: string | null;
+            /** Duration Minutes */
+            duration_minutes: number | null;
+            /** Effort */
+            effort: number | null;
+            effort_source: components["schemas"]["EffortSource"];
+        };
+        /**
          * DueToday
          * @description What is due today.
          *
          *     Attributes:
          *         summary: The load up to today.
+         *         brief: Today's sessions in the latest version of the week, and why; None when
+         *             the current week has no plan.
          *         debrief: The activities waiting for an effort.
          *         effort_bands: The efforts of the 0 to 10 scale each level covers, so a client
          *             shows an effort's level as the coach counts it.
          */
         DueToday: {
             summary: components["schemas"]["LoadSummary"];
+            brief: components["schemas"]["TodayBrief"] | null;
             debrief: components["schemas"]["Debrief"];
             /** Effort Bands */
             effort_bands: components["schemas"]["EffortRange"][];
@@ -1128,7 +1315,7 @@ export interface components {
             pool: components["schemas"]["Pool"];
             hills: components["schemas"]["Hills"];
         };
-        Fact: components["schemas"]["SessionFact"] | components["schemas"]["CheckInFact"] | components["schemas"]["UnavailabilityFact"];
+        Fact: components["schemas"]["SessionFact"] | components["schemas"]["CheckInFact"] | components["schemas"]["UnavailabilityFact"] | components["schemas"]["SkippedSessionFact"];
         /**
          * FactRemoval
          * @description The facts the athlete removes, all or none, each as it was listed.
@@ -1983,11 +2170,44 @@ export interface components {
             elevation_loss_m: number | null;
         };
         /**
+         * SessionState
+         * @description Where a session of today stands.
+         * @enum {string}
+         */
+        SessionState: "planned" | "done" | "skipped";
+        /**
          * SessionStatus
          * @description Whether the athlete announces a session or reports one already done.
          * @enum {string}
          */
         SessionStatus: "announced" | "reported";
+        /**
+         * SkippedSessionFact
+         * @description A planned session the athlete said they skip, from the brief of the day.
+         *
+         *     Only that session falls: the day stays available for another one.
+         *
+         *     Attributes:
+         *         kind: Always `FactKind.SKIPPED_SESSION`.
+         *         message_id: The tap that skipped it.
+         *         day: Its day.
+         *         sport: Its sport, as planned.
+         */
+        SkippedSessionFact: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "skipped_session";
+            /** Message Id */
+            message_id: string;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            sport: components["schemas"]["Sport"];
+        };
         /**
          * SleepQuality
          * @description How the athlete says they slept.
@@ -2061,6 +2281,42 @@ export interface components {
             created_at: string;
             author: components["schemas"]["PlanAuthor"];
             plan: components["schemas"]["WeekPlan"];
+        };
+        /**
+         * TodayBrief
+         * @description The brief of the day.
+         *
+         *     Attributes:
+         *         day: Today.
+         *         plan_version: Version of the week it comes from, which the actions name.
+         *         plan_author: Who made that version.
+         *         sessions: Today's coached sessions, in the version's order.
+         *         commitments: Today's fixed commitments.
+         *         rationale: The intent of the week, in the coach's words.
+         *         goal: What the week is for, None for a plan stored before plans had a goal.
+         *         done: Sessions recorded or reported today.
+         *         announced: Sessions announced for today.
+         */
+        TodayBrief: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Plan Version */
+            plan_version: number;
+            plan_author: components["schemas"]["PlanAuthor"];
+            /** Sessions */
+            sessions: components["schemas"]["BriefSession"][];
+            /** Commitments */
+            commitments: components["schemas"]["PlannedCommitment"][];
+            /** Rationale */
+            rationale: string;
+            goal: components["schemas"]["WeekGoal"] | null;
+            /** Done */
+            done: components["schemas"]["DoneToday"][];
+            /** Announced */
+            announced: components["schemas"]["AnnouncedToday"][];
         };
         /**
          * TokenUsage
@@ -3075,6 +3331,144 @@ export interface operations {
                 };
             };
             /** @description The body names no fact, or not as listed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The server cannot read or write its files, or failed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Another write held the lock too long: try again */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    mark_session_done: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DoneTap"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BriefAnswer"];
+                };
+            };
+            /** @description No session of today has this place in the version named */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The week was planned again since the brief was read, or the tap recorded another fact */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body holds no tap identifier, version, place or effort */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The server cannot read or write its files, or failed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Another write held the lock too long: try again */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    skip_session: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BriefTap"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BriefAnswer"];
+                };
+            };
+            /** @description No session of today has this place in the version named */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The week was planned again since the brief was read, or the tap recorded another fact */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body holds no tap identifier, version, place or effort */
             422: {
                 headers: {
                     [name: string]: unknown;
