@@ -130,7 +130,8 @@ function Composer({ onSent }: { readonly onSent: (message: SentMessage) => void 
     setFocusAsked(request.number);
     const hasDraft = text.trim().length > 0;
     const isAlreadyPrefixed = text.startsWith(request.words);
-    setText(hasDraft && !isAlreadyPrefixed ? `${request.words}${text}` : request.words);
+    const prefixed = hasDraft ? `${request.words}${text}` : request.words;
+    setText(isAlreadyPrefixed ? text : prefixed);
   }
   useEffect(() => {
     if (focusAsked > 0) {
