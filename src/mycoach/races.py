@@ -51,6 +51,17 @@ class TargetRace(BaseModel):
     climb_m: NonNegativeInt | None
     priority: RacePriority
 
+    def days_until(self, today: dt.date) -> int:
+        """Count the days from today to race day.
+
+        Args:
+            today: The athlete's current date.
+
+        Returns:
+            Days left, 0 on race day, negative once the race is past.
+        """
+        return (self.date - today).days
+
     def weeks_until(self, today: dt.date) -> int:
         """Count the whole weeks from today to race day.
 
@@ -60,7 +71,7 @@ class TargetRace(BaseModel):
         Returns:
             Whole weeks left, negative once the race is past.
         """
-        return (self.date - today).days // DAYS_IN_WEEK
+        return self.days_until(today) // DAYS_IN_WEEK
 
 
 class TargetRaces(BaseModel):

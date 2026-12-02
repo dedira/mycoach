@@ -5,6 +5,7 @@ the model proposed, with one A race eight weeks later, three days later or that 
 """
 
 import datetime as dt
+import re
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
@@ -153,7 +154,7 @@ def header_says_season(page: Page) -> None:
 
 @then("the header says it is race day, naming the race, without a week count")
 def header_says_race_day(page: Page) -> None:
-    """The header says race day with the race's name, and no weeks or phase end.
+    """The header says race day with the race's name, and no weeks or phase of any kind.
 
     Args:
         page: The athlete's browser tab.
@@ -161,7 +162,7 @@ def header_says_race_day(page: Page) -> None:
     main = page.get_by_role("main")
     expect(main.get_by_text(f"Race day: {RACE_NAME}")).to_be_visible()
     expect(main.get_by_text(f"before {RACE_NAME}")).to_have_count(0)
-    expect(main.get_by_text("Taper until")).to_have_count(0)
+    expect(main.get_by_text(re.compile(r" until "))).to_have_count(0)
 
 
 @then("the header says 3 days before the race")

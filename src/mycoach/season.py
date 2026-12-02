@@ -190,7 +190,7 @@ def season_outline(
             name=upcoming[0].name,
             date=upcoming[0].date,
             weeks_until=upcoming[0].weeks_until(today),
-            days_until=(upcoming[0].date - today).days,
+            days_until=upcoming[0].days_until(today),
         )
     )
     return SeasonOutline(today=today, next_race=next_race, current=current, phases=ahead)

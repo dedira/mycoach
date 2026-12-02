@@ -80,7 +80,7 @@ describe("SeasonHeader", () => {
 
     expect(await screen.findByText("Race day: Spring trail")).toBeInTheDocument();
     expect(screen.queryByText(/ before /)).toBeNull();
-    expect(screen.queryByText(/Taper until/)).toBeNull();
+    expect(screen.queryByText(/ until /)).toBeNull();
   });
 
   it("says no A race is ahead once the season is over", async () => {
