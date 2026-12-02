@@ -125,7 +125,8 @@ def weekly_volume(plan: WeekPlan, rules: PlanningRules, history: History) -> Gua
 
     Returns:
         A violation over the cap, including any running without a week of history,
-        and a notice for running commitments, whose distance is not known.
+        and a notice for running commitments, whose distance is not known, those
+        still to come today included.
     """
     notices = [
         Finding(
@@ -137,6 +138,15 @@ def weekly_volume(plan: WeekPlan, rules: PlanningRules, history: History) -> Gua
         if FACT_SPORT_FAMILIES[c.sport] is SportFamily.RUNNING
     ]
     so_far = history.week_so_far
+    if so_far is not None:
+        notices.extend(
+            Finding(
+                check=Check.WEEKLY_VOLUME,
+                day=so_far.plans_from - dt.timedelta(days=1),
+                reason=f"{name} is running without a known distance, not counted in the week",
+            )
+            for name in so_far.running_commitments_today
+        )
     if so_far is not None and so_far.runs_without_distance:
         notices.append(
             Finding(

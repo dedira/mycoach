@@ -398,7 +398,9 @@ def _replanned_from_wednesday(**done: object) -> History:
         plans_from=day_of_week(2),
         active_days=[],
         running_km=0,
+        running_km_planned_today=0,
         runs_without_distance=0,
+        running_commitments_today=[],
         strength_sessions=0,
     )
     return QUIET_HISTORY.model_copy(update={"week_so_far": so_far.model_copy(update=done)})
@@ -559,3 +561,16 @@ def test_a_week_without_a_goal_is_not_checked_for_its_axis() -> None:
     sessions = [session(0, zone=7), session(2), session(6, km=21, minutes=90)]
 
     assert _report(sessions).passes
+
+
+def test_a_running_commitment_still_to_come_today_is_a_notice() -> None:
+    """Replanned after a morning session, tonight's club run is said, not counted."""
+    constraints = _constraints()
+    plan = week(constraints, [session(4, km=10), STRENGTH])
+    history = _replanned_from_wednesday(running_commitments_today=["Club run"])
+
+    report = check_week(plan, constraints, RULES, SPIKE, history)
+
+    [notice] = [n for n in report.notices if "Club run" in n.reason]
+    assert notice.check is Check.WEEKLY_VOLUME
+    assert notice.day == day_of_week(1)

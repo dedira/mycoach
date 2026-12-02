@@ -36,4 +36,5 @@ The athlete chose on 2026-12-01.
 - Reading the current week now checks only its days to come: a rule broken on a past day can no longer be fixed, so it is no longer shown.
 - AC-113 and AC-114 are deprecated; restoring an earlier version (#96) replaces declining one. AC-115 holds trivially.
 - Each new version is a paid call: the triggers of #96 must be few and written as a rule.
+- Update, 2026-12-02 (#99): the week so far tells the running done from the running still planned today and counts the runs without a distance apart; when the current week has no plan, the commitments declared until Sunday count, and a running one still to come today is said as a notice.
 - The model sees only what the athlete recorded. A skipped session that nobody reports still looks planned; the brief actions of #97 make it one tap.

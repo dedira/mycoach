@@ -6,12 +6,14 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
+from mycoach.activities import SportFamily
 from mycoach.constraints import AthleteConstraints, CommitmentKind
 from mycoach.facts import Sport
 from mycoach.guardrail_report import Check, History
 from mycoach.guardrails import check_week
 from mycoach.knowledge import PLANNING_CARDS, planning_knowledge
 from mycoach.language_model import MessageRole
+from mycoach.load import EffortSource, LoadOrigin, SessionLoad
 from mycoach.model_gateway import ModelGateway
 from mycoach.planning import (
     MAX_PROPOSALS,
@@ -253,3 +255,63 @@ def test_a_week_of_the_wrong_shape_is_sent_back_with_the_reason(tmp_path: Path) 
     assert proposal.plan is not None
     assert [a.violations[0].check for a in proposal.attempts[:1]] == [Check.PLAN_SHAPE]
     assert "a run needs a planned distance" in model.received[1][-1].content
+
+
+def _recent(day: dt.date, effort: int, source: EffortSource) -> SessionLoad:
+    """Build a recent ride with its effort and where it comes from.
+
+    Args:
+        day: Its day.
+        effort: Its effort.
+        source: Where the effort comes from.
+
+    Returns:
+        The session's load.
+    """
+    return SessionLoad(
+        day=day,
+        sport="indoor_cycling",
+        sport_family=SportFamily.CYCLING,
+        on_foot=False,
+        is_run=False,
+        origin=LoadOrigin.RECORDED,
+        activity_id=f"ride-{day}",
+        duration_minutes=45,
+        effort=effort,
+        effort_source=source,
+        lowest_effort=None,
+        highest_effort=None,
+        systemic_load=None,
+        trimp=None,
+        heart_rate_outside_profile=False,
+        distance_km=None,
+        elevation_gain_m=None,
+        elevation_loss_m=None,
+    )
+
+
+def test_the_model_is_told_whether_a_recent_effort_was_given_or_estimated() -> None:
+    """A rated ride and a ride estimated from its heart rate carry their source."""
+    sessions = [
+        _recent(MONDAY - dt.timedelta(days=3), 7, EffortSource.RATED),
+        _recent(MONDAY - dt.timedelta(days=2), 5, EffortSource.HEART_RATE),
+    ]
+
+    context = build_context(
+        MONDAY,
+        CONSTRAINTS,
+        COMMITMENTS,
+        HISTORY.unavailable_days,
+        [],
+        sessions,
+        {},
+        RULES,
+        SPIKE,
+        HISTORY,
+        planning_knowledge(ROOT / "knowledge"),
+    )
+
+    assert [(s.effort, s.effort_source) for s in context.recent_sessions] == [
+        (7, EffortSource.RATED),
+        (5, EffortSource.HEART_RATE),
+    ]
