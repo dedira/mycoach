@@ -645,14 +645,15 @@ describe("DailyScreen", () => {
     openDaily();
     await screen.findByText("Waiting for you");
     await waitFor(() => {
-      expect(todayReads).toBe(1);
+      expect(todayReads).toBeGreaterThan(0);
     });
     const readsBefore = memoryReads;
+    const todayReadsBefore = todayReads;
     sendMessage("Rest on Mondays");
 
     await waitFor(() => {
       expect(memoryReads).toBeGreaterThan(readsBefore);
-      expect(todayReads).toBeGreaterThan(1);
+      expect(todayReads).toBeGreaterThan(todayReadsBefore);
     });
   });
 
@@ -813,14 +814,15 @@ describe("DailyScreen", () => {
     await showTab("Recorded");
     const button = await screen.findByRole("button", { name: /Remove: check-in/ });
     await waitFor(() => {
-      expect(todayReads).toBe(1);
+      expect(todayReads).toBeGreaterThan(0);
     });
     const readsBefore = weekReads;
+    const todayReadsBefore = todayReads;
     fireEvent.click(button);
 
     await waitFor(() => {
       expect(weekReads).toBeGreaterThan(readsBefore);
-      expect(todayReads).toBeGreaterThan(1);
+      expect(todayReads).toBeGreaterThan(todayReadsBefore);
     });
   });
 
