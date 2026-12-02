@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import { App } from "../App";
 import type { Problem } from "../api/errors";
-import { apiServer } from "../test/setup";
+import { apiServer, NEVER_REPLANNED } from "../test/setup";
 import { showTab } from "../test/tabs";
 import {
   fetchJob,
@@ -38,12 +38,6 @@ const REPLANNED = "This week is replanned.";
 
 /** The coach's reason in the recorded new version. */
 const REASON = "Thursday becomes an indoor ride, as you announced.";
-
-/** The answer when the week was never planned again. */
-const NEVER_REPLANNED: Problem = {
-  kind: "not_found",
-  detail: "No week replan job was asked for yet.",
-};
 
 /** What a fetch that brought nothing answers. */
 const FETCHED_NOTHING = {

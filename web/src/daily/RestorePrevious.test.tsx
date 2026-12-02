@@ -76,10 +76,13 @@ describe("RestorePrevious", () => {
     openDaily();
     fireEvent.click(await screen.findByRole("button", { name: RESTORE }));
 
-    expect(await screen.findByText("Version 1 is the plan again.")).toBeInTheDocument();
-    expect(screen.getByText("Version 2, by the coach")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: RESTORE })).toBeDisabled();
-    release();
+    try {
+      expect(await screen.findByText("Version 1 is the plan again.")).toBeInTheDocument();
+      expect(screen.getByText("Version 2, by the coach")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: RESTORE })).toBeDisabled();
+    } finally {
+      release();
+    }
     expect(await screen.findByText("Version 3, by you")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: RESTORE })).toBeEnabled();
   });

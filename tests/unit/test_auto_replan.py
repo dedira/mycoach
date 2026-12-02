@@ -6,9 +6,10 @@ from collections.abc import Iterator
 import pytest
 
 from mycoach.application import auto_replan
-from mycoach.application.auto_replan import Watched, WeekDeviations, replan_after
+from mycoach.application.auto_replan import NO_PLAN, Watched, WeekDeviations, replan_after
 from mycoach.errors import ConfigurationError, MyCoachError
 from mycoach.plan_deviations import Deviation, Trigger
+from mycoach.plan_store import PlanAuthor
 
 DAY = dt.date(2030, 1, 10)
 """Day of the invented deviations."""
@@ -26,17 +27,18 @@ VERSION = 2
 """Version of the plan the invented deviations are read against."""
 
 
-def _at(version: int, *found: Deviation) -> WeekDeviations:
+def _at(version: int, *found: Deviation, author: PlanAuthor = PlanAuthor.COACH) -> WeekDeviations:
     """Read these deviations against a version.
 
     Args:
         version: The version of the plan.
         *found: The deviations.
+        author: Who made the version.
 
     Returns:
         The read.
     """
-    return WeekDeviations(version=version, deviations=frozenset(found))
+    return WeekDeviations(version=version, author=author, deviations=frozenset(found))
 
 
 def _reads(monkeypatch: pytest.MonkeyPatch, *reads: WeekDeviations | MyCoachError) -> None:
@@ -147,7 +149,19 @@ def test_a_version_stored_during_the_change_asks_for_the_replanning_that_follows
 
 def test_a_first_plan_without_deviation_asks_for_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
     """A week first planned during the change is not planned again for that alone."""
-    _reads(monkeypatch, WeekDeviations(version=None, deviations=frozenset()), _at(1))
+    _reads(monkeypatch, NO_PLAN, _at(1))
+    starts = Starts()
+
+    replan_after(lambda: RESULT, starts, Watched.DEPARTURES)
+
+    assert starts.count == 0
+
+
+def test_a_version_the_athlete_restored_during_the_change_asks_for_nothing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A restore is the athlete's decision: no replanning is asked to store over it."""
+    _reads(monkeypatch, _at(VERSION, KNOWN), _at(VERSION + 1, NEW, author=PlanAuthor.ATHLETE))
     starts = Starts()
 
     replan_after(lambda: RESULT, starts, Watched.DEPARTURES)

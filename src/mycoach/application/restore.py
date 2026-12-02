@@ -116,6 +116,9 @@ def _restore_made(
 ) -> RestoredWeek:
     """Answer a restore already made, as it was answered the first time.
 
+    The days changed are counted from the first day to plan now, so a restore sent again
+    on a later day lists only the days changed still to come.
+
     Args:
         inputs: The week, checked against the rules of now.
         latest: The version the restore stored.
