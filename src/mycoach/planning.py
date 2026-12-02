@@ -26,7 +26,7 @@ from mycoach.facts import Intensity, Sport
 from mycoach.guardrail_report import Check, Finding, GuardrailReport, History, when
 from mycoach.knowledge import CardRules
 from mycoach.language_model import ChatMessage, MessageRole, ModelRole, TokenUsage
-from mycoach.load import SessionLoad
+from mycoach.load import EffortSource, SessionLoad
 from mycoach.model_gateway import ModelGateway
 from mycoach.planning_rules import ZONES, PlanningRules, Zone, at_least
 from mycoach.races import RacePriority, TargetRace
@@ -62,6 +62,10 @@ max_running_km_this_week; when it is 0, plan no running at all. Keep min_rest_da
 days without any session, fixed ones included, and plan min_strength_sessions \
 strength or mobility sessions (sport strength), as the injury prevention cards \
 describe.
+- In recent_sessions, effort_source says where each effort comes from: rated and level \
+are what the athlete said; heart_rate, power and pace are estimates from a device, as \
+the effort estimate cards describe, and weigh less than what the athlete said when they \
+disagree with the athlete's other reports.
 - zone is the main zone of the 7-zone table. Give distance_km for running and trail \
 running, null otherwise.
 - Use the knowledge to balance the week: intensity distribution, load progression, \
@@ -194,6 +198,8 @@ class RecentSession(BaseModel):
         elevation_gain_m: Its climbing on foot, None otherwise.
         effort: Its effort on the 0 to 10 scale, the athlete's or one estimated from
             heart rate, power or pace; None when unknown.
+        effort_source: Where that effort comes from: rated or given as a level by the
+            athlete, estimated from heart rate, power or pace, or unknown.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -204,6 +210,7 @@ class RecentSession(BaseModel):
     distance_km: float | None
     elevation_gain_m: float | None
     effort: int | None
+    effort_source: EffortSource
 
 
 class RaceContext(BaseModel):
@@ -432,6 +439,7 @@ def build_context(
                 distance_km=_rounded(s.distance_km, 1),
                 elevation_gain_m=_rounded(s.elevation_gain_m, 0),
                 effort=s.effort,
+                effort_source=s.effort_source,
             )
             for s in sessions
             if recent_from <= s.day < history.plans_from(week_start)

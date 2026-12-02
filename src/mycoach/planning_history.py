@@ -18,7 +18,7 @@ from mycoach.load import FACT_SPORT_FAMILIES, SessionLoad
 from mycoach.planning_rules import PlanningRules, at_least
 from mycoach.rules import RpeCategoryAnchors, RunningSessionSpike
 from mycoach.run_spikes import DatedRun
-from mycoach.week_plan import PlannedSession, WeekPlan, week_days
+from mycoach.week_plan import PlannedCommitment, PlannedSession, WeekPlan, week_days
 
 
 def first_day_to_plan(week_start: dt.date, today: dt.date, done: Sequence[SessionLoad]) -> dt.date:
@@ -50,6 +50,7 @@ def history_before(
     anchors: RpeCategoryAnchors,
     spike: RunningSessionSpike,
     unavailable_days: Sequence[dt.date],
+    declared_today: Sequence[PlannedCommitment] = (),
 ) -> History:
     """Gather the hard sessions and runs that the windows of a planned week reach.
 
@@ -65,6 +66,8 @@ def history_before(
         anchors: The effort bands, to read a recorded effort.
         spike: The run spike rule, for its look-back window.
         unavailable_days: Days the athlete said they cannot train.
+        declared_today: The athlete's commitments of today, as declared, which count
+            when the current week has no plan to read them from.
 
     Returns:
         Hard days and unrated sessions before the week, the runs that may serve as
@@ -99,29 +102,31 @@ def history_before(
         and a.distance_m
         and runs_from <= a.start_local.date() <= min(today, week_end)
     ]
+    done_today = {s.sport_family for s in done if s.day == today}
+
+    def still_planned(day: dt.date, sport: Sport) -> bool:
+        """Tell whether a planned item is still to come and not already recorded.
+
+        Args:
+            day: Its day.
+            sport: Its sport.
+
+        Returns:
+            True from today to the day before the first day planned, today only when no
+            session of its family is recorded.
+        """
+        is_covered = day == today and FACT_SPORT_FAMILIES[sport] in done_today
+        return today <= day < plans_from and not is_covered
+
     still_today: list[PlannedSession] = []
-    if this_week is not None and this_week.week_start <= week_start:
-        done_today = {s.sport_family for s in done if s.day == today}
-
-        def still_planned(day: dt.date, sport: Sport) -> bool:
-            """Tell whether a planned item is still to come and not already recorded.
-
-            Args:
-                day: Its day.
-                sport: Its sport.
-
-            Returns:
-                True from today to the day before the first day planned, today only
-                when no session of its family is recorded.
-            """
-            is_covered = day == today and FACT_SPORT_FAMILIES[sport] in done_today
-            return today <= day < plans_from and not is_covered
-
-        hard_days.extend(
-            c.day
-            for c in this_week.commitments
-            if still_planned(c.day, c.sport) and commitment_is_hard(c, rules)
-        )
+    is_this_week_read = this_week is not None and this_week.week_start <= week_start
+    commitments = list(declared_today) if this_week is None else this_week.commitments
+    is_commitments_read = this_week is None or is_this_week_read
+    commitments_still = (
+        [c for c in commitments if still_planned(c.day, c.sport)] if is_commitments_read else []
+    )
+    hard_days.extend(c.day for c in commitments_still if commitment_is_hard(c, rules))
+    if this_week is not None and is_this_week_read:
         hard_days.extend(
             s.day
             for s in this_week.sessions
@@ -144,7 +149,7 @@ def history_before(
         runs=runs,
         data_since=min(first_days) if first_days else None,
         unavailable_days=list(unavailable_days),
-        week_so_far=_week_so_far(week_start, plans_from, done, still_today),
+        week_so_far=_week_so_far(week_start, plans_from, done, still_today, commitments_still),
     )
 
 
@@ -153,6 +158,7 @@ def _week_so_far(
     plans_from: dt.date,
     done: Sequence[SessionLoad],
     still_today: Sequence[PlannedSession],
+    commitments_today: Sequence[PlannedCommitment],
 ) -> WeekSoFar | None:
     """Sum what was done in the week before its first day planned, and what is left today.
 
@@ -162,6 +168,8 @@ def _week_so_far(
         done: Sessions recorded or reported.
         still_today: Sessions of the current version planned today and not yet recorded,
             once a session is done today; they stay in the week and count.
+        commitments_today: Commitments still to come today, once a session is done
+            today.
 
     Returns:
         The days with a session, the running distance, the runs without a distance and
@@ -172,12 +180,18 @@ def _week_so_far(
     past = [s for s in done if week_start <= s.day < plans_from]
     past_runs = [s for s in past if s.is_run]
     planned_runs = [s for s in still_today if FACT_SPORT_FAMILIES[s.sport] is SportFamily.RUNNING]
+    planned_km = sum(s.distance_km for s in planned_runs if s.distance_km is not None)
     return WeekSoFar(
         plans_from=plans_from,
         active_days=sorted({s.day for s in past} | {s.day for s in still_today}),
-        running_km=sum(s.distance_km for s in past_runs if s.distance_km is not None)
-        + sum(s.distance_km for s in planned_runs if s.distance_km is not None),
+        running_km=sum(s.distance_km for s in past_runs if s.distance_km is not None) + planned_km,
+        running_km_planned_today=planned_km,
         runs_without_distance=sum(1 for s in past_runs if s.distance_km is None),
+        running_commitments_today=[
+            c.name
+            for c in commitments_today
+            if c.day < plans_from and FACT_SPORT_FAMILIES[c.sport] is SportFamily.RUNNING
+        ],
         strength_sessions=sum(1 for s in past if s.sport_family is SportFamily.STRENGTH)
         + sum(1 for s in still_today if s.sport is Sport.STRENGTH),
     )

@@ -56,7 +56,9 @@ SO_FAR = WeekSoFar(
     plans_from=WEDNESDAY,
     active_days=[MONDAY],
     running_km=10.0,
+    running_km_planned_today=0,
     runs_without_distance=0,
+    running_commitments_today=[],
     strength_sessions=1,
 )
 """A 10 km run and the strength session done on Monday; Tuesday's practice skipped."""
@@ -328,3 +330,17 @@ def test_a_restored_version_keeps_the_days_past_and_brings_back_the_days_to_come
     assert plan.commitments == latest.commitments
     assert plan.goal == goal
     assert plan.rationale == "Earlier intent"
+
+
+def test_the_running_still_planned_today_is_told_apart_from_the_running_done() -> None:
+    """A 10 km run done and a 6 km run still planned tonight: both counted, said apart."""
+    so_far = SO_FAR.model_copy(
+        update={"running_km": 16.0, "running_km_planned_today": 6.0, "runs_without_distance": 1}
+    )
+
+    context = build_replanning_context(_whole(), WEDNESDAY, so_far, [], PREVIOUS)
+
+    done = context.done_this_week
+    assert (done.running_km, done.running_km_still_planned_today) == (10, 6)
+    assert done.runs_without_distance == 1
+    assert done.running_km_left_this_week == context.rules.max_running_km_this_week - 16

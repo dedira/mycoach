@@ -30,7 +30,7 @@ from mycoach.plan_store import LocalPlanStore, PlanAuthor, StoredPlan
 from mycoach.planning_history import first_day_to_plan, history_before
 from mycoach.planning_rules import PlanningRules
 from mycoach.rules import RpeCategoryAnchors, RunningSessionSpike
-from mycoach.week_plan import WeekPlan, week_days, week_start_of
+from mycoach.week_plan import WeekPlan, commitments_on, week_days, week_start_of
 
 
 class Week(StrEnum):
@@ -159,6 +159,7 @@ class WeekInputs:
             RpeCategoryAnchors.load(rules_dir),
             self.spike,
             unavailable,
+            commitments_on(self.constraints, [self.today]),
         )
 
     def changes_since(self, earlier: WeekInputs) -> tuple[ChangedInput, ...]:

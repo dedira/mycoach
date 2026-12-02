@@ -35,8 +35,10 @@ This week has started: plan it again from the day plans_from on.
 - Plan only the days whose weekday is plans_from or later. The days before are past and \
 stay as they were: done_this_week says what was done in them, and it counts in every \
 rule. Its hard sessions are in hard_days_before_week and its runs in recent_runs; \
-running_km_left_this_week is what the week's running distance still allows; rest days \
-and strength sessions already done count towards the week.
+running_km is the running done, running_km_still_planned_today what the current version \
+still plans today, and running_km_left_this_week what the week's running distance still \
+allows once both count; runs_without_distance were done but are not counted in it. Rest \
+days and strength sessions already done count towards the week.
 - announced_sessions are sessions the athlete said they will do: plan each one as a \
 coached session on its day, of its sport, around its duration and intensity, unless a \
 rule forbids it.
@@ -57,7 +59,12 @@ class DoneThisWeek(BaseModel):
         days_with_a_session: Weekdays past with a session done or reported.
         rest_days: Weekdays past without any session.
         running_km: Running distance done, trail included, to a tenth.
-        running_km_left_this_week: Running distance the week still allows.
+        running_km_still_planned_today: Running distance the current version still plans
+            today, after a session done today; it counts in the week.
+        runs_without_distance: Runs done whose distance is unknown, not counted in
+            running_km.
+        running_km_left_this_week: Running distance the week still allows, once the
+            running done and still planned today are counted.
         strength_sessions: Strength or mobility sessions done.
     """
 
@@ -66,6 +73,8 @@ class DoneThisWeek(BaseModel):
     days_with_a_session: list[Weekday]
     rest_days: int
     running_km: float
+    running_km_still_planned_today: float
+    runs_without_distance: int
     running_km_left_this_week: float
     strength_sessions: int
 
@@ -132,6 +141,8 @@ def build_replanning_context(
     to_plan_days = [day for day in days if day >= plans_from]
     active_days = [] if so_far is None else so_far.active_days
     running_km = 0.0 if so_far is None else so_far.running_km
+    planned_today_km = 0.0 if so_far is None else so_far.running_km_planned_today
+    runs_without_distance = 0 if so_far is None else so_far.runs_without_distance
     strength_sessions = 0 if so_far is None else so_far.strength_sessions
     past_days = len(days) - len(to_plan_days)
     announced = [
@@ -149,7 +160,9 @@ def build_replanning_context(
         done_this_week=DoneThisWeek(
             days_with_a_session=[_weekday(day) for day in active_days],
             rest_days=past_days - len(active_days),
-            running_km=round(running_km, 1),
+            running_km=round(running_km - planned_today_km, 1),
+            running_km_still_planned_today=round(planned_today_km, 1),
+            runs_without_distance=runs_without_distance,
             running_km_left_this_week=round(left, 1),
             strength_sessions=strength_sessions,
         ),

@@ -4,12 +4,14 @@ import datetime as dt
 from pathlib import Path
 
 from mycoach.activities import Activity, SportFamily
-from mycoach.constraints import AthleteConstraints, Slot
+from mycoach.constraints import AthleteConstraints, CommitmentKind, Slot
+from mycoach.facts import Intensity, Sport
 from mycoach.guardrail_report import WeekSoFar
 from mycoach.load import EffortSource, LoadOrigin, SessionLoad
 from mycoach.planning_history import first_day_to_plan, history_before
 from mycoach.planning_rules import PlanningRules
 from mycoach.rules import RpeCategoryAnchors, RunningSessionSpike
+from mycoach.week_plan import PlannedCommitment, commitments_on
 from tests.fixtures.planning import MONDAY, constraints_document, session, week
 
 RULES_DIR = Path(__file__).parents[2] / "knowledge" / "rules"
@@ -240,7 +242,9 @@ def test_the_week_so_far_counts_what_was_done_before_the_first_day_planned() -> 
         plans_from=wednesday,
         active_days=[MONDAY, tuesday],
         running_km=16,
+        running_km_planned_today=0,
         runs_without_distance=0,
+        running_commitments_today=[],
         strength_sessions=0,
     )
     assert history.hard_days == [MONDAY]
@@ -273,6 +277,7 @@ def test_what_is_still_planned_today_counts_once_a_session_is_done() -> None:
     assert wednesday in history.hard_days
     assert history.week_so_far is not None
     assert history.week_so_far.running_km == 6
+    assert history.week_so_far.running_km_planned_today == 6
     assert [r.label for r in history.runs] == ["Evening run"]
 
 
@@ -288,3 +293,45 @@ def test_a_run_done_without_distance_is_counted_apart() -> None:
 
     assert history.week_so_far is not None
     assert (history.week_so_far.running_km, history.week_so_far.runs_without_distance) == (0, 1)
+
+
+def test_a_hard_commitment_tonight_counts_when_the_week_has_no_plan() -> None:
+    """Without a plan to read it from, tonight's declared match still counts as hard."""
+    constraints = AthleteConstraints.model_validate(constraints_document(match_offset=2))
+    wednesday = MONDAY + dt.timedelta(days=2)
+    ride = _done(wednesday, 3).model_copy(
+        update={"sport": "cycling", "sport_family": SportFamily.CYCLING, "is_run": False}
+    )
+    plans_from = first_day_to_plan(MONDAY, wednesday, [ride])
+    tonight = commitments_on(constraints, [wednesday])
+
+    history = history_before(
+        MONDAY, plans_from, wednesday, [ride], [], None, RULES, ANCHORS, SPIKE, [], tonight
+    )
+
+    assert wednesday in history.hard_days
+
+
+def test_a_running_commitment_still_to_come_today_is_named() -> None:
+    """A running commitment tonight, after a morning session, is named in the week so far."""
+    wednesday = MONDAY + dt.timedelta(days=2)
+    club_run = PlannedCommitment(
+        name="Club run",
+        kind=CommitmentKind.PRACTICE,
+        sport=Sport.RUNNING,
+        day=wednesday,
+        start=None,
+        duration_minutes=60,
+        intensity=Intensity.MODERATE,
+    )
+    plans_from = first_day_to_plan(MONDAY, wednesday, [_done(wednesday, 3)])
+    swim = _done(wednesday, 3).model_copy(
+        update={"sport": "swimming", "sport_family": SportFamily.SWIMMING, "is_run": False}
+    )
+
+    history = history_before(
+        MONDAY, plans_from, wednesday, [swim], [], None, RULES, ANCHORS, SPIKE, [], [club_run]
+    )
+
+    assert history.week_so_far is not None
+    assert history.week_so_far.running_commitments_today == ["Club run"]

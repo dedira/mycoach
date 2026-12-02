@@ -1,0 +1,34 @@
+"""Unit tests for telling which inputs of a week changed while a version was asked for."""
+
+from mycoach.application.week_inputs import ChangedInput, WeekInputs
+from mycoach.constraints import AthleteConstraints
+from tests.fixtures.planning import constraints_document
+
+
+def _inputs(this_week_version: int | None) -> WeekInputs:
+    """Build inputs with the same constraints, facts and activities, and a plan version.
+
+    The inputs are set without reading any file, since only the comparison is tested.
+
+    Args:
+        this_week_version: Version of the current week's plan read.
+
+    Returns:
+        The inputs.
+    """
+    inputs = WeekInputs.__new__(WeekInputs)
+    inputs.constraints = AthleteConstraints.model_validate(constraints_document())
+    inputs.facts = []
+    inputs.activities = []
+    inputs.this_week_version = this_week_version
+    return inputs
+
+
+def test_a_new_version_of_the_current_week_is_a_changed_input() -> None:
+    """A replanning stored meanwhile changes the plan the history read."""
+    assert _inputs(2).changes_since(_inputs(1)) == (ChangedInput.PLAN,)
+
+
+def test_the_same_inputs_have_not_changed() -> None:
+    """Nothing changed, nothing is said."""
+    assert _inputs(1).changes_since(_inputs(1)) == ()
