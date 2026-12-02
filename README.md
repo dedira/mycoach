@@ -224,7 +224,7 @@ mise run test:functional
 Test fixtures are recorded payloads, anonymised before they are committed:
 
 ```bash
-pdm run python scripts/anonymise_garmin_payload.py data/garmin_connect/activities/ID.json tests/fixtures/garmin_personal_api/NAME.json NUMBER
+PYTHONPATH=. pdm run python scripts/anonymise_garmin_payload.py data/garmin_connect/activities/ID.json tests/fixtures/garmin_personal_api/NAME.json NUMBER
 ```
 
 ## Contributing (humans and agents)

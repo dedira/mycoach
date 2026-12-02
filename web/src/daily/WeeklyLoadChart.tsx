@@ -311,25 +311,28 @@ function Gaps({ weeks }: { readonly weeks: readonly WeekLoad[] }) {
     (count, week) => count + (week.target === null ? 0 : week.target.untargeted_commitments),
     0,
   );
-  const withoutDistance = weeks.reduce(
-    (count, week) =>
-      count +
-      week.on_foot_without_distance +
-      (week.target === null ? 0 : week.target.on_foot_without_distance),
+  const doneWithoutDistance = weeks.reduce(
+    (count, week) => count + week.on_foot_without_distance,
     0,
   );
-  const isComplete = unknown === 0 && untargeted === 0 && withoutDistance === 0;
+  const plannedWithoutDistance = weeks.reduce(
+    (count, week) => count + (week.target === null ? 0 : week.target.on_foot_without_distance),
+    0,
+  );
+  const isComplete =
+    unknown === 0 && untargeted === 0 && doneWithoutDistance === 0 && plannedWithoutDistance === 0;
+  const gaps = [
+    unknown > 0 &&
+      `${UNKNOWN_MARK} ${String(unknown)} session${unknown === 1 ? "" : "s"} of unknown effort: their load is missing from the bars.`,
+    untargeted > 0 &&
+      `${String(untargeted)} commitment${untargeted === 1 ? "" : "s"} without duration or intensity: missing from the targets.`,
+    doneWithoutDistance > 0 &&
+      `${String(doneWithoutDistance)} session${doneWithoutDistance === 1 ? "" : "s"} on foot done without a distance: missing from the distances done.`,
+    plannedWithoutDistance > 0 &&
+      `${String(plannedWithoutDistance)} session${plannedWithoutDistance === 1 ? "" : "s"} on foot planned without a distance: missing from the target distances.`,
+  ].filter((gap) => gap !== false);
   if (isComplete) {
     return null;
   }
-  return (
-    <p className="m-0 text-xs text-maximal-ink">
-      {unknown > 0 &&
-        `${UNKNOWN_MARK} ${String(unknown)} session${unknown === 1 ? "" : "s"} of unknown effort: their load is missing from the bars. `}
-      {untargeted > 0 &&
-        `${String(untargeted)} commitment${untargeted === 1 ? "" : "s"} without duration or intensity: missing from the targets. `}
-      {withoutDistance > 0 &&
-        `${String(withoutDistance)} session${withoutDistance === 1 ? "" : "s"} on foot without a distance: missing from the distances.`}
-    </p>
-  );
+  return <p className="m-0 text-xs text-maximal-ink">{gaps.join(" ")}</p>;
 }

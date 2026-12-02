@@ -111,6 +111,7 @@ Feature: Global load management across sports
     And each planned week has a target systemic load from its sessions and commitments, and a target on-foot distance from its runs
     And a week without a stored plan has no target
     And each week says how much of its load is unknown
+    And each week says how many of its sessions on foot have no distance, done and planned
 
   @AC-319 @N-02 @N-10 @poc @deterministic
   Scenario: The page opens on the weekly load chart

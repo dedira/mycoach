@@ -7,7 +7,8 @@ version of its plan, by code and never by a model: each coached session counts i
 duration times the effort of its zone's band, each fixed commitment its duration times
 the effort of its declared intensity, and the target distance on foot sums the planned
 distances of the sessions on foot. A commitment without duration or intensity cannot be
-targeted, and is counted apart. A week without a plan has no target.
+targeted, and is counted apart. Sessions on foot without a distance, done or planned, are
+counted apart too, each on its side. A week without a plan has no target.
 """
 
 import datetime as dt

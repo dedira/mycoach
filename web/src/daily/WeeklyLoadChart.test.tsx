@@ -87,7 +87,7 @@ describe("WeeklyLoadChart", () => {
       screen.getByText(/1 commitment without duration or intensity: missing from the targets/),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/1 session on foot without a distance: missing from the distances/),
+      screen.getByText(/1 session on foot planned without a distance: missing from the target/),
     ).toBeInTheDocument();
   });
 

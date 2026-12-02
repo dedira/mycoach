@@ -1,6 +1,7 @@
 """Turn recorded Garmin Personal API activity payloads into anonymised test fixtures.
 
-Usage, one line: pdm run python scripts/anonymise_garmin_payload.py SOURCE.json TARGET.json NUMBER
+Usage, from the repository root, one line:
+PYTHONPATH=. pdm run python scripts/anonymise_garmin_payload.py SOURCE.json TARGET.json NUMBER
 
 Identity, location and free-text fields are removed. The activity identifier and dates
 are replaced by fake values derived from NUMBER, keeping the time of day and every
