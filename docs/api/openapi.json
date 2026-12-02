@@ -403,6 +403,146 @@
         }
       }
     },
+    "/api/v1/activities/{activity_id}/removal": {
+      "post": {
+        "summary": "Remove Recorded Activity",
+        "description": "Remove a recorded activity with the efforts given to it, until it is brought back.\n\nArgs:\n    activity_id: The activity, as the activities list gives it.\n\nReturns:\n    The activity and what left with it; sent twice, the second removes nothing.",
+        "operationId": "remove_recorded_activity",
+        "parameters": [
+          {
+            "name": "activity_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Activity Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemovedActivity"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No recorded activity, listed or removed, has this identifier",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Another write held the lock too long: try again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server cannot read or write its files, or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/activities/{activity_id}/restore": {
+      "post": {
+        "summary": "Restore Recorded Activity",
+        "description": "Bring a removed activity back, with the efforts removed with it.\n\nArgs:\n    activity_id: The activity.\n\nReturns:\n    The activity and what came back; sent twice, the second brings nothing.",
+        "operationId": "restore_recorded_activity",
+        "parameters": [
+          {
+            "name": "activity_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Activity Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestoredActivity"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No recorded activity, listed or removed, has this identifier",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Another write held the lock too long: try again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server cannot read or write its files, or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/weeks/{week}/restore": {
       "post": {
         "summary": "Restore Week",
@@ -2451,6 +2591,19 @@
         "title": "GuardrailReport",
         "description": "The result of checking a plan.\n\nAttributes:\n    violations: What rejects the plan.\n    notices: What is shown without rejecting it."
       },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
       "Health": {
         "properties": {
           "status": {
@@ -3552,6 +3705,33 @@
         "title": "ReferencedFact",
         "description": "A recorded fact and how the athlete can point at it.\n\nAttributes:\n    reference: Its reference, such as `812bd20b/2`.\n    position: Its position in the message, 1 for the first.\n    index: Its place in the journal, 0 for the first fact recorded.\n    fact: The fact."
       },
+      "RemovedActivity": {
+        "properties": {
+          "activity_id": {
+            "type": "string",
+            "title": "Activity Id"
+          },
+          "removed_facts": {
+            "items": {
+              "$ref": "#/components/schemas/Fact"
+            },
+            "type": "array",
+            "title": "Removed Facts"
+          },
+          "removed_now": {
+            "type": "boolean",
+            "title": "Removed Now"
+          }
+        },
+        "type": "object",
+        "required": [
+          "activity_id",
+          "removed_facts",
+          "removed_now"
+        ],
+        "title": "RemovedActivity",
+        "description": "An activity removed from the activities table.\n\nAttributes:\n    activity_id: The activity.\n    removed_facts: The efforts and reports removed with it, empty when it had none.\n    removed_now: False when it had already been removed by an earlier request."
+      },
       "RemovedFactsAnswer": {
         "properties": {
           "facts": {
@@ -3584,6 +3764,28 @@
         ],
         "title": "Restore",
         "description": "A restore of the previous version of a week.\n\nAttributes:\n    replaces: The version the athlete sees as the plan, which the restore replaces."
+      },
+      "RestoredActivity": {
+        "properties": {
+          "activity_id": {
+            "type": "string",
+            "title": "Activity Id"
+          },
+          "restored_facts": {
+            "items": {
+              "$ref": "#/components/schemas/Fact"
+            },
+            "type": "array",
+            "title": "Restored Facts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "activity_id",
+          "restored_facts"
+        ],
+        "title": "RestoredActivity",
+        "description": "An activity brought back after its removal.\n\nAttributes:\n    activity_id: The activity.\n    restored_facts: The efforts and reports recorded again with it, empty when it\n        had none, or was back already."
       },
       "RestoredWeek": {
         "properties": {
@@ -4155,6 +4357,46 @@
         ],
         "title": "UnavailabilityFact",
         "description": "A day the athlete cannot train.\n\nAttributes:\n    kind: Always `FactKind.UNAVAILABILITY`.\n    message_id: Message the fact came from.\n    day: The day."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
       },
       "Week": {
         "type": "string",

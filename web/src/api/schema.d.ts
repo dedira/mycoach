@@ -226,6 +226,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/activities/{activity_id}/removal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove Recorded Activity
+         * @description Remove a recorded activity with the efforts given to it, until it is brought back.
+         *
+         *     Args:
+         *         activity_id: The activity, as the activities list gives it.
+         *
+         *     Returns:
+         *         The activity and what left with it; sent twice, the second removes nothing.
+         */
+        post: operations["remove_recorded_activity"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/{activity_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore Recorded Activity
+         * @description Bring a removed activity back, with the efforts removed with it.
+         *
+         *     Args:
+         *         activity_id: The activity.
+         *
+         *     Returns:
+         *         The activity and what came back; sent twice, the second brings nothing.
+         */
+        post: operations["restore_recorded_activity"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/weeks/{week}/restore": {
         parameters: {
             query?: never;
@@ -1188,6 +1240,11 @@ export interface components {
             /** Notices */
             notices: components["schemas"]["Finding"][];
         };
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
+        };
         /**
          * Health
          * @description Answer of the health route.
@@ -1746,6 +1803,23 @@ export interface components {
             fact: components["schemas"]["Fact"];
         };
         /**
+         * RemovedActivity
+         * @description An activity removed from the activities table.
+         *
+         *     Attributes:
+         *         activity_id: The activity.
+         *         removed_facts: The efforts and reports removed with it, empty when it had none.
+         *         removed_now: False when it had already been removed by an earlier request.
+         */
+        RemovedActivity: {
+            /** Activity Id */
+            activity_id: string;
+            /** Removed Facts */
+            removed_facts: components["schemas"]["Fact"][];
+            /** Removed Now */
+            removed_now: boolean;
+        };
+        /**
          * RemovedFactsAnswer
          * @description The facts removed. They are kept apart on the server, never lost.
          *
@@ -1766,6 +1840,21 @@ export interface components {
         Restore: {
             /** Replaces */
             replaces: number;
+        };
+        /**
+         * RestoredActivity
+         * @description An activity brought back after its removal.
+         *
+         *     Attributes:
+         *         activity_id: The activity.
+         *         restored_facts: The efforts and reports recorded again with it, empty when it
+         *             had none, or was back already.
+         */
+        RestoredActivity: {
+            /** Activity Id */
+            activity_id: string;
+            /** Restored Facts */
+            restored_facts: components["schemas"]["Fact"][];
         };
         /**
          * RestoredWeek
@@ -2042,6 +2131,19 @@ export interface components {
              * Format: date
              */
             day: string;
+        };
+        /** ValidationError */
+        ValidationError: {
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
         };
         /**
          * Week
@@ -2672,6 +2774,122 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The server cannot read or write its files, or failed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Another write held the lock too long: try again */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    remove_recorded_activity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                activity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemovedActivity"];
+                };
+            };
+            /** @description No recorded activity, listed or removed, has this identifier */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description The server cannot read or write its files, or failed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Another write held the lock too long: try again */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    restore_recorded_activity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                activity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoredActivity"];
+                };
+            };
+            /** @description No recorded activity, listed or removed, has this identifier */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description The server cannot read or write its files, or failed */

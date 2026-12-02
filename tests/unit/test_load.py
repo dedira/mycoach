@@ -14,6 +14,7 @@ from mycoach.load import (
     LoadOrigin,
     UnassignedReason,
     load_summary,
+    reports_reaching,
     session_loads,
 )
 from mycoach.rules import CoefficientSet, LoadRules
@@ -485,3 +486,23 @@ def test_rating_without_sport_on_a_day_with_an_unassigned_report_is_unassigned()
         UnassignedReason.MIXED_SPORT,
         UnassignedReason.SEVERAL_SESSIONS,
     ]
+
+
+def test_the_reports_reaching_an_activity_are_found_by_day_and_sport() -> None:
+    """A rating and a report without sport of its day reach the run; another day's do not."""
+    run = _activity(TODAY, identifier="run")
+    facts: list[Fact] = [
+        _fact(TODAY, effort=RATED_EFFORT),
+        _fact(TODAY - timedelta(days=1), effort=RATED_EFFORT),
+        _fact(TODAY, sport=None, intensity=Intensity.EASY),
+    ]
+
+    assert reports_reaching([run], facts, "run") == [0, 2]
+
+
+def test_a_report_that_fits_two_activities_reaches_neither() -> None:
+    """Two runs that day: a rating cannot tell them apart, so neither has it."""
+    runs = [_activity(TODAY, identifier="first"), _activity(TODAY, identifier="second")]
+    facts: list[Fact] = [_fact(TODAY, effort=RATED_EFFORT)]
+
+    assert reports_reaching(runs, facts, "first") == []

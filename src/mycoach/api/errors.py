@@ -15,6 +15,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 
 from mycoach.errors import (
+    ActivityNotFoundError,
     ActivitySourceAuthError,
     ActivitySourceError,
     ActivitySourceRateLimitError,
@@ -120,6 +121,7 @@ ANSWERS: dict[type[MyCoachError], _Answer] = {
     ProposalDecidedError: _Answer(status=HTTPStatus.CONFLICT, kind=ErrorKind.CONFLICT),
     WeekStartedError: _Answer(status=HTTPStatus.CONFLICT, kind=ErrorKind.CONFLICT),
     WeekOverError: _Answer(status=HTTPStatus.CONFLICT, kind=ErrorKind.CONFLICT),
+    ActivityNotFoundError: _Answer(status=HTTPStatus.NOT_FOUND, kind=ErrorKind.NOT_FOUND),
     NoEarlierVersionError: _Answer(status=HTTPStatus.CONFLICT, kind=ErrorKind.CONFLICT),
     PlanRestoredError: _Answer(status=HTTPStatus.CONFLICT, kind=ErrorKind.CONFLICT),
     VersionChangedError: _Answer(status=HTTPStatus.CONFLICT, kind=ErrorKind.CONFLICT),

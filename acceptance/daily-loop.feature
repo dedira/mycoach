@@ -102,3 +102,23 @@ Feature: Daily coaching loop
     When the athlete taps 7 for Friday's indoor ride
     Then the ride is recorded with an effort of 7, without a call to a model
     And the coach has nothing to debrief
+
+  @AC-313 @N-06 @N-12 @J-04 @poc @deterministic
+  Scenario: An activity removed from the activities table leaves with its effort, and Undo brings both back
+    Given a 45-minute indoor ride was imported for Friday
+    And the athlete wrote no heart rate profile
+    When the athlete opens the app
+    And the athlete taps 5 for Friday's indoor ride
+    And the athlete removes Friday's indoor ride from the activities table
+    Then the ride is no longer listed, and no effort is recorded for it
+    When the athlete undoes the removal
+    Then the ride is recorded with an effort of 5, without a call to a model
+    And the activities table lists the ride again
+
+  @AC-314 @N-06 @poc @deterministic
+  Scenario: A removed activity comes back, without its effort, when its day is fetched again
+    Given a 45-minute indoor ride was imported for Friday
+    And the athlete wrote no heart rate profile
+    And the athlete rated Friday's indoor ride 5, then removed it
+    When the athlete fetches Friday's activities again
+    Then the ride is listed again, its effort unknown
