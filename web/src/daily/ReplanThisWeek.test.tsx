@@ -9,7 +9,13 @@ import { describe, expect, it } from "vitest";
 import { App } from "../App";
 import type { Problem } from "../api/errors";
 import { apiServer } from "../test/setup";
-import { plannedSession, plannedWeek, storedWeekReplanJob, weekReplanJob } from "../test/records";
+import {
+  plannedSession,
+  plannedWeek,
+  storedWeekReplanJob,
+  weekAtVersion,
+  weekReplanJob,
+} from "../test/records";
 
 /** What the strip says while the coach replans. */
 const REPLANNING = "The coach is replanning this week.";
@@ -19,6 +25,9 @@ const BY_ITSELF = "Your change departs from the plan: the coach is replanning th
 
 /** Longest wait for a job polled at the slow pace to end: two polls and a margin. */
 const SLOW_JOB_WAIT_MS = 6_000;
+
+/** The version the recorded replanning stores. */
+const REPLANNED_VERSION = 2;
 
 /** What the strip says once the new version is the plan. */
 const REPLANNED = "This week is replanned.";
@@ -51,7 +60,16 @@ describe("ReplanThisWeek", () => {
         weekReads += 1;
         const isReplanned = weekReads > 1;
         const title = isReplanned ? "Indoor ride" : "Easy run";
-        return HttpResponse.json(plannedWeek([plannedSession({ title })]));
+        const week = plannedWeek([plannedSession({ title })]);
+        const version = isReplanned ? REPLANNED_VERSION : 1;
+        return HttpResponse.json(
+          week.checked === null
+            ? week
+            : {
+                ...week,
+                checked: { ...week.checked, stored: { ...week.checked.stored, version } },
+              },
+        );
       }),
       http.post("/api/v1/week-replans", () => HttpResponse.json(weekReplanJob(), { status: 202 })),
       http.get("/api/v1/week-replans/r-1", () => HttpResponse.json(storedWeekReplanJob(REASON))),
@@ -134,6 +152,9 @@ describe("ReplanThisWeek", () => {
   it("follows a replanning the coach asked for by itself, and shows what it changed", async () => {
     let jobReads = 0;
     apiServer.use(
+      http.get("/api/v1/weeks/:week", () =>
+        HttpResponse.json(weekAtVersion(jobReads > 1 ? REPLANNED_VERSION : 1, "coach")),
+      ),
       http.get("/api/v1/week-replans/latest", () =>
         HttpResponse.json(weekReplanJob({ status: "running" })),
       ),
@@ -156,14 +177,51 @@ describe("ReplanThisWeek", () => {
   });
 
   it("shows nothing of a replanning that ended before the view opened", async () => {
+    let latestReads = 0;
     apiServer.use(
-      http.get("/api/v1/week-replans/latest", () => HttpResponse.json(storedWeekReplanJob(REASON))),
+      http.get("/api/v1/week-replans/latest", () => {
+        latestReads += 1;
+        return HttpResponse.json(storedWeekReplanJob(REASON));
+      }),
     );
 
     openDaily();
 
     expect(await replanButton()).toBeEnabled();
+    await waitFor(() => {
+      expect(latestReads).toBeGreaterThan(0);
+    });
     expect(screen.queryByText(REPLANNED)).toBeNull();
     expect(screen.queryByText(REASON)).toBeNull();
+  });
+
+  it("follows the athlete's own job even while an older one still reads as pending", async () => {
+    const gone: Problem = { kind: "not_found", detail: "No week replan job has this identifier." };
+    const polled: string[] = [];
+    apiServer.use(
+      http.get("/api/v1/week-replans/latest", () =>
+        HttpResponse.json(weekReplanJob({ status: "running" })),
+      ),
+      http.get("/api/v1/week-replans/r-1", () => {
+        polled.push("r-1");
+        return HttpResponse.json(gone, { status: 404 });
+      }),
+      http.post("/api/v1/week-replans", () =>
+        HttpResponse.json(weekReplanJob({ job_id: "r-2" }), { status: 202 }),
+      ),
+      http.get("/api/v1/week-replans/r-2", () => {
+        polled.push("r-2");
+        return HttpResponse.json(weekReplanJob({ job_id: "r-2", status: "running" }));
+      }),
+    );
+
+    openDaily();
+    expect(await screen.findByText(gone.detail)).toBeInTheDocument();
+    fireEvent.click(await replanButton());
+
+    expect(await screen.findByText(REPLANNING)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(polled.at(-1)).toBe("r-2");
+    });
   });
 });

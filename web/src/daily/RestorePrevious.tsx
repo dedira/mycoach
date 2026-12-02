@@ -51,6 +51,7 @@ export function RestorePrevious({
   const answer = restore.data;
   const refused = answer?.refused ?? null;
   const hasRestored = answer !== undefined && refused === null;
+  const isAwaitingNewVersion = hasRestored && restore.variables.body.replaces === replaces;
   return (
     <div className="flex flex-wrap items-center gap-2">
       {hasRestored && (
@@ -68,7 +69,7 @@ export function RestorePrevious({
       <Button
         variant="outline"
         size="sm"
-        disabled={restore.isPending}
+        disabled={restore.isPending || isAwaitingNewVersion}
         onClick={() => {
           restore.mutate({ params: { path: { week: CURRENT_WEEK } }, body: { replaces } });
         }}

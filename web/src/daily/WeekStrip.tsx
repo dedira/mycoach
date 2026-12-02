@@ -94,7 +94,10 @@ export function WeekStrip() {
         </h2>
         <div className="flex flex-wrap items-center gap-3">
           {week.data !== undefined && <Verdict week={week.data} />}
-          <ReplanThisWeek onReplanned={setReplanned} />
+          <ReplanThisWeek
+            planVersion={week.data?.checked?.stored.version ?? null}
+            onReplanned={setReplanned}
+          />
           <PlanNextWeek />
         </div>
       </div>
@@ -108,6 +111,7 @@ export function WeekStrip() {
           </span>
           {week.data.checked.stored.version > FIRST_VERSION && (
             <RestorePrevious
+              key={week.data.checked.stored.version}
               replaces={week.data.checked.stored.version}
               onRestored={() => {
                 setReplanned(null);

@@ -30,18 +30,23 @@ export interface Replanned {
  * Ask the coach to replan the rest of this week, and follow the job until it ends.
  *
  * @param props - What to do with the new version.
+ * @param props.planVersion - The version the strip shows, `null` before it is read or
+ * without a plan; the outcome of a job is said only while its version is the one shown.
  * @param props.onReplanned - Receives the days changed and the reason once it is the plan,
  * and `null` when the athlete asks again, so an earlier outcome is not shown as this one.
  * @returns The button and where the job is.
  */
 export function ReplanThisWeek({
+  planVersion,
   onReplanned,
 }: {
+  readonly planVersion: number | null;
   readonly onReplanned: (replanned: Replanned | null) => void;
 }) {
   const queryClient = useQueryClient();
   const [jobId, setJobId] = useState<string | null>(null);
   const [isByItself, setIsByItself] = useState(false);
+  const [seenIds, setSeenIds] = useState<readonly string[]>([]);
   const ask = api.useMutation("post", "/api/v1/week-replans", { onSuccess: follow });
   const latest = api.useQuery("get", WEEK_REPLANS_LATEST_PATH, undefined, {
     staleTime: Infinity,
@@ -57,11 +62,14 @@ export function ReplanThisWeek({
   function follow(job: { job_id: string }): void {
     setIsByItself(false);
     setJobId(job.job_id);
+    setSeenIds((seen) => [...seen, job.job_id]);
+    void queryClient.invalidateQueries({ queryKey: ["get", WEEK_REPLANS_LATEST_PATH] });
   }
   const found = latest.data;
   const foundPendingId = found !== undefined && !isFinished(found) ? found.job_id : null;
-  const isNewFound = foundPendingId !== null && foundPendingId !== jobId;
+  const isNewFound = foundPendingId !== null && !seenIds.includes(foundPendingId);
   if (isNewFound) {
+    setSeenIds([...seenIds, foundPendingId]);
     setIsByItself(true);
     setJobId(foundPendingId);
   }
@@ -87,6 +95,7 @@ export function ReplanThisWeek({
   const stored = hasSucceeded && result?.refused === null ? result.checked : null;
   const isStored = stored != null;
   const isNotStored = hasSucceeded && !isStored;
+  const isStoredShown = stored?.stored.version === planVersion;
   useEffect(() => {
     if (hasSucceeded) {
       void queryClient.invalidateQueries({ queryKey: ["get", WEEK_PATH] });
@@ -113,7 +122,7 @@ export function ReplanThisWeek({
         </span>
       )}
       {isStillTrying && <StillTrying />}
-      {isPreviousShown && isStored && (
+      {isPreviousShown && isStored && isStoredShown && (
         <span className="text-xs text-moderate-ink">This week is replanned.</span>
       )}
       {isPreviousShown && isNotStored && (

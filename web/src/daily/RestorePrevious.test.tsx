@@ -72,4 +72,20 @@ describe("RestorePrevious", () => {
       expect(screen.getByText("Version 2, by the coach")).toBeInTheDocument();
     });
   });
+
+  it("says why a restore is refused when the plan changed meanwhile", async () => {
+    const changed = {
+      kind: "conflict",
+      detail: "version 2 is no longer the plan, version 3 is: read the week again",
+    };
+    apiServer.use(
+      http.get("/api/v1/weeks/:week", () => HttpResponse.json(weekAtVersion(2, "coach"))),
+      http.post("/api/v1/weeks/current/restore", () => HttpResponse.json(changed, { status: 409 })),
+    );
+
+    openDaily();
+    fireEvent.click(await screen.findByRole("button", { name: RESTORE }));
+
+    expect(await screen.findByText(changed.detail)).toBeInTheDocument();
+  });
 });
