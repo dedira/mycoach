@@ -179,3 +179,12 @@ Feature: Replanning when life changes
     When the athlete restores the previous version
     Then it is the plan again for the days to come, with the athlete as author
     And the days already past stay as they are
+
+  @AC-123 @N-03 @N-12 @poc @deterministic
+  Scenario: A version the coach makes while the athlete restores one is not stored
+    Given the week's plan is stored twice and today is its Wednesday
+    And a run is reported on Monday and the athlete said they cannot train on Saturday
+    And while the coach replans, the athlete restores the previous version
+    When the athlete asks the coach to replan this week
+    Then the coach's new version is not stored, and the athlete is told why
+    And the version the athlete restored stays the plan

@@ -36,7 +36,7 @@ from tests.fixtures.say_run import SayRun
 from tests.fixtures.simulated_mistral import SimulatedMistral
 from tests.functional.product import CURRENT_WEEK, WEEK_REPLANS, Product
 
-BUILT_SCENARIOS = frozenset({"AC-116", "AC-121", "AC-122"})
+BUILT_SCENARIOS = frozenset({"AC-116", "AC-121", "AC-122", "AC-123"})
 """Scenarios fully built and verified here."""
 
 PAST_DAYS = (WEEK_START, WEEK_START + dt.timedelta(days=1))
@@ -298,13 +298,18 @@ def replanned_by_itself(
 
 @when("the athlete restores the previous version")
 def restore_previous(replan_run: ReplanRun, product: Product) -> None:
-    """Restore the previous version, as the week strip does.
+    """Restore the previous version, as the week strip does, then send it again.
+
+    The second request names a version that is no longer the plan, so it changes nothing.
 
     Args:
         replan_run: Run of the scenario, holding the answer.
         product: The product's API.
     """
-    replan_run.job = {"status": JobStatus.SUCCEEDED, "result": product.post(RESTORE)}
+    body = {"replaces": 2}
+    replan_run.job = {"status": JobStatus.SUCCEEDED, "result": product.post(RESTORE, body)}
+    again = product.client.post(f"{API_PREFIX}{RESTORE}", json=body)
+    assert again.status_code == HTTPStatus.CONFLICT, again.text
 
 
 @then("it is the plan again for the days to come, with the athlete as author")
@@ -335,3 +340,74 @@ def past_days_kept(tmp_path: Path) -> None:
     """
     _, replaced, restored = _store(tmp_path).versions(WEEK_START)
     assert _on_days(restored.plan, PAST_DAYS) == _on_days(replaced.plan, PAST_DAYS)
+
+
+@given("the week's plan is stored twice and today is its Wednesday")
+def stored_twice(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    freeze_day: Callable[[dt.date], None],
+    mistral: SimulatedMistral,
+) -> None:
+    """Store a first version without Saturday, then the proposed week as version 2.
+
+    The replanning starts from version 2, as recorded; version 1 leaves Saturday free, so
+    restoring it passes the rules once Saturday is said unavailable.
+
+    Args:
+        tmp_path: Temporary directory of the test.
+        monkeypatch: Pytest helper to change the environment.
+        freeze_day: Freezes the clock.
+        mistral: The simulated Mistral, replaying the recorded answers.
+    """
+    for name, value in prepare(tmp_path).items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.setenv(API_KEY_ENV, PLACEHOLDER_KEY)
+    proposed = proposed_plan()
+    without_saturday = [s for s in proposed.sessions if s.day != SATURDAY]
+    store = _store(tmp_path)
+    store.add(
+        proposed.model_copy(update={"sessions": without_saturday}), PlanAuthor.COACH, REPLAN_NOON
+    )
+    store.add(proposed, PlanAuthor.COACH, REPLAN_NOON)
+    freeze_day(REPLAN_NOON.date())
+
+
+@given("while the coach replans, the athlete restores the previous version")
+def restores_while_replanning(mistral: SimulatedMistral, product: Product) -> None:
+    """Restore version 1 over version 2 while the model answers.
+
+    Args:
+        mistral: The simulated Mistral.
+        product: The product's API.
+    """
+
+    def restore() -> None:
+        """Restore through its route, as the week strip does."""
+        product.post(RESTORE, {"replaces": 2})
+
+    mistral.while_answering = restore
+
+
+@then("the coach's new version is not stored, and the athlete is told why")
+def not_stored_after_restore(replan_run: ReplanRun) -> None:
+    """The replanning fails with a conflict naming the restore.
+
+    Args:
+        replan_run: Run of the scenario.
+    """
+    assert replan_run.job is not None
+    assert replan_run.job["status"] == JobStatus.FAILED
+    assert "restored" in replan_run.job["failure"]["detail"]
+
+
+@then("the version the athlete restored stays the plan")
+def restore_stays(tmp_path: Path) -> None:
+    """The latest version is the athlete's restore.
+
+    Args:
+        tmp_path: Temporary directory of the test.
+    """
+    latest = _store(tmp_path).latest(WEEK_START)
+    assert latest is not None
+    assert (latest.version, latest.author) == (3, PlanAuthor.ATHLETE)

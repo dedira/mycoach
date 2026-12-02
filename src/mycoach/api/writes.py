@@ -3,7 +3,8 @@
 Each is quick: no model call, one write under the write lock. Each is safe to send
 twice, as a double tap or a retry after a lost answer does: deciding a proposal again
 the same way changes nothing, removing facts checks they are still where they were
-listed, and an effort tapped twice under one identifier is recorded once. The slow
+listed, an effort tapped twice under one identifier is recorded once, and a restore
+names the version it replaces, so a second one finds it is no longer the plan. The slow
 operations, which call a model or the activity platform, are jobs and live elsewhere:
 an effort or a memory change that departs from the current week's plan only asks for
 its replanning job.
@@ -16,7 +17,7 @@ from http import HTTPStatus
 from typing import Any
 
 from fastapi import APIRouter, Request
-from pydantic import BaseModel, ConfigDict, Field, NonNegativeInt
+from pydantic import BaseModel, ConfigDict, Field, NonNegativeInt, PositiveInt
 
 from mycoach.api.errors import Problem
 from mycoach.api.jobs import runner_of
@@ -160,7 +161,12 @@ class RemovedFactsAnswer(BaseModel):
 
 
 RESTORE_ERRORS = _problems(
-    (HTTPStatus.CONFLICT, "The week has no earlier version to restore"),
+    (
+        HTTPStatus.CONFLICT,
+        "The week has no earlier version, the version named is no longer the plan,"
+        " or no day is left to plan",
+    ),
+    (HTTPStatus.UNPROCESSABLE_ENTITY, "The body names no version to replace"),
     BUSY,
     FAILED,
 )
@@ -275,13 +281,26 @@ def rate_tapped_effort(tap: EffortTap, request: Request) -> RatedEffort:
     )
 
 
-def restore_week(week: Week) -> RestoredWeek:
+class Restore(BaseModel):
+    """A restore of the previous version of a week.
+
+    Attributes:
+        replaces: The version the athlete sees as the plan, which the restore replaces.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    replaces: PositiveInt
+
+
+def restore_week(week: Week, restore: Restore) -> RestoredWeek:
     """Bring the previous version of a week back, with the athlete as author.
 
     Args:
         week: Which week.
+        restore: The version it replaces.
 
     Returns:
         The version stored, or the rules it breaks now, when nothing was stored.
     """
-    return restore_previous_version(week)
+    return restore_previous_version(week, restore.replaces)

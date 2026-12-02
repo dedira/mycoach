@@ -119,3 +119,11 @@ class MessageProcessedError(MyCoachError):
 
 class NoEarlierVersionError(MyCoachError):
     """The week has no version before the current one to restore."""
+
+
+class PlanRestoredError(MyCoachError):
+    """The athlete restored a version of the week while a new one was being made."""
+
+
+class VersionChangedError(MyCoachError):
+    """The version a restore was asked to replace is no longer the plan."""

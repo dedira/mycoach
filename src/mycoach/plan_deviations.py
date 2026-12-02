@@ -110,6 +110,9 @@ def deviations(
 def broken_rules(state: WeekState, report: GuardrailReport) -> frozenset[Deviation]:
     """Name the rules the current version breaks on the days to come.
 
+    A deviation names the rule and the day, not the figures of the reason, so a rule
+    already broken on a day that breaks it a little more is not a new one.
+
     Args:
         state: The plan and the first day to plan.
         report: The guardrail report of the plan, on the days to come.
@@ -123,7 +126,7 @@ def broken_rules(state: WeekState, report: GuardrailReport) -> frozenset[Deviati
         Deviation(
             trigger=Trigger.RULE_BROKEN,
             day=v.day,
-            detail=f"{when(v)}: {v.reason} ({v.check})",
+            detail=f"{when(v)}: {v.check}",
         )
         for v in report.violations
     )

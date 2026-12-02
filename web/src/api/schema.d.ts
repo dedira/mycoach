@@ -241,6 +241,7 @@ export interface paths {
          *
          *     Args:
          *         week: Which week.
+         *         restore: The version it replaces.
          *
          *     Returns:
          *         The version stored, or the rules it breaks now, when nothing was stored.
@@ -1187,11 +1188,6 @@ export interface components {
             /** Notices */
             notices: components["schemas"]["Finding"][];
         };
-        /** HTTPValidationError */
-        HTTPValidationError: {
-            /** Detail */
-            detail?: components["schemas"]["ValidationError"][];
-        };
         /**
          * Health
          * @description Answer of the health route.
@@ -1761,6 +1757,17 @@ export interface components {
             facts: components["schemas"]["Fact"][];
         };
         /**
+         * Restore
+         * @description A restore of the previous version of a week.
+         *
+         *     Attributes:
+         *         replaces: The version the athlete sees as the plan, which the restore replaces.
+         */
+        Restore: {
+            /** Replaces */
+            replaces: number;
+        };
+        /**
          * RestoredWeek
          * @description The outcome of restoring the previous version of a week.
          *
@@ -2035,19 +2042,6 @@ export interface components {
              * Format: date
              */
             day: string;
-        };
-        /** ValidationError */
-        ValidationError: {
-            /** Location */
-            loc: (string | number)[];
-            /** Message */
-            msg: string;
-            /** Error Type */
-            type: string;
-            /** Input */
-            input?: unknown;
-            /** Context */
-            ctx?: Record<string, never>;
         };
         /**
          * Week
@@ -2709,7 +2703,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Restore"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -2720,7 +2718,7 @@ export interface operations {
                     "application/json": components["schemas"]["RestoredWeek"];
                 };
             };
-            /** @description The week has no earlier version to restore */
+            /** @description The week has no earlier version, the version named is no longer the plan, or no day is left to plan */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2729,13 +2727,13 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The body names no version to replace */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server cannot read or write its files, or failed */

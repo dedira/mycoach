@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-02
 - **Related needs:** N-03, N-06, N-12
-- **Related:** AC-116, AC-117, AC-122; ADR 0018 (the week replanned as it goes); issue #96
+- **Related:** AC-116, AC-117, AC-122, AC-123; ADR 0018 (the week replanned as it goes); issue #96
 
 > **TL;DR**
 > - After a message, a fetch, an effort tapped or a memory change, the coach plans the rest of the current week again by itself when the change departs from the plan in a way it did not before.
@@ -30,11 +30,14 @@ The athlete chose on 2026-12-02.
   - **Effort outside the band:** an effort the athlete gave, rated or as a level, whose band differs from the band of every coached session of that family on that day, through `rules/zone-effort-bands.toml` and `rules/rpe-category-anchors.toml`. Efforts estimated from a device are left out. A fixed commitment holds its session whatever the effort.
   - **Rule broken:** after a memory change only, each violation of the current version on the days to come.
 - `application.auto_replan.replan_after` reads the deviations before and after a change and asks for a replanning when a new one appears. A week without a plan, or with no day left to plan, has none. Reading the week never blocks the change: a failure is logged and nothing is asked.
-- `JobRunner.start_follow_up` queues the replanning after the one running, or joins the one waiting; a job reads its inputs when it starts, so one waiting covers every change before it. "Replan this week" returns that waiting job.
-- `POST /api/v1/weeks/{week}/restore` brings the version before the current one back for the days to come: the days past stay as they are, the commitments are the ones declared now, the goal and rationale are the earlier version's. It is checked by the guardrails; one that breaks a rule now is refused with the reasons. It is stored with the athlete as author; restoring again brings back the version it replaced.
+- `JobRunner.start_follow_up` queues the replanning after the one running, or joins the one waiting; a job reads its inputs when it starts, so one waiting covers every change before it. "Replan this week" returns the replanning already pending, the running one first.
+- `POST /api/v1/weeks/{week}/restore` brings the version before the current one back for the days to come: the days past stay as they are, the commitments are the ones declared now, the goal and rationale are the earlier version's. It is checked by the guardrails; one that breaks a rule now is refused with the reasons. It is stored with the athlete as author; restoring again brings back the version it replaced. The request names the version it replaces, so one sent twice restores once: the second gets a conflict. Once no day is left to plan, nothing is restored.
+- A replanning or a proposal that ends after the athlete restored a version of its week is not stored, and its job says so: a restore is the athlete's decision and is never overwritten by a version asked for before it.
 
 ## Consequences
 
+- A deviation names a rule broken by its check and day, not the figures of its reason, so a day that breaks a rule a little more after a memory change asks for nothing new.
+- A replanning that stores a version between the two reads of a change of another kind compares two plans: at most one extra replanning, or rarely a missed one.
 - No coaching threshold is added: the bands come from existing rules.
 - A change may now cost one paid call without the athlete asking; the log names the deviations that caused it.
 - The replanning request is unchanged: the model sees the new inputs, not the trigger.

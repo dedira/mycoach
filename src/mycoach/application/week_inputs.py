@@ -20,7 +20,7 @@ from mycoach.application.settings import (
 from mycoach.application.training import current_summary, recorded_activities
 from mycoach.constraints import AthleteConstraints
 from mycoach.days import DAYS_IN_WEEK
-from mycoach.errors import WeekStartedError
+from mycoach.errors import PlanRestoredError, WeekStartedError
 from mycoach.facts import UnavailabilityFact
 from mycoach.guardrail_report import GuardrailReport, History
 from mycoach.guardrails import check_week
@@ -113,6 +113,8 @@ class WeekInputs:
         history: What comes before the days planned, and the days said unavailable.
         this_week_version: Version of the current week's plan the history read, None
             when it has none.
+        latest_version: Version of the plan of the week acted on, None when it has none.
+        latest_author: Who made that version, None when the week has no plan.
     """
 
     def __init__(self, week: Week) -> None:
@@ -136,6 +138,9 @@ class WeekInputs:
         store = LocalPlanStore(data_directory(), write_lock())
         this_week = store.latest(week_start_of(self.today))
         self.this_week_version = None if this_week is None else this_week.version
+        acted_on = store.latest(self.week_start)
+        self.latest_version = None if acted_on is None else acted_on.version
+        self.latest_author = None if acted_on is None else acted_on.author
         self.facts = LocalJournal(data_directory(), write_lock()).facts()
         self.activities = recorded_activities()
         unavailable = [
@@ -205,6 +210,7 @@ def store_if_still_passing(
 
     Raises:
         WeekStartedError: The first day to plan moved while the version was asked for.
+        PlanRestoredError: The athlete restored a version of the week meanwhile.
         MyCoachError: A file, a rule or an activity cannot be read.
     """
     lock = write_lock()
@@ -212,6 +218,15 @@ def store_if_still_passing(
         current = WeekInputs(inputs.week)
         if current.plans_from != inputs.plans_from:
             raise WeekStartedError(moved)
+        is_restored_meanwhile = (
+            current.latest_version != inputs.latest_version
+            and current.latest_author is PlanAuthor.ATHLETE
+        )
+        if is_restored_meanwhile:
+            raise PlanRestoredError(
+                "you restored a version of this week meanwhile: the coach's new one is not "
+                "stored, ask again to replan it"
+            )
         changed = current.changes_since(inputs)
         checked_report = current.check(plan) if changed else report
         if not checked_report.passes:

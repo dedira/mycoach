@@ -406,7 +406,7 @@
     "/api/v1/weeks/{week}/restore": {
       "post": {
         "summary": "Restore Week",
-        "description": "Bring the previous version of a week back, with the athlete as author.\n\nArgs:\n    week: Which week.\n\nReturns:\n    The version stored, or the rules it breaks now, when nothing was stored.",
+        "description": "Bring the previous version of a week back, with the athlete as author.\n\nArgs:\n    week: Which week.\n    restore: The version it replaces.\n\nReturns:\n    The version stored, or the rules it breaks now, when nothing was stored.",
         "operationId": "restore_week",
         "parameters": [
           {
@@ -418,6 +418,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Restore"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -430,7 +440,17 @@
             }
           },
           "409": {
-            "description": "The week has no earlier version to restore",
+            "description": "The week has no earlier version, the version named is no longer the plan, or no day is left to plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The body names no version to replace",
             "content": {
               "application/json": {
                 "schema": {
@@ -455,16 +475,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -2441,19 +2451,6 @@
         "title": "GuardrailReport",
         "description": "The result of checking a plan.\n\nAttributes:\n    violations: What rejects the plan.\n    notices: What is shown without rejecting it."
       },
-      "HTTPValidationError": {
-        "properties": {
-          "detail": {
-            "items": {
-              "$ref": "#/components/schemas/ValidationError"
-            },
-            "type": "array",
-            "title": "Detail"
-          }
-        },
-        "type": "object",
-        "title": "HTTPValidationError"
-      },
       "Health": {
         "properties": {
           "status": {
@@ -3572,6 +3569,22 @@
         "title": "RemovedFactsAnswer",
         "description": "The facts removed. They are kept apart on the server, never lost.\n\nAttributes:\n    facts: The facts removed, in the order they were recorded."
       },
+      "Restore": {
+        "properties": {
+          "replaces": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Replaces"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "replaces"
+        ],
+        "title": "Restore",
+        "description": "A restore of the previous version of a week.\n\nAttributes:\n    replaces: The version the athlete sees as the plan, which the restore replaces."
+      },
       "RestoredWeek": {
         "properties": {
           "restored_version": {
@@ -4142,46 +4155,6 @@
         ],
         "title": "UnavailabilityFact",
         "description": "A day the athlete cannot train.\n\nAttributes:\n    kind: Always `FactKind.UNAVAILABILITY`.\n    message_id: Message the fact came from.\n    day: The day."
-      },
-      "ValidationError": {
-        "properties": {
-          "loc": {
-            "items": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "integer"
-                }
-              ]
-            },
-            "type": "array",
-            "title": "Location"
-          },
-          "msg": {
-            "type": "string",
-            "title": "Message"
-          },
-          "type": {
-            "type": "string",
-            "title": "Error Type"
-          },
-          "input": {
-            "title": "Input"
-          },
-          "ctx": {
-            "type": "object",
-            "title": "Context"
-          }
-        },
-        "type": "object",
-        "required": [
-          "loc",
-          "msg",
-          "type"
-        ],
-        "title": "ValidationError"
       },
       "Week": {
         "type": "string",

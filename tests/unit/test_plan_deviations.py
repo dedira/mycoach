@@ -261,4 +261,5 @@ def test_a_broken_rule_on_the_days_to_come_is_a_deviation() -> None:
 
     assert found.trigger is Trigger.RULE_BROKEN
     assert found.day == day_of_week(4)
-    assert "too long" in found.detail
+    assert Check.AVAILABILITY in found.detail
+    assert "too long" not in found.detail
