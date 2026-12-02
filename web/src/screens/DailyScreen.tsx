@@ -14,17 +14,18 @@ import {
   FETCH_JOB_PATH,
   FETCHES_LATEST_PATH,
   MEMORY_PATH,
+  SEASON_PATH,
   TODAY_PATH,
   WEEKLY_LOAD_PATH,
   WEEK_PATH,
 } from "@/api/client";
-import { MockTag } from "@/components/MockTag";
 import { ScreenBoundary } from "@/components/ScreenBoundary";
 import { ActivitiesPanel, ActivitiesTable } from "@/daily/ActivitiesTable";
 import { FetchActivities } from "@/daily/FetchActivities";
 import { CoachTabs } from "@/daily/CoachTabs";
 import { MemoryPanel, RecentFacts } from "@/daily/MemoryPanel";
 import { ChatPromptProvider } from "@/chat/ChatPrompt";
+import { SeasonHeader } from "@/daily/SeasonHeader";
 import { TodayBrief } from "@/daily/TodayBrief";
 import { WeeklyLoadChart } from "@/daily/WeeklyLoadChart";
 import { WeekStrip } from "@/daily/WeekStrip";
@@ -38,6 +39,9 @@ const TODAY_LABEL = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
   day: "numeric",
   month: "long",
 });
+
+/** What the season line of the header reads. */
+const SEASON_READS = [SEASON_PATH];
 
 /** What the activities table reads. */
 const ACTIVITIES_READS = [ACTIVITIES_PATH];
@@ -74,10 +78,9 @@ export function DailyScreen() {
       <div className="mx-auto flex max-w-[1400px] flex-col gap-5 px-6 pt-5 pb-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="text-sm text-muted-foreground">{TODAY_LABEL.format(new Date())}</span>
-          <span className="flex items-center gap-2 text-xs text-muted-foreground">
-            Weeks before the race and build phase
-            <MockTag missing="no route gives the season outline yet" />
-          </span>
+          <PanelBoundary reads={SEASON_READS}>
+            <SeasonHeader />
+          </PanelBoundary>
         </div>
         <PanelBoundary reads={LOAD_READS}>
           <WeeklyLoadChart />

@@ -9,6 +9,12 @@ Feature: Daily coaching loop
     When the athlete opens the app on that Wednesday
     Then the brief shows Wednesday's session of the latest version, with why it is there and how to run it
 
+  @AC-321 @N-01 @N-20 @poc @deterministic
+  Scenario: The daily view shows where the week sits in the season
+    Given an A race is 8 weeks away
+    When the athlete opens the daily view
+    Then the header says 8 weeks before the race, in its specific build until the taper starts
+
   @AC-315 @N-06 @N-09 @J-04 @poc @deterministic
   Scenario: A session said done from the brief is recorded with its effort, without a call to a model
     Given the week's plan is stored and today is its Wednesday
