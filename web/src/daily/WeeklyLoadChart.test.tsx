@@ -225,7 +225,7 @@ describe("WeeklyLoadChart", () => {
     expect(patterns.size).toBe(2);
   });
 
-  it("keeps whole axis values when every distance is under one km", async () => {
+  it("stops the distance axis at 1 km when every distance is under one km", async () => {
     const svg = await drawing([weekLoad({ on_foot_km: 0.3, target: target(400, 0.2) })]);
 
     const values = [...svg.querySelectorAll("text")].map((text) => text.textContent);

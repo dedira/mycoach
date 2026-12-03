@@ -261,18 +261,22 @@ def distance_on_second_axis(page: Page) -> None:
 def series_colours(page: Page) -> None:
     """The solid line and the dashed target lines of a series have one stroke colour.
 
+    The two series' target lines also have two distinct dash patterns.
+
     Args:
         page: The athlete's browser tab.
     """
     figure = page.get_by_role("figure", name=CHART_CAPTION)
     lines = figure.locator("path").evaluate_all(
-        "paths => paths.map(p => ({dashed: p.hasAttribute('stroke-dasharray'),"
+        "paths => paths.map(p => ({dash: p.getAttribute('stroke-dasharray'),"
         " stroke: getComputedStyle(p).stroke}))"
     )
-    solid = [line["stroke"] for line in lines if not line["dashed"]]
-    dashed = {line["stroke"] for line in lines if line["dashed"]}
+    solid = [line["stroke"] for line in lines if line["dash"] is None]
+    dashed = {line["stroke"] for line in lines if line["dash"] is not None}
+    patterns = {line["dash"] for line in lines if line["dash"] is not None}
     assert len(solid) == len(set(solid)) == 2
     assert dashed == set(solid)
+    assert len(patterns) == 2
 
 
 @then("the current week is marked as in progress")

@@ -55,6 +55,12 @@ const LABEL_BASELINE_SHIFT = 3;
 /** Space between a point and the "?" above it. */
 const MARK_GAP = 3;
 
+/**
+ * Shift left of the "?" from the centre of its point: the mark ends at the point's left
+ * edge, so it never covers the other series' point of the same week.
+ */
+const MARK_SHIFT = POINT_RADIUS;
+
 /** Distance from the bottom axis down to the baseline of the week labels. */
 const WEEK_LABEL_DROP = 11;
 
@@ -255,7 +261,7 @@ function Legend() {
               x2={SWATCH_WIDTH}
               y1={middle}
               y2={middle}
-              strokeWidth={DONE_STROKE}
+              strokeWidth={TARGET_STROKE}
               strokeDasharray={series.dash}
               className={series.stroke}
             />
@@ -529,9 +535,9 @@ function TwoAxesChart({ weeks }: { readonly weeks: readonly WeekLoad[] }) {
                   />
                   {series.marksUnknown && week.unknown_sessions > 0 && (
                     <text
-                      x={x(place)}
+                      x={x(place) - MARK_SHIFT}
                       y={y(axis, series.done(week)) - POINT_RADIUS - MARK_GAP}
-                      textAnchor="middle"
+                      textAnchor="end"
                       className="fill-maximal-ink text-[9px] font-semibold"
                     >
                       {UNKNOWN_MARK}
@@ -586,17 +592,9 @@ function WeeksTable({ weeks }: { readonly weeks: readonly WeekLoad[] }) {
               {`Week of ${WEEK_LABEL.format(parseDay(week.week_start))}`}
               {week.is_current ? ", in progress" : ""}
             </th>
-            {SERIES.map((series) => {
-              const target = series.target(week);
-              return (
-                <td key={series.title}>
-                  {`${String(Math.round(series.done(week)))}${series.unit} done, `}
-                  {target === null
-                    ? "no plan"
-                    : `target ${String(Math.round(target))}${series.unit}`}
-                </td>
-              );
-            })}
+            {SERIES.map((series) => (
+              <td key={series.title}>{doneAgainstTarget(week, series)}</td>
+            ))}
             <td>{week.unknown_sessions}</td>
             <td>{week.target === null ? "no plan" : week.target.untargeted_commitments}</td>
           </tr>
@@ -614,10 +612,21 @@ function WeeksTable({ weeks }: { readonly weeks: readonly WeekLoad[] }) {
  * @returns The words, such as "Week of 24 Nov: 410 done, target 600".
  */
 function describeWeek(week: WeekLoad, series: Series): string {
+  return `Week of ${WEEK_LABEL.format(parseDay(week.week_start))}: ${doneAgainstTarget(week, series)}`;
+}
+
+/**
+ * Say what one week did in one series against its target.
+ *
+ * @param week - The week.
+ * @param series - The series.
+ * @returns The words, such as "410 done, target 600" or "12 km done, no plan".
+ */
+function doneAgainstTarget(week: WeekLoad, series: Series): string {
   const target = series.target(week);
   const done = `${String(Math.round(series.done(week)))}${series.unit} done`;
   const aim = target === null ? "no plan" : `target ${String(Math.round(target))}${series.unit}`;
-  return `Week of ${WEEK_LABEL.format(parseDay(week.week_start))}: ${done}, ${aim}`;
+  return `${done}, ${aim}`;
 }
 
 /**
