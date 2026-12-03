@@ -66,6 +66,27 @@ class AddedSession(BaseModel):
     duration_minutes: int = Field(gt=0, le=MINUTES_PER_DAY)
     effort: int = Field(ge=MIN_EFFORT, le=MAX_EFFORT)
 
+    def fact(self) -> SessionFact:
+        """Write the report of the session, under the identifier the client drew.
+
+        Returns:
+            The reported session, its message and session identifiers both the one the
+            client drew.
+        """
+        return SessionFact(
+            message_id=str(self.session_id),
+            status=SessionStatus.REPORTED,
+            day=self.day,
+            sport=Sport.WATER_POLO,
+            label=None,
+            duration_minutes=self.duration_minutes,
+            intensity=None,
+            effort=self.effort,
+            in_group=None,
+            water_polo_kind=self.water_polo_kind,
+            session_id=self.session_id,
+        )
+
 
 class SessionCorrection(BaseModel):
     """A new duration and effort the athlete gives a listed water-polo session.
@@ -84,6 +105,28 @@ class SessionCorrection(BaseModel):
     session: SessionReference
     duration_minutes: int = Field(gt=0, le=MINUTES_PER_DAY)
     effort: int = Field(ge=MIN_EFFORT, le=MAX_EFFORT)
+
+    def fact(self) -> SessionFact:
+        """Write the report of the correction, joining the row it corrects.
+
+        It names no kind, so the load keeps the one the session's reports gave it.
+
+        Returns:
+            The reported session, under the correction's identifier, joining the
+            corrected session.
+        """
+        return SessionFact(
+            message_id=str(self.correction_id),
+            status=SessionStatus.REPORTED,
+            day=self.session.day,
+            sport=Sport.WATER_POLO,
+            label=None,
+            duration_minutes=self.duration_minutes,
+            intensity=None,
+            effort=self.effort,
+            in_group=None,
+            session_id=self.session.session_id,
+        )
 
 
 class RecordedReport(BaseModel):
@@ -201,20 +244,7 @@ def add_session(added: AddedSession) -> RecordedReport:
             was removed since.
         MyCoachError: The journal cannot be read or written.
     """
-    fact = SessionFact(
-        message_id=str(added.session_id),
-        status=SessionStatus.REPORTED,
-        day=added.day,
-        sport=Sport.WATER_POLO,
-        label=None,
-        duration_minutes=added.duration_minutes,
-        intensity=None,
-        effort=added.effort,
-        in_group=None,
-        water_polo_kind=added.water_polo_kind,
-        session_id=added.session_id,
-    )
-    return _record_once(fact)
+    return _record_once(added.fact())
 
 
 def correct_session(correction: SessionCorrection) -> RecordedReport:
@@ -234,20 +264,7 @@ def correct_session(correction: SessionCorrection) -> RecordedReport:
             correction was removed since.
         MyCoachError: The journal cannot be read or written.
     """
-    session = correction.session
-    fact = SessionFact(
-        message_id=str(correction.correction_id),
-        status=SessionStatus.REPORTED,
-        day=session.day,
-        sport=Sport.WATER_POLO,
-        label=None,
-        duration_minutes=correction.duration_minutes,
-        intensity=None,
-        effort=correction.effort,
-        in_group=None,
-        session_id=session.session_id,
-    )
-    return _record_once(fact, session)
+    return _record_once(correction.fact(), correction.session)
 
 
 def _record_once(fact: SessionFact, joins: SessionReference | None = None) -> RecordedReport:
@@ -271,8 +288,9 @@ def _record_once(fact: SessionFact, joins: SessionReference | None = None) -> Re
     with write_lock().held():
         today = dt.datetime.now().astimezone().date()
         facts = journal.facts()
-        removed = journal.removed_facts()
-        is_new = is_new_report(fact, facts, removed, today, joins, recorded_activities)
+        is_new = is_new_report(
+            fact, facts, journal.removed_facts, today, joins, recorded_activities
+        )
         if is_new:
             journal.record_facts([fact])
     return RecordedReport(fact=fact, recorded=is_new)
