@@ -129,6 +129,10 @@ class VersionChangedError(MyCoachError):
     """The version a restore was asked to replace is no longer the plan."""
 
 
+class VersionNotFoundError(MyCoachError):
+    """A week has no version of the number asked for."""
+
+
 class ActivityNotFoundError(MyCoachError):
     """No recorded activity, listed or removed, has the identifier given."""
 

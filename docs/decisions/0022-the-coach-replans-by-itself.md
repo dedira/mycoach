@@ -32,13 +32,14 @@ The athlete chose on 2026-12-02.
 - `application.auto_replan.replan_after` reads the deviations before and after a change and asks for a replanning when a new one appears. A week without a plan, or with no day left to plan, has none. Reading the week never blocks the change: a failure is logged and nothing is asked.
 - `JobRunner.start_follow_up` queues the replanning after the one running, or joins the one waiting; a job reads its inputs when it starts, so one waiting covers every change before it. "Replan this week" returns the replanning already pending, the running one first.
 - `POST /api/v1/weeks/{week}/restore` brings the version before the current one back for the days to come: the days past stay as they are, the commitments are the ones declared now, the goal and rationale are the earlier version's. It is checked by the guardrails; one that breaks a rule now is refused with the reasons. It is stored with the athlete as author; restoring again brings back the version it replaced. The request names the version it replaces, so one sent twice restores once: the second, such as one sent again after its answer was lost, finds the plan is the athlete's restore of that version and gets the same answer, nothing stored. One that names any other version that is no longer the plan gets a conflict. Once no day is left to plan, nothing is restored.
-- A replanning or a proposal that ends after the athlete restored a version of its week is not stored, and its job says so: a restore is the athlete's decision and is never overwritten by a version asked for before it.
+- A replanning or a proposal that ends after the athlete restored a version of its week is not stored, and its job says so: a restore is the athlete's decision and is never overwritten by a version asked for before it. A version asked for after it, by the athlete or by a change that departs from it, is stored as any other.
 
 ## Consequences
 
 - A deviation names a rule broken by its check and day, not the figures of its reason, so a day that breaks a rule a little more after a memory change asks for nothing new.
 - A replanning that stores a version between the two reads of a change of another kind compares two plans: at most one extra replanning, or rarely a missed one.
 - Update, 2026-12-02 (#97, ADR 0024): a session to come skipped from the brief of the day is a fifth trigger.
+- Update, 2026-12-03 (#137, decided by the athlete): a change made while the athlete restores a version replans over the restore when it brings a deviation to the restored version. The restored version is read again on the inputs as they were before the change; only what the inputs after it add counts, so the restore alone never asks for anything. The athlete preferred this to asking before replanning over a restore, and to keeping the deviations pending until a later read. AC-124.
 - No coaching threshold is added: the bands come from existing rules.
 - A change may now cost one paid call without the athlete asking; the log names the deviations that caused it.
 - The replanning request is unchanged: the model sees the new inputs, not the trigger.

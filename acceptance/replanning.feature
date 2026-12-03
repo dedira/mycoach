@@ -190,3 +190,11 @@ Feature: Replanning when life changes
     When the athlete asks the coach to replan this week
     Then the coach's new version is not stored, and the athlete is told why
     And the version the athlete restored stays the plan
+
+  @AC-124 @N-03 @N-12 @poc @deterministic
+  Scenario: A departure that came during a restore replans the restored week
+    Given the week's plan is stored twice, the second without Saturday's sessions, and today is its Wednesday
+    And while the athlete's message saying they cannot train on Saturday is processed, the athlete restores the previous version, which holds Saturday's sessions
+    When the message is processed
+    Then the coach plans the rest of the week again by itself, over the restored version
+    And the coach's version is planned with Saturday unavailable, so it holds no session on Saturday

@@ -45,6 +45,12 @@ AFTER_IMPORT_RECORDINGS_FILE = FIXTURES_DIR / "mistral" / "replanning_after_impo
 AFTER_SKIP_RECORDINGS_FILE = FIXTURES_DIR / "mistral" / "replanning_after_skip.json"
 """Recorded pairs of the replanning the coach asks by itself after a session skipped."""
 
+DURING_RESTORE_RECORDINGS_FILE = FIXTURES_DIR / "mistral" / "replanning_during_restore.json"
+"""Recorded pairs of the replanning the coach asks by itself over a restore."""
+
+SATURDAY_OFF_MESSAGE = "slept badly, RPE 7 on yesterday's intervals, and I can't train on Saturday"
+"""Message saying Saturday is unavailable, whose extraction is recorded."""
+
 WEEK_START = SCENARIO_NOON.date() + dt.timedelta(days=1)
 """Monday of the week planned again: the week proposed in the proposal scenario."""
 
@@ -161,6 +167,23 @@ def skip_wednesday_session(data_dir: Path) -> None:
     LocalJournal(data_dir, WriteLock(data_dir)).record_facts([fact])
 
 
+def store_saturday_moved_out(data_dir: Path) -> None:
+    """Store the proposed week, then a version of the coach without Saturday's sessions.
+
+    Restoring the first version brings Saturday's sessions back.
+
+    Args:
+        data_dir: Data folder of the invented athlete, already prepared.
+    """
+    proposed = proposed_plan()
+    without_saturday = [s for s in proposed.sessions if s.day != SATURDAY]
+    store = LocalPlanStore(data_dir, WriteLock(data_dir))
+    store.add(proposed, PlanAuthor.COACH, SCENARIO_NOON)
+    store.add(
+        proposed.model_copy(update={"sessions": without_saturday}), PlanAuthor.COACH, SCENARIO_NOON
+    )
+
+
 def load_replanning_recordings() -> list[dict[str, Any]]:
     """Load the recorded pairs of the replanning scenarios.
 
@@ -172,6 +195,7 @@ def load_replanning_recordings() -> list[dict[str, Any]]:
         REPLANNING_RECORDINGS_FILE,
         AFTER_IMPORT_RECORDINGS_FILE,
         AFTER_SKIP_RECORDINGS_FILE,
+        DURING_RESTORE_RECORDINGS_FILE,
     ):
         recordings += json.loads(path.read_text(encoding="utf-8"))
     return recordings
