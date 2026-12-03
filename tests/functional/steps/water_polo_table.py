@@ -502,7 +502,9 @@ def asks_to_confirm(page: Page, load_dir: Path, minutes: int) -> None:
         minutes: The duration asked about.
     """
     form = page.get_by_role("form", name="Add a water-polo session")
-    expect(form.get_by_role("alert")).to_contain_text(f"{minutes} min is a long water-polo session")
+    expect(form.get_by_role("group", name="Confirm the duration")).to_contain_text(
+        f"{minutes} min is a long water-polo session"
+    )
     assert LocalJournal(load_dir, write_lock()).facts() == []
 
 

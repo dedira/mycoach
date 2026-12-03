@@ -1,7 +1,7 @@
 /**
  * The question a water-polo form asks before it saves an unusually long duration, so a
- * typo such as 900 for 90 minutes does not count in the load unnoticed. The athlete
- * confirms it or changes it; nothing is ever refused.
+ * typo such as 900 for 90 minutes does not count in the load unnoticed. Only its button
+ * saves such a duration: the athlete confirms it or changes it; nothing is ever refused.
  */
 import { formatMinutes } from "@/format";
 import { Button } from "@/components/ui/button";
@@ -38,7 +38,11 @@ export function LongDurationQuestion({
   readonly onConfirm: () => void;
 }) {
   return (
-    <div role="alert" className="flex flex-wrap items-center gap-2 text-xs text-zinc-700">
+    <div
+      role="group"
+      aria-label="Confirm the duration"
+      className="flex flex-wrap items-center gap-2 text-xs text-zinc-700"
+    >
       {`${formatMinutes(minutes)} is a long water-polo session. Save it anyway, or change the duration.`}
       <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={onConfirm}>
         Save anyway

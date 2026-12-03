@@ -323,7 +323,7 @@ function WaterPoloForm({
       className="flex flex-col gap-2.5 rounded-lg border border-border bg-muted/50 px-3 py-3"
       onSubmit={(event) => {
         event.preventDefault();
-        if (isUnusualDuration(duration) && asked !== duration) {
+        if (isUnusualDuration(duration)) {
           setAsked(duration);
         } else {
           send();
@@ -553,6 +553,8 @@ function WaterPoloCorrection({
   });
   const isBusy = correct.isPending || disabled;
   const isComplete = isWholeDuration(duration) && effort !== null;
+  const isRecordedDuration =
+    session.duration_minutes !== null && duration === Math.round(session.duration_minutes);
 
   /** Send the correction as the editor says it. */
   function send(): void {
@@ -588,7 +590,7 @@ function WaterPoloCorrection({
           size="sm"
           disabled={!isComplete || isBusy}
           onClick={() => {
-            if (isUnusualDuration(duration) && asked !== duration) {
+            if (isUnusualDuration(duration) && !isRecordedDuration) {
               setAsked(duration);
             } else {
               send();

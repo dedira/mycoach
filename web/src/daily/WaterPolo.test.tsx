@@ -163,10 +163,13 @@ describe("WaterPolo", () => {
     fireEvent.change(duration, { target: { value: "900" } });
     fireEvent.click(within(form).getByRole("button", { name: /^Effort 6 of 10/ }));
     fireEvent.click(within(form).getByRole("button", { name: "Save" }));
-    expect(within(form).getByRole("alert")).toHaveTextContent(/^900 min is a long water-polo/);
+    fireEvent.click(within(form).getByRole("button", { name: "Save" }));
+    expect(within(form).getByRole("group", { name: "Confirm the duration" })).toHaveTextContent(
+      /^900 min is a long water-polo/,
+    );
     expect(sent).toEqual([]);
     fireEvent.change(duration, { target: { value: "90" } });
-    expect(within(form).queryByRole("alert")).toBeNull();
+    expect(within(form).queryByRole("group", { name: "Confirm the duration" })).toBeNull();
     fireEvent.click(within(form).getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
@@ -201,6 +204,33 @@ describe("WaterPolo", () => {
 
     expect(await screen.findByText(/: 200 min, effort 6\/10\.$/)).toBeVisible();
     expect(sent).toEqual([expect.objectContaining({ duration_minutes: 200 })]);
+  });
+
+  it("does not ask again about a long duration a correction keeps", async () => {
+    const sent: unknown[] = [];
+    const long = listedWaterPolo({ duration_minutes: 200 });
+    apiServer.use(
+      http.get("/api/v1/activities", () =>
+        HttpResponse.json(activityPage([], { water_polo: [long] })),
+      ),
+      http.post("/api/v1/water-polo/corrections", async ({ request }) => {
+        sent.push(await request.json());
+        return HttpResponse.json({
+          fact: waterPoloReport({ duration_minutes: 200, effort: 7 }),
+          recorded: true,
+        });
+      }),
+    );
+
+    openDaily();
+    const table = await screen.findByRole("table", { name: "Activities" });
+    fireEvent.click(within(table).getByRole("button", { name: PRACTICE_BADGE }));
+    fireEvent.click(within(table).getByRole("button", { name: /^Effort 7 of 10/ }));
+    fireEvent.click(within(table).getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(sent).toEqual([expect.objectContaining({ duration_minutes: 200, effort: 7 })]);
+    });
   });
 
   it("removes a session, then brings its reports back on Undo", async () => {
