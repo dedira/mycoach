@@ -14,7 +14,7 @@ from pathlib import Path
 import httpx
 import pytest
 import respx
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Page, Response, expect
 from pytest_bdd import given, parsers, then, when
 
 from mycoach.activities import SportFamily
@@ -47,6 +47,9 @@ RIDE_ID = parse_activity(load_garmin_payload(VIRTUAL_RIDE)).source_id
 
 RIDE_BADGE = re.compile(r"^.*, Friday .*: .*(Rate|Change) it$")
 """Accessible name of the ride's effort badge in the activities table."""
+
+UNDO_ENDINGS = ("/restore", "/water-polo/restores")
+"""Ends of the addresses an Undo of the activities table posts to."""
 
 SAVED_TIMEOUT_MS = 10_000
 """Longest wait for the daily view to say a tapped effort is saved."""
@@ -297,13 +300,27 @@ def no_longer_listed(page: Page, product: Product) -> None:
 
 @when("the athlete undoes the removal")
 def undoes(page: Page) -> None:
-    """Tap Undo and wait until the ride is listed again.
+    """Tap Undo, check the server brought the removal back, and wait until the line goes.
 
     Args:
         page: The athlete's browser tab.
     """
-    page.get_by_role("button", name="Undo").click()
-    expect(page.get_by_role("button", name=RIDE_REMOVE)).to_be_visible()
+    with page.expect_response(_is_undo) as answer:
+        page.get_by_role("button", name="Undo").click()
+    assert answer.value.ok, answer.value.status
+    expect(page.get_by_role("button", name="Undo")).to_have_count(0)
+
+
+def _is_undo(response: Response) -> bool:
+    """Tell whether an answer of the API is to an Undo of the activities table.
+
+    Args:
+        response: The answer.
+
+    Returns:
+        True for the answer to bringing back an activity or a water-polo session.
+    """
+    return response.request.method == "POST" and response.url.endswith(UNDO_ENDINGS)
 
 
 @then("the activities table lists the ride again")

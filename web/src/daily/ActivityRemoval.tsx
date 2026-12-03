@@ -4,11 +4,18 @@
  * server sets the activity aside with the efforts given to it, and brings both back on
  * Undo; a fetch of its day imports it again, without them.
  */
-import { useIsMutating, useQueryClient } from "@tanstack/react-query";
+import { type Mutation, useIsMutating, useQueryClient } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import { useEffect } from "react";
 
-import { ACTIVITIES_PATH, api, FACTS_PATH, TODAY_PATH, WEEK_PATH } from "@/api/client";
+import {
+  ACTIVITIES_PATH,
+  api,
+  FACTS_PATH,
+  TODAY_PATH,
+  WATER_POLO_RESTORES_PATH,
+  WEEK_PATH,
+} from "@/api/client";
 import type { components } from "@/api/schema";
 import { ProblemMessage } from "@/components/ProblemMessage";
 import { Button } from "@/components/ui/button";
@@ -18,13 +25,26 @@ type RemovedActivity = components["schemas"]["RemovedActivity"];
 /** Address that brings a removed activity back, which names its Undo while on its way. */
 export const RESTORE_ACTIVITY_PATH = "/api/v1/activities/{activity_id}/restore";
 
+/** Addresses of every Undo of the activities table, of an activity or a water-polo session. */
+const UNDO_PATHS: ReadonlySet<unknown> = new Set([RESTORE_ACTIVITY_PATH, WATER_POLO_RESTORES_PATH]);
+
 /**
- * Tell whether an Undo is on its way, so no other activity is removed meanwhile.
+ * Tell whether an Undo of the table is on its way, so no row is removed meanwhile.
  *
- * @returns True while a removed activity is being brought back.
+ * @returns True while a removed activity or water-polo session is being brought back.
  */
 export function useIsUndoing(): boolean {
-  return useIsMutating({ mutationKey: ["post", RESTORE_ACTIVITY_PATH] }) > 0;
+  return useIsMutating({ predicate: isUndo }) > 0;
+}
+
+/**
+ * Tell whether a write of the app is an Undo of the activities table.
+ *
+ * @param mutation - The write.
+ * @returns True for the Undo of an activity or of a water-polo session.
+ */
+function isUndo(mutation: Mutation): boolean {
+  return UNDO_PATHS.has(mutation.options.mutationKey?.[1]);
 }
 
 /** How long the Undo button stays, after which the removal stands. */

@@ -3,7 +3,8 @@
  * coach counts and where it comes from. Tapping the effort of an activity a rating can
  * reach opens the scale from 1 to 10; a tap records the effort at once, without a model,
  * and replaces an earlier one. The activities, the facts and the week are then read
- * again.
+ * again. The water-polo sessions the athlete reported, played without a watch, are
+ * listed among them, and added from the form above the table.
  */
 import { keepPreviousData, useQueryClient } from "@tanstack/react-query";
 import { Gauge, Heart, Pencil, Zap } from "lucide-react";
@@ -33,11 +34,14 @@ import { formatDay, formatKilometres, formatMinutes, formatShortDay } from "@/fo
 import { cn } from "@/lib/utils";
 
 import { type Removed, RemoveActivity, UndoRemoval, useIsUndoing } from "./ActivityRemoval";
+import { bandOf, RATED, UNKNOWN_LOOK } from "./effortBands";
+import { tableRows } from "./tableRows";
+import { AddWaterPolo, WaterPoloRow } from "./WaterPolo";
+import { useWaterPoloLines } from "./WaterPoloLines";
 
 type ListedActivity = components["schemas"]["ListedActivity"];
 type EffortRange = components["schemas"]["EffortRange"];
 type EffortSource = ListedActivity["effort_source"];
-type Band = EffortRange["band"];
 type RatedEffort = components["schemas"]["RatedEffort"];
 type EffortTap = components["schemas"]["EffortTap"];
 
@@ -59,9 +63,6 @@ interface UnansweredTap extends Tap {
   /** Where that effort came from. */
   readonly seenSource: EffortSource;
 }
-
-/** Source of an effort the athlete tapped. */
-const RATED: EffortSource = "rated";
 
 /** An effort tapped, with the identifier it is sent under. */
 interface Tap {
@@ -97,9 +98,6 @@ const SOURCE_LEGEND: readonly { readonly name: string; readonly icon: ReactNode 
   { name: "Pace or speed", icon: SOURCE_ICONS.pace },
   { name: "Rated by you", icon: SOURCE_ICONS.rated },
 ];
-
-/** The look of the badge of an unknown effort. */
-const UNKNOWN_LOOK = "border border-dashed border-zinc-400 bg-muted text-muted-foreground";
 
 /** Said of an activity the platform gave no name. */
 const NO_NAME = "no name";
@@ -160,6 +158,8 @@ export function ActivitiesTable() {
   const [isSending, setSending] = useState(false);
   const [unanswered, setUnanswered] = useState<Readonly<Record<string, UnansweredTap>>>({});
   const [removed, setRemoved] = useState<Removed | null>(null);
+  const lines = useWaterPoloLines();
+  const isUndoing = useIsUndoing();
   const forgetRemoved = useCallback((activityId: string) => {
     setRemoved((shown) => (shown?.activityId === activityId ? null : shown));
   }, []);
@@ -180,6 +180,7 @@ export function ActivitiesTable() {
   function turnTo(next: number): void {
     setOpenId(null);
     setSaved(null);
+    lines.clear();
     setPage(next);
   }
   const isLast = data === undefined || page >= data.page_count || isSending;
@@ -210,13 +211,25 @@ export function ActivitiesTable() {
       {removed !== null && (
         <UndoRemoval key={removed.activityId} removed={removed} onDone={forgetRemoved} />
       )}
+      {lines.lines}
+      {data !== undefined && (
+        <AddWaterPolo
+          disabled={isSending || isUndoing}
+          minutes={data.water_polo_minutes}
+          ranges={data.effort_bands}
+          onSaved={(said) => {
+            setSaved(null);
+            lines.saved(said);
+          }}
+        />
+      )}
       {data !== undefined && <Legend ranges={data.effort_bands} />}
       {listed.isPending && <p className="m-0 text-sm text-muted-foreground">Loading activities.</p>}
       <ReadProblem read={listed} />
-      {data?.total === 0 && (
+      {data?.total === 0 && data.water_polo.length === 0 && (
         <p className="m-0 text-sm">No activity recorded yet: fetch them from the platform.</p>
       )}
-      {data !== undefined && data.activities.length > 0 && (
+      {data !== undefined && (data.activities.length > 0 || data.water_polo.length > 0) && (
         <div className="overflow-x-auto rounded-lg border border-border">
           <div role="table" aria-label="Activities" className="flex min-w-[600px] flex-col">
             <div
@@ -235,35 +248,58 @@ export function ActivitiesTable() {
                 Remove
               </span>
             </div>
-            {data.activities.map((activity, position) => (
-              <ActivityRow
-                key={activity.activity_id}
-                activity={activity}
-                ranges={data.effort_bands}
-                isFirstRow={position === 0}
-                isOpen={openId === activity.activity_id}
-                isSending={isSending}
-                unanswered={unanswered[activity.activity_id] ?? null}
-                onUnanswered={(tap) => {
-                  keepUnanswered(activity.activity_id, tap);
-                }}
-                onToggle={() => {
-                  setSaved(null);
-                  setOpenId(openId === activity.activity_id ? null : activity.activity_id);
-                }}
-                onSending={setSending}
-                onRemoved={(gone) => {
-                  setSaved(null);
-                  setOpenId(null);
-                  keepUnanswered(gone.activityId, null);
-                  setRemoved(gone);
-                }}
-                onSaved={(effort) => {
-                  setOpenId((open) => (open === activity.activity_id ? null : open));
-                  setSaved({ activity: describe(activity), effort });
-                }}
-              />
-            ))}
+            {tableRows(data.activities, data.water_polo).map(
+              ({ key, activity, waterPolo }, position) =>
+                waterPolo !== undefined ? (
+                  <WaterPoloRow
+                    key={key}
+                    session={waterPolo}
+                    ranges={data.effort_bands}
+                    columns={COLUMNS}
+                    isFirstRow={position === 0}
+                    disabled={isSending || isUndoing}
+                    onRemoved={(gone) => {
+                      setSaved(null);
+                      lines.removed(gone);
+                    }}
+                    onSaved={(said) => {
+                      setSaved(null);
+                      lines.saved(said);
+                    }}
+                  />
+                ) : (
+                  <ActivityRow
+                    key={key}
+                    activity={activity}
+                    ranges={data.effort_bands}
+                    isFirstRow={position === 0}
+                    isOpen={openId === activity.activity_id}
+                    isSending={isSending}
+                    unanswered={unanswered[activity.activity_id] ?? null}
+                    onUnanswered={(tap) => {
+                      keepUnanswered(activity.activity_id, tap);
+                    }}
+                    onToggle={() => {
+                      setSaved(null);
+                      lines.clear();
+                      setOpenId(openId === activity.activity_id ? null : activity.activity_id);
+                    }}
+                    onSending={setSending}
+                    onRemoved={(gone) => {
+                      setSaved(null);
+                      lines.clear();
+                      setOpenId(null);
+                      keepUnanswered(gone.activityId, null);
+                      setRemoved(gone);
+                    }}
+                    onSaved={(effort) => {
+                      setOpenId((open) => (open === activity.activity_id ? null : open));
+                      lines.clear();
+                      setSaved({ activity: describe(activity), effort });
+                    }}
+                  />
+                ),
+            )}
           </div>
         </div>
       )}
@@ -644,17 +680,6 @@ function EffortScale({
       {rate.isError && <ProblemMessage error={rate.error} />}
     </div>
   );
-}
-
-/**
- * Find the band an effort falls in, as the coach counts it.
- *
- * @param effort - The effort.
- * @param ranges - The efforts each band covers, from the API.
- * @returns The band, or `undefined` when no band covers it.
- */
-function bandOf(effort: number, ranges: readonly EffortRange[]): Band | undefined {
-  return ranges.find((range) => range.lowest <= effort && effort <= range.highest)?.band;
 }
 
 /**
