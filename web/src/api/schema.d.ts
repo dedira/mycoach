@@ -2317,7 +2317,8 @@ export interface components {
          * @description The reports of a water-polo session removed from the activities table.
          *
          *     Attributes:
-         *         removal_id: The removal, named to undo it.
+         *         removal_id: The removal, named to undo it; the one that took the reports when
+         *             another removal had already taken them.
          *         facts: The reports it removed, in journal order; empty when another removal had
          *             already taken them.
          */

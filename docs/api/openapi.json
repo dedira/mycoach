@@ -4839,7 +4839,7 @@
           "facts"
         ],
         "title": "RemovedSession",
-        "description": "The reports of a water-polo session removed from the activities table.\n\nAttributes:\n    removal_id: The removal, named to undo it.\n    facts: The reports it removed, in journal order; empty when another removal had\n        already taken them."
+        "description": "The reports of a water-polo session removed from the activities table.\n\nAttributes:\n    removal_id: The removal, named to undo it; the one that took the reports when\n        another removal had already taken them.\n    facts: The reports it removed, in journal order; empty when another removal had\n        already taken them."
       },
       "Restore": {
         "properties": {

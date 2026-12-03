@@ -134,7 +134,8 @@ class RemovedSession(BaseModel):
     """The reports of a water-polo session removed from the activities table.
 
     Attributes:
-        removal_id: The removal, named to undo it.
+        removal_id: The removal, named to undo it; the one that took the reports when
+            another removal had already taken them.
         facts: The reports it removed, in journal order; empty when another removal had
             already taken them.
     """
@@ -286,7 +287,8 @@ def _record_once(fact: SessionFact, joins: SessionReference | None = None) -> Re
         facts = journal.facts()
         earlier = [f for f in facts if f.message_id == fact.message_id]
         if earlier:
-            if earlier != [fact]:
+            is_same_report = earlier == [fact]
+            if not is_same_report:
                 raise TapReusedError(f"the request {fact.message_id} recorded another report")
             return RecordedReport(fact=fact, recorded=False)
         removed = [k.fact for k in journal.removed_facts() if k.fact.message_id == fact.message_id]
@@ -316,8 +318,8 @@ def remove_session(removal: SessionRemoval) -> RemovedSession:
         The reports removed.
 
     Raises:
-        ReportedSessionNotFoundError: No water-polo session, listed or removed, has
-            that row.
+        ReportedSessionNotFoundError: No water-polo session has that row, listed or
+            removed from the table.
         TapReusedError: The identifier already removed another row.
         MyCoachError: The journal cannot be read or written.
     """
@@ -333,8 +335,11 @@ def remove_session(removal: SessionRemoval) -> RemovedSession:
         facts = journal.facts()
         leaving = {i: facts[i] for i in _places_of(facts, session)}
         if not leaving:
-            if _reports_of([k.fact for k in removals], session):
-                return RemovedSession(removal_id=removal.removal_id, facts=[])
+            earlier = [
+                k.removal_id for k in removals if k.removal_id and _is_report_of(k.fact, session)
+            ]
+            if earlier:
+                return RemovedSession(removal_id=earlier[-1], facts=[])
             raise ReportedSessionNotFoundError(f"no water-polo session is listed for {session}")
         journal.remove_facts(leaving, dt.datetime.now().astimezone(), removal.removal_id)
     return RemovedSession(removal_id=removal.removal_id, facts=_sessions(leaving.values()))
@@ -408,7 +413,8 @@ def _comes_back_whole(recorded: Sequence[Fact], back: Sequence[Fact]) -> bool:
         for f in back
         if isinstance(f, SessionFact) and f.day is not None and _is_water_polo_report(f)
     }
-    if len(rows) != 1:
+    is_one_row = len(rows) == 1
+    if not is_one_row:
         return False
     (row,) = rows
     after = [*recorded, *back]

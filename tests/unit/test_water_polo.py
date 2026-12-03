@@ -212,14 +212,24 @@ def test_undoing_a_removal_brings_the_correction_back_as_the_latest(data_dir: Pa
 
 
 def test_a_row_another_removal_took_is_answered_without_removing(data_dir: Path) -> None:
-    """A second removal of the same row, as from another tab, has nothing to undo."""
+    """A second removal of the same row, as from another tab, names the one that took it."""
     add_session(PRACTICE)
     row = SessionReference(session_id=SESSION, day=TUESDAY)
     remove_session(_removal(row))
 
     again = remove_session(_removal(row, CORRECTION))
 
-    assert again == RemovedSession(removal_id=CORRECTION, facts=[])
+    assert again == RemovedSession(removal_id=REMOVAL, facts=[])
+
+
+def test_removing_a_row_the_facts_page_removed_is_refused(data_dir: Path) -> None:
+    """Only a removal of the table can be named for Undo."""
+    report = add_session(PRACTICE).fact
+    journal = LocalJournal(data_dir, WriteLock(data_dir))
+    journal.remove_facts({journal.facts().index(report): report}, dt.datetime.now().astimezone())
+
+    with pytest.raises(ReportedSessionNotFoundError):
+        remove_session(_removal(SessionReference(session_id=SESSION, day=TUESDAY)))
 
 
 def test_a_removal_identifier_names_one_row(data_dir: Path) -> None:

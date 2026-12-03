@@ -114,8 +114,10 @@ def activity_page(page: int) -> ActivityPage:
     page_count = max(1, math.ceil(len(recorded) / PAGE_SIZE))
     water_polo = listed_water_polo(history.sessions)
     shown = recorded[first : first + PAGE_SIZE]
-    newest = recorded[first - 1].activity.start_local.date() if 1 < page <= page_count else None
-    oldest = shown[-1].activity.start_local.date() if shown and page < page_count else None
+    has_previous_page = 1 < page <= page_count
+    has_next_page = bool(shown) and page < page_count
+    newest = recorded[first - 1].activity.start_local.date() if has_previous_page else None
+    oldest = shown[-1].activity.start_local.date() if has_next_page else None
     listed = []
     for session in shown:
         activity, load = session.activity, session.load
