@@ -1,8 +1,12 @@
-/** The band an effort falls in, as the API's effort ranges say it. */
+/** The band an effort falls in, as the API's effort ranges say it, and where an effort came from. */
 import type { components } from "@/api/schema";
 
 type EffortRange = components["schemas"]["EffortRange"];
 type Band = EffortRange["band"];
+type EffortSource = components["schemas"]["EffortSource"];
+
+/** Source of an effort the athlete tapped. */
+export const RATED: EffortSource = "rated";
 
 /**
  * Find the band an effort falls in, as the coach counts it.

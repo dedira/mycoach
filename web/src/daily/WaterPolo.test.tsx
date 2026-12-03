@@ -47,11 +47,12 @@ describe("WaterPolo", () => {
     const form = screen.getByRole("form", { name: "Add a water-polo session" });
     const duration = within(form).getByRole("spinbutton", { name: "Duration in minutes" });
     expect(duration).toHaveValue(90);
+    expect(within(form).getByRole("button", { name: "Save" })).toBeDisabled();
+    fireEvent.click(within(form).getByRole("button", { name: /^Effort 6 of 10/ }));
     fireEvent.click(within(form).getByRole("button", { name: "Minus 5 minutes" }));
     fireEvent.click(within(form).getByRole("button", { name: "Minus 5 minutes" }));
     expect(duration).toHaveValue(80);
-    expect(within(form).getByRole("button", { name: "Save" })).toBeDisabled();
-    fireEvent.click(within(form).getByRole("button", { name: /^Effort 6 of 10/ }));
+    expect(sent).toEqual([]);
     fireEvent.click(within(form).getByRole("button", { name: "Save" }));
 
     expect(

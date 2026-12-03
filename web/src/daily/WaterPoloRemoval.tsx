@@ -111,9 +111,7 @@ export function UndoWaterPoloRemoval({
 }) {
   const readAgain = useReadAgainAfterWaterPolo();
   const restore = api.useMutation("post", WATER_POLO_RESTORES_PATH, {
-    /**
-     *
-     */
+    /** Close the Undo line once the reports are back. */
     onSuccess: () => {
       onDone(removed);
     },

@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import { formatDay, formatMinutes, formatShortDay } from "@/format";
 import { cn } from "@/lib/utils";
 
-import { bandOf } from "./effortBands";
+import { bandOf, RATED } from "./effortBands";
 import { ISO_DAY_LENGTH } from "./tableRows";
 import { type RemovedWaterPolo, RemoveWaterPolo } from "./WaterPoloRemoval";
 import { useReadAgainAfterWaterPolo } from "./waterPoloReads";
@@ -100,6 +100,7 @@ function DurationStepper({
   return (
     <div className="flex items-center gap-1.5">
       <Button
+        type="button"
         variant="outline"
         size="sm"
         aria-label={`Minus ${String(DURATION_STEP)} minutes`}
@@ -116,6 +117,7 @@ function DurationStepper({
         type="number"
         inputMode="numeric"
         min={1}
+        step={1}
         aria-label="Duration in minutes"
         disabled={disabled}
         value={minutes === null ? "" : String(minutes)}
@@ -127,6 +129,7 @@ function DurationStepper({
       />
       <span className="text-xs text-zinc-700">min</span>
       <Button
+        type="button"
         variant="outline"
         size="sm"
         aria-label={`Plus ${String(DURATION_STEP)} minutes`}
@@ -297,7 +300,8 @@ function WaterPoloForm({
     },
     onSettled: readAgain,
   });
-  const isComplete = duration !== null && duration > 0 && effort !== null;
+  const isPastDay = day !== "" && day <= today();
+  const isComplete = isWholeDuration(duration) && effort !== null && isPastDay;
   return (
     <form
       aria-label="Add a water-polo session"
@@ -430,7 +434,7 @@ export function WaterPoloRow({
   const isKnown = band !== undefined && effort !== null;
   const label = describeWaterPolo(session);
   const said = isKnown
-    ? `${TONE_LABELS[band]} ${String(effort)} of 10, ${session.effort_source === "rated" ? "rated by you" : "told by you"}, counts`
+    ? `${TONE_LABELS[band]} ${String(effort)} of 10, ${session.effort_source === RATED ? "rated by you" : "told by you"}, counts`
     : "effort unknown";
   return (
     <div
@@ -547,7 +551,7 @@ function WaterPoloCorrection({
     },
     onSettled: readAgain,
   });
-  const isComplete = duration !== null && duration > 0 && effort !== null;
+  const isComplete = isWholeDuration(duration) && effort !== null;
   return (
     <div className="flex flex-col gap-2 px-3 pt-1 pb-3">
       <DurationStepper
@@ -603,4 +607,14 @@ function WaterPoloCorrection({
       {correct.isError && <ProblemMessage error={correct.error} />}
     </div>
   );
+}
+
+/**
+ * Tell whether a duration is one the server takes: a whole, positive number of minutes.
+ *
+ * @param duration - The duration typed, or `null` when none is.
+ * @returns True when it can be saved.
+ */
+function isWholeDuration(duration: number | null): duration is number {
+  return duration !== null && Number.isInteger(duration) && duration > 0;
 }

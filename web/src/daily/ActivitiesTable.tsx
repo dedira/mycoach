@@ -34,7 +34,7 @@ import { formatDay, formatKilometres, formatMinutes, formatShortDay } from "@/fo
 import { cn } from "@/lib/utils";
 
 import { type Removed, RemoveActivity, UndoRemoval, useIsUndoing } from "./ActivityRemoval";
-import { bandOf } from "./effortBands";
+import { bandOf, RATED } from "./effortBands";
 import { tableRows } from "./tableRows";
 import { AddWaterPolo, WaterPoloRow } from "./WaterPolo";
 import { type RemovedWaterPolo, UndoWaterPoloRemoval } from "./WaterPoloRemoval";
@@ -63,9 +63,6 @@ interface UnansweredTap extends Tap {
   /** Where that effort came from. */
   readonly seenSource: EffortSource;
 }
-
-/** Source of an effort the athlete tapped. */
-const RATED: EffortSource = "rated";
 
 /** An effort tapped, with the identifier it is sent under. */
 interface Tap {
