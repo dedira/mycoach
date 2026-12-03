@@ -38,7 +38,7 @@ from mycoach.water_polo_reports import (
     is_new_report,
     removal_plan,
     restore_plan,
-    sessions,
+    session_facts,
 )
 
 MINUTES_PER_DAY = 24 * 60
@@ -334,7 +334,7 @@ def restore_session(restore: SessionRestore) -> RestoredSession:
             restore.removal_id, journal.facts(), journal.removed_facts(), recorded_activities
         )
         journal.record_facts(back)
-    return RestoredSession(facts=sessions(back))
+    return RestoredSession(facts=session_facts(back))
 
 
 def listed_water_polo(sessions: Sequence[SessionLoad]) -> list[ListedWaterPolo]:

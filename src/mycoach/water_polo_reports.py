@@ -135,10 +135,12 @@ def removal_plan(
     if taken:
         if not reports_of(taken, session):
             raise TapReusedError(f"the removal {removal_id} removed another row")
-        return RemovalPlan(removal_id=removal_id, leaving={}, facts=sessions(taken))
+        return RemovalPlan(removal_id=removal_id, leaving={}, facts=session_facts(taken))
     leaving = {i: facts[i] for i in places_of(activities(), facts, session)}
     if leaving:
-        return RemovalPlan(removal_id=removal_id, leaving=leaving, facts=sessions(leaving.values()))
+        return RemovalPlan(
+            removal_id=removal_id, leaving=leaving, facts=session_facts(leaving.values())
+        )
     earlier = [k.removal_id for k in removed if k.removal_id and _is_report_of(k.fact, session)]
     if earlier:
         return RemovalPlan(removal_id=earlier[-1], leaving={}, facts=[])
@@ -185,7 +187,7 @@ def restore_plan(
     return back
 
 
-def sessions(facts: Iterable[Fact]) -> list[SessionFact]:
+def session_facts(facts: Iterable[Fact]) -> list[SessionFact]:
     """Keep the reported sessions among facts.
 
     Args:
