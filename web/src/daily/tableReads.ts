@@ -1,7 +1,14 @@
 /** What a write of the activities table changes, read again once it is answered. */
 import { useQueryClient } from "@tanstack/react-query";
 
-import { ACTIVITIES_PATH, FACTS_PATH, TODAY_PATH, WEEK_PATH, WEEKLY_LOAD_PATH } from "@/api/client";
+import {
+  ACTIVITIES_PATH,
+  FACTS_PATH,
+  TODAY_PATH,
+  WEEK_PATH,
+  WEEK_REPLANS_LATEST_PATH,
+  WEEKLY_LOAD_PATH,
+} from "@/api/client";
 
 /**
  * The reads a write of the activities table changes: the activities and the load they
@@ -14,6 +21,12 @@ export const TABLE_READS: readonly string[] = [
   TODAY_PATH,
   WEEKLY_LOAD_PATH,
 ];
+
+/**
+ * What an effort given to a session changes: the reads of a table write, and the latest
+ * replan, whose check reads the efforts.
+ */
+export const RATING_READS: readonly string[] = [...TABLE_READS, WEEK_REPLANS_LATEST_PATH];
 
 /**
  * Read again what a write changes, once it is answered.

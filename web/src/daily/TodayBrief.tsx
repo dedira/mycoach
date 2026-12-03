@@ -7,14 +7,7 @@
  */
 import { useState } from "react";
 
-import {
-  ACTIVITIES_PATH,
-  api,
-  FACTS_PATH,
-  TODAY_PATH,
-  WEEK_PATH,
-  WEEK_REPLANS_LATEST_PATH,
-} from "@/api/client";
+import { api, TODAY_PATH } from "@/api/client";
 import { newClientId } from "@/api/clientId";
 import type { components } from "@/api/schema";
 import { useChatPrompt } from "@/chat/ChatPrompt";
@@ -28,7 +21,7 @@ import { formatClock, formatDay, formatKilometres, formatMinutes } from "@/forma
 import { SPORT_NAMES, sportName } from "@/sports";
 
 import { effortsOf } from "./effortBands";
-import { useReadAgain } from "./tableReads";
+import { RATING_READS, useReadAgain } from "./tableReads";
 
 type Brief = components["schemas"]["TodayBrief"];
 type BriefSession = components["schemas"]["BriefSession"];
@@ -42,15 +35,6 @@ const SKIPPED: BriefSession["state"] = "skipped";
 
 /** The words the chat starts with when the athlete does something else today. */
 export const INSTEAD_WORDS = "Today, instead: ";
-
-/** What a tap on the brief changes, read again once it is answered. */
-const CHANGED_READS = [
-  TODAY_PATH,
-  WEEK_PATH,
-  ACTIVITIES_PATH,
-  FACTS_PATH,
-  WEEK_REPLANS_LATEST_PATH,
-];
 
 /**
  * Show the brief of the day.
@@ -169,7 +153,7 @@ function SessionBrief({
   readonly version: number;
   readonly ranges: readonly EffortRange[];
 }) {
-  const readChangesAgain = useReadAgain(CHANGED_READS);
+  const readChangesAgain = useReadAgain(RATING_READS);
   const { ask } = useChatPrompt();
   const [tapId, setTapId] = useState<string | null>(null);
   const readAgain = { onSettled: readChangesAgain };

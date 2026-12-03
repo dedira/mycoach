@@ -11,7 +11,7 @@ import { Gauge, Heart, Pencil, Zap } from "lucide-react";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useState } from "react";
 
-import { ACTIVITIES_PATH, api, EFFORTS_PATH, WEEK_REPLANS_LATEST_PATH } from "@/api/client";
+import { ACTIVITIES_PATH, api, EFFORTS_PATH } from "@/api/client";
 import { newClientId } from "@/api/clientId";
 import { isConflict, isNotFound } from "@/api/errors";
 import { isLasting } from "@/api/jobs";
@@ -27,7 +27,7 @@ import { cn } from "@/lib/utils";
 
 import { type Removed, RemoveActivity, UndoRemoval, useIsUndoing } from "./ActivityRemoval";
 import { bandOf, effortsOf, RATED, UNKNOWN_LOOK } from "./effortBands";
-import { TABLE_READS, useReadAgain } from "./tableReads";
+import { RATING_READS, useReadAgain } from "./tableReads";
 import { tableRows } from "./tableRows";
 import { AddWaterPolo, WaterPoloRow } from "./WaterPolo";
 import { useWaterPoloLines } from "./WaterPoloLines";
@@ -37,9 +37,6 @@ type EffortRange = components["schemas"]["EffortRange"];
 type EffortSource = ListedActivity["effort_source"];
 type RatedEffort = components["schemas"]["RatedEffort"];
 type EffortTap = components["schemas"]["EffortTap"];
-
-/** What a rating changes: the reads of any table write, and the latest replan, whose check reads the efforts. */
-const RATING_READS = [...TABLE_READS, WEEK_REPLANS_LATEST_PATH];
 
 /** An effort saved, said once the table was read again. */
 interface Saved {
