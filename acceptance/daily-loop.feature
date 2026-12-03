@@ -179,3 +179,48 @@ Feature: Daily coaching loop
     And a virtual ride with power and without heart rate was imported for Saturday
     When the athlete opens the app
     Then the activities table shows the virtual ride with an effort estimated from its power, which counts
+
+  @AC-324 @N-02 @N-04 @N-07 @poc @deterministic
+  Scenario: A water-polo practice is added from the activities table
+    Given no water-polo session was reported yet
+    When the athlete adds a water-polo practice for Tuesday from the activities table
+    Then the duration is empty
+    When the athlete sets the duration to 90 minutes and taps an effort of 6
+    Then the activities table lists Tuesday's water-polo practice, reported by the athlete, 90 minutes, with an effort of 6 rated by the athlete
+    And the session counts in the load with a systemic load of 540, without a call to a model
+
+  @AC-325 @N-04 @N-07 @poc @deterministic
+  Scenario: The duration of a new water-polo session starts from the last one and moves by 5 minutes
+    Given a 90-minute water-polo practice was reported for Tuesday
+    When the athlete adds a water-polo match for Thursday from the activities table
+    Then the duration is 90 minutes
+    When the athlete taps minus twice
+    Then the duration is 80 minutes
+
+  @AC-326 @N-04 @N-07 @poc @deterministic
+  Scenario: A water-polo session without a positive duration or an effort is refused
+    When the athlete adds a water-polo practice for Tuesday with a duration of 0 minutes and an effort of 6
+    Then the session is refused for its duration, and nothing is recorded
+    When the athlete adds a water-polo practice for Tuesday with a duration of 90 minutes and no effort
+    Then the session is refused for its missing effort, and nothing is recorded
+
+  @AC-327 @N-04 @N-07 @poc @deterministic
+  Scenario: A water-polo session told in the chat is listed in the activities table
+    Given the athlete reported a 60-minute water-polo match on Tuesday at high intensity in a message
+    When the athlete opens the app
+    Then the activities table lists Tuesday's water-polo match, reported by the athlete, 60 minutes, with its effort taken from the verbal level
+
+  @AC-328 @N-02 @N-04 @N-07 @poc @deterministic
+  Scenario: The effort and duration of a reported water-polo session are corrected from its row
+    Given a 90-minute water-polo practice with an effort of 6 was added for Tuesday
+    When the athlete changes its duration to 75 minutes and its effort to 7 from its row
+    Then the activities table lists Tuesday's water-polo practice once, 75 minutes, with an effort of 7
+    And the session counts in the load with a systemic load of 525, without a call to a model
+
+  @AC-329 @N-04 @N-12 @poc @deterministic
+  Scenario: A reported water-polo session is removed from the activities table, and Undo brings it back
+    Given a 90-minute water-polo practice with an effort of 6 was added for Tuesday
+    When the athlete removes Tuesday's water-polo practice from the activities table
+    Then the practice is no longer listed and no longer counts in the load
+    When the athlete undoes the removal
+    Then the activities table lists Tuesday's water-polo practice again, 90 minutes, with an effort of 6
