@@ -1,8 +1,8 @@
 """Routes of the water-polo sessions of the activities table: added, corrected, removed.
 
 Each is quick, without a model, and safe to send twice: a session or a correction under
-one identifier is recorded once, a removal sent again removes nothing, and bringing the
-reports back again records nothing. None asks for a replanning: the coach reads the
+one identifier is recorded once, a removal sent again removes nothing, and undoing a
+removal again records nothing. None asks for a replanning: the coach reads the
 new load at its next one.
 """
 
@@ -67,9 +67,9 @@ REMOVAL_ERRORS = problems(
 """Error answers of removing a water-polo session."""
 
 RESTORE_ERRORS = problems(
-    (HTTPStatus.NOT_FOUND, "A report to bring back was never removed"),
-    (HTTPStatus.CONFLICT, "The session was reported again since its removal"),
-    (HTTPStatus.UNPROCESSABLE_ENTITY, "The body holds no report"),
+    (HTTPStatus.NOT_FOUND, "No removal of a water-polo row has that identifier"),
+    (HTTPStatus.CONFLICT, "The session changed since its removal"),
+    (HTTPStatus.UNPROCESSABLE_ENTITY, "The body names no removal"),
     BUSY,
     FAILED,
 )
@@ -154,7 +154,7 @@ def restore_water_polo_session(restore: SessionRestore) -> RestoredSession:
     """Bring a removed water-polo session back, with the reports its removal took out.
 
     Args:
-        restore: The reports, as the removal gave them.
+        restore: The removal, as its answer named it.
 
     Returns:
         The reports recorded again; sent twice, the second records nothing.

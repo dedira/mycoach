@@ -12,6 +12,7 @@ from mycoach.application.history import activity_page
 from mycoach.application.training import every_session
 from mycoach.application.water_polo import (
     AddedSession,
+    RemovedSession,
     SessionCorrection,
     SessionReference,
     SessionRestore,
@@ -181,8 +182,9 @@ def test_undoing_a_removal_brings_the_correction_back_as_the_latest(data_dir: Pa
 
     removed = remove_session(row)
     assert _water_polo() == []
-    assert remove_session(row).facts == []
-    restore = SessionRestore(facts=removed.facts)
+    assert remove_session(row) == RemovedSession(removal_id=None, facts=[])
+    assert removed.removal_id is not None
+    restore = SessionRestore(removal_id=removed.removal_id)
     restored = restore_session(restore)
 
     assert len(restored.facts) == 2
@@ -196,12 +198,12 @@ def test_removing_a_row_never_listed_is_refused(data_dir: Path) -> None:
         remove_session(TOLD)
 
 
-def test_bringing_back_a_report_never_removed_is_refused(data_dir: Path) -> None:
-    """Only what a removal took out comes back."""
-    report = add_session(PRACTICE).fact.model_copy(update={"message_id": "never-recorded"})
+def test_undoing_a_removal_never_made_is_refused(data_dir: Path) -> None:
+    """Only a removal of a water-polo row can be undone."""
+    add_session(PRACTICE)
 
     with pytest.raises(ReportedSessionNotFoundError):
-        restore_session(SessionRestore(facts=[report]))
+        restore_session(SessionRestore(removal_id=CORRECTION))
 
 
 def test_the_activities_page_lists_the_sessions_and_the_duration_to_start_from(
@@ -218,38 +220,6 @@ def test_the_activities_page_lists_the_sessions_and_the_duration_to_start_from(
         (None, WaterPoloKind.MATCH),
     ]
     assert page.water_polo_minutes == PRACTICE.duration_minutes
-
-
-def test_bringing_back_a_report_of_another_sport_is_refused(data_dir: Path) -> None:
-    """A fact removed by something else stays where its removal put it."""
-    run = SessionFact(
-        message_id="message",
-        status=SessionStatus.REPORTED,
-        day=TUESDAY,
-        sport=Sport.RUNNING,
-        label=None,
-        duration_minutes=40,
-        intensity=None,
-        effort=4,
-        in_group=None,
-    )
-    journal = LocalJournal(data_dir, WriteLock(data_dir))
-    journal.record_facts([run])
-    journal.remove_facts({0: run}, dt.datetime.now().astimezone())
-
-    with pytest.raises(ReportedSessionNotFoundError):
-        restore_session(SessionRestore(facts=[run]))
-
-
-def test_a_report_listed_twice_comes_back_once(data_dir: Path) -> None:
-    """Undo records each report once, however often the body names it."""
-    add_session(PRACTICE)
-    (report,) = remove_session(SessionReference(session_id=SESSION, day=TUESDAY)).facts
-
-    restored = restore_session(SessionRestore(facts=[report, report]))
-
-    assert restored.facts == [report]
-    assert [s.systemic_load for s in _water_polo()] == [540]
 
 
 def test_removing_a_row_told_in_the_chat_takes_its_reports_without_sport(
@@ -282,5 +252,47 @@ def test_undo_is_refused_once_the_session_was_told_again(data_dir: Path) -> None
     removed = remove_session(TOLD)
     _tell_match(data_dir, "later message")
 
+    assert removed.removal_id is not None
+
     with pytest.raises(JournalChangedError):
-        restore_session(SessionRestore(facts=removed.facts))
+        restore_session(SessionRestore(removal_id=removed.removal_id))
+
+
+def test_a_report_removed_again_elsewhere_never_comes_back(data_dir: Path) -> None:
+    """Undo sent again after the report left through the facts page records nothing."""
+    add_session(PRACTICE)
+    removed = remove_session(SessionReference(session_id=SESSION, day=TUESDAY))
+    assert removed.removal_id is not None
+    restore = SessionRestore(removal_id=removed.removal_id)
+    restore_session(restore)
+    journal = LocalJournal(data_dir, WriteLock(data_dir))
+    (report,) = removed.facts
+    journal.remove_facts({journal.facts().index(report): report}, dt.datetime.now().astimezone())
+
+    with pytest.raises(JournalChangedError):
+        restore_session(restore)
+    assert _water_polo() == []
+
+
+def test_undo_is_refused_once_a_report_without_sport_would_join_the_session(
+    data_dir: Path,
+) -> None:
+    """A report told since the removal never changes the session brought back."""
+    _tell_match(data_dir)
+    removed = remove_session(TOLD)
+    assert removed.removal_id is not None
+    rated = SessionFact(
+        message_id="rating",
+        status=SessionStatus.REPORTED,
+        day=TUESDAY,
+        sport=None,
+        label=None,
+        duration_minutes=None,
+        intensity=None,
+        effort=9,
+        in_group=None,
+    )
+    LocalJournal(data_dir, WriteLock(data_dir)).record_facts([rated])
+
+    with pytest.raises(JournalChangedError):
+        restore_session(SessionRestore(removal_id=removed.removal_id))

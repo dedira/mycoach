@@ -552,7 +552,7 @@ export interface paths {
          * @description Bring a removed water-polo session back, with the reports its removal took out.
          *
          *     Args:
-         *         restore: The reports, as the removal gave them.
+         *         restore: The removal, as its answer named it.
          *
          *     Returns:
          *         The reports recorded again; sent twice, the second records nothing.
@@ -2317,9 +2317,12 @@ export interface components {
          * @description The reports of a water-polo session removed from the activities table.
          *
          *     Attributes:
+         *         removal_id: The removal, named to undo it; None when the reports had already left.
          *         facts: The reports removed, in journal order; empty when they had already left.
          */
         RemovedSession: {
+            /** Removal Id */
+            removal_id: string | null;
             /** Facts */
             facts: components["schemas"]["SessionFact"][];
         };
@@ -2591,14 +2594,17 @@ export interface components {
         };
         /**
          * SessionRestore
-         * @description The reports a removal took out, to record again.
+         * @description The removal of a water-polo session to undo.
          *
          *     Attributes:
-         *         facts: The reports, as the removal gave them.
+         *         removal_id: The removal, as its answer named it.
          */
         SessionRestore: {
-            /** Facts */
-            facts: components["schemas"]["SessionFact"][];
+            /**
+             * Removal Id
+             * Format: uuid
+             */
+            removal_id: string;
         };
         /**
          * SessionState
@@ -4275,7 +4281,7 @@ export interface operations {
                     "application/json": components["schemas"]["RestoredSession"];
                 };
             };
-            /** @description A report to bring back was never removed */
+            /** @description No removal of a water-polo row has that identifier */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -4284,7 +4290,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The session was reported again since its removal */
+            /** @description The session changed since its removal */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -4293,7 +4299,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The body holds no report */
+            /** @description The body names no removal */
             422: {
                 headers: {
                     [name: string]: unknown;

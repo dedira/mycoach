@@ -10,8 +10,8 @@ that day without one.
 
 A correction is a new report of the session, the latest winning in the load; a removal
 moves every report the load gives the session to the removed facts, those without sport
-included, and undoing it records them again, unless the session was reported again
-meanwhile.
+included, under an identifier of its own. Undoing it names that removal and records all
+its reports again, unless the session would no longer be the one removed.
 Neither asks for a replanning: the coach reads the new load at its next one.
 """
 
@@ -115,24 +115,26 @@ class RemovedSession(BaseModel):
     """The reports of a water-polo session removed from the activities table.
 
     Attributes:
+        removal_id: The removal, named to undo it; None when the reports had already left.
         facts: The reports removed, in journal order; empty when they had already left.
     """
 
     model_config = ConfigDict(frozen=True)
 
+    removal_id: uuid.UUID | None
     facts: list[SessionFact]
 
 
 class SessionRestore(BaseModel):
-    """The reports a removal took out, to record again.
+    """The removal of a water-polo session to undo.
 
     Attributes:
-        facts: The reports, as the removal gave them.
+        removal_id: The removal, as its answer named it.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    facts: list[SessionFact] = Field(min_length=1)
+    removal_id: uuid.UUID
 
 
 class RestoredSession(BaseModel):
@@ -270,9 +272,11 @@ def _record_once(fact: SessionFact, joins: SessionReference | None = None) -> Re
         removed = [k.fact for k in journal.removed_facts() if k.fact.message_id == fact.message_id]
         if removed:
             raise TapReusedError(f"the report of the request {fact.message_id} was removed")
-        if fact.day is not None and fact.day > dt.datetime.now().astimezone().date():
+        is_future_day = fact.day is not None and fact.day > dt.datetime.now().astimezone().date()
+        if is_future_day:
             raise FutureDayError(f"a session reported done cannot be after today: {fact.day}")
-        if joins is not None and not _reports_of(facts, joins):
+        is_unlisted_target = joins is not None and not _places_of(facts, joins)
+        if is_unlisted_target:
             raise ReportedSessionNotFoundError(f"no water-polo session is listed for {joins}")
         journal.record_facts([fact])
     return RecordedReport(fact=fact, recorded=True)
@@ -298,77 +302,93 @@ def remove_session(session: SessionReference) -> RemovedSession:
     journal = LocalJournal(data_directory(), write_lock())
     with write_lock().held():
         facts = journal.facts()
-        places = reports_of_session(
-            recorded_activities(), facts, session.day, Sport.WATER_POLO, session.session_id
-        )
-        leaving = {i: facts[i] for i in places}
+        leaving = {i: facts[i] for i in _places_of(facts, session)}
         if not leaving:
             if _reports_of([k.fact for k in journal.removed_facts()], session):
-                return RemovedSession(facts=[])
+                return RemovedSession(removal_id=None, facts=[])
             raise ReportedSessionNotFoundError(f"no water-polo session is listed for {session}")
-        journal.remove_facts(leaving, dt.datetime.now().astimezone())
-    return RemovedSession(facts=[f for f in leaving.values() if isinstance(f, SessionFact)])
+        removal_id = uuid.uuid4()
+        journal.remove_facts(leaving, dt.datetime.now().astimezone(), removal_id)
+    return RemovedSession(
+        removal_id=removal_id,
+        facts=[f for f in leaving.values() if isinstance(f, SessionFact)],
+    )
 
 
 def restore_session(restore: SessionRestore) -> RestoredSession:
-    """Record again the reports a removal took out.
+    """Record again every report a removal of a water-polo session took out.
 
-    Only reports of a water-polo session that were removed come back, each once: sent
-    twice, the second records nothing. They are refused once the session was reported
-    again since, so an older report never wins over a newer one.
+    Only a removal of a water-polo row can be undone, and only whole: sent twice, the
+    second records nothing. It is refused once the session would no longer be the one
+    removed: one of its reports was removed again since, or the reports recorded since
+    would join it, or take some of its reports away.
 
     Args:
-        restore: The reports, as the removal gave them.
+        restore: The removal.
 
     Returns:
-        The reports recorded again.
+        The reports recorded again, in journal order.
 
     Raises:
-        ReportedSessionNotFoundError: A report is not of a water-polo session done, or
-            was never recorded and removed.
-        JournalChangedError: The session was reported again since its removal.
+        ReportedSessionNotFoundError: No removal of a water-polo row has that identifier.
+        JournalChangedError: The session would no longer be the one removed.
         MyCoachError: The journal cannot be read or written.
     """
     journal = LocalJournal(data_directory(), write_lock())
     with write_lock().held():
         recorded = journal.facts()
-        removed = [k.fact for k in journal.removed_facts()]
-        unknown = [
-            f
-            for f in restore.facts
-            if not _is_restorable(f) or (f not in removed and f not in recorded)
-        ]
-        if unknown:
-            raise ReportedSessionNotFoundError("a report to bring back was never removed")
-        back = [f for f in dict.fromkeys(restore.facts) if f not in recorded]
-        rows = {
-            SessionReference(session_id=f.session_id, day=f.day)
-            for f in back
-            if f.sport is Sport.WATER_POLO and f.day is not None
-        }
-        is_reported_again = any(
-            _is_report_of(f, row) for f in recorded if f not in restore.facts for row in rows
-        )
-        if back and is_reported_again:
-            raise JournalChangedError("the session was reported again since it was removed")
+        removals = journal.removed_facts()
+        taken = [k for k in removals if k.removal_id == restore.removal_id]
+        if not taken:
+            raise ReportedSessionNotFoundError(f"no water-polo removal is {restore.removal_id}")
+        facts = [k.fact for k in taken]
+        back = [f for f in facts if f not in recorded]
+        if not back:
+            return RestoredSession(facts=[])
+        latest = {k.fact: k.removal_id for k in removals}
+        is_removed_again = any(latest[f] != restore.removal_id for f in facts)
+        is_partly_back = len(back) != len(facts)
+        if is_removed_again or is_partly_back or not _comes_back_whole(recorded, back):
+            raise JournalChangedError("the session changed since it was removed: list it again")
         journal.record_facts(back)
-    return RestoredSession(facts=back)
+    return RestoredSession(facts=[f for f in back if isinstance(f, SessionFact)])
 
 
-def _is_restorable(fact: Fact) -> bool:
-    """Tell whether a fact may be a report of a water-polo session the load counted.
+def _comes_back_whole(recorded: Sequence[Fact], back: Sequence[Fact]) -> bool:
+    """Tell whether the reports brought back would make the same session, and only it.
 
     Args:
-        fact: A fact.
+        recorded: The facts recorded now.
+        back: The reports a removal took out.
 
     Returns:
-        True for a session done with a day, of water-polo or without sport.
+        True when the load would give the water-polo row they name exactly these reports.
     """
-    return (
-        isinstance(fact, SessionFact)
-        and fact.status is SessionStatus.REPORTED
-        and fact.sport in {Sport.WATER_POLO, None}
-        and fact.day is not None
+    rows = {
+        SessionReference(session_id=f.session_id, day=f.day)
+        for f in back
+        if isinstance(f, SessionFact) and f.day is not None and _is_water_polo_report(f)
+    }
+    if len(rows) != 1:
+        return False
+    (row,) = rows
+    after = [*recorded, *back]
+    expected = list(range(len(recorded), len(after)))
+    return _places_of(after, row) == expected
+
+
+def _places_of(facts: Sequence[Fact], session: SessionReference) -> list[int]:
+    """Find where the reports the load gives a water-polo row are in the journal.
+
+    Args:
+        facts: The facts, oldest first.
+        session: The row.
+
+    Returns:
+        Their places, oldest first; none when the row is not listed.
+    """
+    return reports_of_session(
+        recorded_activities(), facts, session.day, Sport.WATER_POLO, session.session_id
     )
 
 

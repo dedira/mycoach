@@ -1206,7 +1206,7 @@
     "/api/v1/water-polo/restores": {
       "post": {
         "summary": "Restore Water Polo Session",
-        "description": "Bring a removed water-polo session back, with the reports its removal took out.\n\nArgs:\n    restore: The reports, as the removal gave them.\n\nReturns:\n    The reports recorded again; sent twice, the second records nothing.",
+        "description": "Bring a removed water-polo session back, with the reports its removal took out.\n\nArgs:\n    restore: The removal, as its answer named it.\n\nReturns:\n    The reports recorded again; sent twice, the second records nothing.",
         "operationId": "restore_water_polo_session",
         "requestBody": {
           "content": {
@@ -1230,7 +1230,7 @@
             }
           },
           "404": {
-            "description": "A report to bring back was never removed",
+            "description": "No removal of a water-polo row has that identifier",
             "content": {
               "application/json": {
                 "schema": {
@@ -1240,7 +1240,7 @@
             }
           },
           "409": {
-            "description": "The session was reported again since its removal",
+            "description": "The session changed since its removal",
             "content": {
               "application/json": {
                 "schema": {
@@ -1250,7 +1250,7 @@
             }
           },
           "422": {
-            "description": "The body holds no report",
+            "description": "The body names no removal",
             "content": {
               "application/json": {
                 "schema": {
@@ -4809,6 +4809,18 @@
       },
       "RemovedSession": {
         "properties": {
+          "removal_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Removal Id"
+          },
           "facts": {
             "items": {
               "$ref": "#/components/schemas/SessionFact"
@@ -4819,10 +4831,11 @@
         },
         "type": "object",
         "required": [
+          "removal_id",
           "facts"
         ],
         "title": "RemovedSession",
-        "description": "The reports of a water-polo session removed from the activities table.\n\nAttributes:\n    facts: The reports removed, in journal order; empty when they had already left."
+        "description": "The reports of a water-polo session removed from the activities table.\n\nAttributes:\n    removal_id: The removal, named to undo it; None when the reports had already left.\n    facts: The reports removed, in journal order; empty when they had already left."
       },
       "Restore": {
         "properties": {
@@ -5411,22 +5424,19 @@
       },
       "SessionRestore": {
         "properties": {
-          "facts": {
-            "items": {
-              "$ref": "#/components/schemas/SessionFact"
-            },
-            "type": "array",
-            "minItems": 1,
-            "title": "Facts"
+          "removal_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Removal Id"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "facts"
+          "removal_id"
         ],
         "title": "SessionRestore",
-        "description": "The reports a removal took out, to record again.\n\nAttributes:\n    facts: The reports, as the removal gave them."
+        "description": "The removal of a water-polo session to undo.\n\nAttributes:\n    removal_id: The removal, as its answer named it."
       },
       "SessionState": {
         "type": "string",

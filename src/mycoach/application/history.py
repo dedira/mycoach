@@ -170,8 +170,20 @@ def _on_page(
     """
     if page > page_count:
         return []
-    return [
-        s
-        for s in reversed(water_polo)
-        if (newest is None or s.day < newest) and (oldest is None or s.day >= oldest)
-    ]
+    return [s for s in reversed(water_polo) if _is_within(s.day, newest, oldest)]
+
+
+def _is_within(day: dt.date, newest: dt.date | None, oldest: dt.date | None) -> bool:
+    """Tell whether a day falls among the days a page covers.
+
+    Args:
+        day: The day.
+        newest: Oldest day of the previous page, None on page 1.
+        oldest: Oldest day of this page, None on the last page.
+
+    Returns:
+        True when the day is after the previous page and not before this page's oldest.
+    """
+    is_after_previous_page = newest is None or day < newest
+    is_from_oldest_on = oldest is None or day >= oldest
+    return is_after_previous_page and is_from_oldest_on

@@ -4,6 +4,7 @@ One JSON Lines file each, under the data directory. Its content is personal and 
 committed. Facts the athlete removes are moved to a file of their own, never lost.
 """
 
+import uuid
 from collections.abc import Callable, Iterable, Mapping
 from datetime import datetime
 from pathlib import Path
@@ -40,12 +41,15 @@ class RemovedFact(BaseModel):
     Attributes:
         removed_at: When the athlete removed it, with the time zone.
         fact: The fact, as it was recorded.
+        removal_id: The removal it left with, when the operation removing it names one
+            so it can be undone; None otherwise.
     """
 
     model_config = ConfigDict(frozen=True)
 
     removed_at: datetime
     fact: Fact
+    removal_id: uuid.UUID | None = None
 
 
 class LocalJournal:
@@ -129,7 +133,12 @@ class LocalJournal:
         """
         return self._read(REMOVED_FACTS_FILE, RemovedFact.model_validate_json)
 
-    def remove_facts(self, expected: Mapping[int, Fact], removed_at: datetime) -> list[Fact]:
+    def remove_facts(
+        self,
+        expected: Mapping[int, Fact],
+        removed_at: datetime,
+        removal_id: uuid.UUID | None = None,
+    ) -> list[Fact]:
         """Move facts out of the journal, into the file of removed facts.
 
         They are copied to the removed facts and written to disk first, then the journal
@@ -144,6 +153,7 @@ class LocalJournal:
         Args:
             expected: The facts to remove, by place in the journal, 0 for the first.
             removed_at: When the athlete removed them.
+            removal_id: Names this removal, so it can be undone; None when nothing will.
 
         Returns:
             The removed facts, in journal order.
@@ -166,7 +176,9 @@ class LocalJournal:
             self._append(
                 REMOVED_FACTS_FILE,
                 [
-                    RemovedFact(removed_at=removed_at, fact=fact).model_dump_json()
+                    RemovedFact(
+                        removed_at=removed_at, fact=fact, removal_id=removal_id
+                    ).model_dump_json()
                     for fact in removed
                 ],
             )
