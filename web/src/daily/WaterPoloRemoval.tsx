@@ -5,9 +5,10 @@
  * of the removal, and Undo names that removal to record them again, in their order.
  */
 import { Trash2 } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import { api, WATER_POLO_REMOVALS_PATH, WATER_POLO_RESTORES_PATH } from "@/api/client";
+import { newClientId } from "@/api/clientId";
 import type { components } from "@/api/schema";
 import { ProblemMessage } from "@/components/ProblemMessage";
 import { Button } from "@/components/ui/button";
@@ -48,14 +49,17 @@ export function RemoveWaterPolo({
 }) {
   const readAgain = useReadAgainAfterWaterPolo();
   const isUndoing = useIsUndoing();
+  const [removalId, setRemovalId] = useState(newClientId);
   const remove = api.useMutation("post", WATER_POLO_REMOVALS_PATH, {
     /**
-     * Offer Undo for the reports that left with the session.
+     * Offer Undo for the reports that left with the session, and draw the identifier of
+     * the next removal.
      *
-     * @param answer - The removal, unnamed when the reports had left already.
+     * @param answer - The removal, without reports when another one had taken them.
      */
     onSuccess: (answer) => {
-      if (answer.removal_id !== null) {
+      setRemovalId(newClientId());
+      if (answer.facts.length > 0) {
         onRemoved({ removalId: answer.removal_id, label });
       }
     },
@@ -69,7 +73,12 @@ export function RemoveWaterPolo({
         aria-label={`Remove ${label}`}
         disabled={disabled || isUndoing || remove.isPending}
         onClick={() => {
-          remove.mutate({ body: { session_id: session.session_id, day: session.day } });
+          remove.mutate({
+            body: {
+              removal_id: removalId,
+              session: { session_id: session.session_id, day: session.day },
+            },
+          });
         }}
       >
         <Trash2 aria-hidden className="size-4" />

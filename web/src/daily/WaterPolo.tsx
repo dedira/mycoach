@@ -30,6 +30,9 @@ type EffortRange = components["schemas"]["EffortRange"];
 /** Minutes the minus and plus buttons move the duration by. */
 export const DURATION_STEP = 5;
 
+/** The longest duration the server takes: no session lasts more than a day. */
+const LONGEST = 24 * 60;
+
 /** The shortest duration the minus button reaches. */
 const SHORTEST = DURATION_STEP;
 
@@ -120,6 +123,7 @@ function DurationStepper({
         type="number"
         inputMode="numeric"
         min={1}
+        max={LONGEST}
         step={1}
         aria-label="Duration in minutes"
         disabled={disabled}
@@ -136,7 +140,7 @@ function DurationStepper({
         variant="outline"
         size="sm"
         aria-label={`Plus ${String(DURATION_STEP)} minutes`}
-        disabled={disabled}
+        disabled={disabled || (minutes !== null && minutes + DURATION_STEP > LONGEST)}
         onClick={() => {
           onChange(minutes === null ? DURATION_STEP : minutes + DURATION_STEP);
         }}
@@ -572,11 +576,12 @@ function WaterPoloCorrection({
 }
 
 /**
- * Tell whether a duration is one the server takes: a whole, positive number of minutes.
+ * Tell whether a duration is one the server takes: a whole number of minutes, from one to
+ * a day.
  *
  * @param duration - The duration typed, or `null` when none is.
  * @returns True when it can be saved.
  */
 function isWholeDuration(duration: number | null): duration is number {
-  return duration !== null && Number.isInteger(duration) && duration > 0;
+  return duration !== null && Number.isInteger(duration) && duration > 0 && duration <= LONGEST;
 }

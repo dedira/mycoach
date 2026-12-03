@@ -148,14 +148,15 @@ describe("WaterPolo", () => {
   });
 
   it("removes a session, then brings its reports back on Undo", async () => {
-    const asked = { removals: 0, restored: [] as unknown[] };
+    const asked = { removals: 0, removed: [] as unknown[], restored: [] as unknown[] };
     let isListed = true;
     apiServer.use(
       http.get("/api/v1/activities", () =>
         HttpResponse.json(activityPage([], { water_polo: isListed ? [listedWaterPolo()] : [] })),
       ),
-      http.post("/api/v1/water-polo/removals", () => {
+      http.post("/api/v1/water-polo/removals", async ({ request }) => {
         asked.removals += 1;
+        asked.removed.push(await request.json());
         isListed = false;
         return HttpResponse.json({ removal_id: REMOVAL, facts: [waterPoloReport()] });
       }),
@@ -176,6 +177,11 @@ describe("WaterPolo", () => {
     });
     expect(await screen.findByRole("button", { name: PRACTICE_BADGE })).toBeVisible();
     expect(asked.removals).toBe(1);
+    expect(asked.removed).toEqual([
+      expect.objectContaining({
+        session: { session_id: listedWaterPolo().session_id, day: listedWaterPolo().day },
+      }),
+    ]);
   });
 
   it("lets the removal stand once the time to undo it passed", async () => {
