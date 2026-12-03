@@ -27,18 +27,43 @@ VERSION = 2
 """Version of the plan the invented deviations are read against."""
 
 
-def _at(version: int, *found: Deviation, author: PlanAuthor = PlanAuthor.COACH) -> WeekDeviations:
+def _at(
+    version: int,
+    *found: Deviation,
+    author: PlanAuthor = PlanAuthor.COACH,
+    restored: frozenset[Deviation] | MyCoachError = frozenset(),
+) -> WeekDeviations:
     """Read these deviations against a version.
 
     Args:
         version: The version of the plan.
         *found: The deviations.
         author: Who made the version.
+        restored: What another version reads on the same inputs, or the error it raises.
 
     Returns:
         The read.
     """
-    return WeekDeviations(version=version, author=author, deviations=frozenset(found))
+
+    def of_version(other: int) -> frozenset[Deviation]:
+        """Read another version on the inputs of this read.
+
+        Args:
+            other: The version, unused here.
+
+        Returns:
+            Its deviations.
+
+        Raises:
+            MyCoachError: When the read is invented to fail.
+        """
+        if isinstance(restored, MyCoachError):
+            raise restored
+        return restored
+
+    return WeekDeviations(
+        version=version, author=author, deviations=frozenset(found), of_version=of_version
+    )
 
 
 def _reads(monkeypatch: pytest.MonkeyPatch, *reads: WeekDeviations | MyCoachError) -> None:
@@ -157,13 +182,47 @@ def test_a_first_plan_without_deviation_asks_for_nothing(monkeypatch: pytest.Mon
     assert starts.count == 0
 
 
-def test_a_version_the_athlete_restored_during_the_change_asks_for_nothing(
+def test_a_restore_during_the_change_asks_for_nothing_of_its_own(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A restore is the athlete's decision: no replanning is asked to store over it."""
-    _reads(monkeypatch, _at(VERSION, KNOWN), _at(VERSION + 1, NEW, author=PlanAuthor.ATHLETE))
+    """What the restored version departs from without the change is the athlete's decision."""
+    _reads(
+        monkeypatch,
+        _at(VERSION, KNOWN, restored=frozenset({NEW})),
+        _at(VERSION + 1, NEW, author=PlanAuthor.ATHLETE),
+    )
     starts = Starts()
 
     replan_after(lambda: RESULT, starts, Watched.DEPARTURES)
 
+    assert starts.count == 0
+
+
+def test_a_departure_the_change_brought_to_a_restore_asks_for_a_replanning(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A deviation the restored version has only on the inputs after the change asks once."""
+    _reads(
+        monkeypatch,
+        _at(VERSION, KNOWN, restored=frozenset({KNOWN})),
+        _at(VERSION + 1, KNOWN, NEW, author=PlanAuthor.ATHLETE),
+    )
+    starts = Starts()
+
+    assert replan_after(lambda: RESULT, starts, Watched.DEPARTURES) == RESULT
+    assert starts.count == 1
+
+
+def test_a_restore_that_cannot_be_read_again_never_blocks_the_change(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The change stands and nothing is asked when the restored version cannot be read."""
+    _reads(
+        monkeypatch,
+        _at(VERSION, restored=ConfigurationError("no such version")),
+        _at(VERSION + 1, NEW, author=PlanAuthor.ATHLETE),
+    )
+    starts = Starts()
+
+    assert replan_after(lambda: RESULT, starts, Watched.DEPARTURES) == RESULT
     assert starts.count == 0

@@ -34,12 +34,14 @@ from tests.fixtures.planning_scenario import PLACEHOLDER_KEY, prepare
 from tests.fixtures.replanning_scenario import (
     REPLAN_NOON,
     SATURDAY,
+    SATURDAY_OFF_MESSAGE,
     TUESDAY,
     UNPLANNED_RIDE_ID,
     WEEK_START,
     proposed_plan,
     record_facts,
     store_proposed_plan,
+    store_saturday_moved_out,
     unplanned_ride,
 )
 from tests.fixtures.say_run import SayRun
@@ -47,7 +49,7 @@ from tests.fixtures.simulated_mistral import SimulatedMistral
 from tests.functional.daily_view import served_daily_view
 from tests.functional.product import CURRENT_WEEK, FETCHES, WEEK_REPLANS, Product
 
-BUILT_SCENARIOS = frozenset({"AC-116", "AC-117", "AC-121", "AC-122", "AC-123"})
+BUILT_SCENARIOS = frozenset({"AC-116", "AC-117", "AC-121", "AC-122", "AC-123", "AC-124"})
 """Scenarios fully built and verified here."""
 
 PAST_DAYS = (WEEK_START, WEEK_START + dt.timedelta(days=1))
@@ -552,3 +554,102 @@ def passes_with_the_ride(replan_run: ReplanRun, product: Product) -> None:
     assert product.get(CURRENT_WEEK)["checked"]["report"]["violations"] == []
     listed = product.get("/activities")["activities"]
     assert str(UNPLANNED_RIDE_ID) in {a["activity_id"] for a in listed}
+
+
+@given(
+    "the week's plan is stored twice, the second without Saturday's sessions, "
+    "and today is its Wednesday"
+)
+def stored_with_saturday_moved_out(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    freeze_day: Callable[[dt.date], None],
+    mistral: SimulatedMistral,
+) -> None:
+    """Store the proposed week, then the coach's version without Saturday, on the Wednesday.
+
+    Args:
+        tmp_path: Temporary directory of the test.
+        monkeypatch: Pytest helper to change the environment.
+        freeze_day: Freezes the clock.
+        mistral: The simulated Mistral, replaying the recorded answers.
+    """
+    for name, value in prepare(tmp_path).items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.setenv(API_KEY_ENV, PLACEHOLDER_KEY)
+    store_saturday_moved_out(tmp_path / "data")
+    freeze_day(REPLAN_NOON.date())
+
+
+@given(
+    "while the athlete's message saying they cannot train on Saturday is processed, "
+    "the athlete restores the previous version, which holds Saturday's sessions"
+)
+def restores_while_message_processed(
+    tmp_path: Path, mistral: SimulatedMistral, product: Product
+) -> None:
+    """Restore version 1 over version 2 while the model reads the message.
+
+    Args:
+        tmp_path: Temporary directory of the test.
+        mistral: The simulated Mistral.
+        product: The product's API.
+    """
+    held = [s.day for s in _store(tmp_path).versions(WEEK_START)[0].plan.sessions]
+    assert SATURDAY in held
+
+    def restore() -> None:
+        """Restore through its route, as the week strip does."""
+        product.post(RESTORE, {"replaces": 2})
+
+    mistral.while_answering = restore
+
+
+@when("the message is processed")
+def message_processed(say_run: SayRun, product: Product) -> None:
+    """Send the message and wait until it is processed, as the chat does.
+
+    Args:
+        say_run: Run of the scenario.
+        product: The product's API.
+    """
+    say_run.send(product, SATURDAY_OFF_MESSAGE)
+    say_run.understood()
+
+
+@then("the coach plans the rest of the week again by itself, over the restored version")
+def planned_over_the_restore(
+    tmp_path: Path, replan_run: ReplanRun, product: Product, mistral: SimulatedMistral
+) -> None:
+    """A replanning was asked for without the athlete and stored over the athlete's restore.
+
+    Args:
+        tmp_path: Temporary directory of the test.
+        replan_run: Run of the scenario.
+        product: The product's API.
+        mistral: The simulated model, asked for the message, then by that replanning.
+    """
+    latest = product.get(f"{WEEK_REPLANS}/latest")
+    replan_run.job = product.follow(WEEK_REPLANS, latest["job_id"])
+    stored = replan_run.result()["checked"]["stored"]
+    assert (stored["version"], stored["author"]) == (4, PlanAuthor.COACH)
+    authors = [(v.version, v.author) for v in _store(tmp_path).versions(WEEK_START)]
+    assert authors[2] == (3, PlanAuthor.ATHLETE)
+    assert mistral.requests == 2
+
+
+@then(
+    "the coach's version is planned with Saturday unavailable, so it holds no session on Saturday"
+)
+def planned_with_saturday_off(tmp_path: Path) -> None:
+    """The version stored over the restore read the message: nothing coached on Saturday.
+
+    That it was asked on the restored version and the message's facts is proved by the
+    replay itself: only the recorded request is answered.
+
+    Args:
+        tmp_path: Temporary directory of the test.
+    """
+    latest = _store(tmp_path).latest(WEEK_START)
+    assert latest is not None
+    assert [s.title for s in latest.plan.sessions if s.day == SATURDAY] == []
