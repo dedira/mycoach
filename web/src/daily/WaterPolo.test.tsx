@@ -4,7 +4,7 @@
  */
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "../App";
 import { apiServer } from "../test/setup";
@@ -23,6 +23,10 @@ function openDaily(): void {
 }
 
 describe("WaterPolo", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("adds a practice with the duration it starts from, moved by 5 minutes", async () => {
     const sent: unknown[] = [];
     apiServer.use(
@@ -159,6 +163,36 @@ describe("WaterPolo", () => {
     await waitFor(() => {
       expect(screen.queryByText(/^Removed Water-polo practice, /)).toBeNull();
     });
-    vi.useRealTimers();
+  });
+
+  it("gives a second removal its own time to undo", async () => {
+    const match = listedWaterPolo({
+      session_id: null,
+      water_polo_kind: "match",
+      day: "2026-11-26",
+    });
+    apiServer.use(
+      http.get("/api/v1/activities", () =>
+        HttpResponse.json(activityPage([], { water_polo: [match, listedWaterPolo()] })),
+      ),
+      http.post("/api/v1/water-polo/removals", () =>
+        HttpResponse.json({ facts: [waterPoloReport()] }),
+      ),
+    );
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+
+    openDaily();
+    fireEvent.click(await screen.findByRole("button", { name: /^Remove Water-polo practice, / }));
+    await screen.findByText(/^Removed Water-polo practice, /);
+    act(() => {
+      vi.advanceTimersByTime(UNDO_MS / 2);
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^Remove Water-polo match, / }));
+    await screen.findByText(/^Removed Water-polo match, /);
+    act(() => {
+      vi.advanceTimersByTime(UNDO_MS / 2);
+    });
+
+    expect(screen.getByText(/^Removed Water-polo match, /)).toBeVisible();
   });
 });

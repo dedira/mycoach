@@ -34,6 +34,7 @@ import { formatDay, formatKilometres, formatMinutes, formatShortDay } from "@/fo
 import { cn } from "@/lib/utils";
 
 import { type Removed, RemoveActivity, UndoRemoval, useIsUndoing } from "./ActivityRemoval";
+import { bandOf } from "./effortBands";
 import { tableRows } from "./tableRows";
 import { AddWaterPolo, WaterPoloRow } from "./WaterPolo";
 import { type RemovedWaterPolo, UndoWaterPoloRemoval } from "./WaterPoloRemoval";
@@ -41,7 +42,6 @@ import { type RemovedWaterPolo, UndoWaterPoloRemoval } from "./WaterPoloRemoval"
 type ListedActivity = components["schemas"]["ListedActivity"];
 type EffortRange = components["schemas"]["EffortRange"];
 type EffortSource = ListedActivity["effort_source"];
-type Band = EffortRange["band"];
 type RatedEffort = components["schemas"]["RatedEffort"];
 type EffortTap = components["schemas"]["EffortTap"];
 
@@ -166,8 +166,8 @@ export function ActivitiesTable() {
   const [removed, setRemoved] = useState<Removed | null>(null);
   const [waterPoloSaved, setWaterPoloSaved] = useState<string | null>(null);
   const [removedWaterPolo, setRemovedWaterPolo] = useState<RemovedWaterPolo | null>(null);
-  const forgetRemovedWaterPolo = useCallback(() => {
-    setRemovedWaterPolo(null);
+  const forgetRemovedWaterPolo = useCallback((gone: RemovedWaterPolo) => {
+    setRemovedWaterPolo((shown) => (shown === gone ? null : shown));
   }, []);
   const forgetRemoved = useCallback((activityId: string) => {
     setRemoved((shown) => (shown?.activityId === activityId ? null : shown));
@@ -225,7 +225,11 @@ export function ActivitiesTable() {
         </span>
       )}
       {removedWaterPolo !== null && (
-        <UndoWaterPoloRemoval removed={removedWaterPolo} onDone={forgetRemovedWaterPolo} />
+        <UndoWaterPoloRemoval
+          key={removedWaterPolo.key}
+          removed={removedWaterPolo}
+          onDone={forgetRemovedWaterPolo}
+        />
       )}
       {data !== undefined && (
         <AddWaterPolo
@@ -296,17 +300,20 @@ export function ActivitiesTable() {
                     }}
                     onToggle={() => {
                       setSaved(null);
+                      setWaterPoloSaved(null);
                       setOpenId(openId === activity.activity_id ? null : activity.activity_id);
                     }}
                     onSending={setSending}
                     onRemoved={(gone) => {
                       setSaved(null);
+                      setWaterPoloSaved(null);
                       setOpenId(null);
                       keepUnanswered(gone.activityId, null);
                       setRemoved(gone);
                     }}
                     onSaved={(effort) => {
                       setOpenId((open) => (open === activity.activity_id ? null : open));
+                      setWaterPoloSaved(null);
                       setSaved({ activity: describe(activity), effort });
                     }}
                   />
@@ -692,17 +699,6 @@ function EffortScale({
       {rate.isError && <ProblemMessage error={rate.error} />}
     </div>
   );
-}
-
-/**
- * Find the band an effort falls in, as the coach counts it.
- *
- * @param effort - The effort.
- * @param ranges - The efforts each band covers, from the API.
- * @returns The band, or `undefined` when no band covers it.
- */
-function bandOf(effort: number, ranges: readonly EffortRange[]): Band | undefined {
-  return ranges.find((range) => range.lowest <= effort && effort <= range.highest)?.band;
 }
 
 /**

@@ -9,6 +9,7 @@ import { Trash2 } from "lucide-react";
 import { useEffect } from "react";
 
 import { api, WATER_POLO_REMOVALS_PATH, WATER_POLO_RESTORES_PATH } from "@/api/client";
+import { newClientId } from "@/api/clientId";
 import type { components } from "@/api/schema";
 import { ProblemMessage } from "@/components/ProblemMessage";
 import { Button } from "@/components/ui/button";
@@ -21,6 +22,8 @@ type SessionFact = components["schemas"]["SessionFact"];
 
 /** A water-polo session just removed, as the table says it. */
 export interface RemovedWaterPolo {
+  /** Names this removal among the others, so its Undo line starts afresh. */
+  readonly key: string;
   /** Its name and day, as the table describes it. */
   readonly label: string;
   /** The reports that left with it, sent back on Undo. */
@@ -68,7 +71,7 @@ export function RemoveWaterPolo({
      */
     onSuccess: (answer) => {
       if (answer.facts.length > 0) {
-        onRemoved({ label, facts: answer.facts });
+        onRemoved({ key: newClientId(), label, facts: answer.facts });
       }
     },
     onSettled: readAgain,
@@ -96,7 +99,7 @@ export function RemoveWaterPolo({
  *
  * @param props - The removal.
  * @param props.removed - The session removed.
- * @param props.onDone - Told when the line goes: undone, or once the time passed.
+ * @param props.onDone - Told which removal's line goes: undone, or once the time passed.
  * @returns The line.
  */
 export function UndoWaterPoloRemoval({
@@ -104,11 +107,16 @@ export function UndoWaterPoloRemoval({
   onDone,
 }: {
   readonly removed: RemovedWaterPolo;
-  readonly onDone: () => void;
+  readonly onDone: (removed: RemovedWaterPolo) => void;
 }) {
   const readAgain = useReadAgainAfterWaterPolo();
   const restore = api.useMutation("post", WATER_POLO_RESTORES_PATH, {
-    onSuccess: onDone,
+    /**
+     *
+     */
+    onSuccess: () => {
+      onDone(removed);
+    },
     onSettled: readAgain,
   });
   const isUndoing = restore.isPending || restore.isError;
@@ -116,11 +124,13 @@ export function UndoWaterPoloRemoval({
     if (isUndoing) {
       return undefined;
     }
-    const timer = setTimeout(onDone, UNDO_MS);
+    const timer = setTimeout(() => {
+      onDone(removed);
+    }, UNDO_MS);
     return () => {
       clearTimeout(timer);
     };
-  }, [isUndoing, onDone]);
+  }, [isUndoing, onDone, removed]);
   return (
     <span role="status" className="flex flex-wrap items-center gap-2 text-xs text-zinc-700">
       {`Removed ${removed.label}.`}

@@ -8,7 +8,10 @@ type ListedActivity = components["schemas"]["ListedActivity"];
 type ListedWaterPolo = components["schemas"]["ListedWaterPolo"];
 
 /** Characters of a day written as `YYYY-MM-DD`. */
-const ISO_DAY_LENGTH = 10;
+export const ISO_DAY_LENGTH = 10;
+
+/** Key part of the one water-polo row a day has for the sessions told in the chat. */
+const TOLD_KEY = "told";
 
 /** One row of the table: a recorded activity or a reported water-polo session. */
 export type TableRow =
@@ -36,7 +39,7 @@ export function tableRows(
     day: session.day,
     place: activities.length + place,
     row: {
-      key: `water-polo-${session.day}-${session.session_id ?? String(place)}`,
+      key: `water-polo-${session.day}-${session.session_id ?? TOLD_KEY}`,
       waterPolo: session,
     } satisfies TableRow,
   }));

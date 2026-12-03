@@ -18,13 +18,14 @@ import { Button } from "@/components/ui/button";
 import { formatDay, formatMinutes, formatShortDay } from "@/format";
 import { cn } from "@/lib/utils";
 
+import { bandOf } from "./effortBands";
+import { ISO_DAY_LENGTH } from "./tableRows";
 import { type RemovedWaterPolo, RemoveWaterPolo } from "./WaterPoloRemoval";
 import { useReadAgainAfterWaterPolo } from "./waterPoloReads";
 
 type ListedWaterPolo = components["schemas"]["ListedWaterPolo"];
 type WaterPoloKind = components["schemas"]["WaterPoloKind"];
 type EffortRange = components["schemas"]["EffortRange"];
-type Band = EffortRange["band"];
 
 /** Minutes the minus and plus buttons move the duration by. */
 export const DURATION_STEP = 5;
@@ -43,9 +44,6 @@ const KINDS: readonly { readonly kind: WaterPoloKind; readonly name: string }[] 
 
 /** The look of the badge of an unknown effort. */
 const UNKNOWN_LOOK = "border border-dashed border-zinc-400 bg-muted text-muted-foreground";
-
-/** Characters of a day written as `YYYY-MM-DD`. */
-const ISO_DAY_LENGTH = 10;
 
 /**
  * Name a water-polo session by its kind.
@@ -394,17 +392,6 @@ function WaterPoloForm({
       {add.isError && <ProblemMessage error={add.error} />}
     </form>
   );
-}
-
-/**
- * Find the band an effort falls in, as the coach counts it.
- *
- * @param effort - The effort.
- * @param ranges - The efforts each band covers, from the API.
- * @returns The band, or `undefined` when no band covers it.
- */
-function bandOf(effort: number, ranges: readonly EffortRange[]): Band | undefined {
-  return ranges.find((range) => range.lowest <= effort && effort <= range.highest)?.band;
 }
 
 /**
