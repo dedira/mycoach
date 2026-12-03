@@ -151,7 +151,7 @@ export function ActivitiesTable() {
   const [saved, setSaved] = useState<Saved | null>(null);
   const [unanswered, setUnanswered] = useState<Readonly<Record<string, UnansweredTap>>>({});
   const [removed, setRemoved] = useState<Removed | null>(null);
-  const isSending = useIsTableWriting();
+  const isWriting = useIsTableWriting();
   const forgetRemoved = useCallback((activityId: string) => {
     setRemoved((shown) => (shown?.activityId === activityId ? null : shown));
   }, []);
@@ -162,8 +162,12 @@ export function ActivitiesTable() {
     { placeholderData: keepPreviousData },
   );
   const { data } = listed;
-  const lines = useWaterPoloLines({ sessions: data?.water_polo, readAt: listed.dataUpdatedAt });
-  const isFirst = page <= 1 || isSending;
+  const lines = useWaterPoloLines({
+    sessions: data?.water_polo,
+    readAt: listed.dataUpdatedAt,
+    isOtherPage: listed.isPlaceholderData,
+  });
+  const isFirst = page <= 1 || isWriting;
 
   /**
    * Show another page, its scales closed and nothing said saved.
@@ -176,7 +180,7 @@ export function ActivitiesTable() {
     lines.clear();
     setPage(next);
   }
-  const isLast = data === undefined || page >= data.page_count || isSending;
+  const isLast = data === undefined || page >= data.page_count || isWriting;
 
   /** Close an open effort scale and stop saying an effort was saved, once water-polo changed. */
   function afterWaterPolo(): void {
@@ -213,7 +217,7 @@ export function ActivitiesTable() {
       {lines.lines}
       {data !== undefined && (
         <AddWaterPolo
-          disabled={isSending}
+          disabled={isWriting}
           minutes={data.water_polo_minutes}
           ranges={data.effort_bands}
           onSaved={(said, sessionId) => {
@@ -256,10 +260,14 @@ export function ActivitiesTable() {
                     ranges={data.effort_bands}
                     columns={COLUMNS}
                     isFirstRow={position === 0}
-                    disabled={isSending}
+                    disabled={isWriting}
                     onRemoved={(gone) => {
                       afterWaterPolo();
                       lines.removed(gone);
+                    }}
+                    onAlreadyRemoved={(label) => {
+                      afterWaterPolo();
+                      lines.alreadyRemoved(label);
                     }}
                     onSaved={(said) => {
                       afterWaterPolo();
@@ -273,7 +281,7 @@ export function ActivitiesTable() {
                     ranges={data.effort_bands}
                     isFirstRow={position === 0}
                     isOpen={openId === activity.activity_id}
-                    isSending={isSending}
+                    isWriting={isWriting}
                     unanswered={unanswered[activity.activity_id] ?? null}
                     onUnanswered={(tap) => {
                       keepUnanswered(activity.activity_id, tap);
@@ -385,7 +393,7 @@ function Legend({ ranges }: { readonly ranges: readonly EffortRange[] }) {
  * @param props.ranges - The efforts each band covers.
  * @param props.isFirstRow - True for the first row, drawn without a top border.
  * @param props.isOpen - True while its scale is shown.
- * @param props.isSending - True while any write of the table is sent: no scale opens or
+ * @param props.isWriting - True while any write of the table is sent: no scale opens or
  * closes and nothing else is written meanwhile, so each answer is shown where it was
  * asked.
  * @param props.unanswered - Its last tap whose answer may have been lost, or `null`.
@@ -401,7 +409,7 @@ function ActivityRow({
   ranges,
   isFirstRow,
   isOpen,
-  isSending,
+  isWriting,
   unanswered,
   onUnanswered,
   onToggle,
@@ -412,7 +420,7 @@ function ActivityRow({
   readonly ranges: readonly EffortRange[];
   readonly isFirstRow: boolean;
   readonly isOpen: boolean;
-  readonly isSending: boolean;
+  readonly isWriting: boolean;
   readonly unanswered: UnansweredTap | null;
   readonly onUnanswered: (tap: UnansweredTap | null) => void;
   readonly onToggle: () => void;
@@ -457,7 +465,7 @@ function ActivityRow({
               type="button"
               aria-label={`${describe(activity)}: ${said}. ${isKnown ? "Change it" : "Rate it"}`}
               aria-expanded={isOpen}
-              disabled={isSending}
+              disabled={isWriting}
               onClick={onToggle}
               className="flex min-h-8 cursor-pointer items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
@@ -487,7 +495,7 @@ function ActivityRow({
           <RemoveActivity
             activityId={activity.activity_id}
             label={describe(activity)}
-            disabled={isSending}
+            disabled={isWriting}
             onRemoved={onRemoved}
           />
         </span>
@@ -500,7 +508,7 @@ function ActivityRow({
               current={isKnown ? effort : null}
               ranges={ranges}
               unanswered={unanswered}
-              disabled={isSending}
+              disabled={isWriting}
               onUnanswered={onUnanswered}
               onSaved={onSaved}
             />

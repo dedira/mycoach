@@ -460,4 +460,66 @@ describe("WaterPolo", () => {
     expect(screen.getByText(/^Saved Water-polo practice, /)).toBeVisible();
     expect(screen.queryByText("It is listed on another page of the table.")).toBeNull();
   });
+
+  it("holds the water-polo writes while an effort tap is on its way", async () => {
+    let answer: (() => void) | undefined;
+    apiServer.use(
+      http.get("/api/v1/activities", () =>
+        HttpResponse.json(activityPage([listedActivity()], { water_polo: [listedWaterPolo()] })),
+      ),
+      http.post(
+        "/api/v1/efforts",
+        () =>
+          new Promise<Response>((resolve) => {
+            answer = () => {
+              resolve(HttpResponse.json({ kind: "failed", detail: "lost" }, { status: 503 }));
+            };
+          }),
+      ),
+    );
+
+    openDaily();
+    fireEvent.click(await screen.findByRole("button", { name: /^Indoor ride, .*Rate it$/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Effort 5 of 10/ }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: PRACTICE_BADGE })).toBeDisabled();
+    });
+    expect(screen.getByRole("button", { name: /^Remove Water-polo practice, / })).toBeDisabled();
+    answer?.();
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /^Remove Water-polo practice, / })).toBeEnabled();
+    });
+  });
+
+  it("holds the removal of a row while a water-polo session is being added", async () => {
+    let answer: (() => void) | undefined;
+    apiServer.use(
+      http.get("/api/v1/activities", () =>
+        HttpResponse.json(activityPage([listedActivity()], { water_polo_minutes: 90 })),
+      ),
+      http.post(
+        "/api/v1/water-polo/sessions",
+        () =>
+          new Promise<Response>((resolve) => {
+            answer = () => {
+              resolve(HttpResponse.json({ fact: waterPoloReport(), recorded: true }));
+            };
+          }),
+      ),
+    );
+
+    openDaily();
+    fireEvent.click(await screen.findByRole("button", { name: "Add a water-polo session" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Effort 6 of 10/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /^Remove Indoor ride, / })).toBeDisabled();
+    });
+    expect(screen.getByRole("button", { name: /^Indoor ride, .*Rate it$/ })).toBeDisabled();
+    answer?.();
+
+    expect(await screen.findByText(/^Saved Water-polo practice, /)).toBeVisible();
+    expect(screen.getByRole("button", { name: /^Remove Indoor ride, / })).toBeEnabled();
+  });
 });

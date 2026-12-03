@@ -72,7 +72,7 @@ export function RemoveActivity({
         variant="ghost"
         size="sm"
         aria-label={`Remove ${label}`}
-        disabled={disabled || remove.isPending}
+        disabled={disabled}
         onClick={() => {
           remove.mutate({ params: { path: { activity_id: activityId } } });
         }}
@@ -112,9 +112,9 @@ export function UndoRemoval({
   function close(): void {
     onDone(activityId);
   }
-  const isUndoing = restore.isPending || restore.isError;
+  const isHeld = isWriting || restore.isError;
   useEffect(() => {
-    if (isUndoing) {
+    if (isHeld) {
       return undefined;
     }
     const timer = setTimeout(() => {
@@ -123,7 +123,7 @@ export function UndoRemoval({
     return () => {
       clearTimeout(timer);
     };
-  }, [isUndoing, onDone, activityId]);
+  }, [isHeld, onDone, activityId]);
   return (
     <span role="status" className="flex flex-wrap items-center gap-2 text-xs text-zinc-700">
       {removed.hasEfforts

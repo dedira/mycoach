@@ -25,8 +25,6 @@ export interface RemovedWaterPolo {
   readonly removalId: string;
   /** Its name and day, as the table describes it. */
   readonly label: string;
-  /** True when another removal had already taken it, so there is nothing to undo. */
-  readonly isAlreadyRemoved: boolean;
 }
 
 /**
@@ -36,8 +34,9 @@ export interface RemovedWaterPolo {
  * @param props.session - The session, as listed.
  * @param props.label - Its name and day, said by the button.
  * @param props.disabled - True while another write of the table is on its way.
- * @param props.onRemoved - Told once the session is removed, so Undo is offered, or that
- * another removal had already taken it.
+ * @param props.onRemoved - Told once the session is removed, so Undo is offered.
+ * @param props.onAlreadyRemoved - Told, with its label, that another removal had already
+ * taken the session, so there is nothing to undo.
  * @returns The button, and why the removal failed when it did.
  */
 export function RemoveWaterPolo({
@@ -45,11 +44,13 @@ export function RemoveWaterPolo({
   label,
   disabled,
   onRemoved,
+  onAlreadyRemoved,
 }: {
   readonly session: ListedWaterPolo;
   readonly label: string;
   readonly disabled: boolean;
   readonly onRemoved: (removed: RemovedWaterPolo) => void;
+  readonly onAlreadyRemoved: (label: string) => void;
 }) {
   const readAgain = useReadAgain();
   const [removalId, setRemovalId] = useState(newClientId);
@@ -62,11 +63,11 @@ export function RemoveWaterPolo({
      */
     onSuccess: (answer) => {
       setRemovalId(newClientId());
-      onRemoved({
-        removalId: answer.removal_id,
-        label,
-        isAlreadyRemoved: answer.facts.length === 0,
-      });
+      if (answer.facts.length > 0) {
+        onRemoved({ removalId: answer.removal_id, label });
+      } else {
+        onAlreadyRemoved(label);
+      }
     },
     onSettled: readAgain,
   });
@@ -76,7 +77,7 @@ export function RemoveWaterPolo({
         variant="ghost"
         size="sm"
         aria-label={`Remove ${label}`}
-        disabled={disabled || remove.isPending}
+        disabled={disabled}
         onClick={() => {
           remove.mutate({
             body: {
@@ -117,9 +118,9 @@ export function UndoWaterPoloRemoval({
     },
     onSettled: readAgain,
   });
-  const isUndoing = restore.isPending;
+  const isHeld = isWriting;
   useEffect(() => {
-    if (isUndoing) {
+    if (isHeld) {
       return undefined;
     }
     const timer = setTimeout(() => {
@@ -128,7 +129,7 @@ export function UndoWaterPoloRemoval({
     return () => {
       clearTimeout(timer);
     };
-  }, [isUndoing, onDone, removed]);
+  }, [isHeld, onDone, removed]);
   return (
     <span role="status" className="flex flex-wrap items-center gap-2 text-xs text-zinc-700">
       {`Removed ${removed.label}.`}

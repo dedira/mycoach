@@ -3,9 +3,10 @@
  * where a session just added is listed when the page shown does not hold it, and one line
  * per session just removed, each with its own Undo for a few seconds.
  */
-import type { components } from "@/api/schema";
 import type { ReactNode } from "react";
 import { useCallback, useState } from "react";
+
+import type { components } from "@/api/schema";
 
 import { type RemovedWaterPolo, UndoWaterPoloRemoval } from "./WaterPoloRemoval";
 
@@ -17,6 +18,8 @@ export interface ShownWaterPolo {
   readonly sessions: readonly ListedWaterPolo[] | undefined;
   /** When the page was last read, in milliseconds since the epoch. */
   readonly readAt: number;
+  /** True while another page is shown as the page turned to is read. */
+  readonly isOtherPage: boolean;
 }
 
 /** A session just added, and when the page was read before it was. */
@@ -33,10 +36,15 @@ export interface WaterPoloLines {
   readonly lines: ReactNode;
   /** Say what was saved, in place of what was said before. */
   readonly saved: (said: string) => void;
-  /** Say what was added, and where it is listed once the page read again does not hold it. */
+  /**
+   * Say what was added, and where it is listed once the page read again does not hold it;
+   * added while a page turns, where it is listed is left unsaid.
+   */
   readonly added: (said: string, sessionId: string) => void;
-  /** Offer Undo for a session just removed, or say another removal had taken it. */
+  /** Offer Undo for a session just removed, beside the other removals still undoable. */
   readonly removed: (gone: RemovedWaterPolo) => void;
+  /** Say another removal had already taken a session, named by its label. */
+  readonly alreadyRemoved: (label: string) => void;
   /** Stop saying what was saved, once something else happened in the table. */
   readonly clear: () => void;
 }
@@ -60,22 +68,24 @@ export function useWaterPoloLines(shown: ShownWaterPolo): WaterPoloLines {
   }, []);
   const removed = useCallback(
     (gone: RemovedWaterPolo) => {
-      if (gone.isAlreadyRemoved) {
-        say(`${gone.label} was already removed.`);
-      } else {
-        say(null);
-        setRemovals((kept) => [...kept, gone]);
-      }
+      say(null);
+      setRemovals((kept) => [...kept, gone]);
     },
     [say],
   );
-  const { sessions, readAt } = shown;
+  const alreadyRemoved = useCallback(
+    (label: string) => {
+      say(`${label} was already removed.`);
+    },
+    [say],
+  );
+  const { sessions, readAt, isOtherPage } = shown;
   const added = useCallback(
     (next: string, sessionId: string) => {
       setSaid(next);
-      setAdding({ sessionId, readBefore: readAt });
+      setAdding(isOtherPage ? null : { sessionId, readBefore: readAt });
     },
-    [readAt],
+    [readAt, isOtherPage],
   );
   const clear = useCallback(() => {
     say(null);
@@ -102,6 +112,7 @@ export function useWaterPoloLines(shown: ShownWaterPolo): WaterPoloLines {
     saved: say,
     added,
     removed,
+    alreadyRemoved,
     clear,
   };
 }

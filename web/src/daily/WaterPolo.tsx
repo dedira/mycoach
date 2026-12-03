@@ -310,7 +310,7 @@ function WaterPoloForm({
     },
     onSettled: readAgain,
   });
-  const isBusy = add.isPending || disabled;
+  const isBusy = disabled;
 
   /** Send the session as the form says it. */
   function send(): void {
@@ -419,6 +419,8 @@ function WaterPoloForm({
  * @param props.isFirstRow - True for the first row, drawn without a top border.
  * @param props.disabled - True while another write of the table is on its way.
  * @param props.onRemoved - Told the session was removed, so Undo is offered.
+ * @param props.onAlreadyRemoved - Told, with its label, that another removal had already
+ * taken the session.
  * @param props.onSaved - Told what a correction saved, said by the table.
  * @returns The row.
  */
@@ -429,6 +431,7 @@ export function WaterPoloRow({
   isFirstRow,
   disabled,
   onRemoved,
+  onAlreadyRemoved,
   onSaved,
 }: {
   readonly session: ListedWaterPolo;
@@ -437,6 +440,7 @@ export function WaterPoloRow({
   readonly isFirstRow: boolean;
   readonly disabled: boolean;
   readonly onRemoved: (removed: RemovedWaterPolo) => void;
+  readonly onAlreadyRemoved: (label: string) => void;
   readonly onSaved: (said: string) => void;
 }) {
   const [isOpen, setOpen] = useState(false);
@@ -490,6 +494,7 @@ export function WaterPoloRow({
             label={label}
             disabled={disabled}
             onRemoved={onRemoved}
+            onAlreadyRemoved={onAlreadyRemoved}
           />
         </span>
       </div>
@@ -558,7 +563,7 @@ function WaterPoloCorrection({
     },
     onSettled: readAgain,
   });
-  const isBusy = correct.isPending || disabled;
+  const isBusy = disabled;
   const isComplete = isWholeDuration(duration) && effort !== null;
   const isAsking = asked !== null;
   const canSave = isComplete && !isBusy && !isAsking;
