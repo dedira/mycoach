@@ -11,15 +11,7 @@ import { Gauge, Heart, Pencil, Zap } from "lucide-react";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useState } from "react";
 
-import {
-  ACTIVITIES_PATH,
-  api,
-  EFFORTS_PATH,
-  FACTS_PATH,
-  TODAY_PATH,
-  WEEK_REPLANS_LATEST_PATH,
-  WEEK_PATH,
-} from "@/api/client";
+import { ACTIVITIES_PATH, api, EFFORTS_PATH, WEEK_REPLANS_LATEST_PATH } from "@/api/client";
 import { newClientId } from "@/api/clientId";
 import { isConflict, isNotFound } from "@/api/errors";
 import { isLasting } from "@/api/jobs";
@@ -34,7 +26,8 @@ import { formatDay, formatKilometres, formatMinutes, formatShortDay } from "@/fo
 import { cn } from "@/lib/utils";
 
 import { type Removed, RemoveActivity, UndoRemoval, useIsUndoing } from "./ActivityRemoval";
-import { bandOf, RATED, UNKNOWN_LOOK } from "./effortBands";
+import { bandOf, effortsOf, RATED, UNKNOWN_LOOK } from "./effortBands";
+import { TABLE_READS, useReadAgain } from "./tableReads";
 import { tableRows } from "./tableRows";
 import { AddWaterPolo, WaterPoloRow } from "./WaterPolo";
 import { useWaterPoloLines } from "./WaterPoloLines";
@@ -44,6 +37,9 @@ type EffortRange = components["schemas"]["EffortRange"];
 type EffortSource = ListedActivity["effort_source"];
 type RatedEffort = components["schemas"]["RatedEffort"];
 type EffortTap = components["schemas"]["EffortTap"];
+
+/** What a rating changes: the reads of any table write, and the latest replan, whose check reads the efforts. */
+const RATING_READS = [...TABLE_READS, WEEK_REPLANS_LATEST_PATH];
 
 /** An effort saved, said once the table was read again. */
 interface Saved {
@@ -549,6 +545,7 @@ function EffortScale({
   readonly onSaved: (effort: number) => void;
 }) {
   const queryClient = useQueryClient();
+  const readRatingAgain = useReadAgain(RATING_READS);
   const [tap, setTap] = useState<Tap | null>(null);
   const rate = api.useMutation("post", EFFORTS_PATH, {
     onSuccess: readAgain,
@@ -567,15 +564,7 @@ function EffortScale({
     if (answer.fact.effort !== null) {
       onSaved(answer.fact.effort);
     }
-    for (const path of [
-      ACTIVITIES_PATH,
-      FACTS_PATH,
-      WEEK_PATH,
-      TODAY_PATH,
-      WEEK_REPLANS_LATEST_PATH,
-    ]) {
-      void queryClient.invalidateQueries({ queryKey: ["get", path] });
-    }
+    readRatingAgain();
   }
 
   /**
@@ -642,12 +631,7 @@ function EffortScale({
     [onSending],
   );
   const picked = rate.isError ? current : (tap?.effort ?? current);
-  const efforts = ranges.flatMap((range) =>
-    Array.from({ length: range.highest - range.lowest + 1 }, (_, offset) => ({
-      value: range.lowest + offset,
-      band: range.band,
-    })),
-  );
+  const efforts = effortsOf(ranges);
   return (
     <div className="flex flex-col gap-1.5 px-3 pt-1 pb-3">
       <span className="text-xs text-zinc-700">How hard did it feel, from 1 to 10?</span>

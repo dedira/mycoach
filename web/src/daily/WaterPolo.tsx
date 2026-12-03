@@ -18,11 +18,11 @@ import { Button } from "@/components/ui/button";
 import { formatDay, formatMinutes, formatShortDay } from "@/format";
 import { cn } from "@/lib/utils";
 
-import { bandOf, RATED, UNKNOWN_LOOK } from "./effortBands";
+import { bandOf, effortsOf, RATED, UNKNOWN_LOOK } from "./effortBands";
 import { isUnusualDuration, LongDurationQuestion } from "./LongDuration";
 import { ISO_DAY_LENGTH } from "./tableRows";
 import { type RemovedWaterPolo, RemoveWaterPolo } from "./WaterPoloRemoval";
-import { useReadAgainAfterWaterPolo } from "./waterPoloReads";
+import { useReadAgain } from "./tableReads";
 
 type ListedWaterPolo = components["schemas"]["ListedWaterPolo"];
 type WaterPoloKind = components["schemas"]["WaterPoloKind"];
@@ -75,6 +75,9 @@ export function describeWaterPolo(session: ListedWaterPolo): string {
   return `${waterPoloName(session.water_polo_kind)}, ${formatDay(session.day)}`;
 }
 
+/** Milliseconds in a minute, the unit of a time zone offset. */
+const MS_PER_MINUTE = 60_000;
+
 /**
  * Write today in the athlete's calendar, as a day input reads it.
  *
@@ -82,7 +85,7 @@ export function describeWaterPolo(session: ListedWaterPolo): string {
  */
 function today(): string {
   const now = new Date();
-  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
+  const local = new Date(now.getTime() - now.getTimezoneOffset() * MS_PER_MINUTE);
   return local.toISOString().slice(0, ISO_DAY_LENGTH);
 }
 
@@ -173,12 +176,7 @@ function EffortPicker({
   readonly onPick: (effort: number) => void;
   readonly disabled: boolean;
 }) {
-  const efforts = ranges.flatMap((range) =>
-    Array.from({ length: range.highest - range.lowest + 1 }, (_, offset) => ({
-      value: range.lowest + offset,
-      band: range.band,
-    })),
-  );
+  const efforts = effortsOf(ranges);
   return (
     <div
       className="grid max-w-[460px] gap-1"
@@ -282,7 +280,7 @@ function WaterPoloForm({
   readonly onClose: (said: string | null) => void;
   readonly disabled: boolean;
 }) {
-  const readAgain = useReadAgainAfterWaterPolo();
+  const readAgain = useReadAgain();
   const [sessionId] = useState(newClientId);
   const [day, setDay] = useState(today);
   const [kind, setKind] = useState<WaterPoloKind>(PRACTICE);
@@ -532,7 +530,7 @@ function WaterPoloCorrection({
   readonly onClose: (said: string | null) => void;
   readonly disabled: boolean;
 }) {
-  const readAgain = useReadAgainAfterWaterPolo();
+  const readAgain = useReadAgain();
   const [correctionId] = useState(newClientId);
   const [duration, setDuration] = useState<number | null>(
     session.duration_minutes === null ? null : Math.round(session.duration_minutes),

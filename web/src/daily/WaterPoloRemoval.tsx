@@ -14,7 +14,7 @@ import { ProblemMessage } from "@/components/ProblemMessage";
 import { Button } from "@/components/ui/button";
 
 import { UNDO_MS, useIsUndoing } from "./ActivityRemoval";
-import { useReadAgainAfterWaterPolo } from "./waterPoloReads";
+import { useReadAgain } from "./tableReads";
 
 type ListedWaterPolo = components["schemas"]["ListedWaterPolo"];
 
@@ -47,7 +47,7 @@ export function RemoveWaterPolo({
   readonly disabled: boolean;
   readonly onRemoved: (removed: RemovedWaterPolo) => void;
 }) {
-  const readAgain = useReadAgainAfterWaterPolo();
+  const readAgain = useReadAgain();
   const isUndoing = useIsUndoing();
   const [removalId, setRemovalId] = useState(newClientId);
   const remove = api.useMutation("post", WATER_POLO_REMOVALS_PATH, {
@@ -103,7 +103,7 @@ export function UndoWaterPoloRemoval({
   readonly removed: RemovedWaterPolo;
   readonly onDone: (removed: RemovedWaterPolo) => void;
 }) {
-  const readAgain = useReadAgainAfterWaterPolo();
+  const readAgain = useReadAgain();
   const restore = api.useMutation("post", WATER_POLO_RESTORES_PATH, {
     /** Close the Undo line once the reports are back. */
     onSuccess: () => {
