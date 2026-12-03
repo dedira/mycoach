@@ -168,8 +168,16 @@ describe("WaterPolo", () => {
       /^900 min is a long water-polo/,
     );
     expect(sent).toEqual([]);
+    expect(within(form).getByRole("group", { name: "Confirm the duration" })).toHaveFocus();
+    expect(
+      within(form).getByRole("group", { name: "Confirm the duration" }),
+    ).toHaveAccessibleDescription(/^900 min is a long water-polo session/);
+    expect(within(form).getByRole("button", { name: "Save" })).toBeDisabled();
     fireEvent.change(duration, { target: { value: "90" } });
     expect(within(form).queryByRole("group", { name: "Confirm the duration" })).toBeNull();
+    fireEvent.change(duration, { target: { value: "900" } });
+    expect(within(form).queryByRole("group", { name: "Confirm the duration" })).toBeNull();
+    fireEvent.change(duration, { target: { value: "90" } });
     fireEvent.click(within(form).getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
@@ -200,6 +208,13 @@ describe("WaterPolo", () => {
     });
     fireEvent.click(within(table).getByRole("button", { name: "Save" }));
     expect(sent).toEqual([]);
+    expect(within(table).getByRole("group", { name: "Confirm the duration" })).toHaveFocus();
+    expect(within(table).getByRole("button", { name: "Save" })).toBeDisabled();
+    const editorDuration = within(table).getByRole("spinbutton", { name: "Duration in minutes" });
+    fireEvent.change(editorDuration, { target: { value: "210" } });
+    expect(within(table).queryByRole("group", { name: "Confirm the duration" })).toBeNull();
+    fireEvent.change(editorDuration, { target: { value: "200" } });
+    fireEvent.click(within(table).getByRole("button", { name: "Save" }));
     fireEvent.click(within(table).getByRole("button", { name: "Save anyway" }));
 
     expect(await screen.findByText(/: 200 min, effort 6\/10\.$/)).toBeVisible();

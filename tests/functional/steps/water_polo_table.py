@@ -121,6 +121,19 @@ def _add_through_api(product: Product, minutes: int, effort: int, day: str) -> N
     )
 
 
+def _tap_save(scope: Locator, minutes: int, effort: int) -> None:
+    """Type a duration, tap an effort and tap Save.
+
+    Args:
+        scope: The form or editor.
+        minutes: The duration.
+        effort: The effort.
+    """
+    scope.get_by_role("spinbutton", name="Duration in minutes").fill(str(minutes))
+    scope.get_by_role("button", name=re.compile(rf"^Effort {effort} of 10")).click()
+    scope.get_by_role("button", name="Save").click()
+
+
 def _save(page: Page, scope: Locator, minutes: int, effort: int) -> None:
     """Type a duration, tap an effort and save, then wait until it is said saved.
 
@@ -130,9 +143,7 @@ def _save(page: Page, scope: Locator, minutes: int, effort: int) -> None:
         minutes: The duration.
         effort: The effort.
     """
-    scope.get_by_role("spinbutton", name="Duration in minutes").fill(str(minutes))
-    scope.get_by_role("button", name=re.compile(rf"^Effort {effort} of 10")).click()
-    scope.get_by_role("button", name="Save").click()
+    _tap_save(scope, minutes, effort)
     saved = page.get_by_role("status").filter(has_text=f"{minutes} min, effort {effort}/10.")
     expect(saved).to_be_visible(timeout=SAVED_TIMEOUT_MS)
 
@@ -482,10 +493,7 @@ def saves_long(page: Page, minutes: int, effort: int) -> None:
         minutes: The duration.
         effort: The effort.
     """
-    form = page.get_by_role("form", name="Add a water-polo session")
-    form.get_by_role("spinbutton", name="Duration in minutes").fill(str(minutes))
-    form.get_by_role("button", name=re.compile(rf"^Effort {effort} of 10")).click()
-    form.get_by_role("button", name="Save").click()
+    _tap_save(page.get_by_role("form", name="Add a water-polo session"), minutes, effort)
 
 
 @then(
@@ -506,6 +514,18 @@ def asks_to_confirm(page: Page, load_dir: Path, minutes: int) -> None:
         f"{minutes} min is a long water-polo session"
     )
     assert LocalJournal(load_dir, write_lock()).facts() == []
+
+
+@then("Save is held until the athlete confirms the duration or changes it")
+def save_held(page: Page) -> None:
+    """Save is disabled while the question is shown, and the question has the focus.
+
+    Args:
+        page: The athlete's browser tab.
+    """
+    form = page.get_by_role("form", name="Add a water-polo session")
+    expect(form.get_by_role("button", name="Save", exact=True)).to_be_disabled()
+    expect(form.get_by_role("group", name="Confirm the duration")).to_be_focused()
 
 
 @when("the athlete confirms the duration")

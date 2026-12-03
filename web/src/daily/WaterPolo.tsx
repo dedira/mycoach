@@ -315,8 +315,10 @@ function WaterPoloForm({
       add.mutate({ body: { session_id: sessionId, ...values } });
     }
   }
+  const isAsking = asked !== null;
   const isPastDay = day !== "" && day <= today();
   const isComplete = isWholeDuration(duration) && effort !== null && isPastDay;
+  const canSave = isComplete && !isBusy && !isAsking;
   return (
     <form
       aria-label="Add a water-polo session"
@@ -365,6 +367,7 @@ function WaterPoloForm({
           minutes={duration}
           onChange={(next) => {
             setDuration(next);
+            setAsked(null);
           }}
           disabled={isBusy}
         />
@@ -379,7 +382,7 @@ function WaterPoloForm({
         disabled={isBusy}
       />
       <div className="flex items-center gap-2">
-        <Button type="submit" size="sm" disabled={!isComplete || isBusy}>
+        <Button type="submit" size="sm" disabled={!canSave}>
           Save
         </Button>
         <Button
@@ -394,7 +397,7 @@ function WaterPoloForm({
           Cancel
         </Button>
       </div>
-      {asked !== null && asked === duration && (
+      {asked !== null && (
         <LongDurationQuestion minutes={asked} disabled={!isComplete || isBusy} onConfirm={send} />
       )}
       {add.isError && <ProblemMessage error={add.error} />}
@@ -553,6 +556,8 @@ function WaterPoloCorrection({
   });
   const isBusy = correct.isPending || disabled;
   const isComplete = isWholeDuration(duration) && effort !== null;
+  const isAsking = asked !== null;
+  const canSave = isComplete && !isBusy && !isAsking;
   const isRecordedDuration =
     session.duration_minutes !== null && duration === Math.round(session.duration_minutes);
 
@@ -573,6 +578,7 @@ function WaterPoloCorrection({
         minutes={duration}
         onChange={(next) => {
           setDuration(next);
+          setAsked(null);
         }}
         disabled={isBusy}
       />
@@ -588,7 +594,7 @@ function WaterPoloCorrection({
       <div className="flex items-center gap-2">
         <Button
           size="sm"
-          disabled={!isComplete || isBusy}
+          disabled={!canSave}
           onClick={() => {
             if (isUnusualDuration(duration) && !isRecordedDuration) {
               setAsked(duration);
@@ -610,7 +616,7 @@ function WaterPoloCorrection({
           Cancel
         </Button>
       </div>
-      {asked !== null && asked === duration && (
+      {asked !== null && (
         <LongDurationQuestion minutes={asked} disabled={!isComplete || isBusy} onConfirm={send} />
       )}
       {correct.isError && <ProblemMessage error={correct.error} />}
