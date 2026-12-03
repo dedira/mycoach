@@ -2,7 +2,8 @@
 
 Each is quick, without a model, and safe to send twice: a session or a correction under
 one identifier is recorded once, a removal sent again removes nothing, and bringing the
-reports back again records nothing. None asks for a replanning (ADR 0026).
+reports back again records nothing. None asks for a replanning: the coach reads the
+new load at its next one.
 """
 
 from http import HTTPStatus

@@ -2,7 +2,7 @@
 
 Water-polo is played without a watch, so no activity reaches the coach for it. The
 athlete adds a practice or a match with its day, duration and effort, and each one is
-recorded by code, without a model, as a reported session (ADR 0026). The web app draws
+recorded by code, without a model, as a reported session. The web app draws
 the session's identifier, kept on every report of it, so the load counts them as one
 session and the same form sent twice is recorded once. A session told in the chat has
 none: its row is named by its day, and its reports are the water-polo sessions reported
@@ -300,7 +300,8 @@ def remove_session(session: SessionReference) -> RemovedSession:
 def restore_session(restore: SessionRestore) -> RestoredSession:
     """Record again the reports a removal took out.
 
-    Only removed reports come back, each once: sent twice, the second records nothing.
+    Only water-polo reports that were removed come back, each once: sent twice, the
+    second records nothing.
 
     Args:
         restore: The reports, as the removal gave them.
@@ -309,19 +310,41 @@ def restore_session(restore: SessionRestore) -> RestoredSession:
         The reports recorded again.
 
     Raises:
-        ReportedSessionNotFoundError: A report was never recorded and removed.
+        ReportedSessionNotFoundError: A report is not a water-polo session done, or was
+            never recorded and removed.
         MyCoachError: The journal cannot be read or written.
     """
     journal = LocalJournal(data_directory(), write_lock())
     with write_lock().held():
         recorded = journal.facts()
         removed = [k.fact for k in journal.removed_facts()]
-        unknown = [f for f in restore.facts if f not in removed and f not in recorded]
+        unknown = [
+            f
+            for f in restore.facts
+            if not _is_water_polo_report(f) or (f not in removed and f not in recorded)
+        ]
         if unknown:
             raise ReportedSessionNotFoundError("a report to bring back was never removed")
-        back = [f for f in restore.facts if f not in recorded]
+        back = [f for f in dict.fromkeys(restore.facts) if f not in recorded]
         journal.record_facts(back)
     return RestoredSession(facts=back)
+
+
+def _is_water_polo_report(fact: Fact) -> bool:
+    """Tell whether a fact is a water-polo session reported done.
+
+    Args:
+        fact: A fact.
+
+    Returns:
+        True for a water-polo session done, with a day.
+    """
+    return (
+        isinstance(fact, SessionFact)
+        and fact.status is SessionStatus.REPORTED
+        and fact.sport is Sport.WATER_POLO
+        and fact.day is not None
+    )
 
 
 def _is_report_of(fact: Fact, session: SessionReference) -> bool:
@@ -335,9 +358,8 @@ def _is_report_of(fact: Fact, session: SessionReference) -> bool:
         True for a water-polo session done that day, under the row's session identifier.
     """
     return (
-        isinstance(fact, SessionFact)
-        and fact.status is SessionStatus.REPORTED
-        and fact.sport is Sport.WATER_POLO
+        _is_water_polo_report(fact)
+        and isinstance(fact, SessionFact)
         and fact.day == session.day
         and fact.session_id == session.session_id
     )

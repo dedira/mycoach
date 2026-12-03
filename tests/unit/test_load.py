@@ -560,3 +560,33 @@ def test_a_correction_of_an_added_session_wins_and_keeps_its_kind() -> None:
     (load,) = session_loads([], facts, None, None, RULES)
 
     assert (load.water_polo_kind, load.systemic_load) == (WaterPoloKind.PRACTICE, 75 * 7)
+
+
+def test_a_report_without_sport_still_rates_the_run_beside_an_added_session() -> None:
+    """A session added from the table neither takes a rating without sport nor blurs it."""
+    facts: list[Fact] = [
+        _fact(TODAY, sport=None, effort=8),
+        _added(ADDED, 90, RATED_EFFORT, WaterPoloKind.PRACTICE),
+    ]
+
+    loads = session_loads([_activity(TODAY)], facts, None, None, RULES)
+
+    assert [(s.activity_id, s.session_id, s.effort) for s in loads] == [
+        ("1", None, 8),
+        (None, ADDED, RATED_EFFORT),
+    ]
+
+
+def test_a_report_without_sport_never_joins_an_added_session_alone() -> None:
+    """Without another session that day, a rating without sport counts apart."""
+    facts: list[Fact] = [
+        _added(ADDED, 90, RATED_EFFORT, WaterPoloKind.PRACTICE),
+        _fact(TODAY, sport=None, effort=9, minutes=30),
+    ]
+
+    loads = session_loads([], facts, None, None, RULES)
+
+    assert sorted((str(s.session_id), s.effort) for s in loads) == [
+        (str(ADDED), RATED_EFFORT),
+        ("None", 9),
+    ]

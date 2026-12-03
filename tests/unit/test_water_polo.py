@@ -212,3 +212,35 @@ def test_the_activities_page_lists_the_sessions_and_the_duration_to_start_from(
         (None, WaterPoloKind.MATCH),
     ]
     assert page.water_polo_minutes == PRACTICE.duration_minutes
+
+
+def test_bringing_back_a_report_of_another_sport_is_refused(data_dir: Path) -> None:
+    """A fact removed by something else stays where its removal put it."""
+    run = SessionFact(
+        message_id="message",
+        status=SessionStatus.REPORTED,
+        day=TUESDAY,
+        sport=Sport.RUNNING,
+        label=None,
+        duration_minutes=40,
+        intensity=None,
+        effort=4,
+        in_group=None,
+    )
+    journal = LocalJournal(data_dir, WriteLock(data_dir))
+    journal.record_facts([run])
+    journal.remove_facts({0: run}, dt.datetime.now().astimezone())
+
+    with pytest.raises(ReportedSessionNotFoundError):
+        restore_session(SessionRestore(facts=[run]))
+
+
+def test_a_report_listed_twice_comes_back_once(data_dir: Path) -> None:
+    """Undo records each report once, however often the body names it."""
+    add_session(PRACTICE)
+    (report,) = remove_session(SessionReference(session_id=SESSION, day=TUESDAY)).facts
+
+    restored = restore_session(SessionRestore(facts=[report, report]))
+
+    assert restored.facts == [report]
+    assert [s.systemic_load for s in _water_polo()] == [540]

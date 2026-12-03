@@ -599,7 +599,8 @@ def _assign(groups: Sequence[_Group], by_day: dict[date, list[Activity]]) -> _As
     A session added from the activities table is a session of its own, never tied to an
     activity. Other named groups first: one activity of their family that day takes
     them; none makes them a session of their own, if a session was done; several leave
-    them unassigned.
+    them unassigned. A session added from the table never takes a report without sport,
+    nor counts among the sessions such a report could belong to.
     The mixed family never takes an activity. Then each group without sport goes to the
     only session of its day, recorded, reported done, or reported but left unassigned;
     with none it is a session of its own, with several it is unassigned. Announcements
@@ -634,7 +635,7 @@ def _assign(groups: Sequence[_Group], by_day: dict[date, list[Activity]]) -> _As
             assignment.unassigned.append(_unassigned(group, len(same_family), reason))
     for group in (g for g in groups if g.family is None):
         activities = by_day.get(group.day, [])
-        done = [g for g in assignment.reported if g.day == group.day]
+        done = [g for g in assignment.reported if g.day == group.day and g.session_id is None]
         left_out = [u for u in assignment.unassigned if u.day == group.day]
         candidates = len(activities) + len(done) + len(left_out)
         if candidates == 1 and activities and not left_out:
