@@ -5,17 +5,9 @@
  * effort in one tap, skipped, or replaced by something else told to the coach in the
  * chat. Whatever departs from the plan makes the coach plan the rest of the week again.
  */
-import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
-import {
-  ACTIVITIES_PATH,
-  api,
-  FACTS_PATH,
-  TODAY_PATH,
-  WEEK_PATH,
-  WEEK_REPLANS_LATEST_PATH,
-} from "@/api/client";
+import { api, TODAY_PATH } from "@/api/client";
 import { newClientId } from "@/api/clientId";
 import type { components } from "@/api/schema";
 import { useChatPrompt } from "@/chat/ChatPrompt";
@@ -27,6 +19,9 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { formatClock, formatDay, formatKilometres, formatMinutes } from "@/format";
 import { SPORT_NAMES, sportName } from "@/sports";
+
+import { effortsOf } from "./effortBands";
+import { useReadAgain } from "./tableReads";
 
 type Brief = components["schemas"]["TodayBrief"];
 type BriefSession = components["schemas"]["BriefSession"];
@@ -40,15 +35,6 @@ const SKIPPED: BriefSession["state"] = "skipped";
 
 /** The words the chat starts with when the athlete does something else today. */
 export const INSTEAD_WORDS = "Today, instead: ";
-
-/** What a tap on the brief changes, read again once it is answered. */
-const CHANGED_READS = [
-  TODAY_PATH,
-  WEEK_PATH,
-  ACTIVITIES_PATH,
-  FACTS_PATH,
-  WEEK_REPLANS_LATEST_PATH,
-];
 
 /**
  * Show the brief of the day.
@@ -167,17 +153,10 @@ function SessionBrief({
   readonly version: number;
   readonly ranges: readonly EffortRange[];
 }) {
-  const queryClient = useQueryClient();
+  const readChangesAgain = useReadAgain();
   const { ask } = useChatPrompt();
   const [tapId, setTapId] = useState<string | null>(null);
   const readAgain = { onSettled: readChangesAgain };
-
-  /** Read again what a tap on the brief changes, refused too. */
-  function readChangesAgain(): void {
-    for (const path of CHANGED_READS) {
-      void queryClient.invalidateQueries({ queryKey: ["get", path] });
-    }
-  }
   const done = api.useMutation("post", "/api/v1/today/sessions/done", {
     ...readAgain,
     onSuccess: closeScale,
@@ -249,27 +228,22 @@ function SessionBrief({
       )}
       {tapId !== null && isPlanned && (
         <div role="group" aria-label="How hard was it?" className="flex flex-wrap gap-1">
-          {ranges.flatMap((range) =>
-            Array.from({ length: range.highest - range.lowest + 1 }, (_, step) => {
-              const effort = range.lowest + step;
-              return (
-                <Button
-                  key={effort}
-                  variant="outline"
-                  size="sm"
-                  aria-label={`Effort ${String(effort)} of 10, ${TONE_LABELS[range.band]}`}
-                  disabled={isSending}
-                  onClick={() => {
-                    done.mutate({
-                      body: { tap_id: tapId, version, index: session.index, effort },
-                    });
-                  }}
-                >
-                  {effort}
-                </Button>
-              );
-            }),
-          )}
+          {effortsOf(ranges).map(({ value, band }) => (
+            <Button
+              key={value}
+              variant="outline"
+              size="sm"
+              aria-label={`Effort ${String(value)} of 10, ${TONE_LABELS[band]}`}
+              disabled={isSending}
+              onClick={() => {
+                done.mutate({
+                  body: { tap_id: tapId, version, index: session.index, effort: value },
+                });
+              }}
+            >
+              {value}
+            </Button>
+          ))}
         </div>
       )}
       {done.isError && <ProblemMessage error={done.error} />}

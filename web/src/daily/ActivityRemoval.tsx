@@ -4,21 +4,16 @@
  * server sets the activity aside with the efforts given to it, and brings both back on
  * Undo; a fetch of its day imports it again, without them.
  */
-import { type Mutation, useIsMutating, useQueryClient } from "@tanstack/react-query";
+import { type Mutation, useIsMutating } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import { useEffect } from "react";
 
-import {
-  ACTIVITIES_PATH,
-  api,
-  FACTS_PATH,
-  TODAY_PATH,
-  WATER_POLO_RESTORES_PATH,
-  WEEK_PATH,
-} from "@/api/client";
+import { api, WATER_POLO_RESTORES_PATH } from "@/api/client";
 import type { components } from "@/api/schema";
 import { ProblemMessage } from "@/components/ProblemMessage";
 import { Button } from "@/components/ui/button";
+
+import { useReadAgain } from "./tableReads";
 
 type RemovedActivity = components["schemas"]["RemovedActivity"];
 
@@ -50,9 +45,6 @@ function isUndo(mutation: Mutation): boolean {
 /** How long the Undo button stays, after which the removal stands. */
 export const UNDO_MS = 10_000;
 
-/** What a removal or its undoing changes, read again once it is answered. */
-const CHANGED_READS = [ACTIVITIES_PATH, FACTS_PATH, WEEK_PATH, TODAY_PATH];
-
 /** An activity just removed, as the table says it. */
 export interface Removed {
   /** Its identifier. */
@@ -61,21 +53,6 @@ export interface Removed {
   readonly label: string;
   /** Whether efforts given to it left with it. */
   readonly hasEfforts: boolean;
-}
-
-/**
- * Read again what a removal or its undoing changes: the activities, the facts, the week,
- * whose checks read them, and the debrief question.
- *
- * @returns The function that reads them again.
- */
-function useReadAgain(): () => void {
-  const queryClient = useQueryClient();
-  return () => {
-    for (const path of CHANGED_READS) {
-      void queryClient.invalidateQueries({ queryKey: ["get", path] });
-    }
-  };
 }
 
 /**

@@ -36,6 +36,9 @@ TODAY = "/today"
 LOAD = "/load"
 """Route of the training load."""
 
+WATER_POLO_SESSIONS = "/water-polo/sessions"
+"""Route adding a water-polo session."""
+
 FACTS = "/facts"
 """Route of the recorded facts."""
 
