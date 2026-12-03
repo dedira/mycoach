@@ -247,3 +247,12 @@ Feature: Daily coaching loop
     When the athlete adds a 90-minute water-polo practice with an effort of 6 for Tuesday from the activities table
     Then the activities table lists Tuesday's water-polo match and Tuesday's water-polo practice
     And both count in the load, with a systemic load of 480 and 540
+
+  @AC-333 @N-04 @N-07 @poc @deterministic
+  Scenario: A water-polo duration over three hours is saved only once confirmed
+    Given no water-polo session was reported yet
+    When the athlete adds a water-polo practice for Tuesday from the activities table
+    And the athlete saves it with a duration of 900 minutes and an effort of 6
+    Then the form asks to confirm the 900-minute duration, and nothing is recorded
+    When the athlete confirms the duration
+    Then the activities table lists Tuesday's water-polo practice, reported by the athlete, 900 minutes, with an effort of 6 rated by the athlete

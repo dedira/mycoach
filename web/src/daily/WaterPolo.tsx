@@ -19,6 +19,7 @@ import { formatDay, formatMinutes, formatShortDay } from "@/format";
 import { cn } from "@/lib/utils";
 
 import { bandOf, RATED, UNKNOWN_LOOK } from "./effortBands";
+import { isUnusualDuration, LongDurationQuestion } from "./LongDuration";
 import { ISO_DAY_LENGTH } from "./tableRows";
 import { type RemovedWaterPolo, RemoveWaterPolo } from "./WaterPoloRemoval";
 import { useReadAgainAfterWaterPolo } from "./waterPoloReads";
@@ -286,6 +287,7 @@ function WaterPoloForm({
   const [day, setDay] = useState(today);
   const [kind, setKind] = useState<WaterPoloKind>(PRACTICE);
   const [duration, setDuration] = useState<number | null>(minutes);
+  const [asked, setAsked] = useState<number | null>(null);
   const [effort, setEffort] = useState<number | null>(null);
 
   const add = api.useMutation("post", WATER_POLO_SESSIONS_PATH, {
@@ -305,6 +307,14 @@ function WaterPoloForm({
     onSettled: readAgain,
   });
   const isBusy = add.isPending || disabled;
+
+  /** Send the session as the form says it. */
+  function send(): void {
+    if (duration !== null && effort !== null) {
+      const values = { day, water_polo_kind: kind, duration_minutes: duration, effort };
+      add.mutate({ body: { session_id: sessionId, ...values } });
+    }
+  }
   const isPastDay = day !== "" && day <= today();
   const isComplete = isWholeDuration(duration) && effort !== null && isPastDay;
   return (
@@ -313,9 +323,10 @@ function WaterPoloForm({
       className="flex flex-col gap-2.5 rounded-lg border border-border bg-muted/50 px-3 py-3"
       onSubmit={(event) => {
         event.preventDefault();
-        if (duration !== null && effort !== null) {
-          const values = { day, water_polo_kind: kind, duration_minutes: duration, effort };
-          add.mutate({ body: { session_id: sessionId, ...values } });
+        if (isUnusualDuration(duration)) {
+          setAsked(duration);
+        } else {
+          send();
         }
       }}
     >
@@ -383,6 +394,9 @@ function WaterPoloForm({
           Cancel
         </Button>
       </div>
+      {asked !== null && asked === duration && (
+        <LongDurationQuestion minutes={asked} disabled={!isComplete || isBusy} onConfirm={send} />
+      )}
       {add.isError && <ProblemMessage error={add.error} />}
     </form>
   );
@@ -521,6 +535,7 @@ function WaterPoloCorrection({
     session.duration_minutes === null ? null : Math.round(session.duration_minutes),
   );
   const [effort, setEffort] = useState<number | null>(session.effort);
+  const [asked, setAsked] = useState<number | null>(null);
 
   const correct = api.useMutation("post", WATER_POLO_CORRECTIONS_PATH, {
     /**
@@ -538,6 +553,20 @@ function WaterPoloCorrection({
   });
   const isBusy = correct.isPending || disabled;
   const isComplete = isWholeDuration(duration) && effort !== null;
+  const isRecordedDuration =
+    session.duration_minutes !== null && duration === Math.round(session.duration_minutes);
+
+  /** Send the correction as the editor says it. */
+  function send(): void {
+    if (duration !== null && effort !== null) {
+      const values = {
+        session: { session_id: session.session_id, day: session.day },
+        duration_minutes: duration,
+        effort,
+      };
+      correct.mutate({ body: { correction_id: correctionId, ...values } });
+    }
+  }
   return (
     <div className="flex flex-col gap-2 px-3 pt-1 pb-3">
       <DurationStepper
@@ -561,13 +590,10 @@ function WaterPoloCorrection({
           size="sm"
           disabled={!isComplete || isBusy}
           onClick={() => {
-            if (duration !== null && effort !== null) {
-              const values = {
-                session: { session_id: session.session_id, day: session.day },
-                duration_minutes: duration,
-                effort,
-              };
-              correct.mutate({ body: { correction_id: correctionId, ...values } });
+            if (isUnusualDuration(duration) && !isRecordedDuration) {
+              setAsked(duration);
+            } else {
+              send();
             }
           }}
         >
@@ -584,6 +610,9 @@ function WaterPoloCorrection({
           Cancel
         </Button>
       </div>
+      {asked !== null && asked === duration && (
+        <LongDurationQuestion minutes={asked} disabled={!isComplete || isBusy} onConfirm={send} />
+      )}
       {correct.isError && <ProblemMessage error={correct.error} />}
     </div>
   );
