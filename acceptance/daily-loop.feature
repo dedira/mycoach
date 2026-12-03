@@ -254,5 +254,6 @@ Feature: Daily coaching loop
     When the athlete adds a water-polo practice for Tuesday from the activities table
     And the athlete saves it with a duration of 900 minutes and an effort of 6
     Then the form asks to confirm the 900-minute duration, and nothing is recorded
+    And Save is held until the athlete confirms the duration or changes it
     When the athlete confirms the duration
     Then the activities table lists Tuesday's water-polo practice, reported by the athlete, 900 minutes, with an effort of 6 rated by the athlete

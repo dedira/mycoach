@@ -516,6 +516,18 @@ def asks_to_confirm(page: Page, load_dir: Path, minutes: int) -> None:
     assert LocalJournal(load_dir, write_lock()).facts() == []
 
 
+@then("Save is held until the athlete confirms the duration or changes it")
+def save_held(page: Page) -> None:
+    """Save is disabled while the question is shown, and the question has the focus.
+
+    Args:
+        page: The athlete's browser tab.
+    """
+    form = page.get_by_role("form", name="Add a water-polo session")
+    expect(form.get_by_role("button", name="Save", exact=True)).to_be_disabled()
+    expect(form.get_by_role("group", name="Confirm the duration")).to_be_focused()
+
+
 @when("the athlete confirms the duration")
 def confirms(page: Page) -> None:
     """Tap Save anyway and wait until the session is said saved.
