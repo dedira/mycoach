@@ -27,7 +27,7 @@ The first race is in early April 2027, about 19 weeks away. A POC usable within 
 - **Chat** in text. Voice will use the phone keyboard's dictation once the app runs on the phone, so no voice feature needs building.
 - **Onboarding** (J-01): athlete profile, goals, constraints and health notes, confirmed by the athlete.
 - **Season outline plus the current week**, displayed in the chat and in a minimal week view.
-- **Activity input:** import of recent and new activities (mechanism: see decision D-2), with manual description in natural language as a fallback (J-09).
+- **Activity input:** import of recent and new activities (mechanism: see decision D-2), with manual description in natural language as a fallback (J-09). Water-polo sessions, played without a watch, are also added from a form in the activities table ([ADR 0026](../decisions/0026-water-polo-sessions-in-the-activities-table.md)).
 - **Subjective check-ins** in free text.
 - **Replanning** from messages, with rationale.
 - **Editable memory:** the athlete can see and correct what the coach knows.
