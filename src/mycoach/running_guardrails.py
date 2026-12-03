@@ -11,8 +11,8 @@ from collections.abc import Sequence
 from mycoach.activities import SportFamily
 from mycoach.days import DAYS_IN_WEEK
 from mycoach.guardrail_report import Check, Finding, GuardrailReport, History
-from mycoach.load import FACT_SPORT_FAMILIES
 from mycoach.planning_rules import PlanningRules
+from mycoach.report_matching import FACT_SPORT_FAMILIES
 from mycoach.rules import RunningSessionSpike
 from mycoach.run_spikes import DatedRun, check_runs
 from mycoach.week_plan import WeekPlan

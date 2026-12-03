@@ -10,14 +10,8 @@ import pytest
 from mycoach.activities import Activity, SportFamily
 from mycoach.facts import Fact, Intensity, SessionFact, SessionStatus, Sport, WaterPoloKind
 from mycoach.heart_rate import HeartRateProfile
-from mycoach.load import (
-    EffortSource,
-    LoadOrigin,
-    UnassignedReason,
-    load_summary,
-    reports_reaching,
-    session_loads,
-)
+from mycoach.load import EffortSource, LoadOrigin, load_summary, session_loads
+from mycoach.report_matching import UnassignedReason, reports_reaching
 from mycoach.rules import CoefficientSet, LoadRules
 
 RULES = LoadRules.load(Path(__file__).parents[2] / "knowledge" / "rules")

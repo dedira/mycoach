@@ -39,7 +39,8 @@ from mycoach.facts import (
     WaterPoloKind,
 )
 from mycoach.journal import LocalJournal
-from mycoach.load import EffortSource, LoadOrigin, SessionLoad, reports_of_session
+from mycoach.load import EffortSource, LoadOrigin, SessionLoad
+from mycoach.report_matching import reports_of_session
 
 
 class SessionReference(BaseModel):

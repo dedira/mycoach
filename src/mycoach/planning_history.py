@@ -14,8 +14,9 @@ from mycoach.activities import METRES_PER_KILOMETRE, Activity, SportFamily
 from mycoach.facts import Sport
 from mycoach.guardrail_report import History, WeekSoFar
 from mycoach.guardrails import commitment_is_hard, session_is_hard
-from mycoach.load import FACT_SPORT_FAMILIES, SessionLoad
+from mycoach.load import SessionLoad
 from mycoach.planning_rules import PlanningRules, at_least
+from mycoach.report_matching import FACT_SPORT_FAMILIES
 from mycoach.rules import RpeCategoryAnchors, RunningSessionSpike
 from mycoach.run_spikes import DatedRun
 from mycoach.week_plan import PlannedCommitment, PlannedSession, WeekPlan, week_days

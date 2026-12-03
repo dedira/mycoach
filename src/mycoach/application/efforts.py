@@ -17,7 +17,8 @@ from mycoach.debrief import rateable_activities, tapped_sport
 from mycoach.errors import DebriefActivityError, TapReusedError
 from mycoach.facts import Fact, SessionFact, SessionStatus
 from mycoach.journal import LocalJournal
-from mycoach.load import FACT_SPORT_FAMILIES, SessionLoad
+from mycoach.load import SessionLoad
+from mycoach.report_matching import FACT_SPORT_FAMILIES
 
 
 class RatedEffort(BaseModel):

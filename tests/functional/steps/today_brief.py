@@ -15,8 +15,8 @@ from pytest_bdd import parsers, then, when
 from mycoach.application.settings import DEFAULT_WEB_DIR, WEB_DIR_ENV
 from mycoach.facts import SessionFact, SessionStatus, SkippedSessionFact
 from mycoach.journal import LocalJournal
-from mycoach.load import FACT_SPORT_FAMILIES
 from mycoach.plan_store import LocalPlanStore
+from mycoach.report_matching import FACT_SPORT_FAMILIES
 from mycoach.write_lock import WriteLock
 from tests.fixtures.replanning_scenario import REPLAN_NOON, WEEK_START, wednesday_session
 from tests.fixtures.simulated_mistral import SimulatedMistral

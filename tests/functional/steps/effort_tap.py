@@ -24,7 +24,8 @@ from mycoach.application.fetching import API_KEY_ENV as GARMIN_KEY_ENV
 from mycoach.application.settings import DEFAULT_WEB_DIR, WEB_DIR_ENV, write_lock
 from mycoach.facts import SessionFact, SessionStatus
 from mycoach.journal import LocalJournal
-from mycoach.load import FACT_SPORT_FAMILIES, EffortSource
+from mycoach.load import EffortSource
+from mycoach.report_matching import FACT_SPORT_FAMILIES
 from mycoach.sources.garmin_personal_api import ACTIVITY_SEARCH_PATH, TOKEN_PATH, parse_activity
 from tests.fixtures import load_garmin_payload
 from tests.fixtures.recorded_week import VIRTUAL_RIDE, VIRTUAL_RIDE_DAY
