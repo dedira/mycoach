@@ -169,6 +169,9 @@ describe("WaterPolo", () => {
     );
     expect(sent).toEqual([]);
     expect(within(form).getByRole("group", { name: "Confirm the duration" })).toHaveFocus();
+    expect(
+      within(form).getByRole("group", { name: "Confirm the duration" }),
+    ).toHaveAccessibleDescription(/^900 min is a long water-polo session/);
     expect(within(form).getByRole("button", { name: "Save" })).toBeDisabled();
     fireEvent.change(duration, { target: { value: "90" } });
     expect(within(form).queryByRole("group", { name: "Confirm the duration" })).toBeNull();

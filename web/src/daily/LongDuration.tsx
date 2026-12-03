@@ -3,7 +3,7 @@
  * typo such as 900 for 90 minutes does not count in the load unnoticed. Only its button
  * saves such a duration: the athlete confirms it or changes it; nothing is ever refused.
  */
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 
 import { formatMinutes } from "@/format";
 import { Button } from "@/components/ui/button";
@@ -42,6 +42,7 @@ export function LongDurationQuestion({
   readonly onConfirm: () => void;
 }) {
   const question = useRef<HTMLDivElement>(null);
+  const sentence = useId();
   useEffect(() => {
     question.current?.focus();
   }, []);
@@ -51,9 +52,12 @@ export function LongDurationQuestion({
       tabIndex={-1}
       role="group"
       aria-label="Confirm the duration"
+      aria-describedby={sentence}
       className="flex flex-wrap items-center gap-2 text-xs text-zinc-700"
     >
-      {`${formatMinutes(minutes)} is a long water-polo session. Save it anyway, or change the duration.`}
+      <span id={sentence}>
+        {`${formatMinutes(minutes)} is a long water-polo session. Save it anyway, or change the duration.`}
+      </span>
       <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={onConfirm}>
         Save anyway
       </Button>
