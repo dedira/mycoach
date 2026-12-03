@@ -11,34 +11,28 @@ import {
 } from "@/api/client";
 
 /**
- * The reads a write of the activities table changes: the activities and the load they
- * count, the facts, the week, whose checks read them, and the debrief question.
+ * The reads a write of the activities table or of an effort changes: the activities and
+ * the load they count, the facts, the week and the latest replan, whose checks read
+ * them, and the debrief question.
  */
-export const TABLE_READS: readonly string[] = [
+const TABLE_READS = [
   ACTIVITIES_PATH,
   FACTS_PATH,
   WEEK_PATH,
   TODAY_PATH,
   WEEKLY_LOAD_PATH,
+  WEEK_REPLANS_LATEST_PATH,
 ];
 
 /**
- * What an effort given to a session changes: the reads of a table write, and the latest
- * replan, whose check reads the efforts.
- */
-export const RATING_READS: readonly string[] = [...TABLE_READS, WEEK_REPLANS_LATEST_PATH];
-
-/**
- * Read again what a write changes, once it is answered.
+ * Read again what a write of the table or of an effort changes, once it is answered.
  *
- * @param paths - The addresses of the reads it changes, those of the activities table by
- * default.
  * @returns The function that reads them again.
  */
-export function useReadAgain(paths: readonly string[] = TABLE_READS): () => void {
+export function useReadAgain(): () => void {
   const queryClient = useQueryClient();
   return () => {
-    for (const path of paths) {
+    for (const path of TABLE_READS) {
       void queryClient.invalidateQueries({ queryKey: ["get", path] });
     }
   };

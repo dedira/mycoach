@@ -21,7 +21,7 @@ import { formatClock, formatDay, formatKilometres, formatMinutes } from "@/forma
 import { SPORT_NAMES, sportName } from "@/sports";
 
 import { effortsOf } from "./effortBands";
-import { RATING_READS, useReadAgain } from "./tableReads";
+import { useReadAgain } from "./tableReads";
 
 type Brief = components["schemas"]["TodayBrief"];
 type BriefSession = components["schemas"]["BriefSession"];
@@ -153,7 +153,7 @@ function SessionBrief({
   readonly version: number;
   readonly ranges: readonly EffortRange[];
 }) {
-  const readChangesAgain = useReadAgain(RATING_READS);
+  const readChangesAgain = useReadAgain();
   const { ask } = useChatPrompt();
   const [tapId, setTapId] = useState<string | null>(null);
   const readAgain = { onSettled: readChangesAgain };

@@ -27,7 +27,7 @@ import { cn } from "@/lib/utils";
 
 import { type Removed, RemoveActivity, UndoRemoval, useIsUndoing } from "./ActivityRemoval";
 import { bandOf, effortsOf, RATED, UNKNOWN_LOOK } from "./effortBands";
-import { RATING_READS, useReadAgain } from "./tableReads";
+import { useReadAgain } from "./tableReads";
 import { tableRows } from "./tableRows";
 import { AddWaterPolo, WaterPoloRow } from "./WaterPolo";
 import { useWaterPoloLines } from "./WaterPoloLines";
@@ -542,7 +542,7 @@ function EffortScale({
   readonly onSaved: (effort: number) => void;
 }) {
   const queryClient = useQueryClient();
-  const readRatingAgain = useReadAgain(RATING_READS);
+  const readRatingAgain = useReadAgain();
   const [tap, setTap] = useState<Tap | null>(null);
   const rate = api.useMutation("post", EFFORTS_PATH, {
     onSuccess: readAgain,
