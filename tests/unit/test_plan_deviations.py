@@ -82,6 +82,8 @@ def _done(
         is_run=is_run,
         origin=LoadOrigin.RECORDED,
         activity_id=f"done-{offset}-{family}",
+        session_id=None,
+        water_polo_kind=None,
         duration_minutes=45,
         effort=effort,
         effort_source=EffortSource.UNKNOWN if effort is None else source,

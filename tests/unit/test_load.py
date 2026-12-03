@@ -1,13 +1,14 @@
 """Unit tests for the load engine: matching, effort, heart rate cross-check, spikes, sums."""
 
 import math
+import uuid
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import pytest
 
 from mycoach.activities import Activity, SportFamily
-from mycoach.facts import Fact, Intensity, SessionFact, SessionStatus, Sport
+from mycoach.facts import Fact, Intensity, SessionFact, SessionStatus, Sport, WaterPoloKind
 from mycoach.heart_rate import HeartRateProfile
 from mycoach.load import (
     EffortSource,
@@ -506,3 +507,56 @@ def test_a_report_that_fits_two_activities_reaches_neither() -> None:
     facts: list[Fact] = [_fact(TODAY, effort=RATED_EFFORT)]
 
     assert reports_reaching(runs, facts, "first") == []
+
+
+ADDED = uuid.UUID("00000000-0000-4000-8000-000000000001")
+"""A water-polo session added from the activities table."""
+
+ADDED_TOO = uuid.UUID("00000000-0000-4000-8000-000000000002")
+"""Another one, the same day."""
+
+
+def _added(session_id: uuid.UUID, minutes: int, effort: int, kind: WaterPoloKind | None) -> Fact:
+    """Build a report of a water-polo session added from the table.
+
+    Args:
+        session_id: The session.
+        minutes: Duration.
+        effort: Rated effort.
+        kind: Practice or match, None for a correction.
+
+    Returns:
+        The fact.
+    """
+    return _fact(TODAY, sport=Sport.WATER_POLO, effort=effort, minutes=minutes).model_copy(
+        update={"session_id": session_id, "water_polo_kind": kind}
+    )
+
+
+def test_sessions_added_from_the_table_count_apart_from_any_other_report() -> None:
+    """A practice and a match added the same day, and one told in the chat, are three."""
+    facts: list[Fact] = [
+        _fact(TODAY, sport=Sport.WATER_POLO, intensity=Intensity.HIGH, minutes=60),
+        _added(ADDED, 90, RATED_EFFORT, WaterPoloKind.PRACTICE),
+        _added(ADDED_TOO, 60, RATED_EFFORT, WaterPoloKind.MATCH),
+    ]
+
+    loads = session_loads([], facts, None, None, RULES)
+
+    assert [(s.session_id, s.water_polo_kind, s.duration_minutes) for s in loads] == [
+        (None, None, 60),
+        (ADDED, WaterPoloKind.PRACTICE, 90),
+        (ADDED_TOO, WaterPoloKind.MATCH, 60),
+    ]
+
+
+def test_a_correction_of_an_added_session_wins_and_keeps_its_kind() -> None:
+    """The latest duration and effort count; the kind said when it was added stays."""
+    facts: list[Fact] = [
+        _added(ADDED, 90, 6, WaterPoloKind.PRACTICE),
+        _added(ADDED, 75, 7, None),
+    ]
+
+    (load,) = session_loads([], facts, None, None, RULES)
+
+    assert (load.water_polo_kind, load.systemic_load) == (WaterPoloKind.PRACTICE, 75 * 7)

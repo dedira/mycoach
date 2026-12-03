@@ -986,6 +986,292 @@
         }
       }
     },
+    "/api/v1/water-polo/sessions": {
+      "post": {
+        "summary": "Add Water Polo Session",
+        "description": "Record a water-polo practice or match the athlete adds, without a model.\n\nArgs:\n    added: The session.\n\nReturns:\n    The report recorded, or the one the same session recorded before.",
+        "operationId": "add_water_polo_session",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddedSession"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordedReport"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The identifier already recorded another report, or its report was removed since",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The body holds no identifier, day, kind, positive duration or effort, or the day is after today",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Another write held the lock too long: try again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server cannot read or write its files, or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/water-polo/corrections": {
+      "post": {
+        "summary": "Correct Water Polo Session",
+        "description": "Record a new duration and effort for a listed water-polo session, without a model.\n\nArgs:\n    correction: The correction.\n\nReturns:\n    The report recorded, or the one the same correction recorded before.",
+        "operationId": "correct_water_polo_session",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionCorrection"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordedReport"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No water-polo session is listed for this day and identifier",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The identifier already recorded another report, or its report was removed since",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The body holds no identifier, session, positive duration or effort",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Another write held the lock too long: try again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server cannot read or write its files, or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/water-polo/removals": {
+      "post": {
+        "summary": "Remove Water Polo Session",
+        "description": "Remove a listed water-polo session with every report of it, until it is brought back.\n\nArgs:\n    session: The row.\n\nReturns:\n    The reports removed; sent twice, the second removes nothing.",
+        "operationId": "remove_water_polo_session",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionReference"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemovedSession"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No water-polo session is listed for this day and identifier",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The body names no session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Another write held the lock too long: try again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server cannot read or write its files, or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/water-polo/restores": {
+      "post": {
+        "summary": "Restore Water Polo Session",
+        "description": "Bring a removed water-polo session back, with the reports its removal took out.\n\nArgs:\n    restore: The reports, as the removal gave them.\n\nReturns:\n    The reports recorded again; sent twice, the second records nothing.",
+        "operationId": "restore_water_polo_session",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionRestore"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestoredSession"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A report to bring back was never removed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The body holds no report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Another write held the lock too long: try again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server cannot read or write its files, or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/week-proposals": {
       "post": {
         "summary": "Start Next Week Proposal",
@@ -1890,6 +2176,24 @@
             },
             "type": "array",
             "title": "Effort Bands"
+          },
+          "water_polo": {
+            "items": {
+              "$ref": "#/components/schemas/ListedWaterPolo"
+            },
+            "type": "array",
+            "title": "Water Polo"
+          },
+          "water_polo_minutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Water Polo Minutes"
           }
         },
         "type": "object",
@@ -1899,10 +2203,51 @@
           "page_count",
           "total",
           "first_day",
-          "effort_bands"
+          "effort_bands",
+          "water_polo",
+          "water_polo_minutes"
         ],
         "title": "ActivityPage",
-        "description": "One page of the recorded activities, newest first.\n\nAttributes:\n    activities: The activities of the page.\n    page: Number of the page, the newest activities on page 1.\n    page_count: Pages in all, at least 1.\n    total: Recorded activities in all.\n    first_day: Day of the oldest recorded activity, None when there is none.\n    effort_bands: The efforts of the 0 to 10 scale each level covers, so a client\n        shows an effort's level as the coach counts it."
+        "description": "One page of the recorded activities, newest first.\n\nAttributes:\n    activities: The activities of the page.\n    page: Number of the page, the newest activities on page 1.\n    page_count: Pages in all, at least 1.\n    total: Recorded activities in all.\n    first_day: Day of the oldest recorded activity, None when there is none.\n    effort_bands: The efforts of the 0 to 10 scale each level covers, so a client\n        shows an effort's level as the coach counts it.\n    water_polo: The water-polo sessions reported on the days the page covers: from\n        today on page 1, or the day before the previous page's oldest activity, down\n        to its own oldest activity, or every day before on the last page; newest\n        first.\n    water_polo_minutes: The duration a new water-polo session starts from: that of\n        the latest reported one with a known duration, None when there is none."
+      },
+      "AddedSession": {
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Session Id"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "water_polo_kind": {
+            "$ref": "#/components/schemas/WaterPoloKind"
+          },
+          "duration_minutes": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Duration Minutes"
+          },
+          "effort": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Effort"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "session_id",
+          "day",
+          "water_polo_kind",
+          "duration_minutes",
+          "effort"
+        ],
+        "title": "AddedSession",
+        "description": "A water-polo session the athlete adds from the activities table.\n\nAttributes:\n    session_id: Identifier the client draws for the session, the same when it sends\n        it again.\n    day: The day it was played, today or before.\n    water_polo_kind: A practice or a match.\n    duration_minutes: How long it lasted.\n    effort: The effort the athlete gives it, from 1 to 10."
       },
       "AnnouncedToday": {
         "properties": {
@@ -3344,6 +3689,109 @@
         "title": "ListedFact",
         "description": "A fact as the list of recorded facts gave it.\n\nAttributes:\n    index: Its place in the journal, as listed.\n    fact: The fact, as listed."
       },
+      "ListedWaterPolo": {
+        "properties": {
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "water_polo_kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WaterPoloKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "duration_minutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Minutes"
+          },
+          "effort": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effort"
+          },
+          "effort_source": {
+            "$ref": "#/components/schemas/EffortSource"
+          },
+          "lowest_effort": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lowest Effort"
+          },
+          "highest_effort": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Highest Effort"
+          },
+          "systemic_load": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Systemic Load"
+          }
+        },
+        "type": "object",
+        "required": [
+          "session_id",
+          "day",
+          "water_polo_kind",
+          "duration_minutes",
+          "effort",
+          "effort_source",
+          "lowest_effort",
+          "highest_effort",
+          "systemic_load"
+        ],
+        "title": "ListedWaterPolo",
+        "description": "A reported water-polo session, as the activities table lists it.\n\nAttributes:\n    session_id: The session added from the table, None for one told in the chat.\n    day: Its day.\n    water_polo_kind: Practice or match, None when no report said which.\n    duration_minutes: Its duration, None when no report gave it.\n    effort: The effort the load counts, None when unknown.\n    effort_source: Rated by the athlete, taken from a verbal level, or unknown.\n    lowest_effort: Lowest effort a verbal level may mean, None otherwise.\n    highest_effort: Highest effort a verbal level may mean, None otherwise.\n    systemic_load: Duration x effort, None when either is unknown."
+      },
       "LoadOrigin": {
         "type": "string",
         "enum": [
@@ -4259,6 +4707,24 @@
         "title": "RecordedFacts",
         "description": "Every recorded fact with its reference, and the messages they come from.\n\nAttributes:\n    facts: The facts, with their references.\n    messages: The athlete's messages, by identifier."
       },
+      "RecordedReport": {
+        "properties": {
+          "fact": {
+            "$ref": "#/components/schemas/SessionFact"
+          },
+          "recorded": {
+            "type": "boolean",
+            "title": "Recorded"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fact",
+          "recorded"
+        ],
+        "title": "RecordedReport",
+        "description": "A report recorded from the activities table.\n\nAttributes:\n    fact: The reported session recorded.\n    recorded: False when the same request had already recorded it."
+      },
       "ReferencedFact": {
         "properties": {
           "reference": {
@@ -4331,6 +4797,23 @@
         "title": "RemovedFactsAnswer",
         "description": "The facts removed. They are kept apart on the server, never lost.\n\nAttributes:\n    facts: The facts removed, in the order they were recorded."
       },
+      "RemovedSession": {
+        "properties": {
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/SessionFact"
+            },
+            "type": "array",
+            "title": "Facts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "facts"
+        ],
+        "title": "RemovedSession",
+        "description": "The reports of a water-polo session removed from the activities table.\n\nAttributes:\n    facts: The reports removed, in journal order; empty when they had already left."
+      },
       "Restore": {
         "properties": {
           "replaces": {
@@ -4368,6 +4851,23 @@
         ],
         "title": "RestoredActivity",
         "description": "An activity brought back after its removal.\n\nAttributes:\n    activity_id: The activity.\n    restored_facts: The efforts and reports recorded again with it, empty when it\n        had none, or was back already."
+      },
+      "RestoredSession": {
+        "properties": {
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/SessionFact"
+            },
+            "type": "array",
+            "title": "Facts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "facts"
+        ],
+        "title": "RestoredSession",
+        "description": "The reports of a water-polo session brought back.\n\nAttributes:\n    facts: The reports recorded again; empty when they were back already."
       },
       "RestoredWeek": {
         "properties": {
@@ -4489,6 +4989,39 @@
         "title": "SeasonPhase",
         "description": "One phase of the season.\n\nAttributes:\n    kind: What it is for.\n    start: Its first day.\n    end: Its last day.\n    race: The race it leads to, or follows for a recovery or a transition."
       },
+      "SessionCorrection": {
+        "properties": {
+          "correction_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Correction Id"
+          },
+          "session": {
+            "$ref": "#/components/schemas/SessionReference"
+          },
+          "duration_minutes": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Duration Minutes"
+          },
+          "effort": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Effort"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "correction_id",
+          "session",
+          "duration_minutes",
+          "effort"
+        ],
+        "title": "SessionCorrection",
+        "description": "A new duration and effort the athlete gives a listed water-polo session.\n\nAttributes:\n    correction_id: Identifier the client draws for the correction, the same when it\n        sends it again.\n    session: The row corrected.\n    duration_minutes: How long it lasted.\n    effort: The effort the athlete gives it, from 1 to 10."
+      },
       "SessionFact": {
         "properties": {
           "kind": {
@@ -4582,6 +5115,28 @@
               }
             ],
             "title": "In Group"
+          },
+          "water_polo_kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WaterPoloKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
           }
         },
         "type": "object",
@@ -4597,7 +5152,7 @@
           "in_group"
         ],
         "title": "SessionFact",
-        "description": "A session the athlete announced or reported.\n\nAttributes:\n    kind: Always `FactKind.SESSION`.\n    message_id: Message the fact came from, or the tap, for an effort tapped in the\n        debrief.\n    status: Announced or already done.\n    day: Date of the session, None when the athlete did not say.\n    sport: Sport, None when the athlete did not say.\n    label: The athlete's own short name for the session, such as \"intervals\".\n    duration_minutes: Duration given by the athlete.\n    intensity: Intensity given by the athlete.\n    effort: Rating of perceived exertion, from 1 to 10.\n    in_group: True with friends, a club or a group; False when alone."
+        "description": "A session the athlete announced or reported.\n\nAttributes:\n    kind: Always `FactKind.SESSION`.\n    message_id: Message the fact came from, or the tap, for an effort tapped in the\n        debrief.\n    status: Announced or already done.\n    day: Date of the session, None when the athlete did not say.\n    sport: Sport, None when the athlete did not say.\n    label: The athlete's own short name for the session, such as \"intervals\".\n    duration_minutes: Duration given by the athlete.\n    intensity: Intensity given by the athlete.\n    effort: Rating of perceived exertion, from 1 to 10.\n    in_group: True with friends, a club or a group; False when alone.\n    water_polo_kind: Practice or match, for a water-polo session that says which.\n    session_id: The session added from the activities table this fact belongs to,\n        drawn by the web app; None for a session told in a message or tapped."
       },
       "SessionLoad": {
         "properties": {
@@ -4648,6 +5203,28 @@
               }
             ],
             "title": "Activity Id"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          },
+          "water_polo_kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WaterPoloKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "duration_minutes": {
             "anyOf": [
@@ -4775,6 +5352,8 @@
           "is_run",
           "origin",
           "activity_id",
+          "session_id",
+          "water_polo_kind",
           "duration_minutes",
           "effort",
           "effort_source",
@@ -4789,7 +5368,55 @@
           "elevation_loss_m"
         ],
         "title": "SessionLoad",
-        "description": "The load of one session.\n\nAttributes:\n    day: Day of the session.\n    sport: Sport key of the activity, or the sport the athlete named; None when the\n        athlete named none.\n    sport_family: Broad sport group of that sport, None when the athlete named none.\n    on_foot: True for running, trail or hiking.\n    is_run: True for running or trail, the only activities the spike flag compares.\n    origin: Recorded by a device, or only reported by the athlete.\n    activity_id: Identifier of the recorded activity, if any.\n    duration_minutes: Duration, None when the athlete did not give it.\n    effort: Effort on the 0 to 10 scale, None when unknown.\n    effort_source: Rated by the athlete, taken from a verbal level, estimated from\n        the average heart rate, or unknown.\n    lowest_effort: Lowest effort a verbal level or the estimated band may mean,\n        None otherwise.\n    highest_effort: Highest effort a verbal level or the estimated band may mean,\n        None otherwise.\n    systemic_load: Duration x effort (sRPE), None when either is unknown.\n    trimp: Banister heart rate impulse of this session alone, never summed across\n        sports. None without heart rate or profile.\n    heart_rate_outside_profile: True when the average heart rate lies outside the\n        profile's reserve, which points to a wrong profile.\n    heart_rate_effort: The effort its average heart rate gives, shown beside the one\n        that counts and never counted itself; None when its heart rate places it in no\n        band.\n    distance_km: Distance on foot.\n    elevation_gain_m: Elevation gain on foot.\n    elevation_loss_m: Elevation loss on foot."
+        "description": "The load of one session.\n\nAttributes:\n    day: Day of the session.\n    sport: Sport key of the activity, or the sport the athlete named; None when the\n        athlete named none.\n    sport_family: Broad sport group of that sport, None when the athlete named none.\n    on_foot: True for running, trail or hiking.\n    is_run: True for running or trail, the only activities the spike flag compares.\n    origin: Recorded by a device, or only reported by the athlete.\n    activity_id: Identifier of the recorded activity, if any.\n    session_id: Identifier of a session added from the activities table, None for\n        any other session.\n    water_polo_kind: Practice or match, for a water-polo session the athlete said\n        which of; None otherwise.\n    duration_minutes: Duration, None when the athlete did not give it.\n    effort: Effort on the 0 to 10 scale, None when unknown.\n    effort_source: Rated by the athlete, taken from a verbal level, estimated from\n        the average heart rate, or unknown.\n    lowest_effort: Lowest effort a verbal level or the estimated band may mean,\n        None otherwise.\n    highest_effort: Highest effort a verbal level or the estimated band may mean,\n        None otherwise.\n    systemic_load: Duration x effort (sRPE), None when either is unknown.\n    trimp: Banister heart rate impulse of this session alone, never summed across\n        sports. None without heart rate or profile.\n    heart_rate_outside_profile: True when the average heart rate lies outside the\n        profile's reserve, which points to a wrong profile.\n    heart_rate_effort: The effort its average heart rate gives, shown beside the one\n        that counts and never counted itself; None when its heart rate places it in no\n        band.\n    distance_km: Distance on foot.\n    elevation_gain_m: Elevation gain on foot.\n    elevation_loss_m: Elevation loss on foot."
+      },
+      "SessionReference": {
+        "properties": {
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "session_id",
+          "day"
+        ],
+        "title": "SessionReference",
+        "description": "A water-polo row of the activities table, as listed.\n\nAttributes:\n    session_id: The session added from the table, None for one told in the chat.\n    day: Its day."
+      },
+      "SessionRestore": {
+        "properties": {
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/SessionFact"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Facts"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "facts"
+        ],
+        "title": "SessionRestore",
+        "description": "The reports a removal took out, to record again.\n\nAttributes:\n    facts: The reports, as the removal gave them."
       },
       "SessionState": {
         "type": "string",
@@ -5182,6 +5809,15 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "WaterPoloKind": {
+        "type": "string",
+        "enum": [
+          "practice",
+          "match"
+        ],
+        "title": "WaterPoloKind",
+        "description": "Whether a water-polo session is a practice or a match."
       },
       "Week": {
         "type": "string",

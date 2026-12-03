@@ -10,6 +10,7 @@ A value the data does not give stays unknown and is counted as unknown, never gu
 """
 
 import math
+import uuid
 from collections.abc import Iterable, Sequence
 from datetime import date, timedelta
 from enum import StrEnum
@@ -18,7 +19,7 @@ from pydantic import BaseModel, ConfigDict
 
 from mycoach.activities import METRES_PER_KILOMETRE, ON_FOOT, Activity, SportFamily
 from mycoach.effort_estimate import EstimateBasis, estimate_effort
-from mycoach.facts import Fact, SessionFact, SessionStatus, Sport
+from mycoach.facts import Fact, SessionFact, SessionStatus, Sport, WaterPoloKind
 from mycoach.heart_rate import HeartRateProfile
 from mycoach.heart_rate_effort import HeartRateEffort, heart_rate_effort
 from mycoach.performance_references import PerformanceReferences
@@ -90,6 +91,10 @@ class SessionLoad(BaseModel):
         is_run: True for running or trail, the only activities the spike flag compares.
         origin: Recorded by a device, or only reported by the athlete.
         activity_id: Identifier of the recorded activity, if any.
+        session_id: Identifier of a session added from the activities table, None for
+            any other session.
+        water_polo_kind: Practice or match, for a water-polo session the athlete said
+            which of; None otherwise.
         duration_minutes: Duration, None when the athlete did not give it.
         effort: Effort on the 0 to 10 scale, None when unknown.
         effort_source: Rated by the athlete, taken from a verbal level, estimated from
@@ -120,6 +125,8 @@ class SessionLoad(BaseModel):
     is_run: bool
     origin: LoadOrigin
     activity_id: str | None
+    session_id: uuid.UUID | None
+    water_polo_kind: WaterPoloKind | None
     duration_minutes: float | None
     effort: int | None
     effort_source: EffortSource
@@ -285,12 +292,14 @@ class _Group(BaseModel):
     """Reports of one session: one day and one sport family, in the order they were made.
 
     In the mixed `OTHER` family each sport is its own group, so water-polo and another
-    sport of the same day stay two sessions.
+    sport of the same day stay two sessions. The reports of a session added from the
+    activities table are a group of their own, whatever else was reported that day.
     """
 
     day: date
     family: SportFamily | None
     sport: Sport | None
+    session_id: uuid.UUID | None
     reports: list[_Report]
 
     def facts(self) -> list[SessionFact]:
@@ -464,6 +473,8 @@ def _recorded(
         is_run=activity.sport_family is SportFamily.RUNNING,
         origin=LoadOrigin.RECORDED,
         activity_id=activity.source_id,
+        session_id=None,
+        water_polo_kind=None,
         duration_minutes=minutes,
         effort=effort.value,
         effort_source=effort.source,
@@ -499,6 +510,7 @@ def _reported(group: _Group, rules: LoadRules) -> SessionLoad | None:
     sports = [report.sport for report in done if report.sport is not None]
     sport = sports[-1] if sports else None
     family = None if sport is None else FACT_SPORT_FAMILIES[sport]
+    kinds = [report.water_polo_kind for report in done if report.water_polo_kind is not None]
     effort = _effort(done, rules)
     minutes = float(durations[-1]) if durations else None
     return SessionLoad(
@@ -509,6 +521,8 @@ def _reported(group: _Group, rules: LoadRules) -> SessionLoad | None:
         is_run=family is SportFamily.RUNNING,
         origin=LoadOrigin.REPORTED,
         activity_id=None,
+        session_id=group.session_id,
+        water_polo_kind=kinds[-1] if kinds else None,
         duration_minutes=minutes,
         effort=effort.value,
         effort_source=effort.source,
@@ -531,17 +545,24 @@ def _groups(facts: Iterable[Fact]) -> list[_Group]:
         facts: Facts recorded from the athlete's messages, oldest first.
 
     Returns:
-        One group per day and family, per sport within the mixed family; reports
-        without sport form their own group per day.
+        One group per day and family, per sport within the mixed family, per session
+        added from the activities table; reports without sport form their own group per
+        day.
     """
-    groups: dict[tuple[date, SportFamily | None, Sport | None], _Group] = {}
+    groups: dict[tuple[date, SportFamily | None, Sport | None, uuid.UUID | None], _Group] = {}
     for order, fact in enumerate(facts):
         if isinstance(fact, SessionFact) and fact.day is not None:
             family = _fact_family(fact)
             sport = fact.sport if family is SportFamily.OTHER else None
             group = groups.setdefault(
-                (fact.day, family, sport),
-                _Group(day=fact.day, family=family, sport=sport, reports=[]),
+                (fact.day, family, sport, fact.session_id),
+                _Group(
+                    day=fact.day,
+                    family=family,
+                    sport=sport,
+                    session_id=fact.session_id,
+                    reports=[],
+                ),
             )
             group.reports.append(_Report(order=order, fact=fact))
     return list(groups.values())
@@ -575,8 +596,10 @@ class _Assignment(BaseModel):
 def _assign(groups: Sequence[_Group], by_day: dict[date, list[Activity]]) -> _Assignment:
     """Tie each group of reports to the one session it describes, if there is one.
 
-    Named groups first: one activity of their family that day takes them; none makes
-    them a session of their own, if a session was done; several leave them unassigned.
+    A session added from the activities table is a session of its own, never tied to an
+    activity. Other named groups first: one activity of their family that day takes
+    them; none makes them a session of their own, if a session was done; several leave
+    them unassigned.
     The mixed family never takes an activity. Then each group without sport goes to the
     only session of its day, recorded, reported done, or reported but left unassigned;
     with none it is a session of its own, with several it is unassigned. Announcements
@@ -595,6 +618,10 @@ def _assign(groups: Sequence[_Group], by_day: dict[date, list[Activity]]) -> _As
         unassigned=[],
     )
     for group in (g for g in groups if g.family is not None):
+        if group.session_id is not None:
+            if group.has_report():
+                assignment.reported.append(group)
+            continue
         same_family = [a for a in by_day.get(group.day, []) if a.sport_family is group.family]
         is_mixed = group.family is SportFamily.OTHER
         if len(same_family) == 1 and not is_mixed:

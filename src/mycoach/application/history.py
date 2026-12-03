@@ -2,6 +2,7 @@
 
 Each activity comes with the effort the load counts for it and where that effort comes
 from, and whether a rating can reach it, so the athlete can rate or correct any of them.
+Beside them, each page lists the water-polo sessions reported on the days it covers.
 """
 
 import datetime as dt
@@ -11,6 +12,7 @@ from pydantic import BaseModel, ConfigDict
 
 from mycoach.activities import METRES_PER_KILOMETRE, SportFamily
 from mycoach.application.training import session_history
+from mycoach.application.water_polo import ListedWaterPolo, latest_duration, listed_water_polo
 from mycoach.debrief import rateable_activities
 from mycoach.heart_rate_effort import HeartRateEffort
 from mycoach.load import SECONDS_PER_MINUTE, EffortSource
@@ -73,6 +75,12 @@ class ActivityPage(BaseModel):
         first_day: Day of the oldest recorded activity, None when there is none.
         effort_bands: The efforts of the 0 to 10 scale each level covers, so a client
             shows an effort's level as the coach counts it.
+        water_polo: The water-polo sessions reported on the days the page covers: from
+            today on page 1, or the day before the previous page's oldest activity, down
+            to its own oldest activity, or every day before on the last page; newest
+            first.
+        water_polo_minutes: The duration a new water-polo session starts from: that of
+            the latest reported one with a known duration, None when there is none.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -83,6 +91,8 @@ class ActivityPage(BaseModel):
     total: int
     first_day: dt.date | None
     effort_bands: list[EffortRange]
+    water_polo: list[ListedWaterPolo]
+    water_polo_minutes: float | None
 
 
 def activity_page(page: int) -> ActivityPage:
@@ -101,8 +111,13 @@ def activity_page(page: int) -> ActivityPage:
     recorded = sorted(history.recorded, key=lambda r: r.activity.start_local, reverse=True)
     rateable = {s.activity_id for s in rateable_activities(history.sessions)}
     first = (page - 1) * PAGE_SIZE
+    page_count = max(1, math.ceil(len(recorded) / PAGE_SIZE))
+    water_polo = listed_water_polo(history.sessions)
+    shown = recorded[first : first + PAGE_SIZE]
+    newest = recorded[first - 1].activity.start_local.date() if 1 < page <= page_count else None
+    oldest = shown[-1].activity.start_local.date() if shown and page < page_count else None
     listed = []
-    for session in recorded[first : first + PAGE_SIZE]:
+    for session in shown:
         activity, load = session.activity, session.load
         distance = activity.distance_m
         listed.append(
@@ -125,8 +140,38 @@ def activity_page(page: int) -> ActivityPage:
     return ActivityPage(
         activities=listed,
         page=page,
-        page_count=max(1, math.ceil(len(recorded) / PAGE_SIZE)),
+        page_count=page_count,
         total=len(recorded),
         first_day=recorded[-1].activity.start_local.date() if recorded else None,
         effort_bands=history.effort_bands,
+        water_polo=_on_page(water_polo, page, page_count, newest, oldest),
+        water_polo_minutes=latest_duration(water_polo),
     )
+
+
+def _on_page(
+    water_polo: list[ListedWaterPolo],
+    page: int,
+    page_count: int,
+    newest: dt.date | None,
+    oldest: dt.date | None,
+) -> list[ListedWaterPolo]:
+    """Keep the water-polo sessions of the days a page covers.
+
+    Args:
+        water_polo: Every reported water-polo session, oldest first.
+        page: Number of the page.
+        page_count: Pages in all.
+        newest: Oldest day of the previous page, None on page 1.
+        oldest: Oldest day of this page, None on the last page.
+
+    Returns:
+        The sessions of the page, newest first; none on a page past the last one.
+    """
+    if page > page_count:
+        return []
+    return [
+        s
+        for s in reversed(water_polo)
+        if (newest is None or s.day < newest) and (oldest is None or s.day >= oldest)
+    ]

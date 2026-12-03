@@ -59,7 +59,7 @@ sequenceDiagram
 
 ## Extraction (Built)
 
-The model says what a message states, in a fixed schema: sessions, check-in, unavailable days, and memory changes. It never computes a date: it says "yesterday", "Saturday, past" or "the 19th, past", and code resolves the date. Code also decides what it can: a session dated before today is done; an effort on a session not done is sent back for repair; the kind of a weekly commitment is left to code. See [Flows](flows.md) for what happens next.
+The model says what a message states, in a fixed schema: sessions, check-in, unavailable days, and memory changes. It never computes a date: it says "yesterday", "Saturday, past" or "the 19th, past", and code resolves the date. Code also decides what it can: a session dated before today is done; an effort on a session not done is sent back for repair; the kind of a weekly commitment is left to code. For a water-polo session it also says practice or match, only when the athlete says which; a practice or match on another sport is sent back for repair (ADR 0026). See [Flows](flows.md) for what happens next.
 
 ## Planning (Built)
 

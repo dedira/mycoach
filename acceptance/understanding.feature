@@ -85,6 +85,7 @@ Feature: Understanding the athlete's messages
     Given today is Thursday 26 November 2026
     When the athlete writes "water-polo match yesterday, 60 minutes, flat out"
     Then a reported water-polo session of 60 minutes is recorded with maximal intensity
+    And the water-polo session is recorded as a match
 
   @AC-911 @N-02 @N-07 @poc @deterministic
   Scenario: Efforts given afterwards for several sessions of a past day are all recorded
@@ -95,6 +96,7 @@ Feature: Understanding the athlete's messages
       | Wednesday 25 November 2026 | indoor_cycling | unknown  | moderate  | unknown |
       | Wednesday 25 November 2026 | swimming       | unknown  | moderate  | unknown |
       | Wednesday 25 November 2026 | water_polo     | 30       | high      | unknown |
+    And the water-polo session is recorded as neither a practice nor a match
 
   @AC-912 @N-06 @N-07 @poc @deterministic
   Scenario: A past session named by its day in the month is dated by code

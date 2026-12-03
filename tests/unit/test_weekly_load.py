@@ -47,6 +47,8 @@ def _done(day: dt.date, systemic: float | None, km: float | None) -> SessionLoad
         is_run=True,
         origin=LoadOrigin.RECORDED,
         activity_id=f"run-{day}",
+        session_id=None,
+        water_polo_kind=None,
         duration_minutes=45,
         effort=None if systemic is None else 5,
         effort_source=EffortSource.UNKNOWN if systemic is None else EffortSource.RATED,

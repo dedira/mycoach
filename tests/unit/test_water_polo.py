@@ -1,0 +1,214 @@
+"""Unit tests for the water-polo sessions added, corrected and removed from the table."""
+
+import datetime as dt
+import uuid
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+import time_machine
+
+from mycoach.application.history import activity_page
+from mycoach.application.training import every_session
+from mycoach.application.water_polo import (
+    AddedSession,
+    SessionCorrection,
+    SessionReference,
+    SessionRestore,
+    add_session,
+    correct_session,
+    remove_session,
+    restore_session,
+)
+from mycoach.errors import FutureDayError, ReportedSessionNotFoundError, TapReusedError
+from mycoach.facts import Intensity, SessionFact, SessionStatus, Sport, WaterPoloKind
+from mycoach.journal import LocalJournal
+from mycoach.load import SessionLoad
+from mycoach.write_lock import WriteLock
+from tests.fixtures.planning_scenario import prepare
+
+TODAY = dt.date(2030, 1, 11)
+"""Today in every test: the Friday of the invented athlete's recorded week."""
+
+TUESDAY = dt.date(2030, 1, 8)
+"""The day of the sessions."""
+
+SESSION = uuid.UUID("00000000-0000-4000-8000-0000000000a1")
+"""The session added in the tests."""
+
+CORRECTION = uuid.UUID("00000000-0000-4000-8000-0000000000b1")
+"""A correction of it."""
+
+PRACTICE = AddedSession(
+    session_id=SESSION,
+    day=TUESDAY,
+    water_polo_kind=WaterPoloKind.PRACTICE,
+    duration_minutes=90,
+    effort=6,
+)
+"""A 90-minute practice with an effort of 6, added for Tuesday."""
+
+TOLD = SessionReference(session_id=None, day=TUESDAY)
+"""The row of the water-polo session told in the chat on Tuesday."""
+
+
+@pytest.fixture
+def data_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
+    """Point the product at the invented athlete, on the Friday of their recorded week.
+
+    Args:
+        tmp_path: Temporary folder.
+        monkeypatch: Pytest helper to change the environment.
+
+    Yields:
+        The data directory.
+    """
+    for name, value in prepare(tmp_path).items():
+        monkeypatch.setenv(name, value)
+    with time_machine.travel(dt.datetime.combine(TODAY, dt.time(12)).astimezone(), tick=False):
+        yield Path(str(tmp_path / "data"))
+
+
+def _water_polo() -> list[SessionLoad]:
+    """Read the water-polo sessions the load counts.
+
+    Returns:
+        Their loads, oldest first.
+    """
+    return [s for s in every_session() if s.sport == Sport.WATER_POLO]
+
+
+def _tell_match(data_dir: Path) -> None:
+    """Record a 60-minute water-polo match at high intensity told on Tuesday.
+
+    Args:
+        data_dir: The data directory.
+    """
+    told = SessionFact(
+        message_id="message",
+        status=SessionStatus.REPORTED,
+        day=TUESDAY,
+        sport=Sport.WATER_POLO,
+        label=None,
+        duration_minutes=60,
+        intensity=Intensity.HIGH,
+        effort=None,
+        in_group=None,
+        water_polo_kind=WaterPoloKind.MATCH,
+    )
+    LocalJournal(data_dir, WriteLock(data_dir)).record_facts([told])
+
+
+def test_a_session_added_counts_once_however_often_it_is_sent(data_dir: Path) -> None:
+    """The same form sent twice records one report, the second answer says so."""
+    first = add_session(PRACTICE)
+    again = add_session(PRACTICE)
+
+    assert (first.recorded, again.recorded) == (True, False)
+    assert [(s.session_id, s.systemic_load) for s in _water_polo()] == [(SESSION, 540)]
+
+
+def test_an_identifier_sent_again_with_other_values_is_refused(data_dir: Path) -> None:
+    """A session identifier names one session only."""
+    add_session(PRACTICE)
+
+    with pytest.raises(TapReusedError):
+        add_session(PRACTICE.model_copy(update={"effort": 7}))
+
+
+def test_a_session_after_today_is_refused(data_dir: Path) -> None:
+    """A session reported done cannot be on a day to come."""
+    tomorrow = PRACTICE.model_copy(update={"day": TODAY + dt.timedelta(days=1)})
+
+    with pytest.raises(FutureDayError):
+        add_session(tomorrow)
+    assert _water_polo() == []
+
+
+def test_a_correction_wins_and_is_recorded_once(data_dir: Path) -> None:
+    """The latest duration and effort count; the correction sent twice is one report."""
+    add_session(PRACTICE)
+    correction = SessionCorrection(
+        correction_id=CORRECTION,
+        session=SessionReference(session_id=SESSION, day=TUESDAY),
+        duration_minutes=75,
+        effort=7,
+    )
+
+    correct_session(correction)
+    again = correct_session(correction)
+
+    assert not again.recorded
+    assert [(s.water_polo_kind, s.systemic_load) for s in _water_polo()] == [
+        (WaterPoloKind.PRACTICE, 525)
+    ]
+
+
+def test_a_session_told_in_the_chat_is_corrected_by_its_day(data_dir: Path) -> None:
+    """A correction of a row told in the chat joins that session and wins."""
+    _tell_match(data_dir)
+
+    correct_session(
+        SessionCorrection(correction_id=CORRECTION, session=TOLD, duration_minutes=70, effort=9)
+    )
+
+    assert [(s.water_polo_kind, s.systemic_load) for s in _water_polo()] == [
+        (WaterPoloKind.MATCH, 630)
+    ]
+
+
+def test_a_correction_of_a_row_not_listed_is_refused(data_dir: Path) -> None:
+    """No session is made up by a correction."""
+    with pytest.raises(ReportedSessionNotFoundError):
+        correct_session(
+            SessionCorrection(correction_id=CORRECTION, session=TOLD, duration_minutes=70, effort=9)
+        )
+
+
+def test_undoing_a_removal_brings_the_correction_back_as_the_latest(data_dir: Path) -> None:
+    """Removed with its correction, the session comes back with the corrected values."""
+    add_session(PRACTICE)
+    row = SessionReference(session_id=SESSION, day=TUESDAY)
+    correct_session(
+        SessionCorrection(correction_id=CORRECTION, session=row, duration_minutes=75, effort=7)
+    )
+
+    removed = remove_session(row)
+    assert _water_polo() == []
+    assert remove_session(row).facts == []
+    restore = SessionRestore(facts=removed.facts)
+    restored = restore_session(restore)
+
+    assert len(restored.facts) == 2
+    assert restore_session(restore).facts == []
+    assert [s.systemic_load for s in _water_polo()] == [525]
+
+
+def test_removing_a_row_never_listed_is_refused(data_dir: Path) -> None:
+    """A removal names a session that exists, or that it already removed."""
+    with pytest.raises(ReportedSessionNotFoundError):
+        remove_session(TOLD)
+
+
+def test_bringing_back_a_report_never_removed_is_refused(data_dir: Path) -> None:
+    """Only what a removal took out comes back."""
+    report = add_session(PRACTICE).fact.model_copy(update={"message_id": "never-recorded"})
+
+    with pytest.raises(ReportedSessionNotFoundError):
+        restore_session(SessionRestore(facts=[report]))
+
+
+def test_the_activities_page_lists_the_sessions_and_the_duration_to_start_from(
+    data_dir: Path,
+) -> None:
+    """Both water-polo rows show on page 1, newest first, the latest giving the duration."""
+    _tell_match(data_dir)
+    add_session(PRACTICE)
+
+    page = activity_page(1)
+
+    assert [(s.session_id, s.water_polo_kind) for s in page.water_polo] == [
+        (SESSION, WaterPoloKind.PRACTICE),
+        (None, WaterPoloKind.MATCH),
+    ]
+    assert page.water_polo_minutes == PRACTICE.duration_minutes

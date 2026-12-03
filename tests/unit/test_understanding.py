@@ -174,6 +174,7 @@ def _one_session(day: dict[str, object] | None, already_done: bool) -> str:
         "intensity": None,
         "effort": None,
         "in_group": None,
+        "water_polo_kind": None,
     }
     return MessageContent.model_validate(
         {"sessions": [session], "check_in": None, "unavailable_days": [], "memory": []}
@@ -224,6 +225,7 @@ def _rated(day: dict[str, object] | None, already_done: bool) -> dict[str, objec
         "intensity": None,
         "effort": 6,
         "in_group": None,
+        "water_polo_kind": None,
     }
 
 
