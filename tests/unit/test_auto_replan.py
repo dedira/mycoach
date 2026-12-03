@@ -2,14 +2,32 @@
 
 import datetime as dt
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
+import time_machine
 
 from mycoach.application import auto_replan
-from mycoach.application.auto_replan import NO_PLAN, Watched, WeekDeviations, replan_after
-from mycoach.errors import ConfigurationError, MyCoachError
+from mycoach.application.auto_replan import (
+    NO_PLAN,
+    Watched,
+    WeekDeviations,
+    current_deviations,
+    replan_after,
+)
+from mycoach.errors import ConfigurationError, MyCoachError, VersionNotFoundError
+from mycoach.facts import UnavailabilityFact
+from mycoach.journal import LocalJournal
 from mycoach.plan_deviations import Deviation, Trigger
 from mycoach.plan_store import PlanAuthor
+from mycoach.write_lock import WriteLock
+from tests.fixtures.planning_scenario import prepare
+from tests.fixtures.replanning_scenario import (
+    MESSAGE_ID,
+    REPLAN_NOON,
+    SATURDAY,
+    store_saturday_moved_out,
+)
 
 DAY = dt.date(2030, 1, 10)
 """Day of the invented deviations."""
@@ -28,6 +46,15 @@ MONDAY = dt.date(2030, 1, 7)
 
 VERSION = 2
 """Version of the plan the invented deviations are read against."""
+
+BROKEN = Deviation(trigger=Trigger.RULE_BROKEN, day=DAY, detail="Thursday breaks a rest rule")
+"""A rule the restored version breaks only once the memory change is accepted."""
+
+WITH_SATURDAY = 1
+"""Version of the stored week that holds Saturday's sessions."""
+
+MISSING_VERSION = 9
+"""A version number the stored week does not have."""
 
 
 def _at(
@@ -75,20 +102,24 @@ def _at(
     )
 
 
-def _reads(monkeypatch: pytest.MonkeyPatch, *reads: WeekDeviations | MyCoachError) -> None:
+def _reads(monkeypatch: pytest.MonkeyPatch, *reads: WeekDeviations | MyCoachError) -> list[Watched]:
     """Make the week read give these deviations, or raise, one read after the other.
 
     Args:
         monkeypatch: Pytest helper to replace the read.
         *reads: What each read gives, before then after the change.
+
+    Returns:
+        Which deviations each read was asked to watch, filled as the reads happen.
     """
     answers: Iterator[WeekDeviations | MyCoachError] = iter(reads)
+    asked: list[Watched] = []
 
     def read(watched: Watched) -> WeekDeviations:
         """Give the next answer.
 
         Args:
-            watched: Which deviations count, unused here.
+            watched: Which deviations count, kept in the list returned.
 
         Returns:
             The deviations.
@@ -96,12 +127,14 @@ def _reads(monkeypatch: pytest.MonkeyPatch, *reads: WeekDeviations | MyCoachErro
         Raises:
             MyCoachError: When the next answer is an error.
         """
+        asked.append(watched)
         answer = next(answers)
         if isinstance(answer, MyCoachError):
             raise answer
         return answer
 
     monkeypatch.setattr(auto_replan, "current_deviations", read)
+    return asked
 
 
 class Starts:
@@ -251,3 +284,72 @@ def test_a_restore_read_in_a_week_begun_during_the_change_asks_for_nothing(
     replan_after(lambda: RESULT, starts, Watched.DEPARTURES)
 
     assert starts.count == 0
+
+
+def test_a_memory_change_breaking_a_rule_of_a_restore_asks_for_a_replanning(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A rule the restored version breaks only after the memory change asks once."""
+    asked = _reads(
+        monkeypatch,
+        _at(VERSION, KNOWN, restored=frozenset({KNOWN})),
+        _at(VERSION + 1, KNOWN, BROKEN, author=PlanAuthor.ATHLETE),
+    )
+    starts = Starts()
+
+    assert replan_after(lambda: RESULT, starts, Watched.DEPARTURES_AND_RULES) == RESULT
+    assert starts.count == 1
+    assert asked == [Watched.DEPARTURES_AND_RULES, Watched.DEPARTURES_AND_RULES]
+
+
+@pytest.fixture
+def stored_week(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
+    """Store the week twice, the second version without Saturday, on its Wednesday.
+
+    Args:
+        tmp_path: Temporary folder.
+        monkeypatch: Pytest helper to change the environment.
+
+    Yields:
+        The data directory.
+    """
+    for name, value in prepare(tmp_path).items():
+        monkeypatch.setenv(name, value)
+    data = tmp_path / "data"
+    store_saturday_moved_out(data)
+    with time_machine.travel(REPLAN_NOON, tick=False):
+        yield data
+
+
+def _saturday_unavailable(found: frozenset[Deviation]) -> bool:
+    """Tell whether Saturday is read as an unavailable day holding a session.
+
+    Args:
+        found: The deviations read.
+
+    Returns:
+        True when one of them says so.
+    """
+    return any(d.trigger is Trigger.UNAVAILABLE_DAY and d.day == SATURDAY for d in found)
+
+
+def test_reading_a_version_the_week_does_not_have_is_refused(stored_week: Path) -> None:
+    """Another version of the week is looked up among its stored versions."""
+    read = current_deviations(Watched.DEPARTURES)
+    assert read.version == VERSION
+
+    with pytest.raises(VersionNotFoundError):
+        read.of_version(MISSING_VERSION)
+
+
+def test_a_version_is_read_on_the_inputs_of_the_read_before_a_later_fact(
+    stored_week: Path,
+) -> None:
+    """Saturday said unavailable after the read departs only from a version read after it."""
+    before = current_deviations(Watched.DEPARTURES)
+    fact = UnavailabilityFact(message_id=MESSAGE_ID, day=SATURDAY)
+    LocalJournal(stored_week, WriteLock(stored_week)).record_facts([fact])
+    after = current_deviations(Watched.DEPARTURES)
+
+    assert not _saturday_unavailable(before.of_version(WITH_SATURDAY))
+    assert _saturday_unavailable(after.of_version(WITH_SATURDAY))
