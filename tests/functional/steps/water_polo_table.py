@@ -21,7 +21,9 @@ from mycoach.journal import LocalJournal
 from tests.fixtures.simulated_mistral import SimulatedMistral
 from tests.functional.product import LOAD, Product
 
-BUILT_SCENARIOS = frozenset({"AC-324", "AC-325", "AC-327", "AC-328", "AC-329", "AC-330", "AC-332"})
+BUILT_SCENARIOS = frozenset(
+    {"AC-324", "AC-325", "AC-327", "AC-328", "AC-329", "AC-330", "AC-332", "AC-333"}
+)
 """Scenarios of the feature whose behaviour is fully built and verified here."""
 
 SESSIONS = "/water-polo/sessions"
@@ -465,3 +467,52 @@ def both_count(product: Product, first: int, second: int) -> None:
     """
     sessions = [s for s in product.get(LOAD)["sessions"] if s["sport"] == Sport.WATER_POLO]
     assert sorted(s["systemic_load"] for s in sessions) == sorted([first, second])
+
+
+@when(
+    parsers.parse(
+        "the athlete saves it with a duration of {minutes:d} minutes and an effort of {effort:d}"
+    )
+)
+def saves_long(page: Page, minutes: int, effort: int) -> None:
+    """Type the duration, tap the effort and tap Save once.
+
+    Args:
+        page: The athlete's browser tab.
+        minutes: The duration.
+        effort: The effort.
+    """
+    form = page.get_by_role("form", name="Add a water-polo session")
+    form.get_by_role("spinbutton", name="Duration in minutes").fill(str(minutes))
+    form.get_by_role("button", name=re.compile(rf"^Effort {effort} of 10")).click()
+    form.get_by_role("button", name="Save").click()
+
+
+@then(
+    parsers.parse(
+        "the form asks to confirm the {minutes:d}-minute duration, and nothing is recorded"
+    )
+)
+def asks_to_confirm(page: Page, load_dir: Path, minutes: int) -> None:
+    """The form asks about that duration, and no fact was kept.
+
+    Args:
+        page: The athlete's browser tab.
+        load_dir: Data directory.
+        minutes: The duration asked about.
+    """
+    form = page.get_by_role("form", name="Add a water-polo session")
+    expect(form.get_by_role("alert")).to_contain_text(f"{minutes} min is a long water-polo session")
+    assert LocalJournal(load_dir, write_lock()).facts() == []
+
+
+@when("the athlete confirms the duration")
+def confirms(page: Page) -> None:
+    """Tap Save anyway and wait until the session is said saved.
+
+    Args:
+        page: The athlete's browser tab.
+    """
+    page.get_by_role("button", name="Save anyway").click()
+    saved = page.get_by_role("status").filter(has_text=re.compile(r"^Saved Water-polo"))
+    expect(saved).to_be_visible(timeout=SAVED_TIMEOUT_MS)

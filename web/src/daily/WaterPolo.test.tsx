@@ -146,6 +146,63 @@ describe("WaterPolo", () => {
     ]);
   });
 
+  it("asks before saving a duration over three hours, and saves a changed one at once", async () => {
+    const sent: unknown[] = [];
+    apiServer.use(
+      http.get("/api/v1/activities", () => HttpResponse.json(activityPage())),
+      http.post("/api/v1/water-polo/sessions", async ({ request }) => {
+        sent.push(await request.json());
+        return HttpResponse.json({ fact: waterPoloReport(), recorded: true });
+      }),
+    );
+
+    openDaily();
+    fireEvent.click(await screen.findByRole("button", { name: "Add a water-polo session" }));
+    const form = screen.getByRole("form", { name: "Add a water-polo session" });
+    const duration = within(form).getByRole("spinbutton", { name: "Duration in minutes" });
+    fireEvent.change(duration, { target: { value: "900" } });
+    fireEvent.click(within(form).getByRole("button", { name: /^Effort 6 of 10/ }));
+    fireEvent.click(within(form).getByRole("button", { name: "Save" }));
+    expect(within(form).getByRole("alert")).toHaveTextContent(/^900 min is a long water-polo/);
+    expect(sent).toEqual([]);
+    fireEvent.change(duration, { target: { value: "90" } });
+    expect(within(form).queryByRole("alert")).toBeNull();
+    fireEvent.click(within(form).getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(sent).toEqual([expect.objectContaining({ duration_minutes: 90, effort: 6 })]);
+    });
+  });
+
+  it("saves a long correction once the athlete confirms it", async () => {
+    const sent: unknown[] = [];
+    apiServer.use(
+      http.get("/api/v1/activities", () =>
+        HttpResponse.json(activityPage([], { water_polo: [listedWaterPolo()] })),
+      ),
+      http.post("/api/v1/water-polo/corrections", async ({ request }) => {
+        sent.push(await request.json());
+        return HttpResponse.json({
+          fact: waterPoloReport({ duration_minutes: 200 }),
+          recorded: true,
+        });
+      }),
+    );
+
+    openDaily();
+    const table = await screen.findByRole("table", { name: "Activities" });
+    fireEvent.click(within(table).getByRole("button", { name: PRACTICE_BADGE }));
+    fireEvent.change(within(table).getByRole("spinbutton", { name: "Duration in minutes" }), {
+      target: { value: "200" },
+    });
+    fireEvent.click(within(table).getByRole("button", { name: "Save" }));
+    expect(sent).toEqual([]);
+    fireEvent.click(within(table).getByRole("button", { name: "Save anyway" }));
+
+    expect(await screen.findByText(/: 200 min, effort 6\/10\.$/)).toBeVisible();
+    expect(sent).toEqual([expect.objectContaining({ duration_minutes: 200 })]);
+  });
+
   it("removes a session, then brings its reports back on Undo", async () => {
     const asked = { removals: 0, removed: [] as unknown[], restored: [] as unknown[] };
     let isListed = true;
