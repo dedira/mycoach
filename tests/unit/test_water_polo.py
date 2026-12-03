@@ -66,6 +66,9 @@ REMOVAL = uuid.UUID("00000000-0000-4000-8000-0000000000c1")
 OTHER_REMOVAL = uuid.UUID("00000000-0000-4000-8000-0000000000c2")
 """Another removal."""
 
+THIRD_REMOVAL = uuid.UUID("00000000-0000-4000-8000-0000000000c3")
+"""A third removal."""
+
 ROW = SessionReference(session_id=SESSION, day=TUESDAY)
 """The row of the session added from the table."""
 
@@ -391,6 +394,23 @@ def test_a_removal_undone_then_removed_elsewhere_is_never_named() -> None:
 
     with pytest.raises(ReportedSessionNotFoundError):
         journal.remove(ROW, OTHER_REMOVAL)
+    assert journal.water_polo() == []
+
+
+def test_a_row_names_the_removal_still_in_force_behind_one_undone() -> None:
+    """A later removal undone and emptied elsewhere never hides the one keeping the match out."""
+    later = _report("later", None, 30, None, WaterPoloKind.MATCH)
+    journal = _Journal(MATCH)
+    journal.remove(TOLD)
+    journal.facts.append(later)
+    journal.remove(TOLD, OTHER_REMOVAL)
+    journal.restore(OTHER_REMOVAL)
+    journal.remove_elsewhere(later)
+
+    again = journal.remove(TOLD, THIRD_REMOVAL)
+
+    assert again == RemovalPlan(removal_id=REMOVAL, leaving={}, facts=[])
+    assert journal.restore() == [MATCH]
 
 
 def test_removing_a_row_told_in_the_chat_takes_its_reports_without_sport() -> None:
