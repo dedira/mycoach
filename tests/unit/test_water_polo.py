@@ -12,6 +12,7 @@ from mycoach.application.history import water_polo_on_page
 from mycoach.application.water_polo import (
     MINUTES_PER_DAY,
     AddedSession,
+    SessionCorrection,
     latest_duration,
     listed_water_polo,
 )
@@ -151,6 +152,15 @@ def _unread() -> list[Activity]:
     raise AssertionError("the activities were read")
 
 
+def _unread_removed() -> list[RemovedFact]:
+    """Stand for removed facts that cannot be read.
+
+    Raises:
+        AssertionError: Always, since a request sent again never reads them.
+    """
+    raise AssertionError("the removed facts were read")
+
+
 class _Journal:
     """The facts recorded and removed, changed as the operations change them on disk."""
 
@@ -172,6 +182,14 @@ class _Journal:
         """
         return self.activities
 
+    def read_removed(self) -> list[RemovedFact]:
+        """Read the removed facts, as the operations do.
+
+        Returns:
+            The removed facts, oldest removal first.
+        """
+        return self.removed
+
     def add(self, fact: SessionFact, joins: SessionReference | None = None) -> bool:
         """Record a report from the table, as the operation does.
 
@@ -182,7 +200,7 @@ class _Journal:
         Returns:
             True when it was recorded now.
         """
-        is_new = is_new_report(fact, self.facts, self.removed, TODAY, joins, self.recorded)
+        is_new = is_new_report(fact, self.facts, self.read_removed, TODAY, joins, self.recorded)
         if is_new:
             self.facts.append(fact)
         return is_new
@@ -452,7 +470,7 @@ def test_a_new_session_or_a_request_sent_again_reads_no_activity() -> None:
     journal.remove(ROW)
     journal.restore()
 
-    assert is_new_report(CORRECTED, [], [], TODAY, None, _unread)
+    assert is_new_report(CORRECTED, [], list, TODAY, None, _unread)
     assert removal_plan(REMOVAL, ROW, journal.facts, journal.removed, _unread).leaving == {}
     assert restore_plan(REMOVAL, journal.facts, journal.removed, _unread) == []
 
@@ -479,3 +497,34 @@ def test_undo_brings_a_session_back_beside_a_recorded_activity() -> None:
 
     assert back == [MATCH]
     assert [s.duration_minutes for s in journal.water_polo()] == [60]
+
+
+def test_a_form_sent_again_reads_no_removed_fact() -> None:
+    """A request already recorded is answered even when the removed facts cannot be read."""
+    is_new = is_new_report(PRACTICE, [PRACTICE], _unread_removed, TODAY, None, _unread)
+
+    assert not is_new
+
+
+def test_a_session_added_is_reported_under_the_identifier_the_table_drew() -> None:
+    """Its message and session identifiers are the client's, beside its kind, day and values."""
+    added = AddedSession(
+        session_id=SESSION,
+        day=TUESDAY,
+        water_polo_kind=WaterPoloKind.PRACTICE,
+        duration_minutes=90,
+        effort=6,
+    )
+
+    assert added.fact() == PRACTICE
+
+
+def test_a_correction_names_no_kind_and_the_session_keeps_its_own() -> None:
+    """The correction joins the row under its own identifier, and the load keeps the practice."""
+    correction = SessionCorrection(
+        correction_id=CORRECTION, session=ROW, duration_minutes=75, effort=7
+    )
+    journal = _Journal(PRACTICE, correction.fact())
+
+    assert correction.fact() == CORRECTED
+    assert [s.water_polo_kind for s in journal.water_polo()] == [WaterPoloKind.PRACTICE]

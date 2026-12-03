@@ -25,6 +25,9 @@ from mycoach.report_matching import reports_of_session
 type ActivitySource = Callable[[], Sequence[Activity]]
 """Reads the recorded activities, called only by a decision that needs them."""
 
+type RemovedSource = Callable[[], Sequence[RemovedFact]]
+"""Reads the removed facts, called only by a decision that needs them."""
+
 
 class SessionReference(BaseModel):
     """A water-polo row of the activities table, as listed.
@@ -62,7 +65,7 @@ class RemovalPlan(BaseModel):
 def is_new_report(
     fact: SessionFact,
     facts: Sequence[Fact],
-    removed: Sequence[RemovedFact],
+    removed: RemovedSource,
     today: dt.date,
     joins: SessionReference | None,
     activities: ActivitySource,
@@ -72,7 +75,8 @@ def is_new_report(
     Args:
         fact: The report, its message identifier drawn by the client.
         facts: The facts recorded, oldest first.
-        removed: The facts removed, oldest removal first.
+        removed: Reads the facts removed, oldest removal first, only when the report is
+            new.
         today: Today in the athlete's calendar.
         joins: The listed row it must join, None for a new session.
         activities: Reads the recorded activities, only when the report joins a row.
@@ -92,7 +96,7 @@ def is_new_report(
         if not is_same_report:
             raise TapReusedError(f"the request {fact.message_id} recorded another report")
         return False
-    if any(k.fact.message_id == fact.message_id for k in removed):
+    if any(k.fact.message_id == fact.message_id for k in removed()):
         raise TapReusedError(f"the report of the request {fact.message_id} was removed")
     is_future_day = fact.day is not None and fact.day > today
     if is_future_day:
