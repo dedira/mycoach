@@ -60,6 +60,12 @@ export const ACTIVITIES_PATH = "/api/v1/activities";
 /** Address that records an effort tapped on a recorded activity, or a new one replacing it. */
 export const EFFORTS_PATH = "/api/v1/efforts";
 
+/** Address that sets a recorded activity aside, with the efforts given to it. */
+export const REMOVE_ACTIVITY_PATH = "/api/v1/activities/{activity_id}/removal";
+
+/** Address that brings a removed activity back, with the efforts given to it. */
+export const RESTORE_ACTIVITY_PATH = "/api/v1/activities/{activity_id}/restore";
+
 /** Address that records a water-polo session added from the activities table. */
 export const WATER_POLO_SESSIONS_PATH = "/api/v1/water-polo/sessions";
 

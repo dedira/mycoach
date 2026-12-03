@@ -4,43 +4,18 @@
  * server sets the activity aside with the efforts given to it, and brings both back on
  * Undo; a fetch of its day imports it again, without them.
  */
-import { type Mutation, useIsMutating } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import { useEffect } from "react";
 
-import { api, WATER_POLO_RESTORES_PATH } from "@/api/client";
+import { api, REMOVE_ACTIVITY_PATH, RESTORE_ACTIVITY_PATH } from "@/api/client";
 import type { components } from "@/api/schema";
 import { ProblemMessage } from "@/components/ProblemMessage";
 import { Button } from "@/components/ui/button";
 
 import { useReadAgain } from "./tableReads";
+import { useIsTableWriting } from "./tableWrites";
 
 type RemovedActivity = components["schemas"]["RemovedActivity"];
-
-/** Address that brings a removed activity back, which names its Undo while on its way. */
-export const RESTORE_ACTIVITY_PATH = "/api/v1/activities/{activity_id}/restore";
-
-/** Addresses of every Undo of the activities table, of an activity or a water-polo session. */
-const UNDO_PATHS: ReadonlySet<unknown> = new Set([RESTORE_ACTIVITY_PATH, WATER_POLO_RESTORES_PATH]);
-
-/**
- * Tell whether an Undo of the table is on its way, so no row is removed meanwhile.
- *
- * @returns True while a removed activity or water-polo session is being brought back.
- */
-export function useIsUndoing(): boolean {
-  return useIsMutating({ predicate: isUndo }) > 0;
-}
-
-/**
- * Tell whether a write of the app is an Undo of the activities table.
- *
- * @param mutation - The write.
- * @returns True for the Undo of an activity or of a water-polo session.
- */
-function isUndo(mutation: Mutation): boolean {
-  return UNDO_PATHS.has(mutation.options.mutationKey?.[1]);
-}
 
 /** How long the Undo button stays, after which the removal stands. */
 export const UNDO_MS = 10_000;
@@ -77,7 +52,7 @@ export function RemoveActivity({
   readonly onRemoved: (removed: Removed) => void;
 }) {
   const readAgain = useReadAgain();
-  const remove = api.useMutation("post", "/api/v1/activities/{activity_id}/removal", {
+  const remove = api.useMutation("post", REMOVE_ACTIVITY_PATH, {
     onSuccess: offerUndo,
     onSettled: readAgain,
   });
@@ -97,7 +72,7 @@ export function RemoveActivity({
         variant="ghost"
         size="sm"
         aria-label={`Remove ${label}`}
-        disabled={disabled || remove.isPending}
+        disabled={disabled}
         onClick={() => {
           remove.mutate({ params: { path: { activity_id: activityId } } });
         }}
@@ -126,6 +101,7 @@ export function UndoRemoval({
   readonly onDone: (activityId: string) => void;
 }) {
   const readAgain = useReadAgain();
+  const isWriting = useIsTableWriting();
   const { activityId } = removed;
   const restore = api.useMutation("post", RESTORE_ACTIVITY_PATH, {
     onSuccess: close,
@@ -136,9 +112,9 @@ export function UndoRemoval({
   function close(): void {
     onDone(activityId);
   }
-  const isUndoing = restore.isPending || restore.isError;
+  const isHeld = isWriting || restore.isError;
   useEffect(() => {
-    if (isUndoing) {
+    if (isHeld) {
       return undefined;
     }
     const timer = setTimeout(() => {
@@ -147,7 +123,7 @@ export function UndoRemoval({
     return () => {
       clearTimeout(timer);
     };
-  }, [isUndoing, onDone, activityId]);
+  }, [isHeld, onDone, activityId]);
   return (
     <span role="status" className="flex flex-wrap items-center gap-2 text-xs text-zinc-700">
       {removed.hasEfforts
@@ -156,7 +132,7 @@ export function UndoRemoval({
       <Button
         variant="outline"
         size="sm"
-        disabled={restore.isPending}
+        disabled={isWriting}
         onClick={() => {
           restore.mutate({ params: { path: { activity_id: activityId } } });
         }}
