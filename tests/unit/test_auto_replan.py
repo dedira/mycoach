@@ -102,20 +102,24 @@ def _at(
     )
 
 
-def _reads(monkeypatch: pytest.MonkeyPatch, *reads: WeekDeviations | MyCoachError) -> None:
+def _reads(monkeypatch: pytest.MonkeyPatch, *reads: WeekDeviations | MyCoachError) -> list[Watched]:
     """Make the week read give these deviations, or raise, one read after the other.
 
     Args:
         monkeypatch: Pytest helper to replace the read.
         *reads: What each read gives, before then after the change.
+
+    Returns:
+        Which deviations each read was asked to watch, filled as the reads happen.
     """
     answers: Iterator[WeekDeviations | MyCoachError] = iter(reads)
+    asked: list[Watched] = []
 
     def read(watched: Watched) -> WeekDeviations:
         """Give the next answer.
 
         Args:
-            watched: Which deviations count, unused here.
+            watched: Which deviations count, kept in the list returned.
 
         Returns:
             The deviations.
@@ -123,12 +127,14 @@ def _reads(monkeypatch: pytest.MonkeyPatch, *reads: WeekDeviations | MyCoachErro
         Raises:
             MyCoachError: When the next answer is an error.
         """
+        asked.append(watched)
         answer = next(answers)
         if isinstance(answer, MyCoachError):
             raise answer
         return answer
 
     monkeypatch.setattr(auto_replan, "current_deviations", read)
+    return asked
 
 
 class Starts:
@@ -284,7 +290,7 @@ def test_a_memory_change_breaking_a_rule_of_a_restore_asks_for_a_replanning(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A rule the restored version breaks only after the memory change asks once."""
-    _reads(
+    asked = _reads(
         monkeypatch,
         _at(VERSION, KNOWN, restored=frozenset({KNOWN})),
         _at(VERSION + 1, KNOWN, BROKEN, author=PlanAuthor.ATHLETE),
@@ -293,6 +299,7 @@ def test_a_memory_change_breaking_a_rule_of_a_restore_asks_for_a_replanning(
 
     assert replan_after(lambda: RESULT, starts, Watched.DEPARTURES_AND_RULES) == RESULT
     assert starts.count == 1
+    assert asked == [Watched.DEPARTURES_AND_RULES, Watched.DEPARTURES_AND_RULES]
 
 
 @pytest.fixture
@@ -329,6 +336,7 @@ def _saturday_unavailable(found: frozenset[Deviation]) -> bool:
 def test_reading_a_version_the_week_does_not_have_is_refused(stored_week: Path) -> None:
     """Another version of the week is looked up among its stored versions."""
     read = current_deviations(Watched.DEPARTURES)
+    assert read.version == VERSION
 
     with pytest.raises(VersionNotFoundError):
         read.of_version(MISSING_VERSION)
