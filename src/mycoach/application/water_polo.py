@@ -9,7 +9,9 @@ none: its row is named by its day, and its reports are the water-polo sessions r
 that day without one.
 
 A correction is a new report of the session, the latest winning in the load; a removal
-moves every report of it to the removed facts, and undoing it records them again.
+moves every report the load gives the session to the removed facts, those without sport
+included, and undoing it records them again, unless the session was reported again
+meanwhile.
 Neither asks for a replanning: the coach reads the new load at its next one.
 """
 
@@ -20,7 +22,13 @@ from collections.abc import Iterable, Sequence
 from pydantic import BaseModel, ConfigDict, Field, PositiveInt
 
 from mycoach.application.settings import data_directory, write_lock
-from mycoach.errors import FutureDayError, ReportedSessionNotFoundError, TapReusedError
+from mycoach.application.training import recorded_activities
+from mycoach.errors import (
+    FutureDayError,
+    JournalChangedError,
+    ReportedSessionNotFoundError,
+    TapReusedError,
+)
 from mycoach.facts import (
     MAX_EFFORT,
     MIN_EFFORT,
@@ -31,7 +39,7 @@ from mycoach.facts import (
     WaterPoloKind,
 )
 from mycoach.journal import LocalJournal
-from mycoach.load import EffortSource, LoadOrigin, SessionLoad
+from mycoach.load import EffortSource, LoadOrigin, SessionLoad, reports_of_session
 
 
 class SessionReference(BaseModel):
@@ -270,9 +278,10 @@ def _record_once(fact: SessionFact, joins: SessionReference | None = None) -> Re
 
 
 def remove_session(session: SessionReference) -> RemovedSession:
-    """Move every report of a listed water-polo session to the removed facts.
+    """Move every report the load gives a listed water-polo session to the removed facts.
 
-    Sent twice, the second removes nothing.
+    The reports without sport the load gives it leave with it, so nothing of it still
+    counts. Sent twice, the second removes nothing.
 
     Args:
         session: The row.
@@ -288,20 +297,24 @@ def remove_session(session: SessionReference) -> RemovedSession:
     journal = LocalJournal(data_directory(), write_lock())
     with write_lock().held():
         facts = journal.facts()
-        leaving = {i: f for i, f in enumerate(facts) if _is_report_of(f, session)}
+        places = reports_of_session(
+            recorded_activities(), facts, session.day, Sport.WATER_POLO, session.session_id
+        )
+        leaving = {i: facts[i] for i in places}
         if not leaving:
             if _reports_of([k.fact for k in journal.removed_facts()], session):
                 return RemovedSession(facts=[])
             raise ReportedSessionNotFoundError(f"no water-polo session is listed for {session}")
         journal.remove_facts(leaving, dt.datetime.now().astimezone())
-    return RemovedSession(facts=_reports_of(leaving.values(), session))
+    return RemovedSession(facts=[f for f in leaving.values() if isinstance(f, SessionFact)])
 
 
 def restore_session(restore: SessionRestore) -> RestoredSession:
     """Record again the reports a removal took out.
 
-    Only water-polo reports that were removed come back, each once: sent twice, the
-    second records nothing.
+    Only reports of a water-polo session that were removed come back, each once: sent
+    twice, the second records nothing. They are refused once the session was reported
+    again since, so an older report never wins over a newer one.
 
     Args:
         restore: The reports, as the removal gave them.
@@ -310,8 +323,9 @@ def restore_session(restore: SessionRestore) -> RestoredSession:
         The reports recorded again.
 
     Raises:
-        ReportedSessionNotFoundError: A report is not a water-polo session done, or was
-            never recorded and removed.
+        ReportedSessionNotFoundError: A report is not of a water-polo session done, or
+            was never recorded and removed.
+        JournalChangedError: The session was reported again since its removal.
         MyCoachError: The journal cannot be read or written.
     """
     journal = LocalJournal(data_directory(), write_lock())
@@ -321,13 +335,40 @@ def restore_session(restore: SessionRestore) -> RestoredSession:
         unknown = [
             f
             for f in restore.facts
-            if not _is_water_polo_report(f) or (f not in removed and f not in recorded)
+            if not _is_restorable(f) or (f not in removed and f not in recorded)
         ]
         if unknown:
             raise ReportedSessionNotFoundError("a report to bring back was never removed")
         back = [f for f in dict.fromkeys(restore.facts) if f not in recorded]
+        rows = {
+            SessionReference(session_id=f.session_id, day=f.day)
+            for f in back
+            if f.sport is Sport.WATER_POLO and f.day is not None
+        }
+        is_reported_again = any(
+            _is_report_of(f, row) for f in recorded if f not in restore.facts for row in rows
+        )
+        if back and is_reported_again:
+            raise JournalChangedError("the session was reported again since it was removed")
         journal.record_facts(back)
     return RestoredSession(facts=back)
+
+
+def _is_restorable(fact: Fact) -> bool:
+    """Tell whether a fact may be a report of a water-polo session the load counted.
+
+    Args:
+        fact: A fact.
+
+    Returns:
+        True for a session done with a day, of water-polo or without sport.
+    """
+    return (
+        isinstance(fact, SessionFact)
+        and fact.status is SessionStatus.REPORTED
+        and fact.sport in {Sport.WATER_POLO, None}
+        and fact.day is not None
+    )
 
 
 def _is_water_polo_report(fact: Fact) -> bool:

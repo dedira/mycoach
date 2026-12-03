@@ -716,6 +716,40 @@ def reports_reaching(
     return sorted(report.order for report in assignment.reports_of[source_id])
 
 
+def reports_of_session(
+    activities: Sequence[Activity],
+    facts: Sequence[Fact],
+    day: date,
+    sport: Sport,
+    session_id: uuid.UUID | None,
+) -> list[int]:
+    """Find the reports of a session reported without activity, those without sport included.
+
+    Args:
+        activities: Recorded activities.
+        facts: Facts recorded from the athlete's messages, oldest first.
+        day: The session's day.
+        sport: Its sport.
+        session_id: The session added from the activities table, None for one told.
+
+    Returns:
+        The places in the journal of its reports done, oldest first; none when no such
+        session is counted.
+    """
+    assignment = _assign(_groups(facts), _by_day(activities))
+    family = FACT_SPORT_FAMILIES[sport]
+    return sorted(
+        report.order
+        for group in assignment.reported
+        if group.day == day
+        and group.family is family
+        and group.sport in {sport, None}
+        and group.session_id == session_id
+        for report in group.reports
+        if report.fact.status is SessionStatus.REPORTED
+    )
+
+
 def session_loads(
     activities: Iterable[Activity],
     facts: Iterable[Fact],

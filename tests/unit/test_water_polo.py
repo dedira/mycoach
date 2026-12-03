@@ -20,7 +20,12 @@ from mycoach.application.water_polo import (
     remove_session,
     restore_session,
 )
-from mycoach.errors import FutureDayError, ReportedSessionNotFoundError, TapReusedError
+from mycoach.errors import (
+    FutureDayError,
+    JournalChangedError,
+    ReportedSessionNotFoundError,
+    TapReusedError,
+)
 from mycoach.facts import Intensity, SessionFact, SessionStatus, Sport, WaterPoloKind
 from mycoach.journal import LocalJournal
 from mycoach.load import SessionLoad
@@ -78,14 +83,15 @@ def _water_polo() -> list[SessionLoad]:
     return [s for s in every_session() if s.sport == Sport.WATER_POLO]
 
 
-def _tell_match(data_dir: Path) -> None:
+def _tell_match(data_dir: Path, message_id: str = "message") -> None:
     """Record a 60-minute water-polo match at high intensity told on Tuesday.
 
     Args:
         data_dir: The data directory.
+        message_id: The message it is told in.
     """
     told = SessionFact(
-        message_id="message",
+        message_id=message_id,
         status=SessionStatus.REPORTED,
         day=TUESDAY,
         sport=Sport.WATER_POLO,
@@ -244,3 +250,37 @@ def test_a_report_listed_twice_comes_back_once(data_dir: Path) -> None:
 
     assert restored.facts == [report]
     assert [s.systemic_load for s in _water_polo()] == [540]
+
+
+def test_removing_a_row_told_in_the_chat_takes_its_reports_without_sport(
+    data_dir: Path,
+) -> None:
+    """An effort told without sport for the match leaves with it: nothing of it counts."""
+    _tell_match(data_dir)
+    rated = SessionFact(
+        message_id="rating",
+        status=SessionStatus.REPORTED,
+        day=TUESDAY,
+        sport=None,
+        label=None,
+        duration_minutes=None,
+        intensity=None,
+        effort=9,
+        in_group=None,
+    )
+    LocalJournal(data_dir, WriteLock(data_dir)).record_facts([rated])
+
+    removed = remove_session(TOLD)
+
+    assert len(removed.facts) == 2
+    assert [s for s in every_session() if s.day == TUESDAY and s.activity_id is None] == []
+
+
+def test_undo_is_refused_once_the_session_was_told_again(data_dir: Path) -> None:
+    """A report told after the removal is never overtaken by the older ones."""
+    _tell_match(data_dir)
+    removed = remove_session(TOLD)
+    _tell_match(data_dir, "later message")
+
+    with pytest.raises(JournalChangedError):
+        restore_session(SessionRestore(facts=removed.facts))
