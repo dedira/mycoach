@@ -203,12 +203,15 @@ Feature: Daily coaching loop
     Then the session is refused for its duration, and nothing is recorded
     When the athlete adds a water-polo practice for Tuesday with a duration of 90 minutes and no effort
     Then the session is refused for its missing effort, and nothing is recorded
+    When the athlete adds a water-polo practice for tomorrow with a duration of 90 minutes and an effort of 6
+    Then the session is refused for its day, and nothing is recorded
 
   @AC-327 @N-04 @N-07 @poc @deterministic
   Scenario: A water-polo session told in the chat is listed in the activities table
     Given the athlete reported a 60-minute water-polo match on Tuesday at high intensity in a message
     When the athlete opens the app
-    Then the activities table lists Tuesday's water-polo match, reported by the athlete, 60 minutes, with its effort taken from the verbal level
+    Then the activities table lists Tuesday's water-polo match, reported by the athlete, 60 minutes, with an effort of 8 taken from the verbal level
+    And the session counts in the load with a systemic load of 480, without a call to a model
 
   @AC-328 @N-02 @N-04 @N-07 @poc @deterministic
   Scenario: The effort and duration of a reported water-polo session are corrected from its row
@@ -224,3 +227,23 @@ Feature: Daily coaching loop
     Then the practice is no longer listed and no longer counts in the load
     When the athlete undoes the removal
     Then the activities table lists Tuesday's water-polo practice again, 90 minutes, with an effort of 6
+
+  @AC-330 @N-02 @N-04 @N-07 @poc @deterministic
+  Scenario: A water-polo session told in the chat is corrected from its row
+    Given the athlete reported a 60-minute water-polo match on Tuesday at high intensity in a message
+    When the athlete changes its duration to 70 minutes and its effort to 9 from its row
+    Then the activities table lists Tuesday's water-polo match once, 70 minutes, with an effort of 9
+    And the session counts in the load with a systemic load of 630, without a call to a model
+
+  @AC-331 @N-04 @N-07 @poc @deterministic
+  Scenario: The same water-polo session sent twice is recorded once
+    When the same 90-minute water-polo practice with an effort of 6 for Tuesday is sent twice
+    Then the activities table lists Tuesday's water-polo practice once
+    And the session counts in the load with a systemic load of 540, without a call to a model
+
+  @AC-332 @N-04 @N-07 @poc @deterministic
+  Scenario: A water-polo session added from the table never merges with one told in the chat
+    Given the athlete reported a 60-minute water-polo match on Tuesday at high intensity in a message
+    When the athlete adds a 90-minute water-polo practice with an effort of 6 for Tuesday from the activities table
+    Then the activities table lists Tuesday's water-polo match and Tuesday's water-polo practice
+    And both count in the load, with a systemic load of 480 and 540
