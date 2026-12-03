@@ -162,8 +162,8 @@ class RemovedSession(BaseModel):
     """The reports of a water-polo session removed from the activities table.
 
     Attributes:
-        removal_id: The removal, named to undo it; the one that took the reports when
-            another removal had already taken them.
+        removal_id: The removal, named to undo it; the one that still keeps the reports
+            out when another removal had already taken them.
         facts: The reports it removed, in journal order; empty when another removal had
             already taken them.
     """
@@ -301,7 +301,8 @@ def remove_session(removal: SessionRemoval) -> RemovedSession:
 
     The reports without sport the load gives it leave with it, so nothing of it still
     counts. Sent again under its identifier, even once undone, it removes nothing and
-    answers what it removed the first time.
+    answers what it removed the first time; a row another removal still keeps out answers
+    that removal, with nothing to undo.
 
     Args:
         removal: The removal and its row.
@@ -342,7 +343,7 @@ def restore_session(restore: SessionRestore) -> RestoredSession:
         The reports recorded again, in journal order.
 
     Raises:
-        ReportedSessionNotFoundError: No removal of a water-polo row has that identifier.
+        RemovalNotFoundError: No removal of a water-polo row has that identifier.
         JournalChangedError: The session would no longer be the one removed.
         MyCoachError: The journal cannot be read or written.
     """

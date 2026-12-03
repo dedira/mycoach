@@ -147,3 +147,7 @@ class FutureDayError(MyCoachError):
 
 class ReportedSessionNotFoundError(MyCoachError):
     """No reported water-polo session, listed or removed, has the day and identifier given."""
+
+
+class RemovalNotFoundError(MyCoachError):
+    """No removal of a water-polo row has the identifier given."""
