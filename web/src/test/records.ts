@@ -21,6 +21,8 @@ type RatedEffort = components["schemas"]["RatedEffort"];
 type Activity = components["schemas"]["Activity"];
 type ListedActivity = components["schemas"]["ListedActivity"];
 type ActivityPage = components["schemas"]["ActivityPage"];
+type ListedWaterPolo = components["schemas"]["ListedWaterPolo"];
+type SessionFact = components["schemas"]["SessionFact"];
 type RestoredWeek = components["schemas"]["RestoredWeek"];
 type TodayBrief = components["schemas"]["TodayBrief"];
 type BriefSession = components["schemas"]["BriefSession"];
@@ -528,6 +530,52 @@ export function listedActivity(changes: Partial<ListedActivity> = {}): ListedAct
     highest_effort: null,
     heart_rate_effort: null,
     rateable: true,
+    ...changes,
+  };
+}
+
+/**
+ * Build a reported water-polo session as the activities page lists it.
+ *
+ * @param changes - Fields that differ from a 90-minute practice added on 24 November
+ * 2026, rated 6.
+ * @returns The session.
+ */
+export function listedWaterPolo(changes: Partial<ListedWaterPolo> = {}): ListedWaterPolo {
+  return {
+    session_id: "5f0c3a52-7b1e-4c9a-8d2f-6e4b3a1c9d07",
+    day: "2026-11-24",
+    water_polo_kind: "practice",
+    duration_minutes: 90,
+    effort: 6,
+    effort_source: "rated",
+    lowest_effort: null,
+    highest_effort: null,
+    systemic_load: 540,
+    ...changes,
+  };
+}
+
+/**
+ * Build the report of a water-polo session added from the table, as the API records it.
+ *
+ * @param changes - Fields that differ from the report of `listedWaterPolo()`.
+ * @returns The report.
+ */
+export function waterPoloReport(changes: Partial<SessionFact> = {}): SessionFact {
+  return {
+    kind: "session",
+    message_id: "5f0c3a52-7b1e-4c9a-8d2f-6e4b3a1c9d07",
+    status: "reported",
+    day: "2026-11-24",
+    sport: "water_polo",
+    label: null,
+    duration_minutes: 90,
+    intensity: null,
+    effort: 6,
+    in_group: null,
+    water_polo_kind: "practice",
+    session_id: "5f0c3a52-7b1e-4c9a-8d2f-6e4b3a1c9d07",
     ...changes,
   };
 }

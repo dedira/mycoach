@@ -297,13 +297,13 @@ def no_longer_listed(page: Page, product: Product) -> None:
 
 @when("the athlete undoes the removal")
 def undoes(page: Page) -> None:
-    """Tap Undo and wait until the ride is listed again.
+    """Tap Undo and wait until the line saying what was removed goes, its undo answered.
 
     Args:
         page: The athlete's browser tab.
     """
     page.get_by_role("button", name="Undo").click()
-    expect(page.get_by_role("button", name=RIDE_REMOVE)).to_be_visible()
+    expect(page.get_by_role("button", name="Undo")).to_have_count(0)
 
 
 @then("the activities table lists the ride again")
