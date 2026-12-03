@@ -70,7 +70,8 @@ class AddedSession(BaseModel):
         """Write the report of the session, under the identifier the client drew.
 
         Returns:
-            The reported session, its message and session identifiers the client's.
+            The reported session, its message and session identifiers both the one the
+            client drew.
         """
         return SessionFact(
             message_id=str(self.session_id),
@@ -111,7 +112,8 @@ class SessionCorrection(BaseModel):
         It names no kind, so the load keeps the one the session's reports gave it.
 
         Returns:
-            The reported session, its message identifier the correction's.
+            The reported session, under the correction's identifier, joining the
+            corrected session.
         """
         return SessionFact(
             message_id=str(self.correction_id),

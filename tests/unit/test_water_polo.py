@@ -152,6 +152,15 @@ def _unread() -> list[Activity]:
     raise AssertionError("the activities were read")
 
 
+def _none_removed() -> list[RemovedFact]:
+    """Stand for a journal where nothing was removed.
+
+    Returns:
+        No removed fact.
+    """
+    return []
+
+
 def _unread_removed() -> list[RemovedFact]:
     """Stand for removed facts that cannot be read.
 
@@ -470,7 +479,7 @@ def test_a_new_session_or_a_request_sent_again_reads_no_activity() -> None:
     journal.remove(ROW)
     journal.restore()
 
-    assert is_new_report(CORRECTED, [], list, TODAY, None, _unread)
+    assert is_new_report(CORRECTED, [], _none_removed, TODAY, None, _unread)
     assert removal_plan(REMOVAL, ROW, journal.facts, journal.removed, _unread).leaving == {}
     assert restore_plan(REMOVAL, journal.facts, journal.removed, _unread) == []
 
@@ -524,7 +533,8 @@ def test_a_correction_names_no_kind_and_the_session_keeps_its_own() -> None:
     correction = SessionCorrection(
         correction_id=CORRECTION, session=ROW, duration_minutes=75, effort=7
     )
-    journal = _Journal(PRACTICE, correction.fact())
+    journal = _Journal(PRACTICE)
 
     assert correction.fact() == CORRECTED
+    assert journal.add(correction.fact(), ROW)
     assert [s.water_polo_kind for s in journal.water_polo()] == [WaterPoloKind.PRACTICE]
