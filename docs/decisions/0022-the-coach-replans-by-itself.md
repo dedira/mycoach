@@ -4,6 +4,7 @@
 - **Date:** 2026-12-02
 - **Related needs:** N-03, N-06, N-12
 - **Related:** AC-116, AC-117, AC-122, AC-123; ADR 0018 (the week replanned as it goes); issue #96
+- **Amended:** 2026-12-03, a water-polo session added, corrected or removed from the activities table asks for no replanning (ADR 0026, follow-up issue #149)
 
 > **TL;DR**
 > - After a message, a fetch, an effort tapped or a memory change, the coach plans the rest of the current week again by itself when the change departs from the plan in a way it did not before.
