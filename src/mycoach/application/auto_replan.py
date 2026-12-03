@@ -26,7 +26,7 @@ from pydantic import BaseModel, ConfigDict, PositiveInt
 
 from mycoach.application.settings import data_directory, rules_directory, write_lock
 from mycoach.application.week_inputs import Week, WeekInputs, week_start
-from mycoach.errors import ConfigurationError, MyCoachError
+from mycoach.errors import MyCoachError, VersionNotFoundError
 from mycoach.plan_deviations import Deviation, WeekState, broken_rules, deviations
 from mycoach.plan_store import LocalPlanStore, PlanAuthor, StoredPlan
 from mycoach.rules import RpeCategoryAnchors
@@ -70,10 +70,15 @@ def replan_after[ResultT](
     after = _read(watched)
     if after is None:
         return result
+    is_same_week = before.week_start == after.week_start
     is_plan_changed = before.version is not None and after.version != before.version
     is_restored = is_plan_changed and after.author is PlanAuthor.ATHLETE
-    if is_restored:
-        restored = _read_restored(before, after)
+    if is_restored and not is_same_week:
+        LOGGER.info("Week not planned again: a new week began during the change")
+        return result
+    restored_version = after.version if is_restored else None
+    if restored_version is not None:
+        restored = _read_restored(before, restored_version)
         if restored is None:
             return result
         new = after.deviations - restored
@@ -101,6 +106,7 @@ class WeekDeviations(BaseModel):
     """How the current week departs from the version read.
 
     Attributes:
+        week_start: Monday of the week read, None without a plan.
         version: The version the deviations are read against, None without a plan.
         author: Who made that version, None without a plan.
         deviations: The deviations, empty without a plan.
@@ -110,6 +116,7 @@ class WeekDeviations(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
+    week_start: dt.date | None
     version: PositiveInt | None
     author: PlanAuthor | None
     deviations: frozenset[Deviation]
@@ -123,13 +130,13 @@ def _without_plan(version: PositiveInt) -> frozenset[Deviation]:
         version: The version asked for.
 
     Raises:
-        ConfigurationError: Always: the week had no version to read on those inputs.
+        VersionNotFoundError: Always: the week had no version to read on those inputs.
     """
-    raise ConfigurationError(f"Version {version} cannot be read: the week had no plan then")
+    raise VersionNotFoundError(f"Version {version} cannot be read: the week had no plan then")
 
 
 NO_PLAN = WeekDeviations(
-    version=None, author=None, deviations=frozenset(), of_version=_without_plan
+    week_start=None, version=None, author=None, deviations=frozenset(), of_version=_without_plan
 )
 """What a week without a plan reads."""
 
@@ -150,20 +157,18 @@ def _read(watched: Watched) -> WeekDeviations | None:
         return None
 
 
-def _read_restored(before: WeekDeviations, after: WeekDeviations) -> frozenset[Deviation] | None:
+def _read_restored(before: WeekDeviations, version: PositiveInt) -> frozenset[Deviation] | None:
     """Read the version restored during a change on the inputs before the change.
 
     Args:
-        before: The read before the change.
-        after: The read after it, of the restored version.
+        before: The read before the change, of the same week.
+        version: The restored version.
 
     Returns:
         Its deviations without the change; None when they cannot be read.
     """
     try:
-        if after.version is None:
-            raise ConfigurationError("The restored version read has no version number")
-        return before.of_version(after.version)
+        return before.of_version(version)
     except MyCoachError:
         LOGGER.exception("The restored version could not be read to watch a change")
         return None
@@ -192,6 +197,7 @@ def current_deviations(watched: Watched) -> WeekDeviations:
     if stored is None:
         return NO_PLAN
     return WeekDeviations(
+        week_start=inputs.week_start,
         version=stored.version,
         author=stored.author,
         deviations=_deviations_of(stored, inputs, watched),
@@ -214,12 +220,12 @@ def _version_deviations(
         Its deviations.
 
     Raises:
-        ConfigurationError: The week has no such version.
+        VersionNotFoundError: The week has no such version.
         MyCoachError: A file, a rule or an activity cannot be read.
     """
     found = [stored for stored in store.versions(inputs.week_start) if stored.version == version]
     if not found:
-        raise ConfigurationError(f"The week of {inputs.week_start} has no version {version}")
+        raise VersionNotFoundError(f"The week of {inputs.week_start} has no version {version}")
     return _deviations_of(found[0], inputs, watched)
 
 

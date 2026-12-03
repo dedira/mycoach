@@ -23,6 +23,9 @@ NEW = Deviation(trigger=Trigger.UNAVAILABLE_DAY, day=DAY, detail="Thursday said 
 RESULT = "changed"
 """What the invented change returns."""
 
+MONDAY = dt.date(2030, 1, 7)
+"""Monday of the week of the invented deviations."""
+
 VERSION = 2
 """Version of the plan the invented deviations are read against."""
 
@@ -32,6 +35,7 @@ def _at(
     *found: Deviation,
     author: PlanAuthor = PlanAuthor.COACH,
     restored: frozenset[Deviation] | MyCoachError = frozenset(),
+    monday: dt.date = MONDAY,
 ) -> WeekDeviations:
     """Read these deviations against a version.
 
@@ -40,6 +44,7 @@ def _at(
         *found: The deviations.
         author: Who made the version.
         restored: What another version reads on the same inputs, or the error it raises.
+        monday: Monday of the week read.
 
     Returns:
         The read.
@@ -62,7 +67,11 @@ def _at(
         return restored
 
     return WeekDeviations(
-        version=version, author=author, deviations=frozenset(found), of_version=of_version
+        week_start=monday,
+        version=version,
+        author=author,
+        deviations=frozenset(found),
+        of_version=of_version,
     )
 
 
@@ -225,4 +234,20 @@ def test_a_restore_that_cannot_be_read_again_never_blocks_the_change(
     starts = Starts()
 
     assert replan_after(lambda: RESULT, starts, Watched.DEPARTURES) == RESULT
+    assert starts.count == 0
+
+
+def test_a_restore_read_in_a_week_begun_during_the_change_asks_for_nothing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Versions of two weeks cannot be compared: a restore read in the next one asks nothing."""
+    _reads(
+        monkeypatch,
+        _at(VERSION, KNOWN, restored=frozenset({KNOWN})),
+        _at(VERSION + 1, NEW, author=PlanAuthor.ATHLETE, monday=MONDAY + dt.timedelta(days=7)),
+    )
+    starts = Starts()
+
+    replan_after(lambda: RESULT, starts, Watched.DEPARTURES)
+
     assert starts.count == 0
