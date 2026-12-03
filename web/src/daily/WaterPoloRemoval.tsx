@@ -13,8 +13,9 @@ import type { components } from "@/api/schema";
 import { ProblemMessage } from "@/components/ProblemMessage";
 import { Button } from "@/components/ui/button";
 
-import { UNDO_MS, useIsUndoing } from "./ActivityRemoval";
+import { UNDO_MS } from "./ActivityRemoval";
 import { useReadAgain } from "./tableReads";
+import { useIsTableWriting } from "./tableWrites";
 
 type ListedWaterPolo = components["schemas"]["ListedWaterPolo"];
 
@@ -24,6 +25,8 @@ export interface RemovedWaterPolo {
   readonly removalId: string;
   /** Its name and day, as the table describes it. */
   readonly label: string;
+  /** True when another removal had already taken it, so there is nothing to undo. */
+  readonly isAlreadyRemoved: boolean;
 }
 
 /**
@@ -33,7 +36,8 @@ export interface RemovedWaterPolo {
  * @param props.session - The session, as listed.
  * @param props.label - Its name and day, said by the button.
  * @param props.disabled - True while another write of the table is on its way.
- * @param props.onRemoved - Told once the session is removed, so Undo is offered.
+ * @param props.onRemoved - Told once the session is removed, so Undo is offered, or that
+ * another removal had already taken it.
  * @returns The button, and why the removal failed when it did.
  */
 export function RemoveWaterPolo({
@@ -48,20 +52,21 @@ export function RemoveWaterPolo({
   readonly onRemoved: (removed: RemovedWaterPolo) => void;
 }) {
   const readAgain = useReadAgain();
-  const isUndoing = useIsUndoing();
   const [removalId, setRemovalId] = useState(newClientId);
   const remove = api.useMutation("post", WATER_POLO_REMOVALS_PATH, {
     /**
-     * Offer Undo for the reports that left with the session, and draw the identifier of
-     * the next removal.
+     * Tell the table the session left, or that another removal had taken it, and draw the
+     * identifier of the next removal.
      *
      * @param answer - The removal, without reports when another one had taken them.
      */
     onSuccess: (answer) => {
       setRemovalId(newClientId());
-      if (answer.facts.length > 0) {
-        onRemoved({ removalId: answer.removal_id, label });
-      }
+      onRemoved({
+        removalId: answer.removal_id,
+        label,
+        isAlreadyRemoved: answer.facts.length === 0,
+      });
     },
     onSettled: readAgain,
   });
@@ -71,7 +76,7 @@ export function RemoveWaterPolo({
         variant="ghost"
         size="sm"
         aria-label={`Remove ${label}`}
-        disabled={disabled || isUndoing || remove.isPending}
+        disabled={disabled || remove.isPending}
         onClick={() => {
           remove.mutate({
             body: {
@@ -104,6 +109,7 @@ export function UndoWaterPoloRemoval({
   readonly onDone: (removed: RemovedWaterPolo) => void;
 }) {
   const readAgain = useReadAgain();
+  const isWriting = useIsTableWriting();
   const restore = api.useMutation("post", WATER_POLO_RESTORES_PATH, {
     /** Close the Undo line once the reports are back. */
     onSuccess: () => {
@@ -130,7 +136,7 @@ export function UndoWaterPoloRemoval({
         variant="outline"
         size="sm"
         aria-label={`Undo the removal of ${removed.label}`}
-        disabled={restore.isPending}
+        disabled={isWriting}
         onClick={() => {
           restore.mutate({ body: { removal_id: removed.removalId } });
         }}

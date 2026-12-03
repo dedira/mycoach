@@ -214,7 +214,8 @@ function EffortPicker({
  * @param props.minutes - The duration of the latest session, `null` when none has one.
  * @param props.ranges - The efforts each band covers.
  * @param props.disabled - True while another write of the table is on its way.
- * @param props.onSaved - Told what was saved, said by the table.
+ * @param props.onSaved - Told what was saved, said by the table, and the session's
+ * identifier.
  * @returns The button, or the form while it is open.
  */
 export function AddWaterPolo({
@@ -226,7 +227,7 @@ export function AddWaterPolo({
   readonly minutes: number | null;
   readonly ranges: readonly EffortRange[];
   readonly disabled: boolean;
-  readonly onSaved: (said: string) => void;
+  readonly onSaved: (said: string, sessionId: string) => void;
 }) {
   const [isOpen, setOpen] = useState(false);
   if (!isOpen) {
@@ -249,11 +250,12 @@ export function AddWaterPolo({
       minutes={minutes === null ? null : Math.round(minutes)}
       ranges={ranges}
       disabled={disabled}
-      onClose={(said) => {
+      onCancel={() => {
         setOpen(false);
-        if (said !== null) {
-          onSaved(said);
-        }
+      }}
+      onSaved={(said, sessionId) => {
+        setOpen(false);
+        onSaved(said, sessionId);
       }}
     />
   );
@@ -265,19 +267,22 @@ export function AddWaterPolo({
  * @param props - What the form starts from.
  * @param props.minutes - The duration it starts from, `null` for an empty one.
  * @param props.ranges - The efforts each band covers.
- * @param props.onClose - Told what was saved, or `null` when cancelled.
+ * @param props.onCancel - Told the form was closed without saving.
+ * @param props.onSaved - Told what was saved, and the session's identifier.
  * @param props.disabled - True while another write of the table is on its way.
  * @returns The form.
  */
 function WaterPoloForm({
   minutes,
   ranges,
-  onClose,
+  onCancel,
+  onSaved,
   disabled,
 }: {
   readonly minutes: number | null;
   readonly ranges: readonly EffortRange[];
-  readonly onClose: (said: string | null) => void;
+  readonly onCancel: () => void;
+  readonly onSaved: (said: string, sessionId: string) => void;
   readonly disabled: boolean;
 }) {
   const readAgain = useReadAgain();
@@ -298,8 +303,9 @@ function WaterPoloForm({
       const added = answer.fact;
       const name = waterPoloName(added.water_polo_kind ?? null);
       const day = added.day === null ? "" : `, ${formatDay(added.day)}`;
-      onClose(
+      onSaved(
         `Saved ${name}${day}: ${String(added.duration_minutes)} min, effort ${String(added.effort)}/10.`,
+        sessionId,
       );
     },
     onSettled: readAgain,
@@ -389,7 +395,7 @@ function WaterPoloForm({
           size="sm"
           disabled={isBusy}
           onClick={() => {
-            onClose(null);
+            onCancel();
           }}
         >
           Cancel
