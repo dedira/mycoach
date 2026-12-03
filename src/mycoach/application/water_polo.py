@@ -19,7 +19,7 @@ import datetime as dt
 import uuid
 from collections.abc import Iterable, Sequence
 
-from pydantic import BaseModel, ConfigDict, Field, PositiveInt
+from pydantic import BaseModel, ConfigDict, Field
 
 from mycoach.application.settings import data_directory, write_lock
 from mycoach.application.training import recorded_activities
@@ -41,6 +41,10 @@ from mycoach.facts import (
 from mycoach.journal import LocalJournal
 from mycoach.load import EffortSource, LoadOrigin, SessionLoad
 from mycoach.report_matching import reports_of_session
+
+MINUTES_PER_DAY = 24 * 60
+"""Longest duration a session can have: no session lasts more than a day, so a longer
+one is a typo."""
 
 
 class SessionReference(BaseModel):
@@ -65,7 +69,7 @@ class AddedSession(BaseModel):
             it again.
         day: The day it was played, today or before.
         water_polo_kind: A practice or a match.
-        duration_minutes: How long it lasted.
+        duration_minutes: How long it lasted, a day at most.
         effort: The effort the athlete gives it, from 1 to 10.
     """
 
@@ -74,7 +78,7 @@ class AddedSession(BaseModel):
     session_id: uuid.UUID
     day: dt.date
     water_polo_kind: WaterPoloKind
-    duration_minutes: PositiveInt
+    duration_minutes: int = Field(gt=0, le=MINUTES_PER_DAY)
     effort: int = Field(ge=MIN_EFFORT, le=MAX_EFFORT)
 
 
@@ -93,7 +97,7 @@ class SessionCorrection(BaseModel):
 
     correction_id: uuid.UUID
     session: SessionReference
-    duration_minutes: PositiveInt
+    duration_minutes: int = Field(gt=0, le=MINUTES_PER_DAY)
     effort: int = Field(ge=MIN_EFFORT, le=MAX_EFFORT)
 
 
@@ -111,17 +115,33 @@ class RecordedReport(BaseModel):
     recorded: bool
 
 
+class SessionRemoval(BaseModel):
+    """The removal of a listed water-polo session.
+
+    Attributes:
+        removal_id: Identifier the client draws for the removal, the same when it sends
+            it again; its Undo names it.
+        session: The row removed.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    removal_id: uuid.UUID
+    session: SessionReference
+
+
 class RemovedSession(BaseModel):
     """The reports of a water-polo session removed from the activities table.
 
     Attributes:
-        removal_id: The removal, named to undo it; None when the reports had already left.
-        facts: The reports removed, in journal order; empty when they had already left.
+        removal_id: The removal, named to undo it.
+        facts: The reports it removed, in journal order; empty when another removal had
+            already taken them.
     """
 
     model_config = ConfigDict(frozen=True)
 
-    removal_id: uuid.UUID | None
+    removal_id: uuid.UUID
     facts: list[SessionFact]
 
 
@@ -282,14 +302,15 @@ def _record_once(fact: SessionFact, joins: SessionReference | None = None) -> Re
     return RecordedReport(fact=fact, recorded=True)
 
 
-def remove_session(session: SessionReference) -> RemovedSession:
+def remove_session(removal: SessionRemoval) -> RemovedSession:
     """Move every report the load gives a listed water-polo session to the removed facts.
 
     The reports without sport the load gives it leave with it, so nothing of it still
-    counts. Sent twice, the second removes nothing.
+    counts. Sent again under its identifier, even once undone, it removes nothing and
+    answers what it removed the first time.
 
     Args:
-        session: The row.
+        removal: The removal and its row.
 
     Returns:
         The reports removed.
@@ -297,31 +318,47 @@ def remove_session(session: SessionReference) -> RemovedSession:
     Raises:
         ReportedSessionNotFoundError: No water-polo session, listed or removed, has
             that row.
+        TapReusedError: The identifier already removed another row.
         MyCoachError: The journal cannot be read or written.
     """
+    session = removal.session
     journal = LocalJournal(data_directory(), write_lock())
     with write_lock().held():
+        removals = journal.removed_facts()
+        taken = [k.fact for k in removals if k.removal_id == removal.removal_id]
+        if taken:
+            if not _reports_of(taken, session):
+                raise TapReusedError(f"the removal {removal.removal_id} removed another row")
+            return RemovedSession(removal_id=removal.removal_id, facts=_sessions(taken))
         facts = journal.facts()
         leaving = {i: facts[i] for i in _places_of(facts, session)}
         if not leaving:
-            if _reports_of([k.fact for k in journal.removed_facts()], session):
-                return RemovedSession(removal_id=None, facts=[])
+            if _reports_of([k.fact for k in removals], session):
+                return RemovedSession(removal_id=removal.removal_id, facts=[])
             raise ReportedSessionNotFoundError(f"no water-polo session is listed for {session}")
-        removal_id = uuid.uuid4()
-        journal.remove_facts(leaving, dt.datetime.now().astimezone(), removal_id)
-    return RemovedSession(
-        removal_id=removal_id,
-        facts=[f for f in leaving.values() if isinstance(f, SessionFact)],
-    )
+        journal.remove_facts(leaving, dt.datetime.now().astimezone(), removal.removal_id)
+    return RemovedSession(removal_id=removal.removal_id, facts=_sessions(leaving.values()))
+
+
+def _sessions(facts: Iterable[Fact]) -> list[SessionFact]:
+    """Keep the reported sessions among facts.
+
+    Args:
+        facts: Facts.
+
+    Returns:
+        The sessions, in the order given.
+    """
+    return [f for f in facts if isinstance(f, SessionFact)]
 
 
 def restore_session(restore: SessionRestore) -> RestoredSession:
     """Record again every report a removal of a water-polo session took out.
 
-    Only a removal of a water-polo row can be undone, and only whole: sent twice, the
-    second records nothing. It is refused once the session would no longer be the one
-    removed: one of its reports was removed again since, or the reports recorded since
-    would join it, or take some of its reports away.
+    Only a removal of a water-polo row can be undone, and only whole: sent again, it
+    records nothing, even once a report of it was removed again since. It is refused
+    once the session would no longer be the one removed: the reports recorded since would
+    join it, or take some of its reports away.
 
     Args:
         restore: The removal.
@@ -347,11 +384,13 @@ def restore_session(restore: SessionRestore) -> RestoredSession:
             return RestoredSession(facts=[])
         latest = {k.fact: k.removal_id for k in removals}
         is_removed_again = any(latest[f] != restore.removal_id for f in facts)
+        if is_removed_again:
+            return RestoredSession(facts=[])
         is_partly_back = len(back) != len(facts)
-        if is_removed_again or is_partly_back or not _comes_back_whole(recorded, back):
+        if is_partly_back or not _comes_back_whole(recorded, back):
             raise JournalChangedError("the session changed since it was removed: list it again")
         journal.record_facts(back)
-    return RestoredSession(facts=[f for f in back if isinstance(f, SessionFact)])
+    return RestoredSession(facts=_sessions(back))
 
 
 def _comes_back_whole(recorded: Sequence[Fact], back: Sequence[Fact]) -> bool:

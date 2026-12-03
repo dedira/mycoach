@@ -7,14 +7,17 @@ from pathlib import Path
 
 import pytest
 import time_machine
+from pydantic import ValidationError
 
 from mycoach.application.history import activity_page
 from mycoach.application.training import every_session
 from mycoach.application.water_polo import (
+    MINUTES_PER_DAY,
     AddedSession,
     RemovedSession,
     SessionCorrection,
     SessionReference,
+    SessionRemoval,
     SessionRestore,
     add_session,
     correct_session,
@@ -44,6 +47,9 @@ SESSION = uuid.UUID("00000000-0000-4000-8000-0000000000a1")
 
 CORRECTION = uuid.UUID("00000000-0000-4000-8000-0000000000b1")
 """A correction of it."""
+
+REMOVAL = uuid.UUID("00000000-0000-4000-8000-0000000000c1")
+"""A removal of a row."""
 
 PRACTICE = AddedSession(
     session_id=SESSION,
@@ -82,6 +88,19 @@ def _water_polo() -> list[SessionLoad]:
         Their loads, oldest first.
     """
     return [s for s in every_session() if s.sport == Sport.WATER_POLO]
+
+
+def _removal(row: SessionReference, removal_id: uuid.UUID = REMOVAL) -> SessionRemoval:
+    """Write the removal of a row, as the table sends it.
+
+    Args:
+        row: The row.
+        removal_id: The identifier the table drew for it.
+
+    Returns:
+        The removal.
+    """
+    return SessionRemoval(removal_id=removal_id, session=row)
 
 
 def _tell_match(data_dir: Path, message_id: str = "message") -> None:
@@ -180,22 +199,43 @@ def test_undoing_a_removal_brings_the_correction_back_as_the_latest(data_dir: Pa
         SessionCorrection(correction_id=CORRECTION, session=row, duration_minutes=75, effort=7)
     )
 
-    removed = remove_session(row)
+    removed = remove_session(_removal(row))
     assert _water_polo() == []
-    assert remove_session(row) == RemovedSession(removal_id=None, facts=[])
-    assert removed.removal_id is not None
+    assert remove_session(_removal(row)) == removed
     restore = SessionRestore(removal_id=removed.removal_id)
     restored = restore_session(restore)
 
     assert len(restored.facts) == 2
     assert restore_session(restore).facts == []
+    assert remove_session(_removal(row)) == removed
     assert [s.systemic_load for s in _water_polo()] == [525]
+
+
+def test_a_row_another_removal_took_is_answered_without_removing(data_dir: Path) -> None:
+    """A second removal of the same row, as from another tab, has nothing to undo."""
+    add_session(PRACTICE)
+    row = SessionReference(session_id=SESSION, day=TUESDAY)
+    remove_session(_removal(row))
+
+    again = remove_session(_removal(row, CORRECTION))
+
+    assert again == RemovedSession(removal_id=CORRECTION, facts=[])
+
+
+def test_a_removal_identifier_names_one_row(data_dir: Path) -> None:
+    """The identifier of a removal never removes a second row."""
+    _tell_match(data_dir)
+    add_session(PRACTICE)
+    remove_session(_removal(TOLD))
+
+    with pytest.raises(TapReusedError):
+        remove_session(_removal(SessionReference(session_id=SESSION, day=TUESDAY)))
 
 
 def test_removing_a_row_never_listed_is_refused(data_dir: Path) -> None:
     """A removal names a session that exists, or that it already removed."""
     with pytest.raises(ReportedSessionNotFoundError):
-        remove_session(TOLD)
+        remove_session(_removal(TOLD))
 
 
 def test_undoing_a_removal_never_made_is_refused(data_dir: Path) -> None:
@@ -240,7 +280,7 @@ def test_removing_a_row_told_in_the_chat_takes_its_reports_without_sport(
     )
     LocalJournal(data_dir, WriteLock(data_dir)).record_facts([rated])
 
-    removed = remove_session(TOLD)
+    removed = remove_session(_removal(TOLD))
 
     assert len(removed.facts) == 2
     assert [s for s in every_session() if s.day == TUESDAY and s.activity_id is None] == []
@@ -249,10 +289,8 @@ def test_removing_a_row_told_in_the_chat_takes_its_reports_without_sport(
 def test_undo_is_refused_once_the_session_was_told_again(data_dir: Path) -> None:
     """A report told after the removal is never overtaken by the older ones."""
     _tell_match(data_dir)
-    removed = remove_session(TOLD)
+    removed = remove_session(_removal(TOLD))
     _tell_match(data_dir, "later message")
-
-    assert removed.removal_id is not None
 
     with pytest.raises(JournalChangedError):
         restore_session(SessionRestore(removal_id=removed.removal_id))
@@ -261,16 +299,14 @@ def test_undo_is_refused_once_the_session_was_told_again(data_dir: Path) -> None
 def test_a_report_removed_again_elsewhere_never_comes_back(data_dir: Path) -> None:
     """Undo sent again after the report left through the facts page records nothing."""
     add_session(PRACTICE)
-    removed = remove_session(SessionReference(session_id=SESSION, day=TUESDAY))
-    assert removed.removal_id is not None
+    removed = remove_session(_removal(SessionReference(session_id=SESSION, day=TUESDAY)))
     restore = SessionRestore(removal_id=removed.removal_id)
     restore_session(restore)
     journal = LocalJournal(data_dir, WriteLock(data_dir))
     (report,) = removed.facts
     journal.remove_facts({journal.facts().index(report): report}, dt.datetime.now().astimezone())
 
-    with pytest.raises(JournalChangedError):
-        restore_session(restore)
+    assert restore_session(restore).facts == []
     assert _water_polo() == []
 
 
@@ -279,8 +315,7 @@ def test_undo_is_refused_once_a_report_without_sport_would_join_the_session(
 ) -> None:
     """A report told since the removal never changes the session brought back."""
     _tell_match(data_dir)
-    removed = remove_session(TOLD)
-    assert removed.removal_id is not None
+    removed = remove_session(_removal(TOLD))
     rated = SessionFact(
         message_id="rating",
         status=SessionStatus.REPORTED,
@@ -296,3 +331,11 @@ def test_undo_is_refused_once_a_report_without_sport_would_join_the_session(
 
     with pytest.raises(JournalChangedError):
         restore_session(SessionRestore(removal_id=removed.removal_id))
+
+
+def test_a_session_longer_than_a_day_is_refused() -> None:
+    """A duration no session can have is a typo, refused before anything is recorded."""
+    with pytest.raises(ValidationError):
+        AddedSession.model_validate(
+            PRACTICE.model_dump() | {"duration_minutes": MINUTES_PER_DAY + 1}
+        )

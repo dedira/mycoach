@@ -1137,13 +1137,13 @@
     "/api/v1/water-polo/removals": {
       "post": {
         "summary": "Remove Water Polo Session",
-        "description": "Remove a listed water-polo session with every report of it, until it is brought back.\n\nArgs:\n    session: The row.\n\nReturns:\n    The reports removed; sent twice, the second removes nothing.",
+        "description": "Remove a listed water-polo session with every report of it, until it is brought back.\n\nArgs:\n    removal: The removal and its row.\n\nReturns:\n    The reports removed; sent again, it removes nothing and answers the same.",
         "operationId": "remove_water_polo_session",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SessionReference"
+                "$ref": "#/components/schemas/SessionRemoval"
               }
             }
           },
@@ -1170,8 +1170,18 @@
               }
             }
           },
+          "409": {
+            "description": "The identifier already removed another row",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "422": {
-            "description": "The body names no session",
+            "description": "The body names no removal or no session",
             "content": {
               "application/json": {
                 "schema": {
@@ -2237,6 +2247,7 @@
           },
           "duration_minutes": {
             "type": "integer",
+            "maximum": 1440.0,
             "exclusiveMinimum": 0.0,
             "title": "Duration Minutes"
           },
@@ -2257,7 +2268,7 @@
           "effort"
         ],
         "title": "AddedSession",
-        "description": "A water-polo session the athlete adds from the activities table.\n\nAttributes:\n    session_id: Identifier the client draws for the session, the same when it sends\n        it again.\n    day: The day it was played, today or before.\n    water_polo_kind: A practice or a match.\n    duration_minutes: How long it lasted.\n    effort: The effort the athlete gives it, from 1 to 10."
+        "description": "A water-polo session the athlete adds from the activities table.\n\nAttributes:\n    session_id: Identifier the client draws for the session, the same when it sends\n        it again.\n    day: The day it was played, today or before.\n    water_polo_kind: A practice or a match.\n    duration_minutes: How long it lasted, a day at most.\n    effort: The effort the athlete gives it, from 1 to 10."
       },
       "AnnouncedToday": {
         "properties": {
@@ -4810,15 +4821,8 @@
       "RemovedSession": {
         "properties": {
           "removal_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
+            "format": "uuid",
             "title": "Removal Id"
           },
           "facts": {
@@ -4835,7 +4839,7 @@
           "facts"
         ],
         "title": "RemovedSession",
-        "description": "The reports of a water-polo session removed from the activities table.\n\nAttributes:\n    removal_id: The removal, named to undo it; None when the reports had already left.\n    facts: The reports removed, in journal order; empty when they had already left."
+        "description": "The reports of a water-polo session removed from the activities table.\n\nAttributes:\n    removal_id: The removal, named to undo it.\n    facts: The reports it removed, in journal order; empty when another removal had\n        already taken them."
       },
       "Restore": {
         "properties": {
@@ -5024,6 +5028,7 @@
           },
           "duration_minutes": {
             "type": "integer",
+            "maximum": 1440.0,
             "exclusiveMinimum": 0.0,
             "title": "Duration Minutes"
           },
@@ -5421,6 +5426,26 @@
         ],
         "title": "SessionReference",
         "description": "A water-polo row of the activities table, as listed.\n\nAttributes:\n    session_id: The session added from the table, None for one told in the chat.\n    day: Its day."
+      },
+      "SessionRemoval": {
+        "properties": {
+          "removal_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Removal Id"
+          },
+          "session": {
+            "$ref": "#/components/schemas/SessionReference"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "removal_id",
+          "session"
+        ],
+        "title": "SessionRemoval",
+        "description": "The removal of a listed water-polo session.\n\nAttributes:\n    removal_id: Identifier the client draws for the removal, the same when it sends\n        it again; its Undo names it.\n    session: The row removed."
       },
       "SessionRestore": {
         "properties": {

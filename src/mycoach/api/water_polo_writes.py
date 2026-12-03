@@ -17,7 +17,7 @@ from mycoach.application.water_polo import (
     RemovedSession,
     RestoredSession,
     SessionCorrection,
-    SessionReference,
+    SessionRemoval,
     SessionRestore,
     add_session,
     correct_session,
@@ -60,7 +60,8 @@ CORRECTION_ERRORS = problems(
 
 REMOVAL_ERRORS = problems(
     NOT_LISTED,
-    (HTTPStatus.UNPROCESSABLE_ENTITY, "The body names no session"),
+    (HTTPStatus.CONFLICT, "The identifier already removed another row"),
+    (HTTPStatus.UNPROCESSABLE_ENTITY, "The body names no removal or no session"),
     BUSY,
     FAILED,
 )
@@ -138,16 +139,16 @@ def correct_water_polo_session(correction: SessionCorrection) -> RecordedReport:
     return correct_session(correction)
 
 
-def remove_water_polo_session(session: SessionReference) -> RemovedSession:
+def remove_water_polo_session(removal: SessionRemoval) -> RemovedSession:
     """Remove a listed water-polo session with every report of it, until it is brought back.
 
     Args:
-        session: The row.
+        removal: The removal and its row.
 
     Returns:
-        The reports removed; sent twice, the second removes nothing.
+        The reports removed; sent again, it removes nothing and answers the same.
     """
-    return remove_session(session)
+    return remove_session(removal)
 
 
 def restore_water_polo_session(restore: SessionRestore) -> RestoredSession:

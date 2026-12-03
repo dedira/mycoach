@@ -526,10 +526,10 @@ export interface paths {
          * @description Remove a listed water-polo session with every report of it, until it is brought back.
          *
          *     Args:
-         *         session: The row.
+         *         removal: The removal and its row.
          *
          *     Returns:
-         *         The reports removed; sent twice, the second removes nothing.
+         *         The reports removed; sent again, it removes nothing and answers the same.
          */
         post: operations["remove_water_polo_session"];
         delete?: never;
@@ -994,7 +994,7 @@ export interface components {
          *             it again.
          *         day: The day it was played, today or before.
          *         water_polo_kind: A practice or a match.
-         *         duration_minutes: How long it lasted.
+         *         duration_minutes: How long it lasted, a day at most.
          *         effort: The effort the athlete gives it, from 1 to 10.
          */
         AddedSession: {
@@ -2317,12 +2317,16 @@ export interface components {
          * @description The reports of a water-polo session removed from the activities table.
          *
          *     Attributes:
-         *         removal_id: The removal, named to undo it; None when the reports had already left.
-         *         facts: The reports removed, in journal order; empty when they had already left.
+         *         removal_id: The removal, named to undo it.
+         *         facts: The reports it removed, in journal order; empty when another removal had
+         *             already taken them.
          */
         RemovedSession: {
-            /** Removal Id */
-            removal_id: string | null;
+            /**
+             * Removal Id
+             * Format: uuid
+             */
+            removal_id: string;
             /** Facts */
             facts: components["schemas"]["SessionFact"][];
         };
@@ -2591,6 +2595,23 @@ export interface components {
              * Format: date
              */
             day: string;
+        };
+        /**
+         * SessionRemoval
+         * @description The removal of a listed water-polo session.
+         *
+         *     Attributes:
+         *         removal_id: Identifier the client draws for the removal, the same when it sends
+         *             it again; its Undo names it.
+         *         session: The row removed.
+         */
+        SessionRemoval: {
+            /**
+             * Removal Id
+             * Format: uuid
+             */
+            removal_id: string;
+            session: components["schemas"]["SessionReference"];
         };
         /**
          * SessionRestore
@@ -4208,7 +4229,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SessionReference"];
+                "application/json": components["schemas"]["SessionRemoval"];
             };
         };
         responses: {
@@ -4230,7 +4251,16 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The body names no session */
+            /** @description The identifier already removed another row */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body names no removal or no session */
             422: {
                 headers: {
                     [name: string]: unknown;
