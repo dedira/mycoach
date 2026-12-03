@@ -1239,6 +1239,16 @@
               }
             }
           },
+          "409": {
+            "description": "The session was reported again since its removal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "422": {
             "description": "The body holds no report",
             "content": {

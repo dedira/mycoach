@@ -68,6 +68,7 @@ REMOVAL_ERRORS = problems(
 
 RESTORE_ERRORS = problems(
     (HTTPStatus.NOT_FOUND, "A report to bring back was never removed"),
+    (HTTPStatus.CONFLICT, "The session was reported again since its removal"),
     (HTTPStatus.UNPROCESSABLE_ENTITY, "The body holds no report"),
     BUSY,
     FAILED,
