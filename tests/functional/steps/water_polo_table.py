@@ -19,15 +19,12 @@ from mycoach.application.settings import write_lock
 from mycoach.facts import Intensity, SessionFact, SessionStatus, Sport, WaterPoloKind
 from mycoach.journal import LocalJournal
 from tests.fixtures.simulated_mistral import SimulatedMistral
-from tests.functional.product import LOAD, Product
+from tests.functional.product import LOAD, WATER_POLO_SESSIONS, Product
 
 BUILT_SCENARIOS = frozenset(
     {"AC-324", "AC-325", "AC-327", "AC-328", "AC-329", "AC-330", "AC-332", "AC-333"}
 )
 """Scenarios of the feature whose behaviour is fully built and verified here."""
-
-SESSIONS = "/water-polo/sessions"
-"""Route adding a water-polo session."""
 
 WEEKDAYS = {name: place for place, name in enumerate(calendar.day_name)}
 """Place in the week of each day a scenario may name, Monday first."""
@@ -110,7 +107,7 @@ def _add_through_api(product: Product, minutes: int, effort: int, day: str) -> N
         day: The day named.
     """
     product.post(
-        SESSIONS,
+        WATER_POLO_SESSIONS,
         {
             "session_id": str(uuid.uuid4()),
             "day": _day(day).isoformat(),

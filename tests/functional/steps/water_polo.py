@@ -21,13 +21,10 @@ from mycoach.application.settings import write_lock
 from mycoach.facts import Sport, WaterPoloKind
 from mycoach.journal import LocalJournal
 from tests.fixtures.simulated_mistral import SimulatedMistral
-from tests.functional.product import LOAD, Product
+from tests.functional.product import LOAD, WATER_POLO_SESSIONS, Product
 
 BUILT_SCENARIOS = frozenset({"AC-326", "AC-331"})
 """Scenarios of the feature whose behaviour is fully built and verified here."""
-
-SESSIONS = "/water-polo/sessions"
-"""Route adding a water-polo session."""
 
 ACTIVITIES = "/activities"
 """Route of the activities table, with the water-polo sessions of its page."""
@@ -86,7 +83,7 @@ def _send(product: Product, body: dict[str, Any], answers: list[dict[str, Any]])
         body: The session.
         answers: Where the answer is kept.
     """
-    answer = product.client.post(f"{API_PREFIX}{SESSIONS}", json=body)
+    answer = product.client.post(f"{API_PREFIX}{WATER_POLO_SESSIONS}", json=body)
     answers.append({"status": answer.status_code, "body": answer.json()})
 
 
