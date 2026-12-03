@@ -22,6 +22,9 @@ function openDaily(): void {
   render(<App retryDelayMs={0} />);
 }
 
+/** The removal the API names when a session is removed. */
+const REMOVAL = "7d1e2f3a-4b5c-4d6e-8f70-81a2b3c4d5e6";
+
 describe("WaterPolo", () => {
   afterEach(() => {
     vi.useRealTimers();
@@ -61,6 +64,38 @@ describe("WaterPolo", () => {
     expect(sent).toEqual([
       expect.objectContaining({ water_polo_kind: "practice", duration_minutes: 80, effort: 6 }),
     ]);
+  });
+
+  it("sends a session again under its identifier while its values are unchanged", async () => {
+    const sent: { session_id: string }[] = [];
+    apiServer.use(
+      http.get("/api/v1/activities", () =>
+        HttpResponse.json(activityPage([listedActivity()], { water_polo_minutes: 90 })),
+      ),
+      http.post("/api/v1/water-polo/sessions", async ({ request }) => {
+        sent.push((await request.json()) as { session_id: string });
+        return sent.length === 1
+          ? HttpResponse.json({ kind: "failed", detail: "lost" }, { status: 503 })
+          : HttpResponse.json({ fact: waterPoloReport(), recorded: false });
+      }),
+    );
+
+    openDaily();
+    fireEvent.click(await screen.findByRole("button", { name: "Add a water-polo session" }));
+    const form = screen.getByRole("form", { name: "Add a water-polo session" });
+    fireEvent.click(within(form).getByRole("button", { name: /^Effort 6 of 10/ }));
+    fireEvent.click(within(form).getByRole("button", { name: "Save" }));
+    await waitFor(() => {
+      expect(sent).toHaveLength(1);
+    });
+    fireEvent.click(within(form).getByRole("button", { name: "Practice" }));
+    fireEvent.click(within(form).getByRole("button", { name: /^Effort 6 of 10/ }));
+    fireEvent.click(await within(form).findByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(sent).toHaveLength(2);
+    });
+    expect(sent[1]?.session_id).toBe(sent[0]?.session_id);
   });
 
   it("starts with an empty duration when no session has one", async () => {
@@ -122,7 +157,7 @@ describe("WaterPolo", () => {
       http.post("/api/v1/water-polo/removals", () => {
         asked.removals += 1;
         isListed = false;
-        return HttpResponse.json({ facts: [waterPoloReport()] });
+        return HttpResponse.json({ removal_id: REMOVAL, facts: [waterPoloReport()] });
       }),
       http.post("/api/v1/water-polo/restores", async ({ request }) => {
         asked.restored.push(await request.json());
@@ -134,10 +169,10 @@ describe("WaterPolo", () => {
     openDaily();
     fireEvent.click(await screen.findByRole("button", { name: /^Remove Water-polo practice, / }));
     const said = await screen.findByText(/^Removed Water-polo practice, /);
-    fireEvent.click(within(said).getByRole("button", { name: "Undo" }));
+    fireEvent.click(within(said).getByRole("button", { name: /^Undo the removal of / }));
 
     await waitFor(() => {
-      expect(asked.restored).toEqual([{ facts: [waterPoloReport()] }]);
+      expect(asked.restored).toEqual([{ removal_id: REMOVAL }]);
     });
     expect(await screen.findByRole("button", { name: PRACTICE_BADGE })).toBeVisible();
     expect(asked.removals).toBe(1);
@@ -149,7 +184,7 @@ describe("WaterPolo", () => {
         HttpResponse.json(activityPage([], { water_polo: [listedWaterPolo()] })),
       ),
       http.post("/api/v1/water-polo/removals", () =>
-        HttpResponse.json({ facts: [waterPoloReport()] }),
+        HttpResponse.json({ removal_id: REMOVAL, facts: [waterPoloReport()] }),
       ),
     );
     vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -166,7 +201,7 @@ describe("WaterPolo", () => {
     });
   });
 
-  it("gives a second removal its own time to undo", async () => {
+  it("keeps the Undo of each removal for its own time", async () => {
     const match = listedWaterPolo({
       session_id: null,
       water_polo_kind: "match",
@@ -177,7 +212,7 @@ describe("WaterPolo", () => {
         HttpResponse.json(activityPage([], { water_polo: [match, listedWaterPolo()] })),
       ),
       http.post("/api/v1/water-polo/removals", () =>
-        HttpResponse.json({ facts: [waterPoloReport()] }),
+        HttpResponse.json({ removal_id: crypto.randomUUID(), facts: [waterPoloReport()] }),
       ),
     );
     vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -190,10 +225,14 @@ describe("WaterPolo", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: /^Remove Water-polo match, / }));
     await screen.findByText(/^Removed Water-polo match, /);
+    expect(screen.getByText(/^Removed Water-polo practice, /)).toBeVisible();
     act(() => {
       vi.advanceTimersByTime(UNDO_MS / 2);
     });
 
+    await waitFor(() => {
+      expect(screen.queryByText(/^Removed Water-polo practice, /)).toBeNull();
+    });
     expect(screen.getByText(/^Removed Water-polo match, /)).toBeVisible();
   });
 });

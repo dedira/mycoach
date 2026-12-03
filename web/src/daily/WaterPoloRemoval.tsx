@@ -1,43 +1,28 @@
 /**
  * Removing a water-polo session from the activities table, and undoing it at once: the
  * trash button of its row, and the line that says what was removed with its Undo button.
- * The server moves every report of the session to the removed facts, and Undo sends them
- * back to be recorded again, in their order.
+ * The server moves every report of the session to the removed facts under the identifier
+ * of the removal, and Undo names that removal to record them again, in their order.
  */
-import { useIsMutating } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import { useEffect } from "react";
 
 import { api, WATER_POLO_REMOVALS_PATH, WATER_POLO_RESTORES_PATH } from "@/api/client";
-import { newClientId } from "@/api/clientId";
 import type { components } from "@/api/schema";
 import { ProblemMessage } from "@/components/ProblemMessage";
 import { Button } from "@/components/ui/button";
 
-import { UNDO_MS } from "./ActivityRemoval";
+import { UNDO_MS, useIsUndoing } from "./ActivityRemoval";
 import { useReadAgainAfterWaterPolo } from "./waterPoloReads";
 
 type ListedWaterPolo = components["schemas"]["ListedWaterPolo"];
-type SessionFact = components["schemas"]["SessionFact"];
 
 /** A water-polo session just removed, as the table says it. */
 export interface RemovedWaterPolo {
-  /** Names this removal among the others, so its Undo line starts afresh. */
-  readonly key: string;
+  /** The removal, as the server named it, which Undo names to bring the session back. */
+  readonly removalId: string;
   /** Its name and day, as the table describes it. */
   readonly label: string;
-  /** The reports that left with it, sent back on Undo. */
-  readonly facts: readonly SessionFact[];
-}
-
-/**
- * Tell whether an Undo of a water-polo session is on its way, so no other row is removed
- * meanwhile.
- *
- * @returns True while a removed session is being brought back.
- */
-export function useIsUndoingWaterPolo(): boolean {
-  return useIsMutating({ mutationKey: ["post", WATER_POLO_RESTORES_PATH] }) > 0;
 }
 
 /**
@@ -62,16 +47,16 @@ export function RemoveWaterPolo({
   readonly onRemoved: (removed: RemovedWaterPolo) => void;
 }) {
   const readAgain = useReadAgainAfterWaterPolo();
-  const isUndoing = useIsUndoingWaterPolo();
+  const isUndoing = useIsUndoing();
   const remove = api.useMutation("post", WATER_POLO_REMOVALS_PATH, {
     /**
      * Offer Undo for the reports that left with the session.
      *
-     * @param answer - The reports removed, none when they had left already.
+     * @param answer - The removal, unnamed when the reports had left already.
      */
     onSuccess: (answer) => {
-      if (answer.facts.length > 0) {
-        onRemoved({ key: newClientId(), label, facts: answer.facts });
+      if (answer.removal_id !== null) {
+        onRemoved({ removalId: answer.removal_id, label });
       }
     },
     onSettled: readAgain,
@@ -117,7 +102,7 @@ export function UndoWaterPoloRemoval({
     },
     onSettled: readAgain,
   });
-  const isUndoing = restore.isPending || restore.isError;
+  const isUndoing = restore.isPending;
   useEffect(() => {
     if (isUndoing) {
       return undefined;
@@ -135,9 +120,10 @@ export function UndoWaterPoloRemoval({
       <Button
         variant="outline"
         size="sm"
+        aria-label={`Undo the removal of ${removed.label}`}
         disabled={restore.isPending}
         onClick={() => {
-          restore.mutate({ body: { facts: [...removed.facts] } });
+          restore.mutate({ body: { removal_id: removed.removalId } });
         }}
       >
         Undo

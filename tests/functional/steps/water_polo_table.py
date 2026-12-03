@@ -6,6 +6,7 @@ ones on or before today, so every session is in the past, as the form requires. 
 model is replaced at its real address, to show that no request reaches it.
 """
 
+import calendar
 import datetime as dt
 import re
 import uuid
@@ -26,8 +27,8 @@ BUILT_SCENARIOS = frozenset({"AC-324", "AC-325", "AC-327", "AC-328", "AC-329", "
 SESSIONS = "/water-polo/sessions"
 """Route adding a water-polo session."""
 
-WEEKDAYS = {"Monday": 0, "Tuesday": 1, "Wednesday": 2, "Thursday": 3, "Friday": 4}
-"""Place in the week of each day a scenario names."""
+WEEKDAYS = {name: place for place, name in enumerate(calendar.day_name)}
+"""Place in the week of each day a scenario may name, Monday first."""
 
 SAVED_TIMEOUT_MS = 10_000
 """Longest wait for the daily view to say a session is saved."""

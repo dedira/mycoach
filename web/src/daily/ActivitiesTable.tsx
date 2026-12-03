@@ -34,10 +34,10 @@ import { formatDay, formatKilometres, formatMinutes, formatShortDay } from "@/fo
 import { cn } from "@/lib/utils";
 
 import { type Removed, RemoveActivity, UndoRemoval, useIsUndoing } from "./ActivityRemoval";
-import { bandOf, RATED } from "./effortBands";
+import { bandOf, RATED, UNKNOWN_LOOK } from "./effortBands";
 import { tableRows } from "./tableRows";
 import { AddWaterPolo, WaterPoloRow } from "./WaterPolo";
-import { type RemovedWaterPolo, UndoWaterPoloRemoval } from "./WaterPoloRemoval";
+import { useWaterPoloLines } from "./WaterPoloLines";
 
 type ListedActivity = components["schemas"]["ListedActivity"];
 type EffortRange = components["schemas"]["EffortRange"];
@@ -99,9 +99,6 @@ const SOURCE_LEGEND: readonly { readonly name: string; readonly icon: ReactNode 
   { name: "Rated by you", icon: SOURCE_ICONS.rated },
 ];
 
-/** The look of the badge of an unknown effort. */
-const UNKNOWN_LOOK = "border border-dashed border-zinc-400 bg-muted text-muted-foreground";
-
 /** Said of an activity the platform gave no name. */
 const NO_NAME = "no name";
 
@@ -161,11 +158,7 @@ export function ActivitiesTable() {
   const [isSending, setSending] = useState(false);
   const [unanswered, setUnanswered] = useState<Readonly<Record<string, UnansweredTap>>>({});
   const [removed, setRemoved] = useState<Removed | null>(null);
-  const [waterPoloSaved, setWaterPoloSaved] = useState<string | null>(null);
-  const [removedWaterPolo, setRemovedWaterPolo] = useState<RemovedWaterPolo | null>(null);
-  const forgetRemovedWaterPolo = useCallback((gone: RemovedWaterPolo) => {
-    setRemovedWaterPolo((shown) => (shown === gone ? null : shown));
-  }, []);
+  const lines = useWaterPoloLines();
   const forgetRemoved = useCallback((activityId: string) => {
     setRemoved((shown) => (shown?.activityId === activityId ? null : shown));
   }, []);
@@ -186,6 +179,7 @@ export function ActivitiesTable() {
   function turnTo(next: number): void {
     setOpenId(null);
     setSaved(null);
+    lines.clear();
     setPage(next);
   }
   const isLast = data === undefined || page >= data.page_count || isSending;
@@ -216,25 +210,14 @@ export function ActivitiesTable() {
       {removed !== null && (
         <UndoRemoval key={removed.activityId} removed={removed} onDone={forgetRemoved} />
       )}
-      {waterPoloSaved !== null && (
-        <span role="status" className="text-xs font-medium text-zinc-700">
-          {waterPoloSaved}
-        </span>
-      )}
-      {removedWaterPolo !== null && (
-        <UndoWaterPoloRemoval
-          key={removedWaterPolo.key}
-          removed={removedWaterPolo}
-          onDone={forgetRemovedWaterPolo}
-        />
-      )}
+      {lines.lines}
       {data !== undefined && (
         <AddWaterPolo
           minutes={data.water_polo_minutes}
           ranges={data.effort_bands}
           onSaved={(said) => {
             setSaved(null);
-            setWaterPoloSaved(said);
+            lines.saved(said);
           }}
         />
       )}
@@ -275,12 +258,11 @@ export function ActivitiesTable() {
                     disabled={isSending}
                     onRemoved={(gone) => {
                       setSaved(null);
-                      setWaterPoloSaved(null);
-                      setRemovedWaterPolo(gone);
+                      lines.removed(gone);
                     }}
                     onSaved={(said) => {
                       setSaved(null);
-                      setWaterPoloSaved(said);
+                      lines.saved(said);
                     }}
                   />
                 ) : (
@@ -297,20 +279,20 @@ export function ActivitiesTable() {
                     }}
                     onToggle={() => {
                       setSaved(null);
-                      setWaterPoloSaved(null);
+                      lines.clear();
                       setOpenId(openId === activity.activity_id ? null : activity.activity_id);
                     }}
                     onSending={setSending}
                     onRemoved={(gone) => {
                       setSaved(null);
-                      setWaterPoloSaved(null);
+                      lines.clear();
                       setOpenId(null);
                       keepUnanswered(gone.activityId, null);
                       setRemoved(gone);
                     }}
                     onSaved={(effort) => {
                       setOpenId((open) => (open === activity.activity_id ? null : open));
-                      setWaterPoloSaved(null);
+                      lines.clear();
                       setSaved({ activity: describe(activity), effort });
                     }}
                   />

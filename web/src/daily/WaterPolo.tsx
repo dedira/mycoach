@@ -9,7 +9,6 @@ import { Minus, Pencil, Plus } from "lucide-react";
 import { useState } from "react";
 
 import { api, WATER_POLO_CORRECTIONS_PATH, WATER_POLO_SESSIONS_PATH } from "@/api/client";
-import { newClientId } from "@/api/clientId";
 import type { components } from "@/api/schema";
 import { OUTLINES, SOLIDS, TINTS, TONE_LABELS } from "@/components/EffortBadge";
 import { ProblemMessage } from "@/components/ProblemMessage";
@@ -18,7 +17,8 @@ import { Button } from "@/components/ui/button";
 import { formatDay, formatMinutes, formatShortDay } from "@/format";
 import { cn } from "@/lib/utils";
 
-import { bandOf, RATED } from "./effortBands";
+import { bandOf, RATED, UNKNOWN_LOOK } from "./effortBands";
+import { useSendIdentifier } from "./sendIdentifier";
 import { ISO_DAY_LENGTH } from "./tableRows";
 import { type RemovedWaterPolo, RemoveWaterPolo } from "./WaterPoloRemoval";
 import { useReadAgainAfterWaterPolo } from "./waterPoloReads";
@@ -33,17 +33,20 @@ export const DURATION_STEP = 5;
 /** The shortest duration the minus button reaches. */
 const SHORTEST = DURATION_STEP;
 
-/** The kind a new session starts as. */
+/** A water-polo practice, the kind a new session starts as. */
 const PRACTICE: WaterPoloKind = "practice";
 
-/** The kinds the form offers, in order, with their names. */
-const KINDS: readonly { readonly kind: WaterPoloKind; readonly name: string }[] = [
-  { kind: PRACTICE, name: "Practice" },
-  { kind: "match", name: "Match" },
-];
+/** A water-polo match. */
+const MATCH: WaterPoloKind = "match";
 
-/** The look of the badge of an unknown effort. */
-const UNKNOWN_LOOK = "border border-dashed border-zinc-400 bg-muted text-muted-foreground";
+/** Each kind's name, in the order the form offers them. */
+const KIND_NAMES: Readonly<Record<WaterPoloKind, string>> = {
+  [PRACTICE]: "Practice",
+  [MATCH]: "Match",
+};
+
+/** The kinds the form offers, in order, with their names. */
+const KINDS = [PRACTICE, MATCH].map((kind) => ({ kind, name: KIND_NAMES[kind] }));
 
 /**
  * Name a water-polo session by its kind.
@@ -55,7 +58,7 @@ export function waterPoloName(kind: WaterPoloKind | null): string {
   if (kind === null) {
     return "Water-polo";
   }
-  return kind === PRACTICE ? "Water-polo practice" : "Water-polo match";
+  return `Water-polo ${KIND_NAMES[kind].toLowerCase()}`;
 }
 
 /**
@@ -268,22 +271,12 @@ function WaterPoloForm({
   readonly onClose: (said: string | null) => void;
 }) {
   const readAgain = useReadAgainAfterWaterPolo();
-  const [sessionId, setSessionId] = useState(newClientId);
+  const identifierOf = useSendIdentifier();
   const [day, setDay] = useState(today);
   const [kind, setKind] = useState<WaterPoloKind>(PRACTICE);
   const [duration, setDuration] = useState<number | null>(minutes);
   const [effort, setEffort] = useState<number | null>(null);
 
-  /**
-   * Change the form, under a new identifier: a send that failed before stays the same
-   * session only while the athlete sends it unchanged.
-   *
-   * @param change - The change.
-   */
-  function edit(change: () => void): void {
-    change();
-    setSessionId(newClientId());
-  }
   const add = api.useMutation("post", WATER_POLO_SESSIONS_PATH, {
     /**
      * Close the form, saying what was saved.
@@ -309,15 +302,8 @@ function WaterPoloForm({
       onSubmit={(event) => {
         event.preventDefault();
         if (duration !== null && effort !== null) {
-          add.mutate({
-            body: {
-              session_id: sessionId,
-              day,
-              water_polo_kind: kind,
-              duration_minutes: duration,
-              effort,
-            },
-          });
+          const values = { day, water_polo_kind: kind, duration_minutes: duration, effort };
+          add.mutate({ body: { session_id: identifierOf(values), ...values } });
         }
       }}
     >
@@ -330,9 +316,7 @@ function WaterPoloForm({
             max={today()}
             disabled={add.isPending}
             onChange={(event) => {
-              edit(() => {
-                setDay(event.target.value);
-              });
+              setDay(event.target.value);
             }}
             className="h-8 rounded-md border border-border bg-card px-2 text-[13px]"
           />
@@ -347,9 +331,7 @@ function WaterPoloForm({
               aria-pressed={item.kind === kind}
               disabled={add.isPending}
               onClick={() => {
-                edit(() => {
-                  setKind(item.kind);
-                });
+                setKind(item.kind);
               }}
             >
               {item.name}
@@ -359,9 +341,7 @@ function WaterPoloForm({
         <DurationStepper
           minutes={duration}
           onChange={(next) => {
-            edit(() => {
-              setDuration(next);
-            });
+            setDuration(next);
           }}
           disabled={add.isPending}
         />
@@ -371,9 +351,7 @@ function WaterPoloForm({
         picked={effort}
         ranges={ranges}
         onPick={(next) => {
-          edit(() => {
-            setEffort(next);
-          });
+          setEffort(next);
         }}
         disabled={add.isPending}
       />
@@ -521,22 +499,12 @@ function WaterPoloCorrection({
   readonly onClose: (said: string | null) => void;
 }) {
   const readAgain = useReadAgainAfterWaterPolo();
-  const [correctionId, setCorrectionId] = useState(newClientId);
+  const identifierOf = useSendIdentifier();
   const [duration, setDuration] = useState<number | null>(
     session.duration_minutes === null ? null : Math.round(session.duration_minutes),
   );
   const [effort, setEffort] = useState<number | null>(session.effort);
 
-  /**
-   * Change the correction, under a new identifier: a send that failed before stays the
-   * same correction only while the athlete sends it unchanged.
-   *
-   * @param change - The change.
-   */
-  function edit(change: () => void): void {
-    change();
-    setCorrectionId(newClientId());
-  }
   const correct = api.useMutation("post", WATER_POLO_CORRECTIONS_PATH, {
     /**
      * Close the editor, saying what was saved.
@@ -557,9 +525,7 @@ function WaterPoloCorrection({
       <DurationStepper
         minutes={duration}
         onChange={(next) => {
-          edit(() => {
-            setDuration(next);
-          });
+          setDuration(next);
         }}
         disabled={correct.isPending}
       />
@@ -568,9 +534,7 @@ function WaterPoloCorrection({
         picked={effort}
         ranges={ranges}
         onPick={(next) => {
-          edit(() => {
-            setEffort(next);
-          });
+          setEffort(next);
         }}
         disabled={correct.isPending}
       />
@@ -580,14 +544,12 @@ function WaterPoloCorrection({
           disabled={!isComplete || correct.isPending}
           onClick={() => {
             if (duration !== null && effort !== null) {
-              correct.mutate({
-                body: {
-                  correction_id: correctionId,
-                  session: { session_id: session.session_id, day: session.day },
-                  duration_minutes: duration,
-                  effort,
-                },
-              });
+              const values = {
+                session: { session_id: session.session_id, day: session.day },
+                duration_minutes: duration,
+                effort,
+              };
+              correct.mutate({ body: { correction_id: identifierOf(values), ...values } });
             }
           }}
         >
