@@ -24,8 +24,8 @@ from mycoach.activities import SportFamily
 from mycoach.constraints import AthleteConstraints, CommitmentKind, Slot
 from mycoach.days import DAYS_IN_WEEK, WEEKDAY_ORDER, Weekday
 from mycoach.facts import Intensity, Sport
-from mycoach.load import FACT_SPORT_FAMILIES
 from mycoach.planning_rules import Zone
+from mycoach.report_matching import FACT_SPORT_FAMILIES
 
 
 class EnergySystem(StrEnum):

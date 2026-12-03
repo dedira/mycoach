@@ -22,7 +22,7 @@ from mycoach.application.training import recorded_activities
 from mycoach.errors import ActivityNotFoundError
 from mycoach.facts import Fact
 from mycoach.journal import LocalJournal
-from mycoach.load import reports_reaching
+from mycoach.report_matching import reports_reaching
 from mycoach.sources.garmin_personal_api import SOURCE_NAME
 from mycoach.store import LocalActivityStore, RemovedDocument
 

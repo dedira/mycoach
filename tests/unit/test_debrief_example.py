@@ -27,6 +27,8 @@ def _session(family: SportFamily) -> SessionLoad:
         is_run=False,
         origin=LoadOrigin.RECORDED,
         activity_id="1",
+        session_id=None,
+        water_polo_kind=None,
         duration_minutes=45,
         effort=None,
         effort_source=EffortSource.UNKNOWN,

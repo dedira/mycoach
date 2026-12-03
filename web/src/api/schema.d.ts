@@ -460,6 +460,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/water-polo/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Water Polo Session
+         * @description Record a water-polo practice or match the athlete adds, without a model.
+         *
+         *     Args:
+         *         added: The session.
+         *
+         *     Returns:
+         *         The report recorded, or the one the same session recorded before.
+         */
+        post: operations["add_water_polo_session"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/water-polo/corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Correct Water Polo Session
+         * @description Record a new duration and effort for a listed water-polo session, without a model.
+         *
+         *     Args:
+         *         correction: The correction.
+         *
+         *     Returns:
+         *         The report recorded, or the one the same correction recorded before.
+         */
+        post: operations["correct_water_polo_session"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/water-polo/removals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove Water Polo Session
+         * @description Remove a listed water-polo session with every report of it, until it is brought back.
+         *
+         *     Args:
+         *         removal: The removal and its row.
+         *
+         *     Returns:
+         *         The reports removed; sent again, it removes nothing and answers the same.
+         */
+        post: operations["remove_water_polo_session"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/water-polo/restores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore Water Polo Session
+         * @description Bring a removed water-polo session back, with the reports its removal took out.
+         *
+         *     Args:
+         *         restore: The removal, as its answer named it.
+         *
+         *     Returns:
+         *         The reports recorded again; sent twice, the second records nothing.
+         */
+        post: operations["restore_water_polo_session"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/week-proposals": {
         parameters: {
             query?: never;
@@ -856,6 +960,12 @@ export interface components {
          *         first_day: Day of the oldest recorded activity, None when there is none.
          *         effort_bands: The efforts of the 0 to 10 scale each level covers, so a client
          *             shows an effort's level as the coach counts it.
+         *         water_polo: The water-polo sessions reported on the days the page covers: from
+         *             today on page 1, or the day before the previous page's oldest activity, down
+         *             to its own oldest activity, or every day before on the last page; newest
+         *             first.
+         *         water_polo_minutes: The duration a new water-polo session starts from: that of
+         *             the latest reported one with a known duration, None when there is none.
          */
         ActivityPage: {
             /** Activities */
@@ -870,6 +980,39 @@ export interface components {
             first_day: string | null;
             /** Effort Bands */
             effort_bands: components["schemas"]["EffortRange"][];
+            /** Water Polo */
+            water_polo: components["schemas"]["ListedWaterPolo"][];
+            /** Water Polo Minutes */
+            water_polo_minutes: number | null;
+        };
+        /**
+         * AddedSession
+         * @description A water-polo session the athlete adds from the activities table.
+         *
+         *     Attributes:
+         *         session_id: Identifier the client draws for the session, the same when it sends
+         *             it again.
+         *         day: The day it was played, today or before.
+         *         water_polo_kind: A practice or a match.
+         *         duration_minutes: How long it lasted, a day at most.
+         *         effort: The effort the athlete gives it, from 1 to 10.
+         */
+        AddedSession: {
+            /**
+             * Session Id
+             * Format: uuid
+             */
+            session_id: string;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            water_polo_kind: components["schemas"]["WaterPoloKind"];
+            /** Duration Minutes */
+            duration_minutes: number;
+            /** Effort */
+            effort: number;
         };
         /**
          * AnnouncedToday
@@ -1611,6 +1754,42 @@ export interface components {
             fact: components["schemas"]["Fact"];
         };
         /**
+         * ListedWaterPolo
+         * @description A reported water-polo session, as the activities table lists it.
+         *
+         *     Attributes:
+         *         session_id: The session added from the table, None for one told in the chat.
+         *         day: Its day.
+         *         water_polo_kind: Practice or match, None when no report said which.
+         *         duration_minutes: Its duration, None when no report gave it.
+         *         effort: The effort the load counts, None when unknown.
+         *         effort_source: Rated by the athlete, taken from a verbal level, or unknown.
+         *         lowest_effort: Lowest effort a verbal level may mean, None otherwise.
+         *         highest_effort: Highest effort a verbal level may mean, None otherwise.
+         *         systemic_load: Duration x effort, None when either is unknown.
+         */
+        ListedWaterPolo: {
+            /** Session Id */
+            session_id: string | null;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            water_polo_kind: components["schemas"]["WaterPoloKind"] | null;
+            /** Duration Minutes */
+            duration_minutes: number | null;
+            /** Effort */
+            effort: number | null;
+            effort_source: components["schemas"]["EffortSource"];
+            /** Lowest Effort */
+            lowest_effort: number | null;
+            /** Highest Effort */
+            highest_effort: number | null;
+            /** Systemic Load */
+            systemic_load: number | null;
+        };
+        /**
          * LoadOrigin
          * @description Where the duration and measurements of a session come from.
          * @enum {string}
@@ -2074,6 +2253,19 @@ export interface components {
             };
         };
         /**
+         * RecordedReport
+         * @description A report recorded from the activities table.
+         *
+         *     Attributes:
+         *         fact: The reported session recorded.
+         *         recorded: False when the same request had already recorded it.
+         */
+        RecordedReport: {
+            fact: components["schemas"]["SessionFact"];
+            /** Recorded */
+            recorded: boolean;
+        };
+        /**
          * ReferencedFact
          * @description A recorded fact and how the athlete can point at it.
          *
@@ -2121,6 +2313,25 @@ export interface components {
             facts: components["schemas"]["Fact"][];
         };
         /**
+         * RemovedSession
+         * @description The reports of a water-polo session removed from the activities table.
+         *
+         *     Attributes:
+         *         removal_id: The removal, named to undo it; the one that took the reports when
+         *             another removal had already taken them.
+         *         facts: The reports it removed, in journal order; empty when another removal had
+         *             already taken them.
+         */
+        RemovedSession: {
+            /**
+             * Removal Id
+             * Format: uuid
+             */
+            removal_id: string;
+            /** Facts */
+            facts: components["schemas"]["SessionFact"][];
+        };
+        /**
          * Restore
          * @description A restore of the previous version of a week.
          *
@@ -2145,6 +2356,17 @@ export interface components {
             activity_id: string;
             /** Restored Facts */
             restored_facts: components["schemas"]["Fact"][];
+        };
+        /**
+         * RestoredSession
+         * @description The reports of a water-polo session brought back.
+         *
+         *     Attributes:
+         *         facts: The reports recorded again; empty when they were back already.
+         */
+        RestoredSession: {
+            /** Facts */
+            facts: components["schemas"]["SessionFact"][];
         };
         /**
          * RestoredWeek
@@ -2212,6 +2434,29 @@ export interface components {
             race: string;
         };
         /**
+         * SessionCorrection
+         * @description A new duration and effort the athlete gives a listed water-polo session.
+         *
+         *     Attributes:
+         *         correction_id: Identifier the client draws for the correction, the same when it
+         *             sends it again.
+         *         session: The row corrected.
+         *         duration_minutes: How long it lasted.
+         *         effort: The effort the athlete gives it, from 1 to 10.
+         */
+        SessionCorrection: {
+            /**
+             * Correction Id
+             * Format: uuid
+             */
+            correction_id: string;
+            session: components["schemas"]["SessionReference"];
+            /** Duration Minutes */
+            duration_minutes: number;
+            /** Effort */
+            effort: number;
+        };
+        /**
          * SessionFact
          * @description A session the athlete announced or reported.
          *
@@ -2227,6 +2472,9 @@ export interface components {
          *         intensity: Intensity given by the athlete.
          *         effort: Rating of perceived exertion, from 1 to 10.
          *         in_group: True with friends, a club or a group; False when alone.
+         *         water_polo_kind: Practice or match, for a water-polo session that says which.
+         *         session_id: The session added from the activities table this fact belongs to,
+         *             drawn by the web app; None for a session told in a message or tapped.
          */
         SessionFact: {
             /**
@@ -2249,6 +2497,9 @@ export interface components {
             effort: number | null;
             /** In Group */
             in_group: boolean | null;
+            water_polo_kind?: components["schemas"]["WaterPoloKind"] | null;
+            /** Session Id */
+            session_id?: string | null;
         };
         /**
          * SessionLoad
@@ -2263,6 +2514,10 @@ export interface components {
          *         is_run: True for running or trail, the only activities the spike flag compares.
          *         origin: Recorded by a device, or only reported by the athlete.
          *         activity_id: Identifier of the recorded activity, if any.
+         *         session_id: Identifier of a session added from the activities table, None for
+         *             any other session.
+         *         water_polo_kind: Practice or match, for a water-polo session the athlete said
+         *             which of; None otherwise.
          *         duration_minutes: Duration, None when the athlete did not give it.
          *         effort: Effort on the 0 to 10 scale, None when unknown.
          *         effort_source: Rated by the athlete, taken from a verbal level, estimated from
@@ -2299,6 +2554,9 @@ export interface components {
             origin: components["schemas"]["LoadOrigin"];
             /** Activity Id */
             activity_id: string | null;
+            /** Session Id */
+            session_id: string | null;
+            water_polo_kind: components["schemas"]["WaterPoloKind"] | null;
             /** Duration Minutes */
             duration_minutes: number | null;
             /** Effort */
@@ -2321,6 +2579,54 @@ export interface components {
             elevation_gain_m: number | null;
             /** Elevation Loss M */
             elevation_loss_m: number | null;
+        };
+        /**
+         * SessionReference
+         * @description A water-polo row of the activities table, as listed.
+         *
+         *     Attributes:
+         *         session_id: The session added from the table, None for one told in the chat.
+         *         day: Its day.
+         */
+        SessionReference: {
+            /** Session Id */
+            session_id: string | null;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+        };
+        /**
+         * SessionRemoval
+         * @description The removal of a listed water-polo session.
+         *
+         *     Attributes:
+         *         removal_id: Identifier the client draws for the removal, the same when it sends
+         *             it again; its Undo names it.
+         *         session: The row removed.
+         */
+        SessionRemoval: {
+            /**
+             * Removal Id
+             * Format: uuid
+             */
+            removal_id: string;
+            session: components["schemas"]["SessionReference"];
+        };
+        /**
+         * SessionRestore
+         * @description The removal of a water-polo session to undo.
+         *
+         *     Attributes:
+         *         removal_id: The removal, as its answer named it.
+         */
+        SessionRestore: {
+            /**
+             * Removal Id
+             * Format: uuid
+             */
+            removal_id: string;
         };
         /**
          * SessionState
@@ -2558,6 +2864,12 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /**
+         * WaterPoloKind
+         * @description Whether a water-polo session is a practice or a match.
+         * @enum {string}
+         */
+        WaterPoloKind: "practice" | "match";
         /**
          * Week
          * @description Which week to act on.
@@ -3752,6 +4064,273 @@ export interface operations {
                 };
             };
             /** @description The body holds no tap identifier, version, place or effort */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The server cannot read or write its files, or failed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Another write held the lock too long: try again */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    add_water_polo_session: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddedSession"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordedReport"];
+                };
+            };
+            /** @description The identifier already recorded another report, or its report was removed since */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body holds no identifier, day, kind, positive duration or effort, or the day is after today */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The server cannot read or write its files, or failed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Another write held the lock too long: try again */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    correct_water_polo_session: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionCorrection"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordedReport"];
+                };
+            };
+            /** @description No water-polo session is listed for this day and identifier */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The identifier already recorded another report, or its report was removed since */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body holds no identifier, session, positive duration or effort */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The server cannot read or write its files, or failed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Another write held the lock too long: try again */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    remove_water_polo_session: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionRemoval"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemovedSession"];
+                };
+            };
+            /** @description No water-polo session is listed for this day and identifier */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The identifier already removed another row */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body names no removal or no session */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The server cannot read or write its files, or failed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Another write held the lock too long: try again */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    restore_water_polo_session: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionRestore"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoredSession"];
+                };
+            };
+            /** @description No removal of a water-polo row has that identifier */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The session changed since its removal */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body names no removal */
             422: {
                 headers: {
                     [name: string]: unknown;

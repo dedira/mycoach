@@ -139,3 +139,11 @@ class ActivityNotFoundError(MyCoachError):
 
 class BriefSessionNotFoundError(MyCoachError):
     """No session of today in the version named has the place given."""
+
+
+class FutureDayError(MyCoachError):
+    """A session reported done names a day after today."""
+
+
+class ReportedSessionNotFoundError(MyCoachError):
+    """No reported water-polo session, listed or removed, has the day and identifier given."""

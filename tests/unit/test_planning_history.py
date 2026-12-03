@@ -48,6 +48,8 @@ def _done(day: dt.date, effort: int | None) -> SessionLoad:
         is_run=True,
         origin=LoadOrigin.RECORDED,
         activity_id=f"done-{day}",
+        session_id=None,
+        water_polo_kind=None,
         duration_minutes=45,
         effort=effort,
         effort_source=EffortSource.UNKNOWN if effort is None else EffortSource.RATED,

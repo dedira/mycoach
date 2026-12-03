@@ -17,9 +17,9 @@ from pytest_bdd import given, then, when
 from mycoach.activities import ON_FOOT
 from mycoach.application.model import API_KEY_ENV
 from mycoach.days import DAYS_IN_WEEK
-from mycoach.load import FACT_SPORT_FAMILIES
 from mycoach.plan_store import LocalPlanStore, PlanAuthor
 from mycoach.planning_rules import PlanningRules
+from mycoach.report_matching import FACT_SPORT_FAMILIES
 from mycoach.rules import RpeCategoryAnchors
 from mycoach.week_plan import WeekPlan
 from mycoach.write_lock import WriteLock

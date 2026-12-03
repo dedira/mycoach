@@ -4,6 +4,7 @@ Every fact points to the message it came from. A detail the athlete did not give
 `None`: it is never filled with a default value.
 """
 
+import uuid
 from collections.abc import Sequence
 from datetime import date
 from enum import StrEnum
@@ -33,6 +34,13 @@ class Sport(StrEnum):
     WATER_POLO = "water_polo"
     STRENGTH = "strength"
     OTHER = "other"
+
+
+class WaterPoloKind(StrEnum):
+    """Whether a water-polo session is a practice or a match."""
+
+    PRACTICE = "practice"
+    MATCH = "match"
 
 
 class Intensity(StrEnum):
@@ -128,6 +136,9 @@ class SessionFact(BaseModel):
         intensity: Intensity given by the athlete.
         effort: Rating of perceived exertion, from 1 to 10.
         in_group: True with friends, a club or a group; False when alone.
+        water_polo_kind: Practice or match, for a water-polo session that says which.
+        session_id: The session added from the activities table this fact belongs to,
+            drawn by the web app; None for a session told in a message or tapped.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -142,6 +153,8 @@ class SessionFact(BaseModel):
     intensity: Intensity | None
     effort: Annotated[int, Field(ge=MIN_EFFORT, le=MAX_EFFORT)] | None
     in_group: bool | None
+    water_polo_kind: WaterPoloKind | None = None
+    session_id: uuid.UUID | None = None
 
 
 class CheckInFact(BaseModel):

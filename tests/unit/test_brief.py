@@ -60,6 +60,8 @@ def _ride_done() -> SessionLoad:
         is_run=False,
         origin=LoadOrigin.REPORTED,
         activity_id=None,
+        session_id=None,
+        water_polo_kind=None,
         duration_minutes=60,
         effort=4,
         effort_source=EffortSource.RATED,

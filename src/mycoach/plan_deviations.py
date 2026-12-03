@@ -32,8 +32,9 @@ from mycoach.facts import (
     standing_skips,
 )
 from mycoach.guardrail_report import Finding, GuardrailReport, when
-from mycoach.load import FACT_SPORT_FAMILIES, EffortSource, SessionLoad
+from mycoach.load import EffortSource, SessionLoad
 from mycoach.planning_rules import PlanningRules
+from mycoach.report_matching import FACT_SPORT_FAMILIES
 from mycoach.rules import RpeCategoryAnchors
 from mycoach.week_plan import WeekPlan
 

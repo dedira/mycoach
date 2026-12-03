@@ -71,6 +71,8 @@ export function unratedSession(changes: Partial<SessionLoad> = {}): SessionLoad 
     is_run: false,
     origin: "recorded",
     activity_id: "1",
+    session_id: null,
+    water_polo_kind: null,
     duration_minutes: 45,
     effort: null,
     effort_source: "unknown",
@@ -548,6 +550,8 @@ export function activityPage(
     total: activities.length,
     first_day: activities.length === 0 ? null : "2026-11-26",
     effort_bands: dueToday().effort_bands,
+    water_polo: [],
+    water_polo_minutes: null,
     ...changes,
   };
 }

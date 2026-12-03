@@ -16,9 +16,10 @@ from pydantic import BaseModel, ConfigDict, NonNegativeInt, PositiveFloat, Posit
 from mycoach.activities import SportFamily
 from mycoach.constraints import Slot
 from mycoach.facts import Fact, Intensity, SessionFact, SessionStatus, Sport, standing_skips
-from mycoach.load import FACT_SPORT_FAMILIES, EffortSource, SessionLoad
+from mycoach.load import EffortSource, SessionLoad
 from mycoach.plan_store import PlanAuthor, StoredPlan
 from mycoach.planning_rules import PlanningRules, Zone
+from mycoach.report_matching import FACT_SPORT_FAMILIES
 from mycoach.week_plan import PlannedCommitment, PlannedSession, WeekGoal
 
 

@@ -31,6 +31,7 @@ from mycoach.facts import (
     SleepQuality,
     Sport,
     UnavailabilityFact,
+    WaterPoloKind,
 )
 from mycoach.language_model import ChatMessage, MessageRole, ModelRole, TokenUsage
 from mycoach.memory import (
@@ -72,6 +73,10 @@ road_cycling, "MTB" or "VTT" is mountain_biking, "home trainer", "virtual ride" 
 or "rando" is hiking, "gym", "weights" or "muscu" is strength. A workout type alone, \
 such as intervals, fractionné, tempo or long session, does not name a sport: null.
 - label: the athlete's own short name for the session, such as "intervals", or null.
+- water_polo_kind: for a water-polo session only, and only from the athlete's words: \
+practice when they say a practice or training ("practice", "training", \
+"entraînement"), match when they say a match or game ("match", "game"). Never guess \
+it: "water-polo 30 min" names neither, so null. Null for any other sport.
 - duration_minutes: any duration the athlete gives, even approximate, in minutes: \
 "about two hours" is 120, "45 min" is 45, "an hour and a half" is 90.
 - intensity: only when the athlete says how hard it is or was: easy (very light, \
@@ -113,6 +118,9 @@ class MentionedSession(BaseModel):
         )
     )
     label: str | None = Field(description="The athlete's own short name for the session.")
+    water_polo_kind: WaterPoloKind | None = Field(
+        description="Practice or match, for a water-polo session that says which; else null."
+    )
     duration_minutes: PositiveInt | None = Field(description="Duration said by the athlete.")
     intensity: Intensity | None = Field(description="Intensity said by the athlete.")
     effort: int | None = Field(
@@ -144,6 +152,20 @@ class MentionedSession(BaseModel):
                 "an effort is rated after the session: set already_done true and a past "
                 "day, or set effort null for a session to come"
             )
+        return self
+
+    @model_validator(mode="after")
+    def _kind_of_water_polo_only(self) -> Self:
+        """Refuse a practice or a match on another sport, so the model repairs it.
+
+        Returns:
+            The session, unchanged.
+
+        Raises:
+            ValueError: A water-polo kind on a session that is not water-polo.
+        """
+        if self.water_polo_kind is not None and self.sport is not Sport.WATER_POLO:
+            raise ValueError("water_polo_kind is only for a water-polo session: set it null")
         return self
 
 
@@ -295,6 +317,7 @@ def _facts(content: MessageContent, message_id: str, today: date) -> list[Fact]:
                 intensity=session.intensity,
                 effort=session.effort,
                 in_group=session.in_group,
+                water_polo_kind=session.water_polo_kind,
             )
         )
     check_in = content.check_in

@@ -22,14 +22,8 @@ from pydantic import BaseModel, ConfigDict
 from mycoach.activities import SportFamily
 from mycoach.days import WEEKDAY_ORDER, Weekday
 from mycoach.facts import MAX_EFFORT, MIN_EFFORT, Sport
-from mycoach.load import (
-    ESTIMATED,
-    FACT_SPORT_FAMILIES,
-    EffortSource,
-    LoadOrigin,
-    LoadSummary,
-    SessionLoad,
-)
+from mycoach.load import ESTIMATED, EffortSource, LoadOrigin, LoadSummary, SessionLoad
+from mycoach.report_matching import FACT_SPORT_FAMILIES
 
 EFFORT_QUESTION = (
     f"How hard did each one feel, from {MIN_EFFORT} to {MAX_EFFORT}? Answer in one message"

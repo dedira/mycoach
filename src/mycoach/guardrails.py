@@ -18,8 +18,8 @@ from mycoach.constraints import AthleteConstraints, CommitmentKind
 from mycoach.days import WEEKDAY_ORDER
 from mycoach.facts import Sport
 from mycoach.guardrail_report import Check, Finding, GuardrailReport, History
-from mycoach.load import FACT_SPORT_FAMILIES
 from mycoach.planning_rules import PlanningRules, at_least
+from mycoach.report_matching import FACT_SPORT_FAMILIES
 from mycoach.rules import RunningSessionSpike
 from mycoach.running_guardrails import run_spikes, weekly_volume
 from mycoach.week_plan import PlannedCommitment, PlannedSession, WeekPlan, commitments_on

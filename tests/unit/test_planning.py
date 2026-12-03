@@ -276,6 +276,8 @@ def _recent(day: dt.date, effort: int, source: EffortSource) -> SessionLoad:
         is_run=False,
         origin=LoadOrigin.RECORDED,
         activity_id=f"ride-{day}",
+        session_id=None,
+        water_polo_kind=None,
         duration_minutes=45,
         effort=effort,
         effort_source=source,

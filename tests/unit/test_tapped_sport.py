@@ -5,7 +5,7 @@ import pytest
 from mycoach.activities import SportFamily
 from mycoach.debrief import ANSWER_WORDS, TAPPED_SPORTS, tapped_sport
 from mycoach.facts import Sport
-from mycoach.load import FACT_SPORT_FAMILIES
+from mycoach.report_matching import FACT_SPORT_FAMILIES
 from tests.unit.test_debrief_example import _session
 
 

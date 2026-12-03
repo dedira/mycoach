@@ -29,6 +29,7 @@ from mycoach.facts import (
     SleepQuality,
     Sport,
     UnavailabilityFact,
+    WaterPoloKind,
 )
 from mycoach.journal import LocalJournal
 from mycoach.privacy import PersonalIdentifiers
@@ -302,6 +303,42 @@ def reported_session_level(coach_dir: Path, say_run: SayRun, minutes: int, level
     assert session.sport is Sport.WATER_POLO
     assert session.duration_minutes == minutes
     assert session.intensity is Intensity(level)
+
+
+@then("the water-polo session is recorded as a match")
+def recorded_as_match(coach_dir: Path) -> None:
+    """The match the message names is kept on the water-polo session.
+
+    Args:
+        coach_dir: Data directory of the product.
+    """
+    assert [s.water_polo_kind for s in _water_polo(coach_dir)] == [WaterPoloKind.MATCH]
+
+
+@then("the water-polo session is recorded as neither a practice nor a match")
+def recorded_without_kind(coach_dir: Path) -> None:
+    """A message naming neither leaves the kind unknown, never guessed.
+
+    Args:
+        coach_dir: Data directory of the product.
+    """
+    assert [s.water_polo_kind for s in _water_polo(coach_dir)] == [None]
+
+
+def _water_polo(coach_dir: Path) -> list[SessionFact]:
+    """Read the water-polo sessions the product recorded.
+
+    Args:
+        coach_dir: Data directory of the product.
+
+    Returns:
+        The sessions, in the order recorded.
+    """
+    return [
+        fact
+        for fact in _facts(coach_dir)
+        if isinstance(fact, SessionFact) and fact.sport is Sport.WATER_POLO
+    ]
 
 
 @then("its duration and expected intensity are recorded as unknown, not as default values")

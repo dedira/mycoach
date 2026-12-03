@@ -18,8 +18,9 @@ from pydantic import BaseModel, ConfigDict, NonNegativeFloat, NonNegativeInt
 
 from mycoach.activities import ON_FOOT
 from mycoach.facts import Intensity
-from mycoach.load import FACT_SPORT_FAMILIES, SessionLoad
+from mycoach.load import SessionLoad
 from mycoach.planning_rules import PlanningRules
+from mycoach.report_matching import FACT_SPORT_FAMILIES
 from mycoach.rules import RpeCategoryAnchors
 from mycoach.week_plan import WeekPlan, week_days
 
