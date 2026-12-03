@@ -147,6 +147,7 @@ source_modules = [
     "mycoach.rules",
     "mycoach.running_guardrails",
     "mycoach.understanding",
+    "mycoach.water_polo_reports",
     "mycoach.week_plan",
 ]
 forbidden_modules = [

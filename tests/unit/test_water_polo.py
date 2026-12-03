@@ -1,28 +1,17 @@
-"""Unit tests for the water-polo sessions added, corrected and removed from the table."""
+"""Unit tests for what a report, a removal or an Undo of a water-polo row does to the journal."""
 
 import datetime as dt
 import uuid
-from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-import time_machine
 from pydantic import ValidationError
 
-from mycoach.application.history import activity_page
-from mycoach.application.training import every_session
 from mycoach.application.water_polo import (
     MINUTES_PER_DAY,
     AddedSession,
-    RemovedSession,
-    SessionCorrection,
-    SessionReference,
-    SessionRemoval,
-    SessionRestore,
-    add_session,
-    correct_session,
-    remove_session,
-    restore_session,
+    latest_duration,
+    listed_water_polo,
 )
 from mycoach.errors import (
     FutureDayError,
@@ -30,17 +19,36 @@ from mycoach.errors import (
     ReportedSessionNotFoundError,
     TapReusedError,
 )
-from mycoach.facts import Intensity, SessionFact, SessionStatus, Sport, WaterPoloKind
-from mycoach.journal import LocalJournal
-from mycoach.load import SessionLoad
-from mycoach.write_lock import WriteLock
-from tests.fixtures.planning_scenario import prepare
+from mycoach.facts import (
+    Fact,
+    Intensity,
+    RemovedFact,
+    SessionFact,
+    SessionStatus,
+    Sport,
+    WaterPoloKind,
+)
+from mycoach.load import SessionLoad, session_loads
+from mycoach.rules import LoadRules
+from mycoach.water_polo_reports import (
+    RemovalPlan,
+    SessionReference,
+    is_new_report,
+    removal_plan,
+    restore_plan,
+)
+
+RULES = LoadRules.load(Path(__file__).parents[2] / "knowledge" / "rules")
+"""The real coaching rules of the repository."""
 
 TODAY = dt.date(2030, 1, 11)
-"""Today in every test: the Friday of the invented athlete's recorded week."""
+"""Today in every test: a Friday."""
 
 TUESDAY = dt.date(2030, 1, 8)
 """The day of the sessions."""
+
+REMOVED_AT = dt.datetime(2030, 1, 11, 12, tzinfo=dt.UTC)
+"""When the tests remove facts."""
 
 SESSION = uuid.UUID("00000000-0000-4000-8000-0000000000a1")
 """The session added in the tests."""
@@ -51,301 +59,330 @@ CORRECTION = uuid.UUID("00000000-0000-4000-8000-0000000000b1")
 REMOVAL = uuid.UUID("00000000-0000-4000-8000-0000000000c1")
 """A removal of a row."""
 
-PRACTICE = AddedSession(
-    session_id=SESSION,
-    day=TUESDAY,
-    water_polo_kind=WaterPoloKind.PRACTICE,
-    duration_minutes=90,
-    effort=6,
-)
-"""A 90-minute practice with an effort of 6, added for Tuesday."""
+OTHER_REMOVAL = uuid.UUID("00000000-0000-4000-8000-0000000000c2")
+"""Another removal."""
+
+ROW = SessionReference(session_id=SESSION, day=TUESDAY)
+"""The row of the session added from the table."""
 
 TOLD = SessionReference(session_id=None, day=TUESDAY)
 """The row of the water-polo session told in the chat on Tuesday."""
 
 
-@pytest.fixture
-def data_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
-    """Point the product at the invented athlete, on the Friday of their recorded week.
+def _report(
+    message_id: str,
+    session_id: uuid.UUID | None,
+    minutes: int | None,
+    effort: int | None,
+    kind: WaterPoloKind | None = None,
+    sport: Sport | None = Sport.WATER_POLO,
+    intensity: Intensity | None = None,
+) -> SessionFact:
+    """Write a water-polo report of Tuesday.
 
     Args:
-        tmp_path: Temporary folder.
-        monkeypatch: Pytest helper to change the environment.
-
-    Yields:
-        The data directory.
-    """
-    for name, value in prepare(tmp_path).items():
-        monkeypatch.setenv(name, value)
-    with time_machine.travel(dt.datetime.combine(TODAY, dt.time(12)).astimezone(), tick=False):
-        yield Path(str(tmp_path / "data"))
-
-
-def _water_polo() -> list[SessionLoad]:
-    """Read the water-polo sessions the load counts.
+        message_id: The request or message it comes from.
+        session_id: The session added from the table, None for one told in the chat.
+        minutes: Its duration.
+        effort: Its effort.
+        kind: Practice or match.
+        sport: Its sport, None for a report without sport.
+        intensity: The verbal level told.
 
     Returns:
-        Their loads, oldest first.
+        The report.
     """
-    return [s for s in every_session() if s.sport == Sport.WATER_POLO]
-
-
-def _removal(row: SessionReference, removal_id: uuid.UUID = REMOVAL) -> SessionRemoval:
-    """Write the removal of a row, as the table sends it.
-
-    Args:
-        row: The row.
-        removal_id: The identifier the table drew for it.
-
-    Returns:
-        The removal.
-    """
-    return SessionRemoval(removal_id=removal_id, session=row)
-
-
-def _tell_match(data_dir: Path, message_id: str = "message") -> None:
-    """Record a 60-minute water-polo match at high intensity told on Tuesday.
-
-    Args:
-        data_dir: The data directory.
-        message_id: The message it is told in.
-    """
-    told = SessionFact(
+    return SessionFact(
         message_id=message_id,
         status=SessionStatus.REPORTED,
         day=TUESDAY,
-        sport=Sport.WATER_POLO,
+        sport=sport,
         label=None,
-        duration_minutes=60,
-        intensity=Intensity.HIGH,
-        effort=None,
+        duration_minutes=minutes,
+        intensity=intensity,
+        effort=effort,
         in_group=None,
-        water_polo_kind=WaterPoloKind.MATCH,
+        water_polo_kind=kind,
+        session_id=session_id,
     )
-    LocalJournal(data_dir, WriteLock(data_dir)).record_facts([told])
 
 
-def test_a_session_added_counts_once_however_often_it_is_sent(data_dir: Path) -> None:
+PRACTICE = _report(str(SESSION), SESSION, 90, 6, WaterPoloKind.PRACTICE)
+"""A 90-minute practice with an effort of 6, added for Tuesday."""
+
+CORRECTED = _report(str(CORRECTION), SESSION, 75, 7)
+"""The practice corrected to 75 minutes and an effort of 7."""
+
+MATCH = _report("message", None, 60, None, WaterPoloKind.MATCH, intensity=Intensity.HIGH)
+"""A 60-minute match at high intensity told in the chat."""
+
+RATING = _report("rating", None, None, 9, sport=None)
+"""An effort of 9 told for Tuesday without a sport."""
+
+
+class _Journal:
+    """The facts recorded and removed, changed as the operations change them on disk."""
+
+    def __init__(self, *facts: Fact) -> None:
+        """Start with facts recorded.
+
+        Args:
+            facts: The facts, oldest first.
+        """
+        self.facts: list[Fact] = list(facts)
+        self.removed: list[RemovedFact] = []
+
+    def add(self, fact: SessionFact, joins: SessionReference | None = None) -> bool:
+        """Record a report from the table, as the operation does.
+
+        Args:
+            fact: The report.
+            joins: The row it joins, None for a new session.
+
+        Returns:
+            True when it was recorded now.
+        """
+        is_new = is_new_report(fact, self.facts, self.removed, TODAY, joins, [])
+        if is_new:
+            self.facts.append(fact)
+        return is_new
+
+    def remove(self, row: SessionReference, removal_id: uuid.UUID = REMOVAL) -> RemovalPlan:
+        """Remove a row, as the operation does.
+
+        Args:
+            row: The row.
+            removal_id: The identifier the table drew.
+
+        Returns:
+            What the removal decided.
+        """
+        plan = removal_plan(removal_id, row, self.facts, self.removed, [])
+        self.facts = [f for i, f in enumerate(self.facts) if i not in plan.leaving]
+        self.removed += [
+            RemovedFact(removed_at=REMOVED_AT, fact=f, removal_id=plan.removal_id)
+            for f in plan.leaving.values()
+        ]
+        return plan
+
+    def restore(self, removal_id: uuid.UUID = REMOVAL) -> list[Fact]:
+        """Undo a removal, as the operation does.
+
+        Args:
+            removal_id: The removal.
+
+        Returns:
+            The reports recorded again.
+        """
+        back = restore_plan(removal_id, self.facts, self.removed, [])
+        self.facts += back
+        return back
+
+    def remove_elsewhere(self, fact: Fact) -> None:
+        """Remove a fact as the facts page does, under no removal identifier.
+
+        Args:
+            fact: The fact.
+        """
+        self.facts.remove(fact)
+        self.removed.append(RemovedFact(removed_at=REMOVED_AT, fact=fact))
+
+    def water_polo(self) -> list[SessionLoad]:
+        """Read the water-polo sessions the load counts.
+
+        Returns:
+            Their loads, oldest first.
+        """
+        loads = session_loads([], self.facts, None, None, RULES)
+        return [s for s in loads if s.sport == Sport.WATER_POLO]
+
+
+def test_a_session_added_counts_once_however_often_it_is_sent() -> None:
     """The same form sent twice records one report, the second answer says so."""
-    first = add_session(PRACTICE)
-    again = add_session(PRACTICE)
+    journal = _Journal()
 
-    assert (first.recorded, again.recorded) == (True, False)
-    assert [(s.session_id, s.systemic_load) for s in _water_polo()] == [(SESSION, 540)]
+    assert (journal.add(PRACTICE), journal.add(PRACTICE)) == (True, False)
+    assert [(s.session_id, s.systemic_load) for s in journal.water_polo()] == [(SESSION, 540)]
 
 
-def test_an_identifier_sent_again_with_other_values_is_refused(data_dir: Path) -> None:
+def test_an_identifier_sent_again_with_other_values_is_refused() -> None:
     """A session identifier names one session only."""
-    add_session(PRACTICE)
+    journal = _Journal(PRACTICE)
 
     with pytest.raises(TapReusedError):
-        add_session(PRACTICE.model_copy(update={"effort": 7}))
+        journal.add(PRACTICE.model_copy(update={"effort": 7}))
 
 
-def test_a_session_after_today_is_refused(data_dir: Path) -> None:
+def test_a_session_after_today_is_refused() -> None:
     """A session reported done cannot be on a day to come."""
     tomorrow = PRACTICE.model_copy(update={"day": TODAY + dt.timedelta(days=1)})
 
     with pytest.raises(FutureDayError):
-        add_session(tomorrow)
-    assert _water_polo() == []
+        _Journal().add(tomorrow)
 
 
-def test_a_correction_wins_and_is_recorded_once(data_dir: Path) -> None:
+def test_a_report_removed_since_cannot_be_sent_again() -> None:
+    """A request whose report was removed records nothing under its identifier."""
+    journal = _Journal(PRACTICE)
+    journal.remove(ROW)
+
+    with pytest.raises(TapReusedError):
+        journal.add(PRACTICE)
+
+
+def test_a_correction_wins_and_is_recorded_once() -> None:
     """The latest duration and effort count; the correction sent twice is one report."""
-    add_session(PRACTICE)
-    correction = SessionCorrection(
-        correction_id=CORRECTION,
-        session=SessionReference(session_id=SESSION, day=TUESDAY),
-        duration_minutes=75,
-        effort=7,
-    )
+    journal = _Journal(PRACTICE)
 
-    correct_session(correction)
-    again = correct_session(correction)
-
-    assert not again.recorded
-    assert [(s.water_polo_kind, s.systemic_load) for s in _water_polo()] == [
+    assert (journal.add(CORRECTED, ROW), journal.add(CORRECTED, ROW)) == (True, False)
+    assert [(s.water_polo_kind, s.systemic_load) for s in journal.water_polo()] == [
         (WaterPoloKind.PRACTICE, 525)
     ]
 
 
-def test_a_session_told_in_the_chat_is_corrected_by_its_day(data_dir: Path) -> None:
+def test_a_session_told_in_the_chat_is_corrected_by_its_day() -> None:
     """A correction of a row told in the chat joins that session and wins."""
-    _tell_match(data_dir)
+    journal = _Journal(MATCH)
 
-    correct_session(
-        SessionCorrection(correction_id=CORRECTION, session=TOLD, duration_minutes=70, effort=9)
-    )
+    journal.add(_report(str(CORRECTION), None, 70, 9), TOLD)
 
-    assert [(s.water_polo_kind, s.systemic_load) for s in _water_polo()] == [
+    assert [(s.water_polo_kind, s.systemic_load) for s in journal.water_polo()] == [
         (WaterPoloKind.MATCH, 630)
     ]
 
 
-def test_a_correction_of_a_row_not_listed_is_refused(data_dir: Path) -> None:
+def test_a_correction_of_a_row_not_listed_is_refused() -> None:
     """No session is made up by a correction."""
     with pytest.raises(ReportedSessionNotFoundError):
-        correct_session(
-            SessionCorrection(correction_id=CORRECTION, session=TOLD, duration_minutes=70, effort=9)
-        )
+        _Journal().add(_report(str(CORRECTION), None, 70, 9), TOLD)
 
 
-def test_undoing_a_removal_brings_the_correction_back_as_the_latest(data_dir: Path) -> None:
+def test_a_table_session_never_merges_with_one_told_in_the_chat() -> None:
+    """A practice added the day a match was told is a session of its own."""
+    journal = _Journal(MATCH)
+
+    journal.add(PRACTICE)
+
+    assert sorted(s.systemic_load or 0 for s in journal.water_polo()) == [480, 540]
+
+
+def test_undoing_a_removal_brings_the_correction_back_as_the_latest() -> None:
     """Removed with its correction, the session comes back with the corrected values."""
-    add_session(PRACTICE)
-    row = SessionReference(session_id=SESSION, day=TUESDAY)
-    correct_session(
-        SessionCorrection(correction_id=CORRECTION, session=row, duration_minutes=75, effort=7)
-    )
+    journal = _Journal(PRACTICE, CORRECTED)
 
-    removed = remove_session(_removal(row))
-    assert _water_polo() == []
-    assert remove_session(_removal(row)) == removed
-    restore = SessionRestore(removal_id=removed.removal_id)
-    restored = restore_session(restore)
+    removed = journal.remove(ROW)
+    assert journal.water_polo() == []
+    assert journal.remove(ROW) == RemovalPlan(removal_id=REMOVAL, leaving={}, facts=removed.facts)
 
-    assert len(restored.facts) == 2
-    assert restore_session(restore).facts == []
-    assert remove_session(_removal(row)) == removed
-    assert [s.systemic_load for s in _water_polo()] == [525]
+    assert journal.restore() == [PRACTICE, CORRECTED]
+    assert journal.restore() == []
+    assert journal.remove(ROW).leaving == {}
+    assert [s.systemic_load for s in journal.water_polo()] == [525]
 
 
-def test_a_row_another_removal_took_is_answered_without_removing(data_dir: Path) -> None:
+def test_a_row_another_removal_took_is_answered_without_removing() -> None:
     """A second removal of the same row, as from another tab, names the one that took it."""
-    add_session(PRACTICE)
-    row = SessionReference(session_id=SESSION, day=TUESDAY)
-    remove_session(_removal(row))
+    journal = _Journal(PRACTICE)
+    journal.remove(ROW)
 
-    again = remove_session(_removal(row, CORRECTION))
+    again = journal.remove(ROW, OTHER_REMOVAL)
 
-    assert again == RemovedSession(removal_id=REMOVAL, facts=[])
-
-
-def test_removing_a_row_the_facts_page_removed_is_refused(data_dir: Path) -> None:
-    """Only a removal of the table can be named for Undo."""
-    report = add_session(PRACTICE).fact
-    journal = LocalJournal(data_dir, WriteLock(data_dir))
-    journal.remove_facts({journal.facts().index(report): report}, dt.datetime.now().astimezone())
-
-    with pytest.raises(ReportedSessionNotFoundError):
-        remove_session(_removal(SessionReference(session_id=SESSION, day=TUESDAY)))
+    assert again == RemovalPlan(removal_id=REMOVAL, leaving={}, facts=[])
 
 
-def test_a_removal_identifier_names_one_row(data_dir: Path) -> None:
+def test_a_removal_identifier_names_one_row() -> None:
     """The identifier of a removal never removes a second row."""
-    _tell_match(data_dir)
-    add_session(PRACTICE)
-    remove_session(_removal(TOLD))
+    journal = _Journal(MATCH, PRACTICE)
+    journal.remove(TOLD)
 
     with pytest.raises(TapReusedError):
-        remove_session(_removal(SessionReference(session_id=SESSION, day=TUESDAY)))
+        journal.remove(ROW)
 
 
-def test_removing_a_row_never_listed_is_refused(data_dir: Path) -> None:
-    """A removal names a session that exists, or that it already removed."""
+def test_removing_a_row_never_listed_is_refused() -> None:
+    """A removal names a session that exists, or that a removal of the table took."""
     with pytest.raises(ReportedSessionNotFoundError):
-        remove_session(_removal(TOLD))
+        _Journal().remove(TOLD)
 
 
-def test_undoing_a_removal_never_made_is_refused(data_dir: Path) -> None:
-    """Only a removal of a water-polo row can be undone."""
-    add_session(PRACTICE)
+def test_removing_a_row_the_facts_page_removed_is_refused() -> None:
+    """Only a removal of the table can be named for Undo."""
+    journal = _Journal(PRACTICE)
+    journal.remove_elsewhere(PRACTICE)
 
     with pytest.raises(ReportedSessionNotFoundError):
-        restore_session(SessionRestore(removal_id=CORRECTION))
+        journal.remove(ROW)
 
 
-def test_the_activities_page_lists_the_sessions_and_the_duration_to_start_from(
-    data_dir: Path,
-) -> None:
-    """Both water-polo rows show on page 1, newest first, the latest giving the duration."""
-    _tell_match(data_dir)
-    add_session(PRACTICE)
-
-    page = activity_page(1)
-
-    assert [(s.session_id, s.water_polo_kind) for s in page.water_polo] == [
-        (SESSION, WaterPoloKind.PRACTICE),
-        (None, WaterPoloKind.MATCH),
-    ]
-    assert page.water_polo_minutes == PRACTICE.duration_minutes
-
-
-def test_removing_a_row_told_in_the_chat_takes_its_reports_without_sport(
-    data_dir: Path,
-) -> None:
+def test_removing_a_row_told_in_the_chat_takes_its_reports_without_sport() -> None:
     """An effort told without sport for the match leaves with it: nothing of it counts."""
-    _tell_match(data_dir)
-    rated = SessionFact(
-        message_id="rating",
-        status=SessionStatus.REPORTED,
-        day=TUESDAY,
-        sport=None,
-        label=None,
-        duration_minutes=None,
-        intensity=None,
-        effort=9,
-        in_group=None,
-    )
-    LocalJournal(data_dir, WriteLock(data_dir)).record_facts([rated])
+    journal = _Journal(MATCH, RATING)
 
-    removed = remove_session(_removal(TOLD))
+    removed = journal.remove(TOLD)
 
-    assert len(removed.facts) == 2
-    assert [s for s in every_session() if s.day == TUESDAY and s.activity_id is None] == []
+    assert removed.facts == [MATCH, RATING]
+    assert session_loads([], journal.facts, None, None, RULES) == []
 
 
-def test_undo_is_refused_once_the_session_was_told_again(data_dir: Path) -> None:
+def test_undoing_a_removal_never_made_is_refused() -> None:
+    """Only a removal of a water-polo row can be undone."""
+    with pytest.raises(ReportedSessionNotFoundError):
+        _Journal(PRACTICE).restore()
+
+
+def test_undo_is_refused_once_the_session_was_told_again() -> None:
     """A report told after the removal is never overtaken by the older ones."""
-    _tell_match(data_dir)
-    removed = remove_session(_removal(TOLD))
-    _tell_match(data_dir, "later message")
+    journal = _Journal(MATCH)
+    journal.remove(TOLD)
+    journal.facts.append(MATCH.model_copy(update={"message_id": "later message"}))
 
     with pytest.raises(JournalChangedError):
-        restore_session(SessionRestore(removal_id=removed.removal_id))
+        journal.restore()
 
 
-def test_a_report_removed_again_elsewhere_never_comes_back(data_dir: Path) -> None:
+def test_a_report_removed_again_elsewhere_never_comes_back() -> None:
     """Undo sent again after the report left through the facts page records nothing."""
-    add_session(PRACTICE)
-    removed = remove_session(_removal(SessionReference(session_id=SESSION, day=TUESDAY)))
-    restore = SessionRestore(removal_id=removed.removal_id)
-    restore_session(restore)
-    journal = LocalJournal(data_dir, WriteLock(data_dir))
-    (report,) = removed.facts
-    journal.remove_facts({journal.facts().index(report): report}, dt.datetime.now().astimezone())
+    journal = _Journal(PRACTICE)
+    journal.remove(ROW)
+    journal.restore()
+    journal.remove_elsewhere(PRACTICE)
 
-    assert restore_session(restore).facts == []
-    assert _water_polo() == []
+    assert journal.restore() == []
+    assert journal.water_polo() == []
 
 
-def test_undo_is_refused_once_a_report_without_sport_would_join_the_session(
-    data_dir: Path,
-) -> None:
+def test_undo_is_refused_once_a_report_without_sport_would_join_the_session() -> None:
     """A report told since the removal never changes the session brought back."""
-    _tell_match(data_dir)
-    removed = remove_session(_removal(TOLD))
-    rated = SessionFact(
-        message_id="rating",
-        status=SessionStatus.REPORTED,
-        day=TUESDAY,
-        sport=None,
-        label=None,
-        duration_minutes=None,
-        intensity=None,
-        effort=9,
-        in_group=None,
-    )
-    LocalJournal(data_dir, WriteLock(data_dir)).record_facts([rated])
+    journal = _Journal(MATCH)
+    journal.remove(TOLD)
+    journal.facts.append(RATING)
 
     with pytest.raises(JournalChangedError):
-        restore_session(SessionRestore(removal_id=removed.removal_id))
+        journal.restore()
+
+
+def test_the_page_lists_the_sessions_and_the_duration_to_start_from() -> None:
+    """Both water-polo rows are listed, the latest giving the duration a new one starts from."""
+    loads = session_loads([], [MATCH, PRACTICE], None, None, RULES)
+
+    listed = listed_water_polo(loads)
+
+    assert [(s.session_id, s.water_polo_kind) for s in listed] == [
+        (None, WaterPoloKind.MATCH),
+        (SESSION, WaterPoloKind.PRACTICE),
+    ]
+    assert latest_duration(listed) == PRACTICE.duration_minutes
 
 
 def test_a_session_longer_than_a_day_is_refused() -> None:
     """A duration no session can have is a typo, refused before anything is recorded."""
+    too_long = {
+        "session_id": SESSION,
+        "day": TUESDAY,
+        "water_polo_kind": WaterPoloKind.PRACTICE,
+        "duration_minutes": MINUTES_PER_DAY + 1,
+        "effort": 6,
+    }
+
     with pytest.raises(ValidationError):
-        AddedSession.model_validate(
-            PRACTICE.model_dump() | {"duration_minutes": MINUTES_PER_DAY + 1}
-        )
+        AddedSession.model_validate(too_long)

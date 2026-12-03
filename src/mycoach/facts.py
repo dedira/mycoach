@@ -6,7 +6,7 @@ Every fact points to the message it came from. A detail the athlete did not give
 
 import uuid
 from collections.abc import Sequence
-from datetime import date
+from datetime import date, datetime
 from enum import StrEnum
 from typing import Annotated, Literal
 
@@ -222,6 +222,23 @@ type Fact = Annotated[
     Field(discriminator="kind"),
 ]
 """Any recorded fact, told apart by its kind."""
+
+
+class RemovedFact(BaseModel):
+    """A fact the athlete removed, kept apart so it can be found again.
+
+    Attributes:
+        removed_at: When the athlete removed it, with the time zone.
+        fact: The fact, as it was recorded.
+        removal_id: The removal it left with, when the operation removing it names one
+            so it can be undone; None otherwise.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    removed_at: datetime
+    fact: Fact
+    removal_id: uuid.UUID | None = None
 
 
 def standing_skips(facts: Sequence[Fact]) -> list[SkippedSessionFact]:

@@ -9,11 +9,11 @@ from collections.abc import Callable, Iterable, Mapping
 from datetime import datetime
 from pathlib import Path
 
-from pydantic import BaseModel, ConfigDict, TypeAdapter, ValidationError
+from pydantic import TypeAdapter, ValidationError
 
 from mycoach.disk import to_disk, write_whole
 from mycoach.errors import ConfigurationError, JournalChangedError
-from mycoach.facts import AthleteMessage, Fact, MessageOutcome
+from mycoach.facts import AthleteMessage, Fact, MessageOutcome, RemovedFact
 from mycoach.write_lock import WriteLock
 
 JOURNAL_DIR = "coach"
@@ -33,23 +33,6 @@ REMOVED_FACTS_FILE = "removed_facts.jsonl"
 
 FACT_ADAPTER: TypeAdapter[Fact] = TypeAdapter(Fact)
 """Reads and writes any kind of fact."""
-
-
-class RemovedFact(BaseModel):
-    """A fact the athlete removed, kept apart so it can be found again.
-
-    Attributes:
-        removed_at: When the athlete removed it, with the time zone.
-        fact: The fact, as it was recorded.
-        removal_id: The removal it left with, when the operation removing it names one
-            so it can be undone; None otherwise.
-    """
-
-    model_config = ConfigDict(frozen=True)
-
-    removed_at: datetime
-    fact: Fact
-    removal_id: uuid.UUID | None = None
 
 
 class LocalJournal:
