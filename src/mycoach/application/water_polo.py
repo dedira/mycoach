@@ -342,7 +342,7 @@ def restore_session(restore: SessionRestore) -> RestoredSession:
         The reports recorded again, in journal order.
 
     Raises:
-        ReportedSessionNotFoundError: No removal of a water-polo row has that identifier.
+        RemovalNotFoundError: No removal of a water-polo row has that identifier.
         JournalChangedError: The session would no longer be the one removed.
         MyCoachError: The journal cannot be read or written.
     """

@@ -19,6 +19,7 @@ from mycoach.application.water_polo import (
 from mycoach.errors import (
     FutureDayError,
     JournalChangedError,
+    RemovalNotFoundError,
     ReportedSessionNotFoundError,
     TapReusedError,
 )
@@ -381,6 +382,17 @@ def test_removing_a_row_the_facts_page_removed_is_refused() -> None:
         journal.remove(ROW)
 
 
+def test_a_removal_undone_then_removed_elsewhere_is_never_named() -> None:
+    """Once its reports came back and left by the facts page, the removal keeps nothing out."""
+    journal = _Journal(PRACTICE)
+    journal.remove(ROW)
+    journal.restore()
+    journal.remove_elsewhere(PRACTICE)
+
+    with pytest.raises(ReportedSessionNotFoundError):
+        journal.remove(ROW, OTHER_REMOVAL)
+
+
 def test_removing_a_row_told_in_the_chat_takes_its_reports_without_sport() -> None:
     """An effort told without sport for the match leaves with it: nothing of it counts."""
     journal = _Journal(MATCH, RATING)
@@ -392,8 +404,8 @@ def test_removing_a_row_told_in_the_chat_takes_its_reports_without_sport() -> No
 
 
 def test_undoing_a_removal_never_made_is_refused() -> None:
-    """Only a removal of a water-polo row can be undone."""
-    with pytest.raises(ReportedSessionNotFoundError):
+    """Only a removal of a water-polo row can be undone, and an unknown one says so."""
+    with pytest.raises(RemovalNotFoundError):
         _Journal(PRACTICE).restore()
 
 

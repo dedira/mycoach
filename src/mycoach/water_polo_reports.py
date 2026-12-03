@@ -16,6 +16,7 @@ from mycoach.activities import Activity
 from mycoach.errors import (
     FutureDayError,
     JournalChangedError,
+    RemovalNotFoundError,
     ReportedSessionNotFoundError,
     TapReusedError,
 )
@@ -118,7 +119,8 @@ def removal_plan(
 
     Every report the load gives the row leaves, those without sport included. Sent again
     under its identifier, even once undone, it takes nothing and answers what it took the
-    first time; a row another removal took answers that removal, with nothing to undo.
+    first time; a row another removal still keeps out answers that removal, with nothing
+    to undo.
 
     Args:
         removal_id: The identifier the client drew for the removal.
@@ -145,7 +147,13 @@ def removal_plan(
         return RemovalPlan(
             removal_id=removal_id, leaving=leaving, facts=session_facts(leaving.values())
         )
-    earlier = [k.removal_id for k in removed if k.removal_id and _is_report_of(k.fact, session)]
+    earlier = [
+        k.removal_id
+        for k in removed
+        if k.removal_id
+        and _is_report_of(k.fact, session)
+        and _is_in_force(k.removal_id, facts, removed)
+    ]
     if earlier:
         return RemovalPlan(removal_id=earlier[-1], leaving={}, facts=[])
     raise ReportedSessionNotFoundError(f"no water-polo session is listed for {session}")
@@ -174,12 +182,12 @@ def restore_plan(
         The reports to record again, in journal order; none when they are back already.
 
     Raises:
-        ReportedSessionNotFoundError: No removal of a water-polo row has that identifier.
+        RemovalNotFoundError: No removal of a water-polo row has that identifier.
         JournalChangedError: The session would no longer be the one removed.
     """
     taken = [k.fact for k in removed if k.removal_id == removal_id]
     if not taken:
-        raise ReportedSessionNotFoundError(f"no water-polo removal is {removal_id}")
+        raise RemovalNotFoundError(f"no water-polo removal is {removal_id}")
     back = [f for f in taken if f not in recorded]
     latest = {k.fact: k.removal_id for k in removed}
     is_removed_again = any(latest[f] != removal_id for f in taken)
@@ -230,6 +238,26 @@ def reports_of(facts: Iterable[Fact], session: SessionReference) -> list[Session
         Its reports, in the order given.
     """
     return [f for f in facts if isinstance(f, SessionFact) and _is_report_of(f, session)]
+
+
+def _is_in_force(
+    removal_id: uuid.UUID, recorded: Sequence[Fact], removed: Sequence[RemovedFact]
+) -> bool:
+    """Tell whether a removal still keeps out every report it took.
+
+    Args:
+        removal_id: The removal.
+        recorded: The facts recorded now.
+        removed: The facts removed, oldest removal first.
+
+    Returns:
+        True when none of its reports is recorded and none was removed since by another.
+    """
+    taken = [k.fact for k in removed if k.removal_id == removal_id]
+    latest = {k.fact: k.removal_id for k in removed}
+    is_back = any(f in recorded for f in taken)
+    is_removed_again = any(latest[f] != removal_id for f in taken)
+    return bool(taken) and not is_back and not is_removed_again
 
 
 def _comes_back_whole(
