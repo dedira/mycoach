@@ -159,6 +159,7 @@ export function ActivitiesTable() {
   const [unanswered, setUnanswered] = useState<Readonly<Record<string, UnansweredTap>>>({});
   const [removed, setRemoved] = useState<Removed | null>(null);
   const lines = useWaterPoloLines();
+  const isUndoing = useIsUndoing();
   const forgetRemoved = useCallback((activityId: string) => {
     setRemoved((shown) => (shown?.activityId === activityId ? null : shown));
   }, []);
@@ -213,6 +214,7 @@ export function ActivitiesTable() {
       {lines.lines}
       {data !== undefined && (
         <AddWaterPolo
+          disabled={isSending || isUndoing}
           minutes={data.water_polo_minutes}
           ranges={data.effort_bands}
           onSaved={(said) => {
@@ -255,7 +257,7 @@ export function ActivitiesTable() {
                     ranges={data.effort_bands}
                     columns={COLUMNS}
                     isFirstRow={position === 0}
-                    disabled={isSending}
+                    disabled={isSending || isUndoing}
                     onRemoved={(gone) => {
                       setSaved(null);
                       lines.removed(gone);

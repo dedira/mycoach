@@ -66,7 +66,7 @@ describe("WaterPolo", () => {
     ]);
   });
 
-  it("sends a session again under its identifier while its values are unchanged", async () => {
+  it("sends the session of an open form under one identifier, however it is changed", async () => {
     const sent: { session_id: string }[] = [];
     apiServer.use(
       http.get("/api/v1/activities", () =>
@@ -88,8 +88,7 @@ describe("WaterPolo", () => {
     await waitFor(() => {
       expect(sent).toHaveLength(1);
     });
-    fireEvent.click(within(form).getByRole("button", { name: "Practice" }));
-    fireEvent.click(within(form).getByRole("button", { name: /^Effort 6 of 10/ }));
+    fireEvent.click(within(form).getByRole("button", { name: /^Effort 7 of 10/ }));
     fireEvent.click(await within(form).findByRole("button", { name: "Save" }));
 
     await waitFor(() => {

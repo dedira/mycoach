@@ -9,6 +9,7 @@ import { Minus, Pencil, Plus } from "lucide-react";
 import { useState } from "react";
 
 import { api, WATER_POLO_CORRECTIONS_PATH, WATER_POLO_SESSIONS_PATH } from "@/api/client";
+import { newClientId } from "@/api/clientId";
 import type { components } from "@/api/schema";
 import { OUTLINES, SOLIDS, TINTS, TONE_LABELS } from "@/components/EffortBadge";
 import { ProblemMessage } from "@/components/ProblemMessage";
@@ -18,7 +19,6 @@ import { formatDay, formatMinutes, formatShortDay } from "@/format";
 import { cn } from "@/lib/utils";
 
 import { bandOf, RATED, UNKNOWN_LOOK } from "./effortBands";
-import { useSendIdentifier } from "./sendIdentifier";
 import { ISO_DAY_LENGTH } from "./tableRows";
 import { type RemovedWaterPolo, RemoveWaterPolo } from "./WaterPoloRemoval";
 import { useReadAgainAfterWaterPolo } from "./waterPoloReads";
@@ -214,16 +214,19 @@ function EffortPicker({
  * @param props - What the form starts from.
  * @param props.minutes - The duration of the latest session, `null` when none has one.
  * @param props.ranges - The efforts each band covers.
+ * @param props.disabled - True while another write of the table is on its way.
  * @param props.onSaved - Told what was saved, said by the table.
  * @returns The button, or the form while it is open.
  */
 export function AddWaterPolo({
   minutes,
   ranges,
+  disabled,
   onSaved,
 }: {
   readonly minutes: number | null;
   readonly ranges: readonly EffortRange[];
+  readonly disabled: boolean;
   readonly onSaved: (said: string) => void;
 }) {
   const [isOpen, setOpen] = useState(false);
@@ -246,6 +249,7 @@ export function AddWaterPolo({
     <WaterPoloForm
       minutes={minutes === null ? null : Math.round(minutes)}
       ranges={ranges}
+      disabled={disabled}
       onClose={(said) => {
         setOpen(false);
         if (said !== null) {
@@ -263,19 +267,22 @@ export function AddWaterPolo({
  * @param props.minutes - The duration it starts from, `null` for an empty one.
  * @param props.ranges - The efforts each band covers.
  * @param props.onClose - Told what was saved, or `null` when cancelled.
+ * @param props.disabled - True while another write of the table is on its way.
  * @returns The form.
  */
 function WaterPoloForm({
   minutes,
   ranges,
   onClose,
+  disabled,
 }: {
   readonly minutes: number | null;
   readonly ranges: readonly EffortRange[];
   readonly onClose: (said: string | null) => void;
+  readonly disabled: boolean;
 }) {
   const readAgain = useReadAgainAfterWaterPolo();
-  const identifierOf = useSendIdentifier();
+  const [sessionId] = useState(newClientId);
   const [day, setDay] = useState(today);
   const [kind, setKind] = useState<WaterPoloKind>(PRACTICE);
   const [duration, setDuration] = useState<number | null>(minutes);
@@ -297,6 +304,7 @@ function WaterPoloForm({
     },
     onSettled: readAgain,
   });
+  const isBusy = add.isPending || disabled;
   const isPastDay = day !== "" && day <= today();
   const isComplete = isWholeDuration(duration) && effort !== null && isPastDay;
   return (
@@ -307,7 +315,7 @@ function WaterPoloForm({
         event.preventDefault();
         if (duration !== null && effort !== null) {
           const values = { day, water_polo_kind: kind, duration_minutes: duration, effort };
-          add.mutate({ body: { session_id: identifierOf(values), ...values } });
+          add.mutate({ body: { session_id: sessionId, ...values } });
         }
       }}
     >
@@ -318,7 +326,7 @@ function WaterPoloForm({
             type="date"
             value={day}
             max={today()}
-            disabled={add.isPending}
+            disabled={isBusy}
             onChange={(event) => {
               setDay(event.target.value);
             }}
@@ -333,7 +341,7 @@ function WaterPoloForm({
               variant={item.kind === kind ? "default" : "outline"}
               size="sm"
               aria-pressed={item.kind === kind}
-              disabled={add.isPending}
+              disabled={isBusy}
               onClick={() => {
                 setKind(item.kind);
               }}
@@ -347,7 +355,7 @@ function WaterPoloForm({
           onChange={(next) => {
             setDuration(next);
           }}
-          disabled={add.isPending}
+          disabled={isBusy}
         />
       </div>
       <span className="text-xs text-zinc-700">How hard did it feel, from 1 to 10?</span>
@@ -357,17 +365,17 @@ function WaterPoloForm({
         onPick={(next) => {
           setEffort(next);
         }}
-        disabled={add.isPending}
+        disabled={isBusy}
       />
       <div className="flex items-center gap-2">
-        <Button type="submit" size="sm" disabled={!isComplete || add.isPending}>
+        <Button type="submit" size="sm" disabled={!isComplete || isBusy}>
           Save
         </Button>
         <Button
           type="button"
           variant="ghost"
           size="sm"
-          disabled={add.isPending}
+          disabled={isBusy}
           onClick={() => {
             onClose(null);
           }}
@@ -468,8 +476,10 @@ export function WaterPoloRow({
         <div role="row">
           <div role="cell">
             <WaterPoloCorrection
+              key={`${String(session.duration_minutes)}-${String(session.effort)}`}
               session={session}
               ranges={ranges}
+              disabled={disabled}
               onClose={(saved) => {
                 setOpen(false);
                 if (saved !== null) {
@@ -491,19 +501,22 @@ export function WaterPoloRow({
  * @param props.session - The session, as listed.
  * @param props.ranges - The efforts each band covers.
  * @param props.onClose - Told what was saved, or `null` when cancelled.
+ * @param props.disabled - True while another write of the table is on its way.
  * @returns The editor.
  */
 function WaterPoloCorrection({
   session,
   ranges,
   onClose,
+  disabled,
 }: {
   readonly session: ListedWaterPolo;
   readonly ranges: readonly EffortRange[];
   readonly onClose: (said: string | null) => void;
+  readonly disabled: boolean;
 }) {
   const readAgain = useReadAgainAfterWaterPolo();
-  const identifierOf = useSendIdentifier();
+  const [correctionId] = useState(newClientId);
   const [duration, setDuration] = useState<number | null>(
     session.duration_minutes === null ? null : Math.round(session.duration_minutes),
   );
@@ -523,6 +536,7 @@ function WaterPoloCorrection({
     },
     onSettled: readAgain,
   });
+  const isBusy = correct.isPending || disabled;
   const isComplete = isWholeDuration(duration) && effort !== null;
   return (
     <div className="flex flex-col gap-2 px-3 pt-1 pb-3">
@@ -531,7 +545,7 @@ function WaterPoloCorrection({
         onChange={(next) => {
           setDuration(next);
         }}
-        disabled={correct.isPending}
+        disabled={isBusy}
       />
       <span className="text-xs text-zinc-700">How hard did it feel, from 1 to 10?</span>
       <EffortPicker
@@ -540,12 +554,12 @@ function WaterPoloCorrection({
         onPick={(next) => {
           setEffort(next);
         }}
-        disabled={correct.isPending}
+        disabled={isBusy}
       />
       <div className="flex items-center gap-2">
         <Button
           size="sm"
-          disabled={!isComplete || correct.isPending}
+          disabled={!isComplete || isBusy}
           onClick={() => {
             if (duration !== null && effort !== null) {
               const values = {
@@ -553,7 +567,7 @@ function WaterPoloCorrection({
                 duration_minutes: duration,
                 effort,
               };
-              correct.mutate({ body: { correction_id: identifierOf(values), ...values } });
+              correct.mutate({ body: { correction_id: correctionId, ...values } });
             }
           }}
         >
@@ -562,7 +576,7 @@ function WaterPoloCorrection({
         <Button
           variant="ghost"
           size="sm"
-          disabled={correct.isPending}
+          disabled={isBusy}
           onClick={() => {
             onClose(null);
           }}
