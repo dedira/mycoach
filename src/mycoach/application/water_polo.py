@@ -272,7 +272,7 @@ def _record_once(fact: SessionFact, joins: SessionReference | None = None) -> Re
         today = dt.datetime.now().astimezone().date()
         facts = journal.facts()
         removed = journal.removed_facts()
-        is_new = is_new_report(fact, facts, removed, today, joins, recorded_activities())
+        is_new = is_new_report(fact, facts, removed, today, joins, recorded_activities)
         if is_new:
             journal.record_facts([fact])
     return RecordedReport(fact=fact, recorded=is_new)
@@ -304,7 +304,7 @@ def remove_session(removal: SessionRemoval) -> RemovedSession:
             removal.session,
             journal.facts(),
             journal.removed_facts(),
-            recorded_activities(),
+            recorded_activities,
         )
         if plan.leaving:
             journal.remove_facts(plan.leaving, dt.datetime.now().astimezone(), plan.removal_id)
@@ -331,7 +331,7 @@ def restore_session(restore: SessionRestore) -> RestoredSession:
     journal = LocalJournal(data_directory(), write_lock())
     with write_lock().held():
         back = restore_plan(
-            restore.removal_id, journal.facts(), journal.removed_facts(), recorded_activities()
+            restore.removal_id, journal.facts(), journal.removed_facts(), recorded_activities
         )
         journal.record_facts(back)
     return RestoredSession(facts=sessions(back))

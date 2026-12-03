@@ -8,7 +8,7 @@ none for a session told in the chat.
 
 import datetime as dt
 import uuid
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 
 from pydantic import BaseModel, ConfigDict
 
@@ -21,6 +21,9 @@ from mycoach.errors import (
 )
 from mycoach.facts import Fact, RemovedFact, SessionFact, SessionStatus, Sport
 from mycoach.report_matching import reports_of_session
+
+type ActivitySource = Callable[[], Sequence[Activity]]
+"""Reads the recorded activities, called only by a decision that needs them."""
 
 
 class SessionReference(BaseModel):
@@ -62,7 +65,7 @@ def is_new_report(
     removed: Sequence[RemovedFact],
     today: dt.date,
     joins: SessionReference | None,
-    activities: Sequence[Activity],
+    activities: ActivitySource,
 ) -> bool:
     """Tell whether a report from the table is to be recorded, or was recorded already.
 
@@ -72,7 +75,7 @@ def is_new_report(
         removed: The facts removed, oldest removal first.
         today: Today in the athlete's calendar.
         joins: The listed row it must join, None for a new session.
-        activities: The recorded activities.
+        activities: Reads the recorded activities, only when the report joins a row.
 
     Returns:
         True to record it, False when the same request recorded it before.
@@ -94,7 +97,7 @@ def is_new_report(
     is_future_day = fact.day is not None and fact.day > today
     if is_future_day:
         raise FutureDayError(f"a session reported done cannot be after today: {fact.day}")
-    is_unlisted_target = joins is not None and not places_of(activities, facts, joins)
+    is_unlisted_target = joins is not None and not places_of(activities(), facts, joins)
     if is_unlisted_target:
         raise ReportedSessionNotFoundError(f"no water-polo session is listed for {joins}")
     return True
@@ -105,7 +108,7 @@ def removal_plan(
     session: SessionReference,
     facts: Sequence[Fact],
     removed: Sequence[RemovedFact],
-    activities: Sequence[Activity],
+    activities: ActivitySource,
 ) -> RemovalPlan:
     """Decide what a removal of a water-polo row takes out.
 
@@ -118,7 +121,7 @@ def removal_plan(
         session: The row.
         facts: The facts recorded, oldest first.
         removed: The facts removed, oldest removal first.
-        activities: The recorded activities.
+        activities: Reads the recorded activities, only when the identifier is new.
 
     Returns:
         The facts to remove and the answer.
@@ -133,7 +136,7 @@ def removal_plan(
         if not reports_of(taken, session):
             raise TapReusedError(f"the removal {removal_id} removed another row")
         return RemovalPlan(removal_id=removal_id, leaving={}, facts=sessions(taken))
-    leaving = {i: facts[i] for i in places_of(activities, facts, session)}
+    leaving = {i: facts[i] for i in places_of(activities(), facts, session)}
     if leaving:
         return RemovalPlan(removal_id=removal_id, leaving=leaving, facts=sessions(leaving.values()))
     earlier = [k.removal_id for k in removed if k.removal_id and _is_report_of(k.fact, session)]
@@ -146,7 +149,7 @@ def restore_plan(
     removal_id: uuid.UUID,
     recorded: Sequence[Fact],
     removed: Sequence[RemovedFact],
-    activities: Sequence[Activity],
+    activities: ActivitySource,
 ) -> list[Fact]:
     """Decide which reports an Undo of a water-polo removal records again.
 
@@ -159,7 +162,7 @@ def restore_plan(
         removal_id: The removal.
         recorded: The facts recorded, oldest first.
         removed: The facts removed, oldest removal first.
-        activities: The recorded activities.
+        activities: Reads the recorded activities, only when the reports come back.
 
     Returns:
         The reports to record again, in journal order; none when they are back already.
@@ -177,7 +180,7 @@ def restore_plan(
     if not back or is_removed_again:
         return []
     is_partly_back = len(back) != len(taken)
-    if is_partly_back or not _comes_back_whole(activities, recorded, back):
+    if is_partly_back or not _comes_back_whole(activities(), recorded, back):
         raise JournalChangedError("the session changed since it was removed: list it again")
     return back
 

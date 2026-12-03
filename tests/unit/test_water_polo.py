@@ -7,6 +7,8 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
+from mycoach.activities import Activity, SportFamily
+from mycoach.application.history import water_polo_on_page
 from mycoach.application.water_polo import (
     MINUTES_PER_DAY,
     AddedSession,
@@ -119,6 +121,35 @@ MATCH = _report("message", None, 60, None, WaterPoloKind.MATCH, intensity=Intens
 RATING = _report("rating", None, None, 9, sport=None)
 """An effort of 9 told for Tuesday without a sport."""
 
+RUN = Activity(
+    source="test",
+    source_id="run",
+    name=None,
+    sport=SportFamily.RUNNING.value,
+    sport_family=SportFamily.RUNNING,
+    start_local=dt.datetime.combine(TUESDAY, dt.time(8)),
+    duration_s=45 * 60,
+    moving_duration_s=None,
+    distance_m=8000,
+    elevation_gain_m=None,
+    elevation_loss_m=None,
+    min_elevation_m=None,
+    max_elevation_m=None,
+    average_hr_bpm=None,
+    max_hr_bpm=None,
+    normalized_power_w=None,
+)
+"""A 45-minute run recorded by the watch on Tuesday."""
+
+
+def _unread() -> list[Activity]:
+    """Stand for activities that cannot be read.
+
+    Raises:
+        AssertionError: Always, since a decision that needs no activity never reads them.
+    """
+    raise AssertionError("the activities were read")
+
 
 class _Journal:
     """The facts recorded and removed, changed as the operations change them on disk."""
@@ -131,6 +162,15 @@ class _Journal:
         """
         self.facts: list[Fact] = list(facts)
         self.removed: list[RemovedFact] = []
+        self.activities: list[Activity] = []
+
+    def recorded(self) -> list[Activity]:
+        """Read the recorded activities, as the operations do.
+
+        Returns:
+            The activities.
+        """
+        return self.activities
 
     def add(self, fact: SessionFact, joins: SessionReference | None = None) -> bool:
         """Record a report from the table, as the operation does.
@@ -142,7 +182,7 @@ class _Journal:
         Returns:
             True when it was recorded now.
         """
-        is_new = is_new_report(fact, self.facts, self.removed, TODAY, joins, [])
+        is_new = is_new_report(fact, self.facts, self.removed, TODAY, joins, self.recorded)
         if is_new:
             self.facts.append(fact)
         return is_new
@@ -157,7 +197,7 @@ class _Journal:
         Returns:
             What the removal decided.
         """
-        plan = removal_plan(removal_id, row, self.facts, self.removed, [])
+        plan = removal_plan(removal_id, row, self.facts, self.removed, self.recorded)
         self.facts = [f for i, f in enumerate(self.facts) if i not in plan.leaving]
         self.removed += [
             RemovedFact(removed_at=REMOVED_AT, fact=f, removal_id=plan.removal_id)
@@ -174,7 +214,7 @@ class _Journal:
         Returns:
             The reports recorded again.
         """
-        back = restore_plan(removal_id, self.facts, self.removed, [])
+        back = restore_plan(removal_id, self.facts, self.removed, self.recorded)
         self.facts += back
         return back
 
@@ -193,7 +233,7 @@ class _Journal:
         Returns:
             Their loads, oldest first.
         """
-        loads = session_loads([], self.facts, None, None, RULES)
+        loads = session_loads(self.activities, self.facts, None, None, RULES)
         return [s for s in loads if s.sport == Sport.WATER_POLO]
 
 
@@ -374,6 +414,23 @@ def test_the_page_lists_the_sessions_and_the_duration_to_start_from() -> None:
     assert latest_duration(listed) == PRACTICE.duration_minutes
 
 
+def test_a_page_lists_the_sessions_of_its_days_newest_first() -> None:
+    """Page 1 shows the latest sessions first; an older one waits for the page covering it."""
+    earlier = MATCH.model_copy(update={"message_id": "earlier", "day": dt.date(2030, 1, 1)})
+    listed = listed_water_polo(session_loads([], [earlier, MATCH, PRACTICE], None, None, RULES))
+    first_page_oldest = dt.date(2030, 1, 5)
+
+    first = water_polo_on_page(listed, 1, 2, None, first_page_oldest)
+    second = water_polo_on_page(listed, 2, 2, first_page_oldest, None)
+
+    assert [(s.day, s.water_polo_kind) for s in first] == [
+        (TUESDAY, WaterPoloKind.PRACTICE),
+        (TUESDAY, WaterPoloKind.MATCH),
+    ]
+    assert [s.day for s in second] == [dt.date(2030, 1, 1)]
+    assert water_polo_on_page(listed, 3, 2, None, None) == []
+
+
 def test_a_session_longer_than_a_day_is_refused() -> None:
     """A duration no session can have is a typo, refused before anything is recorded."""
     too_long = {
@@ -386,3 +443,39 @@ def test_a_session_longer_than_a_day_is_refused() -> None:
 
     with pytest.raises(ValidationError):
         AddedSession.model_validate(too_long)
+
+
+def test_a_new_session_or_a_request_sent_again_reads_no_activity() -> None:
+    """Only a decision that needs the activities reads them, so a broken one blocks less."""
+    journal = _Journal()
+    journal.add(PRACTICE)
+    journal.remove(ROW)
+    journal.restore()
+
+    assert is_new_report(CORRECTED, [], [], TODAY, None, _unread)
+    assert removal_plan(REMOVAL, ROW, journal.facts, journal.removed, _unread).leaving == {}
+    assert restore_plan(REMOVAL, journal.facts, journal.removed, _unread) == []
+
+
+def test_a_rating_without_sport_stays_with_the_activity_it_describes() -> None:
+    """With a run recorded that day, the effort told without sport is the run's, not the match's."""
+    journal = _Journal(MATCH, RATING)
+    journal.activities = [RUN]
+
+    removed = journal.remove(TOLD)
+
+    assert removed.facts == [MATCH]
+    assert journal.facts == [RATING]
+    assert journal.water_polo() == []
+
+
+def test_undo_brings_a_session_back_beside_a_recorded_activity() -> None:
+    """The match removed on a day with a run comes back whole, the run's effort untouched."""
+    journal = _Journal(MATCH, RATING)
+    journal.activities = [RUN]
+    journal.remove(TOLD)
+
+    back = journal.restore()
+
+    assert back == [MATCH]
+    assert [s.duration_minutes for s in journal.water_polo()] == [60]

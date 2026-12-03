@@ -146,12 +146,12 @@ def activity_page(page: int) -> ActivityPage:
         total=len(recorded),
         first_day=recorded[-1].activity.start_local.date() if recorded else None,
         effort_bands=history.effort_bands,
-        water_polo=_on_page(water_polo, page, page_count, newest, oldest),
+        water_polo=water_polo_on_page(water_polo, page, page_count, newest, oldest),
         water_polo_minutes=latest_duration(water_polo),
     )
 
 
-def _on_page(
+def water_polo_on_page(
     water_polo: list[ListedWaterPolo],
     page: int,
     page_count: int,
