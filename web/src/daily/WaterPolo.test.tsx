@@ -168,8 +168,13 @@ describe("WaterPolo", () => {
       /^900 min is a long water-polo/,
     );
     expect(sent).toEqual([]);
+    expect(within(form).getByRole("button", { name: "Save anyway" })).toHaveFocus();
+    expect(within(form).getByRole("button", { name: "Save" })).toBeDisabled();
     fireEvent.change(duration, { target: { value: "90" } });
     expect(within(form).queryByRole("group", { name: "Confirm the duration" })).toBeNull();
+    fireEvent.change(duration, { target: { value: "900" } });
+    expect(within(form).queryByRole("group", { name: "Confirm the duration" })).toBeNull();
+    fireEvent.change(duration, { target: { value: "90" } });
     fireEvent.click(within(form).getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
