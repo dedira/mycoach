@@ -11,6 +11,7 @@ import { formatClock, formatDay, formatKilometres, formatMinutes, formatWeekdays
 import { SPORT_NAMES } from "@/sports";
 
 import {
+  COEFFICIENT_SET_NAMES,
   COMMITMENT_KIND_NAMES,
   HILL_ACCESS_NAMES,
   INTENSITY_NAMES,
@@ -50,6 +51,8 @@ interface Field {
   readonly label: string;
   /** The value, written; `null` when the section has none to show. */
   readonly value: string | null;
+  /** The day the value was tested or set, `YYYY-MM-DD`; `null` or absent when unknown. */
+  readonly testedOn?: string | null;
 }
 
 /**
@@ -108,7 +111,12 @@ function Fields({ fields }: { readonly fields: readonly Field[] }) {
       {shown.map((field) => (
         <div key={field.label} className="contents">
           <dt className="text-muted-foreground">{field.label}</dt>
-          <dd className="m-0 font-medium">{field.value}</dd>
+          <dd className="m-0 font-medium">
+            <span>{field.value}</span>
+            {field.testedOn != null && (
+              <span className="font-normal text-muted-foreground">{`, tested ${formatDay(field.testedOn)}`}</span>
+            )}
+          </dd>
         </div>
       ))}
     </dl>
@@ -193,16 +201,37 @@ export function Performance({ section }: { readonly section: PerformanceSection 
     <>
       <Fields
         fields={[
-          { label: "Maximal heart rate", value: measure(section.max_heart_rate_bpm, "bpm") },
-          { label: "Resting heart rate", value: measure(section.resting_heart_rate_bpm, "bpm") },
+          {
+            label: "Maximal heart rate",
+            value: measure(section.max_heart_rate_bpm, "bpm"),
+            testedOn: section.max_heart_rate_tested_on,
+          },
+          {
+            label: "Resting heart rate",
+            value: measure(section.resting_heart_rate_bpm, "bpm"),
+            testedOn: section.resting_heart_rate_tested_on,
+          },
           {
             label: "Lactate threshold heart rate",
             value: measure(section.lactate_threshold_bpm, "bpm"),
+            testedOn: section.lactate_threshold_tested_on,
           },
-          { label: "Threshold power (FTP)", value: measure(section.threshold_power_w, "W") },
+          {
+            label: "Heart rate impulse coefficients",
+            value:
+              section.coefficient_set === null
+                ? null
+                : `${COEFFICIENT_SET_NAMES[section.coefficient_set]} set`,
+          },
+          {
+            label: "Threshold power (FTP)",
+            value: measure(section.threshold_power_w, "W"),
+            testedOn: section.threshold_power_tested_on,
+          },
           {
             label: "Maximal aerobic speed (VMA)",
             value: measure(section.maximal_aerobic_speed_kmh, "km/h", 1),
+            testedOn: section.maximal_aerobic_speed_tested_on,
           },
           {
             label: "Tested on",

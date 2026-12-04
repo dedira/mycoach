@@ -8,6 +8,7 @@ type CommitmentKind = components["schemas"]["CommitmentKind"];
 type Intensity = components["schemas"]["Intensity"];
 type Slot = components["schemas"]["Slot"];
 type HillAccess = components["schemas"]["HillAccess"];
+type CoefficientSet = components["schemas"]["CoefficientSet"];
 
 /** The name of each value of the profile, said when it is missing. */
 export const VALUE_NAMES: Readonly<Record<ProfileValue, string>> = {
@@ -53,4 +54,10 @@ export const HILL_ACCESS_NAMES: Readonly<Record<HillAccess, string>> = {
   daily: "any day",
   weekend: "at the weekend",
   none: "none",
+};
+
+/** The name of each coefficient set of the heart rate impulse. */
+export const COEFFICIENT_SET_NAMES: Readonly<Record<CoefficientSet, string>> = {
+  male: "male",
+  female: "female",
 };
