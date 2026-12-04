@@ -746,7 +746,7 @@ export function trainingZones(): AthleteProfile["training_zones"] {
         cycling_heart_rate_bpm: { low: 137.0, high: 149.0 },
         speed_kmh: { low: 9.0, high: 10.9 },
         pace: { fastest_s_per_km: 331.0, slowest_s_per_km: 402.0 },
-        power_w: { low: 127.0, high: 172.0 },
+        power_w: { low: 127.0, high: 173.0 },
       },
       {
         zone: 3,
@@ -755,7 +755,7 @@ export function trainingZones(): AthleteProfile["training_zones"] {
         cycling_heart_rate_bpm: { low: 149.0, high: 169.0 },
         speed_kmh: { low: 10.9, high: 12.6 },
         pace: { fastest_s_per_km: 285.0, slowest_s_per_km: 331.0 },
-        power_w: { low: 172.0, high: 207.0 },
+        power_w: { low: 173.0, high: 207.0 },
       },
       {
         zone: 4,

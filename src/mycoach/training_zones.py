@@ -8,6 +8,7 @@ estimated in its place.
 """
 
 from collections.abc import Callable
+from decimal import ROUND_HALF_UP, Decimal
 from enum import StrEnum
 from pathlib import Path
 from typing import Self
@@ -76,14 +77,19 @@ class ZoneFractions(Rule):
 
     @model_validator(mode="after")
     def _every_zone_once(self) -> Self:
-        """Require rising bounds, then the zones without range, covering every zone once.
+        """Require zone 1 from zero, rising bounds, then the zones without range, each zone once.
 
         Returns:
             The rule, unchanged.
 
         Raises:
-            ValueError: A bound does not rise, or the zones are not covered once in order.
+            ValueError: Zone 1 does not start from zero, a bound does not rise, or the zones
+                are not covered once in order.
         """
+        if self.zone_floor_fractions[0] != 0:
+            raise ValueError("zone 1 starts from zero")
+        if len(self.zone_floor_fractions) > len(ZONES):
+            raise ValueError("there are only seven zones")
         bounds = list(self.zone_floor_fractions)
         if self.top_zone_up_to_fraction is not None:
             bounds.append(self.top_zone_up_to_fraction)
@@ -262,6 +268,7 @@ class ZoneReferences(BaseModel):
         max_bpm: Maximal heart rate.
         maximal_aerobic_speed_kmh: Maximal aerobic speed, in kilometres per hour.
         threshold_power_w: Functional threshold power, in watts.
+        lacking: The references the Performance section says missing or not readable.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -270,6 +277,7 @@ class ZoneReferences(BaseModel):
     max_bpm: PositiveFloat | None
     maximal_aerobic_speed_kmh: PositiveFloat | None
     threshold_power_w: PositiveFloat | None
+    lacking: list[ProfileValue]
 
 
 def training_zones_section(references: ZoneReferences, rules: ZoneRules) -> TrainingZonesSection:
@@ -287,7 +295,9 @@ def training_zones_section(references: ZoneReferences, rules: ZoneRules) -> Trai
         ProfileValue.RESTING_HEART_RATE: resting,
         ProfileValue.MAX_HEART_RATE: maximum,
     }
-    heart_rate_needs = [value for value, given in heart_rate_given.items() if given is None]
+    named = [value for value in heart_rate_given if value in references.lacking]
+    unshown = [value for value, given in heart_rate_given.items() if given is None]
+    heart_rate_needs = named or unshown
     speed = references.maximal_aerobic_speed_kmh
     power = references.threshold_power_w
     needs = {
@@ -379,8 +389,8 @@ def _mapped(
     bounds = rule.bounds(zone)
     if bounds is None:
         return None
-    high = None if bounds.high is None else round(value(bounds.high), digits)
-    return ZoneRange(low=round(value(bounds.low), digits), high=high)
+    high = None if bounds.high is None else _shown(value(bounds.high), digits)
+    return ZoneRange(low=_shown(value(bounds.low), digits), high=high)
 
 
 def _pace(rule: ZoneFractions, zone: Zone, speed: float | None) -> PaceRange | None:
@@ -411,4 +421,18 @@ def _seconds_per_km(speed_kmh: float) -> float:
     Returns:
         The pace in whole seconds per kilometre.
     """
-    return round(SECONDS_PER_HOUR / speed_kmh, PACE_DIGITS)
+    return _shown(SECONDS_PER_HOUR / speed_kmh, PACE_DIGITS)
+
+
+def _shown(value: float, digits: int) -> float:
+    """Round a value as a watch shows it, a half always up.
+
+    Args:
+        value: The value.
+        digits: Digits it is shown with.
+
+    Returns:
+        The value rounded, as it is written in decimal.
+    """
+    step = Decimal(1).scaleb(-digits)
+    return float(Decimal(str(value)).quantize(step, rounding=ROUND_HALF_UP))

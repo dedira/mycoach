@@ -53,6 +53,7 @@ def athlete_profile() -> AthleteProfile:
         max_bpm=performance.max_heart_rate_bpm,
         maximal_aerobic_speed_kmh=performance.maximal_aerobic_speed_kmh,
         threshold_power_w=performance.threshold_power_w,
+        lacking=[m.value for m in performance.missing] + performance.unreadable_values,
     )
     return AthleteProfile(
         morphology=morphology_section(references),

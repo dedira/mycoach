@@ -7,6 +7,7 @@ headless browser on the built app served by the API, and reads what it shows.
 
 import json
 import re
+from collections import Counter
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -64,7 +65,7 @@ ZONE_ROWS = {
     "1 Recovery": ["50 to 140 bpm", "up to 9.0 km/h", "slower than 6:42 /km", "up to 127 W"],
     "4 Threshold": ["168 to 180 bpm", "12.6 to 14.9 km/h", "4:02 to 4:45 /km", "207 to 242 W"],
     "6 Anaerobic": ["above 16.8 km/h", "faster than 3:34 /km", "above 276 W"],
-    "7 Sprint": [],
+    "7 Sprint": ["none"] * 5,
 }
 """Ranges the page shows for some zones of the invented references, worked out by hand."""
 
@@ -309,8 +310,8 @@ def zones_listed(page: Page) -> None:
     expect(zones.get_by_role("rowheader")).to_have_text(ZONE_NAMES)
     for name, ranges in ZONE_ROWS.items():
         row = zones.get_by_role("row", name=re.compile(f"^{name}"))
-        for shown in ranges:
-            expect(row.get_by_text(shown, exact=True).first).to_be_visible()
+        for shown, count in Counter(ranges).items():
+            expect(row.get_by_text(shown, exact=True)).to_have_count(count)
 
 
 @then("the Training zones section says the speed ranges need a VMA, and shows the other ranges")

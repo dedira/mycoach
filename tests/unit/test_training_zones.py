@@ -22,7 +22,7 @@ RULES = ZoneRules.load(Path(__file__).parents[2] / "knowledge" / "rules")
 """The zone rules of the repository."""
 
 REFERENCES = ZoneReferences(
-    resting_bpm=50, max_bpm=190, maximal_aerobic_speed_kmh=16, threshold_power_w=230
+    resting_bpm=50, max_bpm=190, maximal_aerobic_speed_kmh=16, threshold_power_w=230, lacking=[]
 )
 """Invented references, every one given."""
 
@@ -44,6 +44,7 @@ def test_zone_1_starts_from_rest_and_from_a_stop() -> None:
     zone = training_zones_section(REFERENCES, RULES).zones[0]
 
     assert zone.running_heart_rate_bpm == ZoneRange(low=50, high=140)
+    assert zone.cycling_heart_rate_bpm == ZoneRange(low=50, high=137)
     assert (zone.speed_kmh, zone.power_w) == (
         ZoneRange(low=0, high=9.0),
         ZoneRange(low=0, high=127),
@@ -83,6 +84,7 @@ def test_heart_rate_zones_need_both_heart_rates() -> None:
     section = training_zones_section(references, RULES)
 
     assert all(zone.running_heart_rate_bpm is None for zone in section.zones)
+    assert all(zone.cycling_heart_rate_bpm is None for zone in section.zones)
     assert [m.ranges for m in section.missing] == [
         ZoneSystem.RUNNING_HEART_RATE,
         ZoneSystem.CYCLING_HEART_RATE,
@@ -90,9 +92,38 @@ def test_heart_rate_zones_need_both_heart_rates() -> None:
     assert section.missing[0].needs == [ProfileValue.RESTING_HEART_RATE]
 
 
+def test_a_half_is_rounded_up_as_a_watch_shows_it() -> None:
+    """The top of power zone 2 at 172.5 W shows 173 W, where zone 3 starts."""
+    zones = training_zones_section(REFERENCES, RULES).zones
+
+    assert zones[1].power_w == ZoneRange(low=127, high=173)
+    assert zones[2].power_w == ZoneRange(low=173, high=207)
+
+
+def test_the_heart_rate_zones_need_what_the_performance_section_says_missing() -> None:
+    """A refused heart rate file shows neither heart rate, but only the resting one is needed."""
+    references = REFERENCES.model_copy(
+        update={
+            "resting_bpm": None,
+            "max_bpm": None,
+            "lacking": [ProfileValue.RESTING_HEART_RATE],
+        }
+    )
+
+    section = training_zones_section(references, RULES)
+
+    assert section.missing[0].needs == [ProfileValue.RESTING_HEART_RATE]
+
+
 @pytest.mark.parametrize(
     ("floors", "without"),
-    [([0.0, 0.5, 0.5], [4, 5, 6, 7]), ([0.0, 0.5], [4, 5, 6, 7]), ([0.0, 0.5], [3, 4, 5, 6])],
+    [
+        ([0.0, 0.5, 0.5], [4, 5, 6, 7]),
+        ([0.0, 0.5], [4, 5, 6, 7]),
+        ([0.0, 0.5], [3, 4, 5, 6]),
+        ([0.1, 0.5], [3, 4, 5, 6, 7]),
+        ([0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7], []),
+    ],
 )
 def test_a_rule_that_does_not_cover_every_zone_once_in_order_is_refused(
     floors: list[float], without: list[int]
