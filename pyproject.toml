@@ -119,6 +119,7 @@ name = "The domain does not depend on input or output"
 type = "forbidden"
 source_modules = [
     "mycoach.activities",
+    "mycoach.athlete_profile",
     "mycoach.clock",
     "mycoach.constraints",
     "mycoach.days",

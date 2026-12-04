@@ -13,10 +13,10 @@ Which files hold what, who writes them, and what is private. There is no databas
 | Path | Written by | Holds |
 | --- | --- | --- |
 | `private/identifiers.json` | Athlete | Identifiers to keep out of every model call |
-| `private/heart_rate.json` | Athlete | Maximum and resting heart rate, coefficient set |
+| `private/heart_rate.json` | Athlete | Maximum, resting and lactate threshold heart rate, coefficient set; the one source of the heart rate references the profile page shows (ADR 0027) |
 | `private/constraints.json` | Athlete, or an accepted proposal (`POST /memory/proposals/{proposal_id}/accept`) | Weekly and dated commitments, availability, facilities, preferences: the coach's memory |
 | `private/races.json` | Athlete | Target races |
-| `private/training-references.json` | Athlete | Free-form training references sent to the planner |
+| `private/training-references.json` | Athlete | Free-form training references sent to the planner; the profile page shows its weight, FTP, VMA and date of the tests, not its copy of the heart rate (ADR 0027) |
 | `data/garmin_connect/activities/<id>.json` | A fetch (`POST /fetches`) | Raw activity payloads |
 | `data/garmin_connect/quarantine/<id>.json` | A fetch | Payloads with an impossible measurement, with the reasons |
 | `data/garmin_connect/removed/<id>.json` | A removal from the activities table (`POST /activities/{activity_id}/removal`); deleted by its undoing or a new fetch of it | The removed activity's payload and the facts removed with it (ADR 0023) |

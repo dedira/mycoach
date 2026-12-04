@@ -31,6 +31,7 @@ The first race is in early April 2027, about 19 weeks away. A POC usable within 
 - **Subjective check-ins** in free text.
 - **Replanning** from messages, with rationale.
 - **Editable memory:** the athlete can see and correct what the coach knows.
+- **Profile page:** what the coach reads about the athlete, by section, on a page of its own, read-only first, each section then editable ([ADR 0027](../decisions/0027-the-athletes-profile-page.md)).
 - **Pull-based check-ins:** when the app is opened, the coach shows the brief, the pending debrief or the weekly review that is due. This tests the *content* of proactive coaching without building notification delivery.
 - **Safety rules** (N-11, NFR-S1-S4) written as explicit, versioned coaching guidelines.
 - **Cost tracking** of AI usage.

@@ -9,6 +9,7 @@ import { createAppQueryClient } from "./api/queryClient";
 import { ScreenBoundary } from "./components/ScreenBoundary";
 import { DailyScreen } from "./screens/DailyScreen";
 import { NotFoundScreen } from "./screens/NotFoundScreen";
+import { ProfileScreen } from "./screens/ProfileScreen";
 
 /**
  * Show the app, the screen chosen from the address.
@@ -26,9 +27,12 @@ export function App({ retryDelayMs }: { readonly retryDelayMs?: number }) {
         <header className="border-b border-border bg-card">
           <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-4 px-6 py-3.5">
             <h1 className="m-0 text-lg font-bold tracking-tight">MyCoach</h1>
-            <nav aria-label="Screens">
+            <nav aria-label="Screens" className="flex items-center gap-4">
               <NavLink to="/" end className="text-sm font-medium no-underline">
                 Today
+              </NavLink>
+              <NavLink to="/profile" className="text-sm font-medium no-underline">
+                Profile
               </NavLink>
             </nav>
           </div>
@@ -70,6 +74,7 @@ function Screens() {
     >
       <Routes>
         <Route path="/" element={<DailyScreen />} />
+        <Route path="/profile" element={<ProfileScreen />} />
         <Route path="*" element={<NotFoundScreen />} />
       </Routes>
     </ScreenBoundary>

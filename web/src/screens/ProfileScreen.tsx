@@ -1,0 +1,67 @@
+/**
+ * The profile page: what the coach reads about the athlete, by section, read-only. A
+ * section that cannot show a value says why in its place and leaves the others showing.
+ */
+import { api, PROFILE_PATH } from "@/api/client";
+import { ReadProblem } from "@/components/ReadProblem";
+import {
+  Constraints,
+  Goals,
+  Morphology,
+  NothingRecorded,
+  Performance,
+  ProfileSection,
+} from "@/profile/ProfileSections";
+
+/** Said by the Training zones section until they are computed. */
+const ZONES_NOT_COMPUTED = "Not computed yet.";
+
+/**
+ * Show every section of the profile, in order.
+ *
+ * @returns The page.
+ */
+export function ProfileScreen() {
+  const profile = api.useQuery("get", PROFILE_PATH);
+  const { data } = profile;
+  return (
+    <div className="mx-auto flex max-w-[900px] flex-col gap-4 px-6 pt-5 pb-7">
+      <h2 className="m-0 text-lg font-bold">Profile</h2>
+      <p className="m-0 text-sm text-muted-foreground">
+        What the coach reads about you, by section.
+      </p>
+      {profile.isPending && (
+        <p className="m-0 text-sm text-muted-foreground">Loading the profile.</p>
+      )}
+      <ReadProblem read={profile} />
+      {data !== undefined && (
+        <>
+          <ProfileSection title="Profile">
+            <NothingRecorded />
+          </ProfileSection>
+          <ProfileSection title="Morphology">
+            <Morphology section={data.morphology} />
+          </ProfileSection>
+          <ProfileSection title="Performance">
+            <Performance section={data.performance} />
+          </ProfileSection>
+          <ProfileSection title="Training zones">
+            <p className="m-0 text-sm text-muted-foreground">{ZONES_NOT_COMPUTED}</p>
+          </ProfileSection>
+          <ProfileSection title="Goals">
+            <Goals section={data.goals} />
+          </ProfileSection>
+          <ProfileSection title="Constraints and availability">
+            <Constraints section={data.constraints} />
+          </ProfileSection>
+          <ProfileSection title="Health">
+            <NothingRecorded />
+          </ProfileSection>
+          <ProfileSection title="Interaction preferences">
+            <NothingRecorded />
+          </ProfileSection>
+        </>
+      )}
+    </div>
+  );
+}
