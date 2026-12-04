@@ -30,7 +30,7 @@ from tests.fixtures.planning_scenario import RACES, REFERENCES, prepare
 from tests.functional.daily_view import served_daily_view
 
 BUILT_SCENARIOS = frozenset(
-    {"AC-1100", "AC-1101", "AC-1102", "AC-1105", "AC-1106", "AC-1120", "AC-1122"}
+    {"AC-1100", "AC-1101", "AC-1102", "AC-1105", "AC-1106", "AC-1120", "AC-1123", "AC-1122"}
 )
 """Scenarios of the feature whose behaviour is fully built and verified here."""
 
@@ -86,6 +86,12 @@ ZONE_NAMES = [
 SPEED_NEEDS_VMA = "Speed and pace ranges need: Maximal aerobic speed (VMA)."
 """What the Training zones section says without a VMA."""
 
+REFERENCES_FILE = "profile-references.json"
+"""Name of the invented athlete's training references file."""
+
+BROKEN_JSON = "{not json"
+"""Content of a private file the coach cannot read."""
+
 RACE_NAME = TargetRaces.model_validate(RACES).races[0].name
 """Name of the invented race."""
 
@@ -106,7 +112,7 @@ def _store(
     """
     for name, value in prepare(tmp_path).items():
         monkeypatch.setenv(name, value)
-    references_file = tmp_path / "profile-references.json"
+    references_file = tmp_path / REFERENCES_FILE
     references_file.write_text(json.dumps(references), encoding="utf-8")
     monkeypatch.setenv(REFERENCES_ENV, str(references_file))
     heart_rate_file = tmp_path / "heart_rate.json"
@@ -171,7 +177,7 @@ def races_not_valid(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch: Pytest helper to change the environment.
     """
     _store(tmp_path, monkeypatch, HEART_RATE)
-    (tmp_path / "races.json").write_text("{not json", encoding="utf-8")
+    (tmp_path / "races.json").write_text(BROKEN_JSON, encoding="utf-8")
 
 
 @pytest.fixture
@@ -343,6 +349,18 @@ def weight_recorded(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     _store(tmp_path, monkeypatch, HEART_RATE)
 
 
+@given("the training references file is not valid")
+def references_not_valid(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Store the invented athlete, then break its training references.
+
+    Args:
+        tmp_path: Temporary directory of the test.
+        monkeypatch: Pytest helper to change the environment.
+    """
+    _store(tmp_path, monkeypatch, HEART_RATE)
+    (tmp_path / REFERENCES_FILE).write_text(BROKEN_JSON, encoding="utf-8")
+
+
 @when(
     parsers.parse(
         "the athlete sets the weight to {kilograms:d} kg and saves the Morphology section"
@@ -363,27 +381,29 @@ def sets_weight(page: Page, profile_view: str, kilograms: int) -> None:
     form.get_by_role("button", name="Save").click()
 
 
-@then("the profile page shows 71 kg with today's date")
-def weight_shown(page: Page) -> None:
+@then(parsers.parse("the profile page shows {kilograms:d} kg with today's date"))
+def weight_shown(page: Page, kilograms: int) -> None:
     """The weight saved shows, set today, and the form is closed.
 
     Args:
         page: The athlete's browser tab.
+        kilograms: The weight saved.
     """
     morphology = page.get_by_role("region", name="Morphology")
-    expect(morphology.get_by_text("71.0 kg", exact=True)).to_be_visible()
+    expect(morphology.get_by_text(f"{kilograms:.1f} kg", exact=True)).to_be_visible()
     today = dt.datetime.now().astimezone().date()
     expect(morphology.get_by_text(f"{today:%A} {today.day} {today:%B}", exact=True)).to_be_visible()
     expect(page.get_by_role("form", name="Morphology")).to_have_count(0)
 
 
 @then("the Morphology section is refused for its weight, and nothing is saved")
-def weight_refused(page: Page, profile_view: str) -> None:
+def weight_refused(page: Page, profile_view: str, tmp_path: Path) -> None:
     """The form says why the weight is refused; the page read again keeps the old weight.
 
     Args:
         page: The athlete's browser tab.
         profile_view: Address of the daily view.
+        tmp_path: Temporary directory of the test.
     """
     form = page.get_by_role("form", name="Morphology")
     expect(form.get_by_role("alert")).to_contain_text("weight_kg")
@@ -392,3 +412,18 @@ def weight_refused(page: Page, profile_view: str) -> None:
     expect(
         morphology.get_by_text(f"{PROFILE_REFERENCES['weight_kg']:.1f} kg", exact=True)
     ).to_be_visible()
+    stored = json.loads((tmp_path / REFERENCES_FILE).read_text(encoding="utf-8"))
+    assert stored == PROFILE_REFERENCES
+
+
+@then("the save is refused naming the training references file, which is left as it was")
+def references_refused(page: Page, tmp_path: Path) -> None:
+    """The form names the file it cannot read, and the file keeps its content.
+
+    Args:
+        page: The athlete's browser tab.
+        tmp_path: Temporary directory of the test.
+    """
+    form = page.get_by_role("form", name="Morphology")
+    expect(form.get_by_role("alert")).to_contain_text(REFERENCES_FILE)
+    assert (tmp_path / REFERENCES_FILE).read_text(encoding="utf-8") == BROKEN_JSON

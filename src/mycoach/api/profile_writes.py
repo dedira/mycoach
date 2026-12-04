@@ -18,7 +18,7 @@ UNREADABLE_FILE = (
     HTTPStatus.CONFLICT,
     "The section's file cannot be read, or changed while it was being saved",
 )
-"""Answer of a save whose private file cannot be read or changed meanwhile."""
+"""Answer of a save whose private file cannot be read."""
 
 MORPHOLOGY_ERRORS = problems(
     UNREADABLE_FILE,

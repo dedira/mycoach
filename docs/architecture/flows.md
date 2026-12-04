@@ -118,7 +118,7 @@ The triggers are a day said unavailable that holds a session to come, a session 
 
 ## Edit the profile (Built for Morphology)
 
-The profile page (`/profile`) shows each section read-only with an Edit button. Edit opens the section's form in place; Save sends the whole section (`PUT /profile/{section}`), which the API validates into a typed record, then writes to the section's private file under the write lock: the file is read, changed, read again to check no other writer changed it, then replaced all at once with its permissions kept. A refused value is answered 422 naming the field and why, and nothing is written; a file that exists but cannot be read is never rewritten (409). The answer is the profile read again, which the page shows. Cancel closes the form without a call. Saving a section that shapes the plan asks for a replanning of the rest of the week, as a fifth trigger of ADR 0022; Morphology does not (ADR 0027, AC-1105, AC-1106).
+The profile page (`/profile`) shows each section read-only with an Edit button. Edit opens the section's form in place; Save sends the whole section (`PUT /profile/{section}`), which the API validates into a typed record, then writes to the section's private file under the write lock: the file is read, changed, then replaced all at once with its permissions kept. A refused value is answered 422 naming the field and why, and nothing is written; a file that exists but cannot be read is never rewritten (409). The answer is the profile read again, which the page shows. Cancel closes the form without a call. Saving a section that shapes the plan asks for a replanning of the rest of the week, as a fifth trigger of ADR 0022; Morphology does not (ADR 0027, AC-1105, AC-1106, AC-1123).
 
 ## Brief of the day (Built)
 

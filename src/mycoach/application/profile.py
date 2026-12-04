@@ -77,7 +77,7 @@ def _stored[T: BaseModel](path: Path, model: type[T]) -> StoredFile[T]:
     if not path.exists():
         return StoredFile[T](name=path.name, content=None, is_unreadable=False)
     try:
-        content = model.model_validate_json(path.read_text(encoding="utf-8"))
+        content = model.model_validate_json(path.read_bytes())
     except OSError as error:
         LOGGER.warning("The profile cannot read %s: %s", path, type(error).__name__)
         return StoredFile[T](name=path.name, content=None, is_unreadable=True)

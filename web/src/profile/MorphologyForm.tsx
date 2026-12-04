@@ -33,9 +33,13 @@ export function MorphologyForm({
   const queryClient = useQueryClient();
   const [weight, setWeight] = useState(section.weight_kg === null ? "" : String(section.weight_kg));
   const save = api.useMutation("put", PROFILE_MORPHOLOGY_PATH, {
-    /** Show the profile read again, and close the form. */
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["get", PROFILE_PATH] });
+    /**
+     * Show the profile the API answers, and close the form.
+     *
+     * @param profile - The profile read again after the save.
+     */
+    onSuccess: (profile) => {
+      queryClient.setQueryData(api.queryOptions("get", PROFILE_PATH).queryKey, profile);
       onClose();
     },
   });

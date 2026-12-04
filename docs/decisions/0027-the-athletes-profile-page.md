@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-04
 - **Related needs:** N-06, N-08, N-12, N-14
-- **Related:** AC-1100 to AC-1102, AC-1105, AC-1106, AC-1120 to AC-1122; issues #158 (this page), #162 (training zones), #159 to #166 (one edit per section), #174 (the effort bands of power and speed follow the zones); ADR 0002 (data storage location), ADR 0022 (the coach replans by itself)
+- **Related:** AC-1100 to AC-1102, AC-1105, AC-1106, AC-1123, AC-1120 to AC-1122; issues #158 (this page), #162 (training zones), #159 to #166 (one edit per section), #174 (the effort bands of power and speed follow the zones); ADR 0002 (data storage location), ADR 0022 (the coach replans by itself)
 
 > **TL;DR**
 > - A Profile link in the header opens `/profile`: what the coach reads about the athlete, in eight sections; each section is edited in place, one section per issue.
@@ -57,7 +57,7 @@ The athlete chose on 2026-12-03 (one issue for the page, one per section to edit
   - cycling power = fraction x FTP (`rules/threshold-power-zones.toml`), Coggan's levels; zone 6 has no upper bound, zone 7 no range.
   The bounds and their sources are in the card `principles/intensity-zones-and-session-types`, still a draft. Each range is rounded as a watch shows it: whole bpm and watts, a tenth of km/h, whole seconds per km. A system whose reference is missing or not readable shows no range and names the reference it needs; the code never estimates it from age.
 - **Editing, section by section** (chosen on 2026-12-04, issues #159 to #166). Each section gets an Edit button that opens a form in place; Save writes the section's file of the private folder, Cancel leaves it unchanged. Shared rules:
-  - The write takes the write lock, reads the file, applies the edit, checks the file did not change meanwhile and replaces it atomically, keeping its permissions (a new file is readable by its owner only). A file the coach cannot read is never overwritten: the save is refused and names the file.
+  - The write takes the write lock, reads the file, applies the edit and replaces it atomically, keeping its permissions (a new file is readable by its owner only). A file the coach cannot read is never overwritten: the save is refused and names the file.
   - Every value is validated by the API into a typed record; a refused value is answered with the field it concerns and nothing is written.
   - Each value keeps only its latest figure, with the date it was set; there is no history of past values.
   - Saving a section that shapes the plan (Profile roles, Performance, Goals, Constraints and availability, Health) replans the rest of the current week (a fifth trigger of ADR 0022). Saving Morphology or Interaction preferences never replans.

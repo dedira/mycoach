@@ -51,3 +51,9 @@ Feature: The athlete's profile
     Given the athlete's weight is recorded
     When the athlete sets the weight to 0 kg and saves the Morphology section
     Then the Morphology section is refused for its weight, and nothing is saved
+
+  @AC-1123 @N-12 @poc @deterministic
+  Scenario: A section whose file the coach cannot read is not saved
+    Given the training references file is not valid
+    When the athlete sets the weight to 71 kg and saves the Morphology section
+    Then the save is refused naming the training references file, which is left as it was
