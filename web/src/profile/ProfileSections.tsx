@@ -21,7 +21,7 @@ import {
 /** What any section could not show. */
 type SectionReading = Pick<
   components["schemas"]["MorphologySection"],
-  "missing" | "unreadable_files"
+  "missing" | "unreadable_values" | "unreadable_files"
 >;
 type MorphologySection = components["schemas"]["MorphologySection"];
 type PerformanceSection = components["schemas"]["PerformanceSection"];
@@ -110,7 +110,7 @@ function Fields({ fields }: { readonly fields: readonly Field[] }) {
 }
 
 /**
- * Say which files of a section cannot be read and which values are missing.
+ * Say which files of a section cannot be read, and which values are missing or not readable.
  *
  * @param props - The section.
  * @param props.reading - What it could not show.
@@ -128,6 +128,11 @@ function Shortfalls({ reading }: { readonly reading: SectionReading }) {
         <p key={missing.value} className="m-0 text-sm">
           <span className="font-medium">{`${VALUE_NAMES[missing.value]}: missing.`}</span>{" "}
           <span className="text-muted-foreground">{missing.used_for}</span>
+        </p>
+      ))}
+      {reading.unreadable_values.map((value) => (
+        <p key={value} role="status" className="m-0 text-sm text-high-ink">
+          {`${VALUE_NAMES[value]}: not readable, check how it is written.`}
         </p>
       ))}
     </>

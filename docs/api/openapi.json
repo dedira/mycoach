@@ -2434,7 +2434,7 @@
           "constraints"
         ],
         "title": "AthleteProfile",
-        "description": "The sections of the profile that hold values the coach reads.\n\nThe Profile, Health and Interaction preferences sections hold none yet, and the\nTraining zones are computed from the Performance references.\n\nAttributes:\n    morphology: Body measurements.\n    performance: Performance references.\n    goals: Target races.\n    constraints: Constraints and availability."
+        "description": "The four sections of the profile that hold values the coach reads.\n\nThe web app shows the other four itself: Profile, Health and Interaction\npreferences hold nothing the coach reads yet, and the Training zones are computed\nfrom the Performance references.\n\nAttributes:\n    morphology: Body measurements.\n    performance: Performance references.\n    goals: Target races.\n    constraints: Constraints and availability."
       },
       "Attempt": {
         "properties": {
@@ -2775,6 +2775,13 @@
             "type": "array",
             "title": "Missing"
           },
+          "unreadable_values": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileValue"
+            },
+            "type": "array",
+            "title": "Unreadable Values"
+          },
           "unreadable_files": {
             "items": {
               "type": "string"
@@ -2796,6 +2803,7 @@
         "type": "object",
         "required": [
           "missing",
+          "unreadable_values",
           "unreadable_files",
           "constraints"
         ],
@@ -3530,6 +3538,13 @@
             "type": "array",
             "title": "Missing"
           },
+          "unreadable_values": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileValue"
+            },
+            "type": "array",
+            "title": "Unreadable Values"
+          },
           "unreadable_files": {
             "items": {
               "type": "string"
@@ -3548,6 +3563,7 @@
         "type": "object",
         "required": [
           "missing",
+          "unreadable_values",
           "unreadable_files",
           "races"
         ],
@@ -4376,6 +4392,13 @@
             "type": "array",
             "title": "Missing"
           },
+          "unreadable_values": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileValue"
+            },
+            "type": "array",
+            "title": "Unreadable Values"
+          },
           "unreadable_files": {
             "items": {
               "type": "string"
@@ -4398,11 +4421,12 @@
         "type": "object",
         "required": [
           "missing",
+          "unreadable_values",
           "unreadable_files",
           "weight_kg"
         ],
         "title": "MorphologySection",
-        "description": "The athlete's body measurements.\n\nAttributes:\n    weight_kg: Weight in kilograms; None when missing or unreadable."
+        "description": "The athlete's body measurements.\n\nAttributes:\n    weight_kg: Weight in kilograms; None when it cannot be shown."
       },
       "PerformanceSection": {
         "properties": {
@@ -4412,6 +4436,13 @@
             },
             "type": "array",
             "title": "Missing"
+          },
+          "unreadable_values": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileValue"
+            },
+            "type": "array",
+            "title": "Unreadable Values"
           },
           "unreadable_files": {
             "items": {
@@ -4491,6 +4522,7 @@
         "type": "object",
         "required": [
           "missing",
+          "unreadable_values",
           "unreadable_files",
           "tested_on",
           "max_heart_rate_bpm",

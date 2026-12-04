@@ -1,9 +1,8 @@
 """Steps of `acceptance/profile.feature`: what the coach reads about the athlete, by section.
 
 The invented athlete is the one of the planning scenarios, with a heart rate file of its
-own. The page is opened in a headless browser on the built app served by the API; the
-scenarios about a missing value or a file that cannot be read read the profile through
-the API.
+own and a weight in its training references. Every scenario opens the page in a
+headless browser on the built app served by the API, and reads what it shows.
 """
 
 import json
@@ -16,17 +15,22 @@ import pytest
 from playwright.sync_api import Page, expect
 from pytest_bdd import given, then, when
 
-from mycoach.application.settings import DEFAULT_WEB_DIR, HEART_RATE_ENV, WEB_DIR_ENV
+from mycoach.application.settings import (
+    DEFAULT_WEB_DIR,
+    HEART_RATE_ENV,
+    REFERENCES_ENV,
+    WEB_DIR_ENV,
+)
+from mycoach.athlete_profile import VALUE_USES, ProfileValue
 from mycoach.races import TargetRaces
 from tests.fixtures.planning_scenario import RACES, REFERENCES, prepare
 from tests.functional.daily_view import served_daily_view
-from tests.functional.product import Product
 
 BUILT_SCENARIOS = frozenset({"AC-1100", "AC-1101", "AC-1102"})
 """Scenarios of the feature whose behaviour is fully built and verified here."""
 
-PROFILE = "/profile"
-"""Address of the profile, by section."""
+PROFILE_PAGE = "profile"
+"""Address of the profile page, relative to the app."""
 
 HEART_RATE = {"max_bpm": 190, "resting_bpm": 50, "coefficient_set": "male"}
 """Invented heart rate profile, without a lactate threshold."""
@@ -43,12 +47,21 @@ SECTIONS = [
 ]
 """The sections of the profile page, in the order the scenario names them."""
 
+PROFILE_REFERENCES = {**REFERENCES, "weight_kg": 68.5}
+"""The invented training references, with a weight for the Morphology section."""
+
+TEST_DAY = re.compile("1 December")
+"""How the page writes the invented day of the tests."""
+
+RACES_UNREADABLE = "Could not read races.json: check the file."
+"""What the Goals section says when the races file cannot be read."""
+
 RACE_NAME = TargetRaces.model_validate(RACES).races[0].name
 """Name of the invented race."""
 
 
 def _store(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, heart_rate: dict[str, Any]) -> None:
-    """Write the invented athlete's files, with a heart rate file, and point the product at them.
+    """Write the invented athlete's files, with its own heart rate and references.
 
     Args:
         tmp_path: Temporary directory of the test.
@@ -57,6 +70,9 @@ def _store(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, heart_rate: dict[str
     """
     for name, value in prepare(tmp_path).items():
         monkeypatch.setenv(name, value)
+    references_file = tmp_path / "profile-references.json"
+    references_file.write_text(json.dumps(PROFILE_REFERENCES), encoding="utf-8")
+    monkeypatch.setenv(REFERENCES_ENV, str(references_file))
     heart_rate_file = tmp_path / "heart_rate.json"
     heart_rate_file.write_text(json.dumps(heart_rate), encoding="utf-8")
     monkeypatch.setenv(HEART_RATE_ENV, str(heart_rate_file))
@@ -111,16 +127,6 @@ def profile_view(monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
         yield address
 
 
-@pytest.fixture
-def profile_read() -> dict[str, Any]:
-    """Hold the profile the API answered.
-
-    Returns:
-        An empty record, filled when the athlete opens the page.
-    """
-    return {}
-
-
 @when("the athlete taps Profile in the header")
 def taps_profile(page: Page, profile_view: str) -> None:
     """Open the daily view, then follow the Profile link of the header.
@@ -134,14 +140,15 @@ def taps_profile(page: Page, profile_view: str) -> None:
 
 
 @when("the athlete opens the profile page")
-def opens_profile(product: Product, profile_read: dict[str, Any]) -> None:
-    """Read the profile as the page reads it.
+def opens_profile(page: Page, profile_view: str) -> None:
+    """Open the profile page.
 
     Args:
-        product: The product's API.
-        profile_read: Where the answer is kept.
+        page: The athlete's browser tab.
+        profile_view: Address of the daily view.
     """
-    profile_read.update(product.get(PROFILE))
+    page.goto(f"{profile_view}{PROFILE_PAGE}")
+    expect(page.get_by_role("region", name="Performance")).to_be_visible()
 
 
 @then(
@@ -166,7 +173,11 @@ def sections_show_values(page: Page) -> None:
         page: The athlete's browser tab.
     """
     main = page.get_by_role("main")
+    morphology = main.get_by_role("region", name="Morphology")
+    expect(morphology.get_by_text(f"{PROFILE_REFERENCES['weight_kg']:.1f} kg")).to_be_visible()
     performance = main.get_by_role("region", name="Performance")
+    expect(performance.get_by_text("Tested on")).to_be_visible()
+    expect(performance.get_by_text(TEST_DAY)).to_be_visible()
     expect(performance.get_by_text(f"{HEART_RATE['max_bpm']} bpm")).to_be_visible()
     expect(performance.get_by_text(f"{REFERENCES['vma_kmh']:.1f} km/h")).to_be_visible()
     expect(main.get_by_role("region", name="Goals").get_by_text(RACE_NAME)).to_be_visible()
@@ -177,45 +188,50 @@ def sections_show_values(page: Page) -> None:
 
 
 @then("the Performance section says the resting heart rate is missing and what it is used for")
-def resting_said_missing(profile_read: dict[str, Any]) -> None:
+def resting_said_missing(page: Page) -> None:
     """The resting heart rate is listed missing, with its use.
 
     Args:
-        profile_read: The profile the API answered.
+        page: The athlete's browser tab.
     """
-    missing = {m["value"]: m["used_for"] for m in profile_read["performance"]["missing"]}
-    assert missing["resting_heart_rate"]
-    assert profile_read["performance"]["max_heart_rate_bpm"] == HEART_RATE["max_bpm"]
+    performance = page.get_by_role("region", name="Performance")
+    expect(performance.get_by_text("Resting heart rate: missing.")).to_be_visible()
+    use = VALUE_USES[ProfileValue.RESTING_HEART_RATE]
+    expect(performance.get_by_text(use, exact=True).first).to_be_visible()
 
 
 @then("no value is shown in its place")
-def no_resting_value(profile_read: dict[str, Any]) -> None:
-    """The resting heart rate has no value.
+def no_resting_value(page: Page) -> None:
+    """No resting heart rate is shown.
 
     Args:
-        profile_read: The profile the API answered.
+        page: The athlete's browser tab.
     """
-    assert profile_read["performance"]["resting_heart_rate_bpm"] is None
+    performance = page.get_by_role("region", name="Performance")
+    expect(performance.get_by_text("Resting heart rate", exact=True)).to_have_count(0)
 
 
 @then("the Goals section says the races could not be read, naming the file")
-def races_named(profile_read: dict[str, Any]) -> None:
+def races_named(page: Page) -> None:
     """The races file is named, and no race is listed.
 
     Args:
-        profile_read: The profile the API answered.
+        page: The athlete's browser tab.
     """
-    assert profile_read["goals"]["unreadable_files"] == ["races.json"]
-    assert profile_read["goals"]["races"] == []
+    goals = page.get_by_role("region", name="Goals")
+    expect(goals.get_by_text(RACES_UNREADABLE)).to_be_visible()
+    expect(goals.get_by_text(RACE_NAME)).to_have_count(0)
 
 
 @then("the other sections show their values")
-def others_show(profile_read: dict[str, Any]) -> None:
+def others_show(page: Page) -> None:
     """Performance and constraints still show what is stored.
 
     Args:
-        profile_read: The profile the API answered.
+        page: The athlete's browser tab.
     """
-    assert profile_read["performance"]["maximal_aerobic_speed_kmh"] == REFERENCES["vma_kmh"]
-    assert profile_read["performance"]["unreadable_files"] == []
-    assert profile_read["constraints"]["constraints"] is not None
+    performance = page.get_by_role("region", name="Performance")
+    expect(performance.get_by_text(f"{REFERENCES['vma_kmh']:.1f} km/h")).to_be_visible()
+    expect(performance.get_by_role("status")).to_have_count(0)
+    constraints = page.get_by_role("region", name="Constraints and availability")
+    expect(constraints.get_by_role("heading", name="Availability", exact=True)).to_be_visible()

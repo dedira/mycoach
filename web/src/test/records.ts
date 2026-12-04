@@ -729,7 +729,7 @@ export function athleteConstraints(): AthleteConstraints {
  */
 export function athleteProfile(changes: Partial<AthleteProfile> = {}): AthleteProfile {
   return {
-    morphology: { weight_kg: 70, missing: [], unreadable_files: [] },
+    morphology: { weight_kg: 70, missing: [], unreadable_values: [], unreadable_files: [] },
     performance: {
       tested_on: "2026-11-02",
       max_heart_rate_bpm: 190,
@@ -738,6 +738,7 @@ export function athleteProfile(changes: Partial<AthleteProfile> = {}): AthletePr
       threshold_power_w: 230,
       maximal_aerobic_speed_kmh: 16,
       missing: [],
+      unreadable_values: [],
       unreadable_files: [],
     },
     goals: {
@@ -753,9 +754,15 @@ export function athleteProfile(changes: Partial<AthleteProfile> = {}): AthletePr
         },
       ],
       missing: [],
+      unreadable_values: [],
       unreadable_files: [],
     },
-    constraints: { constraints: athleteConstraints(), missing: [], unreadable_files: [] },
+    constraints: {
+      constraints: athleteConstraints(),
+      missing: [],
+      unreadable_values: [],
+      unreadable_files: [],
+    },
     ...changes,
   };
 }

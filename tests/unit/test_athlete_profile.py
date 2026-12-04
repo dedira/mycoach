@@ -2,14 +2,12 @@
 
 import datetime as dt
 
-import pytest
-from pydantic import ValidationError
+from pydantic import JsonValue
 
 from mycoach.athlete_profile import (
     VALUE_USES,
-    HeartRateReferences,
+    JsonObject,
     MissingValue,
-    ProfileReferences,
     ProfileValue,
     StoredFile,
     constraints_section,
@@ -18,43 +16,57 @@ from mycoach.athlete_profile import (
     performance_section,
 )
 from mycoach.constraints import AthleteConstraints
+from mycoach.heart_rate import HeartRateProfile
 from mycoach.races import TargetRaces
+from mycoach.rules import CoefficientSet
 
-HEART_RATE = HeartRateReferences(max_bpm=190, resting_bpm=50, lactate_threshold_bpm=170)
-"""Invented heart rate references, every one written."""
-
-REFERENCES = ProfileReferences(
-    tested_on=dt.date(2030, 1, 2), weight_kg=70.0, ftp_w=230.0, vma_kmh=16.0
+HEART_RATE = HeartRateProfile(
+    max_bpm=190, resting_bpm=50, coefficient_set=CoefficientSet.MALE, lactate_threshold_bpm=170
 )
-"""Invented training references, every one written."""
+"""Invented heart rate profile, every reference written."""
+
+REFERENCES: dict[str, JsonValue] = {
+    "tested_on": "2030-01-02",
+    "weight_kg": 70,
+    "ftp_w": 230,
+    "vma_kmh": 16.0,
+    "notes": "free text the planner reads",
+}
+"""Invented training references, every value the profile shows written."""
+
+HEART_RATE_FILE = "heart_rate.json"
+"""Name of the heart rate file."""
+
+REFERENCES_FILE = "training-references.json"
+"""Name of the training references file."""
 
 
-def _read[T: HeartRateReferences | ProfileReferences](name: str, content: T) -> StoredFile[T]:
-    """Stand for a file read as written.
+def _heart_rate(content: HeartRateProfile | None) -> StoredFile[HeartRateProfile]:
+    """Stand for a heart rate file read as written, or never written.
 
     Args:
-        name: The file's name.
-        content: What it holds.
+        content: What it holds, None when the athlete wrote no file.
 
     Returns:
         The file read.
     """
-    return StoredFile[T](name=name, content=content, is_unreadable=False)
+    return StoredFile[HeartRateProfile](name=HEART_RATE_FILE, content=content, is_unreadable=False)
 
 
-def _missing(name: str) -> StoredFile[HeartRateReferences]:
-    """Stand for a heart rate file the athlete did not write.
+def _references(content: dict[str, JsonValue] | None) -> StoredFile[JsonObject]:
+    """Stand for the training references read as written, or never written.
 
     Args:
-        name: The file's name.
+        content: What they hold, None when the athlete wrote no file.
 
     Returns:
-        The file, empty.
+        The file read.
     """
-    return StoredFile[HeartRateReferences](name=name, content=None, is_unreadable=False)
+    held = None if content is None else JsonObject(content)
+    return StoredFile[JsonObject](name=REFERENCES_FILE, content=held, is_unreadable=False)
 
 
-def _missing_value(value: ProfileValue) -> MissingValue:
+def _missing(value: ProfileValue) -> MissingValue:
     """Say a value missing, as the profile says it.
 
     Args:
@@ -68,66 +80,81 @@ def _missing_value(value: ProfileValue) -> MissingValue:
 
 def test_every_value_written_shows_and_none_is_missing() -> None:
     """Performance takes the heart rate from its own file, the rest from the references."""
-    section = performance_section(
-        _read("heart_rate.json", HEART_RATE), _read("training-references.json", REFERENCES)
-    )
+    section = performance_section(_heart_rate(HEART_RATE), _references(REFERENCES))
 
     assert (section.max_heart_rate_bpm, section.resting_heart_rate_bpm) == (190, 50)
     assert (section.threshold_power_w, section.maximal_aerobic_speed_kmh) == (230.0, 16.0)
-    assert section.missing == []
-    assert section.unreadable_files == []
+    assert section.tested_on == dt.date(2030, 1, 2)
+    assert (section.missing, section.unreadable_values, section.unreadable_files) == ([], [], [])
 
 
-def test_a_resting_heart_rate_not_written_is_said_missing_and_not_filled_in() -> None:
-    """The maximum still shows; the resting heart rate is missing, with what it is used for."""
-    without_resting = HeartRateReferences(max_bpm=190)
-
-    section = performance_section(
-        _read("heart_rate.json", without_resting), _read("training-references.json", REFERENCES)
+def test_a_heart_rate_file_without_resting_heart_rate_says_what_it_lacks() -> None:
+    """The coach refuses such a file: it is named, the resting heart rate said missing."""
+    lacking = StoredFile[HeartRateProfile](
+        name=HEART_RATE_FILE, content=None, is_unreadable=True, missing_keys=["resting_bpm"]
     )
 
-    assert section.resting_heart_rate_bpm is None
-    assert section.max_heart_rate_bpm == 190
-    assert section.missing == [
-        _missing_value(ProfileValue.RESTING_HEART_RATE),
-        _missing_value(ProfileValue.LACTATE_THRESHOLD_HEART_RATE),
-    ]
+    section = performance_section(lacking, _references(REFERENCES))
+
+    assert section.unreadable_files == [HEART_RATE_FILE]
+    assert section.missing == [_missing(ProfileValue.RESTING_HEART_RATE)]
+    assert (section.max_heart_rate_bpm, section.resting_heart_rate_bpm) == (None, None)
+    assert section.threshold_power_w == 230.0
 
 
 def test_a_heart_rate_file_never_written_leaves_its_three_values_missing() -> None:
-    """No heart rate file: each of its values is said missing, the references still show."""
-    section = performance_section(
-        _missing("heart_rate.json"), _read("training-references.json", REFERENCES)
-    )
+    """No heart rate file: each of its references is said missing, the others still show."""
+    section = performance_section(_heart_rate(None), _references(REFERENCES))
 
     assert [m.value for m in section.missing] == [
         ProfileValue.MAX_HEART_RATE,
         ProfileValue.RESTING_HEART_RATE,
         ProfileValue.LACTATE_THRESHOLD_HEART_RATE,
     ]
-    assert section.threshold_power_w == 230.0
+    assert section.unreadable_files == []
+
+
+def test_a_value_written_in_a_form_the_coach_cannot_use_is_said_on_its_own() -> None:
+    """A date in words or a weight in text is said not readable; the others still show."""
+    written: dict[str, JsonValue] = {
+        **REFERENCES,
+        "tested_on": "March 2030",
+        "weight_kg": "seventy",
+    }
+
+    performance = performance_section(_heart_rate(HEART_RATE), _references(written))
+    morphology = morphology_section(_references(written))
+
+    assert performance.unreadable_values == [ProfileValue.TESTED_ON]
+    assert (performance.tested_on, performance.threshold_power_w) == (None, 230.0)
+    assert morphology.unreadable_values == [ProfileValue.WEIGHT]
+    assert (morphology.weight_kg, morphology.missing) == (None, [])
+
+
+def test_references_not_written_say_each_value_missing() -> None:
+    """Without training references, weight, power, speed and date are each said missing."""
+    performance = performance_section(_heart_rate(HEART_RATE), _references(None))
+    morphology = morphology_section(_references(None))
+
+    assert [m.value for m in performance.missing] == [
+        ProfileValue.THRESHOLD_POWER,
+        ProfileValue.MAXIMAL_AEROBIC_SPEED,
+        ProfileValue.TESTED_ON,
+    ]
+    assert morphology.missing == [_missing(ProfileValue.WEIGHT)]
 
 
 def test_an_unreadable_file_is_named_and_its_values_are_not_said_missing() -> None:
-    """A file that cannot be read is named once, instead of listing each of its values."""
-    unreadable = StoredFile[ProfileReferences](
-        name="training-references.json", content=None, is_unreadable=True
-    )
+    """References that are not a JSON object are named once, instead of each value."""
+    unreadable = StoredFile[JsonObject](name=REFERENCES_FILE, content=None, is_unreadable=True)
 
-    performance = performance_section(_read("heart_rate.json", HEART_RATE), unreadable)
+    performance = performance_section(_heart_rate(HEART_RATE), unreadable)
     morphology = morphology_section(unreadable)
 
-    assert performance.unreadable_files == ["training-references.json"]
+    assert performance.unreadable_files == [REFERENCES_FILE]
     assert performance.missing == []
     assert performance.max_heart_rate_bpm == 190
     assert (morphology.weight_kg, morphology.missing) == (None, [])
-    assert morphology.unreadable_files == ["training-references.json"]
-
-
-def test_heart_rates_out_of_order_are_refused() -> None:
-    """A resting heart rate above the maximum is not a heart rate file the profile shows."""
-    with pytest.raises(ValidationError):
-        HeartRateReferences(max_bpm=150, resting_bpm=160)
 
 
 def test_goals_and_constraints_never_written_are_said_missing() -> None:
@@ -139,8 +166,8 @@ def test_goals_and_constraints_never_written_are_said_missing() -> None:
         StoredFile[AthleteConstraints](name="constraints.json", content=None, is_unreadable=False)
     )
 
-    assert (goals.races, goals.missing) == ([], [_missing_value(ProfileValue.RACES)])
-    assert constraints.missing == [_missing_value(ProfileValue.CONSTRAINTS)]
+    assert (goals.races, goals.missing) == ([], [_missing(ProfileValue.RACES)])
+    assert constraints.missing == [_missing(ProfileValue.CONSTRAINTS)]
 
 
 def test_every_value_says_what_it_is_used_for() -> None:

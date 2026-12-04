@@ -1,19 +1,32 @@
 """What the coach reads about the athlete, by section, as the profile page shows it.
 
-Each value comes from one private file, validated into a typed model. A value the
-athlete did not write is listed missing with what it is used for, never filled in; a
-file that cannot be read is named by its section instead.
+Each file is read with the model the coach reads it with, so the page never shows a
+file the coach refuses as if it were fine. A value the athlete did not write is listed
+missing with what it is used for, never filled in; a file the coach cannot read is named
+by its section, with the values the coach needs that it lacks. The training references
+are a free JSON object the planner reads whole, so each value the page shows is read
+on its own, and one written in a form the coach cannot use is said not readable.
 """
 
 import datetime as dt
-import itertools
 from collections.abc import Mapping
 from enum import StrEnum
 from typing import Self
 
-from pydantic import BaseModel, ConfigDict, PositiveFloat, PositiveInt, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    JsonValue,
+    PositiveFloat,
+    RootModel,
+    TypeAdapter,
+    ValidationError,
+    model_validator,
+)
 
 from mycoach.constraints import AthleteConstraints
+from mycoach.heart_rate import HeartRateProfile
+from mycoach.performance_references import PerformanceReferences
 from mycoach.races import TargetRace, TargetRaces
 
 
@@ -37,11 +50,12 @@ HEART_RATE_RESERVE_USE = (
 )
 """What the maximal and the resting heart rate are both used for."""
 
+PLANNER_USE = "Given to the coach when it plans, with the other training references."
+"""What a training reference that no code reads on its own is used for."""
+
 VALUE_USES: Mapping[ProfileValue, str] = {
-    ProfileValue.WEIGHT: "Given to the coach when it plans.",
-    ProfileValue.TESTED_ON: (
-        "Given to the coach when it plans, to judge how recent the references are."
-    ),
+    ProfileValue.WEIGHT: PLANNER_USE,
+    ProfileValue.TESTED_ON: PLANNER_USE,
     ProfileValue.MAX_HEART_RATE: HEART_RATE_RESERVE_USE,
     ProfileValue.RESTING_HEART_RATE: HEART_RATE_RESERVE_USE,
     ProfileValue.LACTATE_THRESHOLD_HEART_RATE: (
@@ -56,59 +70,69 @@ VALUE_USES: Mapping[ProfileValue, str] = {
 }
 """What each value of the profile is used for, said when it is missing."""
 
+HEART_RATE_KEYS: Mapping[str, ProfileValue] = {
+    "max_bpm": ProfileValue.MAX_HEART_RATE,
+    "resting_bpm": ProfileValue.RESTING_HEART_RATE,
+    "lactate_threshold_bpm": ProfileValue.LACTATE_THRESHOLD_HEART_RATE,
+}
+"""The key of each heart rate reference in the heart rate file, in the order shown."""
 
-class HeartRateReferences(BaseModel):
-    """The heart rate references of the athlete's heart rate file, each one optional.
+WEIGHT_KEY = "weight_kg"
+"""Key of the weight, in kilograms, in the training references."""
+
+TESTED_ON_KEY = "tested_on"
+"""Key of the date of the tests, written `YYYY-MM-DD`, in the training references."""
+
+FTP_KEY = "ftp_w"
+"""Key of the functional threshold power, in watts, in the training references."""
+
+VMA_KEY = "vma_kmh"
+"""Key of the maximal aerobic speed, in kilometres per hour, in the training references."""
+
+WEIGHT: TypeAdapter[float] = TypeAdapter(PositiveFloat)
+"""Reads the weight, a positive number of kilograms."""
+
+TESTED_ON: TypeAdapter[dt.date] = TypeAdapter(dt.date)
+"""Reads the date of the tests."""
+
+
+class JsonObject(RootModel[dict[str, JsonValue]]):
+    """A JSON object, whatever its keys, as the planner reads the training references."""
+
+
+class StoredFile[T: BaseModel](BaseModel):
+    """A private file as the profile read it.
 
     Attributes:
-        max_bpm: Maximal heart rate; None when not written.
-        resting_bpm: Resting heart rate; None when not written.
-        lactate_threshold_bpm: Heart rate at the lactate threshold; None when not written.
+        name: The file's name, without its folder.
+        content: Its content; None when the file does not exist or cannot be read.
+        is_unreadable: True when the file exists but cannot be read.
+        missing_keys: Keys its model requires that the file lacks, when that is why it
+            cannot be read.
     """
 
-    model_config = ConfigDict(frozen=True, extra="ignore")
+    model_config = ConfigDict(frozen=True)
 
-    max_bpm: PositiveInt | None = None
-    resting_bpm: PositiveInt | None = None
-    lactate_threshold_bpm: PositiveInt | None = None
+    name: str
+    content: T | None
+    is_unreadable: bool
+    missing_keys: list[str] = []
 
     @model_validator(mode="after")
-    def _in_order(self) -> Self:
-        """Require the written heart rates in order: resting, threshold, maximal.
+    def _one_state(self) -> Self:
+        """Require a file read, absent or unreadable, never two at once.
 
         Returns:
-            The references, unchanged.
+            The file, unchanged.
 
         Raises:
-            ValueError: Two written heart rates are out of order.
+            ValueError: An unreadable file holds content, or a readable one lacks keys.
         """
-        written = [
-            bpm
-            for bpm in (self.resting_bpm, self.lactate_threshold_bpm, self.max_bpm)
-            if bpm is not None
-        ]
-        is_in_order = all(lower < higher for lower, higher in itertools.pairwise(written))
-        if not is_in_order:
-            raise ValueError("resting, lactate threshold and maximal heart rates out of order")
+        has_content_unreadable = self.is_unreadable and self.content is not None
+        lacks_keys_readable = bool(self.missing_keys) and not self.is_unreadable
+        if has_content_unreadable or lacks_keys_readable:
+            raise ValueError("a file is read, absent or unreadable, one at a time")
         return self
-
-
-class ProfileReferences(BaseModel):
-    """The values of the athlete's training references the profile shows, each optional.
-
-    Attributes:
-        tested_on: When the references were tested; None when not written.
-        weight_kg: Weight in kilograms; None when not written.
-        ftp_w: Functional threshold power in watts; None when not written.
-        vma_kmh: Maximal aerobic speed in kilometres per hour; None when not written.
-    """
-
-    model_config = ConfigDict(frozen=True, extra="ignore")
-
-    tested_on: dt.date | None = None
-    weight_kg: PositiveFloat | None = None
-    ftp_w: PositiveFloat | None = None
-    vma_kmh: PositiveFloat | None = None
 
 
 class MissingValue(BaseModel):
@@ -130,13 +154,14 @@ class SectionReading(BaseModel):
 
     Attributes:
         missing: The values the athlete did not write, in the order the section shows them.
-        unreadable_files: The files of the section that exist but cannot be read, by
-            name only.
+        unreadable_values: The values written in a form the coach cannot use.
+        unreadable_files: The files of the section the coach cannot read, by name only.
     """
 
     model_config = ConfigDict(frozen=True)
 
     missing: list[MissingValue]
+    unreadable_values: list[ProfileValue]
     unreadable_files: list[str]
 
 
@@ -144,7 +169,7 @@ class MorphologySection(SectionReading):
     """The athlete's body measurements.
 
     Attributes:
-        weight_kg: Weight in kilograms; None when missing or unreadable.
+        weight_kg: Weight in kilograms; None when it cannot be shown.
     """
 
     weight_kg: float | None
@@ -192,10 +217,11 @@ class ConstraintsSection(SectionReading):
 
 
 class AthleteProfile(BaseModel):
-    """The sections of the profile that hold values the coach reads.
+    """The four sections of the profile that hold values the coach reads.
 
-    The Profile, Health and Interaction preferences sections hold none yet, and the
-    Training zones are computed from the Performance references.
+    The web app shows the other four itself: Profile, Health and Interaction
+    preferences hold nothing the coach reads yet, and the Training zones are computed
+    from the Performance references.
 
     Attributes:
         morphology: Body measurements.
@@ -212,28 +238,34 @@ class AthleteProfile(BaseModel):
     constraints: ConstraintsSection
 
 
-class StoredFile[T: BaseModel](BaseModel):
-    """A private file as the profile read it.
+class KeyReading[T](BaseModel):
+    """One value of the training references, read on its own.
 
     Attributes:
-        name: The file's name, without its folder.
-        content: Its content; None when the file does not exist or cannot be read.
-        is_unreadable: True when the file exists but cannot be read.
+        value: The value; None when not written or not readable.
+        is_written: True when its key is in the file.
     """
 
     model_config = ConfigDict(frozen=True)
 
-    name: str
-    content: T | None
-    is_unreadable: bool
+    value: T | None
+    is_written: bool
+
+    @property
+    def is_unreadable(self) -> bool:
+        """Tell whether the value is written in a form the coach cannot use.
+
+        Returns:
+            True when its key is written but its value cannot be read.
+        """
+        return self.is_written and self.value is None
 
 
 def missing_values(written: Mapping[ProfileValue, object | None]) -> list[MissingValue]:
     """List the values not written, with what each is used for.
 
     Args:
-        written: Each value of a readable file, None when not written, in the order the
-            section shows them.
+        written: Each value, None when not written, in the order the section shows them.
 
     Returns:
         The missing ones, in that order.
@@ -245,7 +277,7 @@ def missing_values(written: Mapping[ProfileValue, object | None]) -> list[Missin
     ]
 
 
-def morphology_section(references: StoredFile[ProfileReferences]) -> MorphologySection:
+def morphology_section(references: StoredFile[JsonObject]) -> MorphologySection:
     """Build the Morphology section.
 
     Args:
@@ -254,17 +286,17 @@ def morphology_section(references: StoredFile[ProfileReferences]) -> MorphologyS
     Returns:
         The section.
     """
-    content = references.content
-    weight = None if content is None else content.weight_kg
+    weight = _key(references, WEIGHT_KEY, WEIGHT)
     return MorphologySection(
-        weight_kg=weight,
-        missing=[] if references.is_unreadable else missing_values({ProfileValue.WEIGHT: weight}),
+        weight_kg=weight.value,
+        missing=[] if references.is_unreadable else _not_written({ProfileValue.WEIGHT: weight}),
+        unreadable_values=[ProfileValue.WEIGHT] if weight.is_unreadable else [],
         unreadable_files=_unreadable(references),
     )
 
 
 def performance_section(
-    heart_rate: StoredFile[HeartRateReferences], references: StoredFile[ProfileReferences]
+    heart_rate: StoredFile[HeartRateProfile], references: StoredFile[JsonObject]
 ) -> PerformanceSection:
     """Build the Performance section from the heart rate file and the training references.
 
@@ -275,29 +307,32 @@ def performance_section(
     Returns:
         The section.
     """
-    beats = heart_rate.content or HeartRateReferences()
-    tested = references.content or ProfileReferences()
-    from_heart_rate = {
-        ProfileValue.MAX_HEART_RATE: beats.max_bpm,
-        ProfileValue.RESTING_HEART_RATE: beats.resting_bpm,
-        ProfileValue.LACTATE_THRESHOLD_HEART_RATE: beats.lactate_threshold_bpm,
+    beats = heart_rate.content
+    ftp = _performance_key(references, FTP_KEY)
+    vma = _performance_key(references, VMA_KEY)
+    tested_on = _key(references, TESTED_ON_KEY, TESTED_ON)
+    written = {
+        ProfileValue.THRESHOLD_POWER: ftp.is_written,
+        ProfileValue.MAXIMAL_AEROBIC_SPEED: vma.is_written,
+        ProfileValue.TESTED_ON: tested_on.is_written,
     }
-    from_references = {
-        ProfileValue.THRESHOLD_POWER: tested.ftp_w,
-        ProfileValue.MAXIMAL_AEROBIC_SPEED: tested.vma_kmh,
-        ProfileValue.TESTED_ON: tested.tested_on,
+    unreadable = {
+        ProfileValue.THRESHOLD_POWER: ftp.is_unreadable,
+        ProfileValue.MAXIMAL_AEROBIC_SPEED: vma.is_unreadable,
+        ProfileValue.TESTED_ON: tested_on.is_unreadable,
     }
     return PerformanceSection(
-        tested_on=tested.tested_on,
-        max_heart_rate_bpm=beats.max_bpm,
-        resting_heart_rate_bpm=beats.resting_bpm,
-        lactate_threshold_bpm=beats.lactate_threshold_bpm,
-        threshold_power_w=tested.ftp_w,
-        maximal_aerobic_speed_kmh=tested.vma_kmh,
+        tested_on=tested_on.value,
+        max_heart_rate_bpm=None if beats is None else beats.max_bpm,
+        resting_heart_rate_bpm=None if beats is None else beats.resting_bpm,
+        lactate_threshold_bpm=None if beats is None else beats.lactate_threshold_bpm,
+        threshold_power_w=ftp.value,
+        maximal_aerobic_speed_kmh=vma.value,
         missing=[
-            *([] if heart_rate.is_unreadable else missing_values(from_heart_rate)),
-            *([] if references.is_unreadable else missing_values(from_references)),
+            *_heart_rate_missing(heart_rate),
+            *([] if references.is_unreadable else _not_written_values(written)),
         ],
+        unreadable_values=[value for value, is_bad in unreadable.items() if is_bad],
         unreadable_files=[*_unreadable(heart_rate), *_unreadable(references)],
     )
 
@@ -315,6 +350,7 @@ def goals_section(races: StoredFile[TargetRaces]) -> GoalsSection:
     return GoalsSection(
         races=listed,
         missing=[] if races.is_unreadable else missing_values({ProfileValue.RACES: listed or None}),
+        unreadable_values=[],
         unreadable_files=_unreadable(races),
     )
 
@@ -333,8 +369,105 @@ def constraints_section(constraints: StoredFile[AthleteConstraints]) -> Constrai
         missing=[]
         if constraints.is_unreadable
         else missing_values({ProfileValue.CONSTRAINTS: constraints.content}),
+        unreadable_values=[],
         unreadable_files=_unreadable(constraints),
     )
+
+
+def _heart_rate_missing(heart_rate: StoredFile[HeartRateProfile]) -> list[MissingValue]:
+    """List the heart rate references missing, from the file or from what it lacks.
+
+    Args:
+        heart_rate: The heart rate file.
+
+    Returns:
+        Every reference when the file was never written; those the file lacks when it
+        cannot be read for that; the lactate threshold when a file read has none.
+    """
+    if heart_rate.is_unreadable:
+        lacking = set(heart_rate.missing_keys)
+        return _not_written_values(
+            {value: key not in lacking for key, value in HEART_RATE_KEYS.items()}
+        )
+    beats = heart_rate.content
+    if beats is None:
+        return _not_written_values(dict.fromkeys(HEART_RATE_KEYS.values(), False))
+    return missing_values(
+        {
+            ProfileValue.MAX_HEART_RATE: beats.max_bpm,
+            ProfileValue.RESTING_HEART_RATE: beats.resting_bpm,
+            ProfileValue.LACTATE_THRESHOLD_HEART_RATE: beats.lactate_threshold_bpm,
+        }
+    )
+
+
+def _key[T](references: StoredFile[JsonObject], key: str, adapter: TypeAdapter[T]) -> KeyReading[T]:
+    """Read one value of the training references on its own.
+
+    Args:
+        references: The training references.
+        key: Its key.
+        adapter: Reads its value.
+
+    Returns:
+        The value, or why it cannot be shown.
+    """
+    values = {} if references.content is None else references.content.root
+    if key not in values:
+        return KeyReading[T](value=None, is_written=False)
+    try:
+        return KeyReading[T](value=adapter.validate_python(values[key]), is_written=True)
+    except ValidationError:
+        return KeyReading[T](value=None, is_written=True)
+
+
+def _performance_key(references: StoredFile[JsonObject], key: str) -> KeyReading[float]:
+    """Read the threshold power or the maximal aerobic speed as the effort estimate does.
+
+    Args:
+        references: The training references.
+        key: `FTP_KEY` or `VMA_KEY`.
+
+    Returns:
+        The value, or why it cannot be shown.
+    """
+    values = {} if references.content is None else references.content.root
+    if key not in values:
+        return KeyReading[float](value=None, is_written=False)
+    try:
+        read = PerformanceReferences.model_validate({key: values[key]})
+    except ValidationError:
+        return KeyReading[float](value=None, is_written=True)
+    value: float | None = getattr(read, key)
+    return KeyReading[float](value=value, is_written=value is not None)
+
+
+def _not_written(readings: Mapping[ProfileValue, KeyReading[float]]) -> list[MissingValue]:
+    """List the values whose key is not in the file.
+
+    Args:
+        readings: Each value read, in the order the section shows them.
+
+    Returns:
+        The missing ones, with what each is used for.
+    """
+    return _not_written_values({value: r.is_written for value, r in readings.items()})
+
+
+def _not_written_values(written: Mapping[ProfileValue, bool]) -> list[MissingValue]:
+    """List the values not written, with what each is used for.
+
+    Args:
+        written: Whether each value is written, in the order the section shows them.
+
+    Returns:
+        The missing ones, in that order.
+    """
+    return [
+        MissingValue(value=value, used_for=VALUE_USES[value])
+        for value, is_written in written.items()
+        if not is_written
+    ]
 
 
 def _unreadable[T: BaseModel](stored: StoredFile[T]) -> list[str]:

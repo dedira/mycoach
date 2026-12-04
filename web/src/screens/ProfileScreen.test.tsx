@@ -89,7 +89,14 @@ describe("ProfileScreen", () => {
     apiServer.use(
       http.get("/api/v1/profile", () =>
         HttpResponse.json(
-          athleteProfile({ goals: { races: [], missing: [], unreadable_files: ["races.json"] } }),
+          athleteProfile({
+            goals: {
+              races: [],
+              missing: [],
+              unreadable_values: [],
+              unreadable_files: ["races.json"],
+            },
+          }),
         ),
       ),
     );
@@ -101,5 +108,25 @@ describe("ProfileScreen", () => {
     expect(
       within(screen.getByRole("region", { name: "Performance" })).getByText("230 W"),
     ).toBeVisible();
+  });
+
+  it("says a value written in a form the coach cannot use is not readable, alone", async () => {
+    const profile = athleteProfile();
+    apiServer.use(
+      http.get("/api/v1/profile", () =>
+        HttpResponse.json({
+          ...profile,
+          morphology: { ...profile.morphology, weight_kg: null, unreadable_values: ["weight"] },
+        }),
+      ),
+    );
+
+    openProfile();
+
+    const morphology = await screen.findByRole("region", { name: "Morphology" });
+    expect(
+      within(morphology).getByText("Weight: not readable, check how it is written."),
+    ).toBeVisible();
+    expect(within(morphology).queryByText("70 kg")).toBeNull();
   });
 });

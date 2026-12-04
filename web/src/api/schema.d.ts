@@ -1100,10 +1100,11 @@ export interface components {
         };
         /**
          * AthleteProfile
-         * @description The sections of the profile that hold values the coach reads.
+         * @description The four sections of the profile that hold values the coach reads.
          *
-         *     The Profile, Health and Interaction preferences sections hold none yet, and the
-         *     Training zones are computed from the Performance references.
+         *     The web app shows the other four itself: Profile, Health and Interaction
+         *     preferences hold nothing the coach reads yet, and the Training zones are computed
+         *     from the Performance references.
          *
          *     Attributes:
          *         morphology: Body measurements.
@@ -1307,6 +1308,8 @@ export interface components {
         ConstraintsSection: {
             /** Missing */
             missing: components["schemas"]["MissingValue"][];
+            /** Unreadable Values */
+            unreadable_values: components["schemas"]["ProfileValue"][];
             /** Unreadable Files */
             unreadable_files: string[];
             constraints: components["schemas"]["AthleteConstraints"] | null;
@@ -1674,6 +1677,8 @@ export interface components {
         GoalsSection: {
             /** Missing */
             missing: components["schemas"]["MissingValue"][];
+            /** Unreadable Values */
+            unreadable_values: components["schemas"]["ProfileValue"][];
             /** Unreadable Files */
             unreadable_files: string[];
             /** Races */
@@ -2075,11 +2080,13 @@ export interface components {
          * @description The athlete's body measurements.
          *
          *     Attributes:
-         *         weight_kg: Weight in kilograms; None when missing or unreadable.
+         *         weight_kg: Weight in kilograms; None when it cannot be shown.
          */
         MorphologySection: {
             /** Missing */
             missing: components["schemas"]["MissingValue"][];
+            /** Unreadable Values */
+            unreadable_values: components["schemas"]["ProfileValue"][];
             /** Unreadable Files */
             unreadable_files: string[];
             /** Weight Kg */
@@ -2100,6 +2107,8 @@ export interface components {
         PerformanceSection: {
             /** Missing */
             missing: components["schemas"]["MissingValue"][];
+            /** Unreadable Values */
+            unreadable_values: components["schemas"]["ProfileValue"][];
             /** Unreadable Files */
             unreadable_files: string[];
             /** Tested On */

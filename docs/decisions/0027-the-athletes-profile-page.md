@@ -26,21 +26,22 @@ The athlete chose on 2026-12-03 (one issue for the page, one per section to edit
 
 ## Decision
 
-- **Sections, in this order.** Profile, Morphology, Performance, Training zones, Goals, Constraints and availability, Health, Interaction preferences. `GET /profile` answers them in one record; the web app only formats it.
+- **Sections, in this order.** Profile, Morphology, Performance, Training zones, Goals, Constraints and availability, Health, Interaction preferences. `GET /profile` answers the four that hold values the coach reads (Morphology, Performance, Goals, Constraints and availability) in one record; the web app formats them, and shows the other four as fixed text until they hold values.
 - **Where each value is read.**
 
   | Section | Values | File |
   | --- | --- | --- |
-  | Morphology | Weight | `training-references.json` |
+  | Morphology | Weight (`weight_kg`) | `training-references.json` |
   | Performance | Maximal, resting and lactate threshold heart rate | `heart_rate.json` |
-  | Performance | Threshold power (FTP), maximal aerobic speed (VMA), date of the tests | `training-references.json` |
+  | Performance | Threshold power (`ftp_w`), maximal aerobic speed (`vma_kmh`), date of the tests (`tested_on`, `YYYY-MM-DD`) | `training-references.json` |
   | Training zones | Computed from the Performance references (issue #162) | none |
   | Goals | The target races | `races.json` |
   | Constraints and availability | Weekly and dated commitments, availability by day, facilities, preferences | `constraints.json` |
   | Profile, Health, Interaction preferences | Nothing typed yet: the free-text profile is read by nobody | none |
 
-- **A missing value is said, never guessed.** Each value the coach reads is listed missing when its file or its key is absent, with what it is used for, and nothing is shown in its place. Reading the page never fails because one value is missing: a heart rate file without a resting heart rate still shows its maximum.
-- **A file that cannot be read.** A file that exists but is not valid is named in its section, by its file name only, never its folder or its content; the other sections show their values. The coach's other operations keep refusing such a file, as before.
+- **The page reads what the coach reads.** Each file is read with the model the coach reads it with: the heart rate file with the heart rate profile, the races and the constraints with theirs. The training references are a free JSON object the planner reads whole, so each value the page shows is read on its own key: the threshold power and the maximal aerobic speed as the effort estimate reads them, the weight as a positive number and the date of the tests as a date.
+- **A missing value is said, never guessed.** A value is listed missing, with what it is used for, when its file or its key is absent, and nothing is shown in its place. Reading the page never fails because one value is missing.
+- **A file or a value that cannot be read.** A file the coach refuses is named in its section, by its file name only, never its folder or its content, with the values it lacks said missing: a heart rate file without a resting heart rate is named, and the resting heart rate said missing, as the coach cannot use the file. A value of the training references written in a form the coach cannot use is said not readable on its own row. The other sections show their values.
 - **Read-only.** Nothing is edited on the page; each section gets its edit in its own issue, which adds the typed fields a section needs.
 
 ## Consequences

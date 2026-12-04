@@ -26,7 +26,7 @@ export function ProfileScreen() {
   const { data } = profile;
   return (
     <div className="mx-auto flex max-w-[900px] flex-col gap-4 px-6 pt-5 pb-7">
-      <h2 className="m-0 text-lg font-bold">Profile</h2>
+      <h2 className="m-0 text-lg font-bold">Your profile</h2>
       <p className="m-0 text-sm text-muted-foreground">
         What the coach reads about you, by section.
       </p>
