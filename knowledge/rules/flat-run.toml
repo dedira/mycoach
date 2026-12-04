@@ -1,0 +1,6 @@
+id = "flat-run"
+card = "load/power-and-pace-effort-estimate"
+evidence = "practice"
+summary = "The elevation gain per kilometre a run may have for its average moving speed to be placed in a speed zone when the athlete gave no effort; a run climbing more gets no estimate from its speed."
+
+flat_up_to_gain_m_per_km = 10.0

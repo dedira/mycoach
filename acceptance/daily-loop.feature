@@ -167,7 +167,7 @@ Feature: Daily coaching loop
 
   @AC-318 @N-02 @N-06 @J-04 @poc @deterministic
   Scenario: The effort that counts is outlined next to the heart rate one
-    Given the athlete's threshold power is 230 watts
+    Given the athlete's threshold power is 200 watts
     And a 45-minute indoor ride was imported for Friday
     When the athlete opens the app
     Then the activities table shows Friday's indoor ride with two effort badges in their band colours

@@ -10,7 +10,8 @@ from pydantic import BaseModel, ConfigDict
 
 from mycoach.facts import Intensity
 from mycoach.heart_rate import HeartRateProfile
-from mycoach.rules import HeartRateReserveEffortBands, LoadRules
+from mycoach.load_rules import LoadRules
+from mycoach.rules import HeartRateReserveEffortBands
 
 
 class HeartRateEffort(BaseModel):

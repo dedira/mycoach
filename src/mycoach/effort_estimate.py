@@ -5,8 +5,11 @@ rate against the athlete's heart rate reserve, a ride's normalized power against
 athlete's threshold power, and a flat run's average moving speed against the athlete's
 maximal aerobic speed. On a ride, power comes first: it follows the surges an average
 heart rate smooths out. On a run, heart rate comes first: terrain and wind change the
-speed an effort gives. Every other sport is estimated from heart rate only. The bounds
-are rules from sourced cards.
+speed an effort gives. Every other sport is estimated from heart rate only. Power and
+speed are placed in the athlete's training zones, and each zone gives its effort band, so
+a ride or a run is estimated as the profile shows its zone; heart rate keeps bands of its
+own, as an average hides the intervals of a session. The bounds are rules from sourced
+cards.
 """
 
 from enum import StrEnum
@@ -17,8 +20,9 @@ from mycoach.activities import METRES_PER_KILOMETRE, Activity, SportFamily
 from mycoach.facts import Intensity
 from mycoach.heart_rate import HeartRateProfile
 from mycoach.heart_rate_effort import estimated_band
+from mycoach.load_rules import LoadRules
 from mycoach.performance_references import PerformanceReferences
-from mycoach.rules import AerobicSpeedEffortBands, LoadRules, ThresholdPowerEffortBands
+from mycoach.training_zones import ZoneFractions
 
 KMH_PER_METRE_PER_SECOND = 3.6
 """Kilometres per hour in one metre per second."""
@@ -67,10 +71,10 @@ def estimate_effort(
     heart_rate = estimated_band(activity.average_hr_bpm, profile, rules.heart_rate_bands)
     by_heart_rate = (heart_rate, EstimateBasis.HEART_RATE)
     if activity.sport_family is SportFamily.CYCLING:
-        power = power_band(activity, references, rules.power_bands)
+        power = power_band(activity, references, rules)
         candidates = [(power, EstimateBasis.POWER), by_heart_rate]
     elif activity.sport_family is SportFamily.RUNNING:
-        pace = speed_band(activity, references, rules.speed_bands)
+        pace = speed_band(activity, references, rules)
         candidates = [by_heart_rate, (pace, EstimateBasis.PACE)]
     else:
         candidates = [by_heart_rate]
@@ -83,14 +87,14 @@ def estimate_effort(
 def power_band(
     activity: Activity,
     references: PerformanceReferences | None,
-    bands: ThresholdPowerEffortBands,
+    rules: LoadRules,
 ) -> Intensity | None:
-    """Place a ride's normalized power in an effort band.
+    """Place a ride's normalized power in a power zone, and give that zone's effort band.
 
     Args:
         activity: The ride.
         references: The athlete's references, None when unknown.
-        bands: Bounds of each band, as fractions of threshold power.
+        rules: The power zones and the band of each zone.
 
     Returns:
         The band, None without normalized power or threshold power.
@@ -98,28 +102,21 @@ def power_band(
     power = activity.normalized_power_w
     if power is None or references is None or references.ftp_w is None:
         return None
-    fraction = power / references.ftp_w
-    if fraction > bands.maximal_above_threshold_fraction:
-        return Intensity.MAXIMAL
-    if fraction > bands.high_above_threshold_fraction:
-        return Intensity.HIGH
-    if fraction > bands.moderate_above_threshold_fraction:
-        return Intensity.MODERATE
-    return Intensity.EASY
+    return _zone_band(power / references.ftp_w, rules.power_zones, rules)
 
 
 def speed_band(
     activity: Activity,
     references: PerformanceReferences | None,
-    bands: AerobicSpeedEffortBands,
+    rules: LoadRules,
 ) -> Intensity | None:
-    """Place a flat run's average moving speed in an effort band.
+    """Place a flat run's average moving speed in a speed zone, and give its effort band.
 
     Args:
         activity: The run.
         references: The athlete's references, None when unknown.
-        bands: Bounds of each band, as fractions of maximal aerobic speed, and the
-            climbing a run may have to count as flat.
+        rules: The speed zones, the band of each zone and the climbing a run may have
+            to count as flat.
 
     Returns:
         The band, None without distance, moving time, elevation gain or maximal aerobic
@@ -134,14 +131,23 @@ def speed_band(
     has_moved = distance > 0 and moving > 0
     if not has_moved:
         return None
-    is_flat = gain / (distance / METRES_PER_KILOMETRE) <= bands.flat_up_to_gain_m_per_km
+    is_flat = gain / (distance / METRES_PER_KILOMETRE) <= rules.flat_run.flat_up_to_gain_m_per_km
     if not is_flat:
         return None
     fraction = distance / moving * KMH_PER_METRE_PER_SECOND / references.vma_kmh
-    if fraction >= bands.maximal_from_speed_fraction:
-        return Intensity.MAXIMAL
-    if fraction >= bands.high_from_speed_fraction:
-        return Intensity.HIGH
-    if fraction >= bands.moderate_from_speed_fraction:
-        return Intensity.MODERATE
-    return Intensity.EASY
+    return _zone_band(fraction, rules.speed_zones, rules)
+
+
+def _zone_band(fraction: float, zones: ZoneFractions, rules: LoadRules) -> Intensity | None:
+    """Give the effort band of the zone a fraction of a reference falls in.
+
+    Args:
+        fraction: The fraction of the reference.
+        zones: The zones of the reference.
+        rules: The band of each zone.
+
+    Returns:
+        The band, None when the fraction is in no zone.
+    """
+    zone = zones.zone_of(fraction)
+    return None if zone is None else rules.zone_bands.band(zone)

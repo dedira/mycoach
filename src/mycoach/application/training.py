@@ -17,8 +17,9 @@ from mycoach.facts import Fact
 from mycoach.heart_rate import HeartRateProfile
 from mycoach.journal import LocalJournal
 from mycoach.load import LoadSummary, SessionLoad, load_summary, session_loads
+from mycoach.load_rules import LoadRules
 from mycoach.performance_references import PerformanceReferences
-from mycoach.rules import EffortRange, LoadRules
+from mycoach.rules import EffortRange
 from mycoach.sources.garmin_personal_api import SOURCE_NAME, parse_activity
 from mycoach.store import LocalActivityStore
 

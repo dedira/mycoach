@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-04
 - **Related needs:** N-06, N-08, N-12, N-14
-- **Related:** AC-1100 to AC-1102, AC-1120 to AC-1122; issues #158 (this page), #162 (training zones), #159 to #166 (one edit per section), #174 (align the effort bands with the zones); ADR 0002 (data storage location), ADR 0022 (the coach replans by itself)
+- **Related:** AC-1100 to AC-1102, AC-1120 to AC-1122; issues #158 (this page), #162 (training zones), #159 to #166 (one edit per section), #174 (the effort bands of power and speed follow the zones); ADR 0002 (data storage location), ADR 0022 (the coach replans by itself)
 
 > **TL;DR**
 > - A Profile link in the header opens `/profile`: what the coach reads about the athlete, in eight sections, read-only.
@@ -31,6 +31,7 @@ The athlete chose on 2026-12-03 (one issue for the page, one per section to edit
    - Zone 1 from rest and from a stop (chosen), so every effort below zone 2 is zone 1; or the floors of the studies (50 % of the reserve, 43 % of VMA), which leave easy efforts in no zone.
    - Speed zone 6 above 105 % of VMA (chosen), where zone 5 ends; or above 110 %, which leaves 105 to 110 % in no zone.
    - Effort bands: state the difference (chosen) and align them in issue #174; or change the effort band rules now, which moves the load of every recorded session.
+   - Effort bands, on 2026-12-04 (issue #174): power and speed take their band from the zone they fall in (chosen); heart rate keeps its own bands, as it places the average of a whole session, which hides its intervals, and its high band starts at the athlete's lactate threshold. Aligning all three would make easy any session averaging up to 77 % of the reserve and leave no maximal band from heart rate; keeping all separate would leave a ride or a run in one zone on the profile and another band in the load.
 
 ## Decision
 
@@ -62,6 +63,6 @@ The athlete chose on 2026-12-03 (one issue for the page, one per section to edit
 - The private folder keeps its files and formats: the page reads what the coach reads, so a value the athlete wrote but no code reads is not shown.
 - The `heart_rate` block of the training references is no longer shown anywhere; it still reaches the planner with the rest of the training references until the Performance edit (#161) leaves each value in one file.
 - Where the private files finally live stays open with ADR 0002.
-- The effort bands of the load (`rules/*-effort-bands.toml`) and the zones place some efforts differently: a run in zone 4 may be estimated moderate. The card states it; issue #174 aligns them.
+- A ride's power and a flat run's speed are placed in the zones the profile shows, and the zone gives the effort band (`rules/zone-effort-bands.toml`); `rules/threshold-power-effort-bands.toml` is removed and `rules/aerobic-speed-effort-bands.toml` keeps only its flat bound, as `rules/flat-run.toml` (issue #174, ADR 0017 amended). Estimates are recomputed when the load is read, so the load of past unrated sessions follows. Heart rate keeps its own bands (`rules/heart-rate-reserve-effort-bands.toml`): a session averaging zone 3 of heart rate may still be estimated moderate or high from its own bounds.
 - The zone table the athlete keeps by hand in the training references is no longer needed by the page; it stays the athlete's own notes until the Performance edit (#161).
 - The zones follow a changed reference at once (AC-1121) once the Performance section can be edited (#161); until then that scenario is not built.

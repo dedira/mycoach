@@ -1,9 +1,0 @@
-id = "aerobic-speed-effort-bands"
-card = "load/power-and-pace-effort-estimate"
-evidence = "practice"
-summary = "Fractions of the athlete's maximal aerobic speed placing a flat run's average moving speed in an effort band when the athlete gave no effort: easy below the first, moderate from it, high from the second, maximal from the last; a run climbing more than the flat bound per kilometre gets no estimate from its speed."
-
-moderate_from_speed_fraction = 0.65
-high_from_speed_fraction = 0.85
-maximal_from_speed_fraction = 0.95
-flat_up_to_gain_m_per_km = 10.0

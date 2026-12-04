@@ -22,6 +22,7 @@ from mycoach.effort_estimate import EstimateBasis, estimate_effort
 from mycoach.facts import Fact, SessionFact, SessionStatus, WaterPoloKind
 from mycoach.heart_rate import HeartRateProfile
 from mycoach.heart_rate_effort import HeartRateEffort, heart_rate_effort
+from mycoach.load_rules import LoadRules
 from mycoach.performance_references import PerformanceReferences
 from mycoach.report_matching import (
     FACT_SPORT_FAMILIES,
@@ -31,7 +32,6 @@ from mycoach.report_matching import (
     assign,
     report_groups,
 )
-from mycoach.rules import LoadRules
 from mycoach.run_spikes import DatedRun, check_runs
 
 SECONDS_PER_MINUTE = 60
