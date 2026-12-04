@@ -129,4 +129,59 @@ describe("ProfileScreen", () => {
     ).toBeVisible();
     expect(within(morphology).queryByText("70 kg")).toBeNull();
   });
+
+  it("lists each zone with its name and its ranges in bpm, km/h, pace and watts", async () => {
+    apiServer.use(http.get("/api/v1/profile", () => HttpResponse.json(athleteProfile())));
+
+    openProfile();
+
+    const zones = await screen.findByRole("table", { name: "Training zones" });
+    const threshold = within(zones).getByRole("row", { name: /^4 Threshold/ });
+    for (const range of [
+      "168 to 180 bpm",
+      "12.6 to 14.9 km/h",
+      "4:02 to 4:45 /km",
+      "207 to 242 W",
+    ]) {
+      expect(within(threshold).getByText(range)).toBeVisible();
+    }
+    const recovery = within(zones).getByRole("row", { name: /^1 Recovery/ });
+    expect(within(recovery).getByText("up to 9.0 km/h")).toBeVisible();
+    expect(within(recovery).getByText("slower than 6:42 /km")).toBeVisible();
+    const anaerobic = within(zones).getByRole("row", { name: /^6 Anaerobic/ });
+    expect(within(anaerobic).getByText("above 276 W")).toBeVisible();
+    expect(within(anaerobic).getByText("faster than 3:34 /km")).toBeVisible();
+  });
+
+  it("says what a system without its reference needs, and shows the other ranges", async () => {
+    const profile = athleteProfile();
+    apiServer.use(
+      http.get("/api/v1/profile", () =>
+        HttpResponse.json({
+          ...profile,
+          training_zones: {
+            zones: profile.training_zones.zones.map((zone) => ({
+              ...zone,
+              speed_kmh: null,
+              pace: null,
+            })),
+            missing: [{ ranges: "speed", needs: ["maximal_aerobic_speed"] }],
+          },
+        }),
+      ),
+    );
+
+    openProfile();
+
+    const section = await screen.findByRole("region", { name: "Training zones" });
+    expect(
+      within(section).getByText("Maximal aerobic speed (VMA).", { exact: false }),
+    ).toBeVisible();
+    expect(
+      within(section).getByText("Speed and pace ranges need:", { exact: false }),
+    ).toBeVisible();
+    const threshold = within(section).getByRole("row", { name: /^4 Threshold/ });
+    expect(within(threshold).getAllByText("missing")).toHaveLength(2);
+    expect(within(threshold).getByText("207 to 242 W")).toBeVisible();
+  });
 });

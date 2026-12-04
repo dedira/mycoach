@@ -8,7 +8,6 @@ from mycoach.athlete_profile import (
     VALUE_USES,
     JsonObject,
     MissingValue,
-    ProfileValue,
     StoredFile,
     constraints_section,
     goals_section,
@@ -17,6 +16,7 @@ from mycoach.athlete_profile import (
 )
 from mycoach.constraints import AthleteConstraints
 from mycoach.heart_rate import HeartRateProfile
+from mycoach.profile_value import ProfileValue
 from mycoach.races import TargetRaces
 from mycoach.rules import CoefficientSet
 

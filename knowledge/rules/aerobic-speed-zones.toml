@@ -1,0 +1,7 @@
+id = "aerobic-speed-zones"
+card = "principles/intensity-zones-and-session-types"
+evidence = "limited"
+summary = "Fractions of the athlete's maximal aerobic speed bounding the running speed zones (speed = fraction x maximal aerobic speed, shown also as pace): the lower bound of each zone with a range, zone 1 from a stop, the last one with no upper bound; zone 7 has no speed range."
+
+zone_floor_fractions = [0.0, 0.56, 0.68, 0.79, 0.93, 1.05]
+zones_without_range = [7]

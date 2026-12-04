@@ -1,0 +1,17 @@
+"""The values of the athlete's profile the coach reads, each of which may be missing."""
+
+from enum import StrEnum
+
+
+class ProfileValue(StrEnum):
+    """A value of the profile the coach reads, which may be missing."""
+
+    WEIGHT = "weight"
+    TESTED_ON = "tested_on"
+    MAX_HEART_RATE = "max_heart_rate"
+    RESTING_HEART_RATE = "resting_heart_rate"
+    LACTATE_THRESHOLD_HEART_RATE = "lactate_threshold_heart_rate"
+    THRESHOLD_POWER = "threshold_power"
+    MAXIMAL_AEROBIC_SPEED = "maximal_aerobic_speed"
+    RACES = "races"
+    CONSTRAINTS = "constraints"

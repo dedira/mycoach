@@ -1100,21 +1100,22 @@ export interface components {
         };
         /**
          * AthleteProfile
-         * @description The four sections of the profile that hold values the coach reads.
+         * @description The five sections of the profile that hold values the coach reads or computes.
          *
-         *     The web app shows the other four itself: Profile, Health and Interaction
-         *     preferences hold nothing the coach reads yet, and the Training zones are computed
-         *     from the Performance references.
+         *     The web app shows the other three itself: Profile, Health and Interaction
+         *     preferences hold nothing the coach reads yet.
          *
          *     Attributes:
          *         morphology: Body measurements.
          *         performance: Performance references.
+         *         training_zones: Training zones computed from the performance references.
          *         goals: Target races.
          *         constraints: Constraints and availability.
          */
         AthleteProfile: {
             morphology: components["schemas"]["MorphologySection"];
             performance: components["schemas"]["PerformanceSection"];
+            training_zones: components["schemas"]["TrainingZonesSection"];
             goals: components["schemas"]["GoalsSection"];
             constraints: components["schemas"]["ConstraintsSection"];
         };
@@ -2057,6 +2058,19 @@ export interface components {
             text: string;
         };
         /**
+         * MissingRanges
+         * @description A system without ranges, and the references it needs that are missing.
+         *
+         *     Attributes:
+         *         ranges: The system.
+         *         needs: The references it lacks.
+         */
+        MissingRanges: {
+            ranges: components["schemas"]["ZoneSystem"];
+            /** Needs */
+            needs: components["schemas"]["ProfileValue"][];
+        };
+        /**
          * MissingValue
          * @description A value the coach reads that the athlete did not write.
          *
@@ -2091,6 +2105,20 @@ export interface components {
             unreadable_files: string[];
             /** Weight Kg */
             weight_kg: number | null;
+        };
+        /**
+         * PaceRange
+         * @description The pace range of one speed zone, in seconds per kilometre.
+         *
+         *     Attributes:
+         *         fastest_s_per_km: The fastest pace; None when the zone has no upper speed.
+         *         slowest_s_per_km: The slowest pace; None when the zone starts from a stop.
+         */
+        PaceRange: {
+            /** Fastest S Per Km */
+            fastest_s_per_km: number | null;
+            /** Slowest S Per Km */
+            slowest_s_per_km: number | null;
         };
         /**
          * PerformanceSection
@@ -2981,6 +3009,46 @@ export interface components {
             called_at: string;
         };
         /**
+         * TrainingZone
+         * @description One zone, with its range in each system that defines one.
+         *
+         *     Attributes:
+         *         zone: The zone.
+         *         name: Its name.
+         *         running_heart_rate_bpm: Running heart rate range.
+         *         cycling_heart_rate_bpm: Cycling heart rate range.
+         *         speed_kmh: Running speed range, in kilometres per hour.
+         *         pace: The same range as a pace.
+         *         power_w: Cycling power range, in watts.
+         */
+        TrainingZone: {
+            /**
+             * Zone
+             * @enum {integer}
+             */
+            zone: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+            name: components["schemas"]["ZoneName"];
+            running_heart_rate_bpm: components["schemas"]["ZoneRange"] | null;
+            cycling_heart_rate_bpm: components["schemas"]["ZoneRange"] | null;
+            speed_kmh: components["schemas"]["ZoneRange"] | null;
+            pace: components["schemas"]["PaceRange"] | null;
+            power_w: components["schemas"]["ZoneRange"] | null;
+        };
+        /**
+         * TrainingZonesSection
+         * @description The athlete's training zones.
+         *
+         *     Attributes:
+         *         zones: Every zone, from the lightest.
+         *         missing: The systems without ranges, with what they need.
+         */
+        TrainingZonesSection: {
+            /** Zones */
+            zones: components["schemas"]["TrainingZone"][];
+            /** Missing */
+            missing: components["schemas"]["MissingRanges"][];
+        };
+        /**
          * UnassignedReason
          * @description Why a report adds nothing.
          * @enum {string}
@@ -3411,6 +3479,32 @@ export interface components {
             zone: 1 | 2 | 3 | 4 | 5 | 6 | 7;
             band: components["schemas"]["Intensity"];
         };
+        /**
+         * ZoneName
+         * @description The name of each zone, one word per zone.
+         * @enum {string}
+         */
+        ZoneName: "recovery" | "endurance" | "tempo" | "threshold" | "vo2max" | "anaerobic" | "sprint";
+        /**
+         * ZoneRange
+         * @description The range of one zone in one unit.
+         *
+         *     Attributes:
+         *         low: Its lower bound; 0 when the zone starts from a stop.
+         *         high: Its upper bound; None when the zone has none.
+         */
+        ZoneRange: {
+            /** Low */
+            low: number;
+            /** High */
+            high: number | null;
+        };
+        /**
+         * ZoneSystem
+         * @description A system of ranges, each anchored on its own references.
+         * @enum {string}
+         */
+        ZoneSystem: "running_heart_rate" | "cycling_heart_rate" | "speed" | "power";
     };
     responses: never;
     parameters: never;

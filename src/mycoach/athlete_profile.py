@@ -10,7 +10,6 @@ on its own, and one written in a form the coach cannot use is said not readable.
 
 import datetime as dt
 from collections.abc import Mapping
-from enum import StrEnum
 from typing import Self
 
 from pydantic import (
@@ -27,26 +26,13 @@ from pydantic import (
 from mycoach.constraints import AthleteConstraints
 from mycoach.heart_rate import HeartRateProfile
 from mycoach.performance_references import PerformanceReferences
+from mycoach.profile_value import ProfileValue
 from mycoach.races import TargetRace, TargetRaces
-
-
-class ProfileValue(StrEnum):
-    """A value of the profile the coach reads, which may be missing."""
-
-    WEIGHT = "weight"
-    TESTED_ON = "tested_on"
-    MAX_HEART_RATE = "max_heart_rate"
-    RESTING_HEART_RATE = "resting_heart_rate"
-    LACTATE_THRESHOLD_HEART_RATE = "lactate_threshold_heart_rate"
-    THRESHOLD_POWER = "threshold_power"
-    MAXIMAL_AEROBIC_SPEED = "maximal_aerobic_speed"
-    RACES = "races"
-    CONSTRAINTS = "constraints"
-
+from mycoach.training_zones import TrainingZonesSection
 
 HEART_RATE_RESERVE_USE = (
-    "Places a heart rate in the heart rate reserve, to estimate an effort from heart rate "
-    "and cross-check the load."
+    "Places a heart rate in the heart rate reserve, to estimate an effort from heart rate, "
+    "cross-check the load and set the heart rate zones."
 )
 """What the maximal and the resting heart rate are both used for."""
 
@@ -61,8 +47,12 @@ VALUE_USES: Mapping[ProfileValue, str] = {
     ProfileValue.LACTATE_THRESHOLD_HEART_RATE: (
         "Marks the heart rate from which an effort estimated from heart rate is high."
     ),
-    ProfileValue.THRESHOLD_POWER: "Estimates the effort of a ride from its power.",
-    ProfileValue.MAXIMAL_AEROBIC_SPEED: "Estimates the effort of a flat run from its speed.",
+    ProfileValue.THRESHOLD_POWER: (
+        "Estimates the effort of a ride from its power, and sets the power zones."
+    ),
+    ProfileValue.MAXIMAL_AEROBIC_SPEED: (
+        "Estimates the effort of a flat run from its speed, and sets the speed zones."
+    ),
     ProfileValue.RACES: "The phases of the season and each week are planned around the A races.",
     ProfileValue.CONSTRAINTS: (
         "Each week is planned around the commitments and the time available each day."
@@ -217,15 +207,15 @@ class ConstraintsSection(SectionReading):
 
 
 class AthleteProfile(BaseModel):
-    """The four sections of the profile that hold values the coach reads.
+    """The five sections of the profile that hold values the coach reads or computes.
 
-    The web app shows the other four itself: Profile, Health and Interaction
-    preferences hold nothing the coach reads yet, and the Training zones are computed
-    from the Performance references.
+    The web app shows the other three itself: Profile, Health and Interaction
+    preferences hold nothing the coach reads yet.
 
     Attributes:
         morphology: Body measurements.
         performance: Performance references.
+        training_zones: Training zones computed from the performance references.
         goals: Target races.
         constraints: Constraints and availability.
     """
@@ -234,6 +224,7 @@ class AthleteProfile(BaseModel):
 
     morphology: MorphologySection
     performance: PerformanceSection
+    training_zones: TrainingZonesSection
     goals: GoalsSection
     constraints: ConstraintsSection
 

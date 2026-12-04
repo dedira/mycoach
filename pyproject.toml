@@ -120,6 +120,8 @@ type = "forbidden"
 source_modules = [
     "mycoach.activities",
     "mycoach.athlete_profile",
+    "mycoach.profile_value",
+    "mycoach.training_zones",
     "mycoach.clock",
     "mycoach.constraints",
     "mycoach.days",

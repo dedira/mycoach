@@ -21,3 +21,21 @@ Feature: The athlete's profile
     When the athlete opens the profile page
     Then the Goals section says the races could not be read, naming the file
     And the other sections show their values
+
+  @AC-1120 @N-12 @N-20 @poc @deterministic
+  Scenario: The zones are computed from the athlete's references
+    Given the athlete's resting heart rate is 50 bpm, maximal heart rate 190 bpm, VMA 16 km/h and threshold power 230 watts
+    When the athlete opens the profile page
+    Then the Training zones section lists each zone with its name, its heart rate range in bpm, its speed range in km/h and pace per km, and its power range in watts
+
+  @AC-1121 @N-12 @poc @deterministic
+  Scenario: The zones follow a reference changed in the Performance section
+    Given the athlete's threshold power is 230 watts
+    When the athlete sets the threshold power to 250 watts and saves the Performance section
+    Then the power ranges of the Training zones section are computed from 250 watts
+
+  @AC-1122 @N-06 @poc @deterministic
+  Scenario: A zone set without its reference says what is missing
+    Given the athlete gave no VMA
+    When the athlete opens the profile page
+    Then the Training zones section says the speed ranges need a VMA, and shows the other ranges

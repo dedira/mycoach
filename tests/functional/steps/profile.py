@@ -21,12 +21,13 @@ from mycoach.application.settings import (
     REFERENCES_ENV,
     WEB_DIR_ENV,
 )
-from mycoach.athlete_profile import VALUE_USES, ProfileValue
+from mycoach.athlete_profile import VALUE_USES
+from mycoach.profile_value import ProfileValue
 from mycoach.races import TargetRaces
 from tests.fixtures.planning_scenario import RACES, REFERENCES, prepare
 from tests.functional.daily_view import served_daily_view
 
-BUILT_SCENARIOS = frozenset({"AC-1100", "AC-1101", "AC-1102"})
+BUILT_SCENARIOS = frozenset({"AC-1100", "AC-1101", "AC-1102", "AC-1120", "AC-1122"})
 """Scenarios of the feature whose behaviour is fully built and verified here."""
 
 PROFILE_PAGE = "profile"
@@ -56,22 +57,53 @@ TEST_DAY = re.compile("1 December")
 RACES_UNREADABLE = "Could not read races.json: check the file."
 """What the Goals section says when the races file cannot be read."""
 
+ZONE_REFERENCES = {**REFERENCES, "vma_kmh": 16.0, "ftp_w": 230}
+"""Invented training references the zones scenario names: VMA 16 km/h, FTP 230 W."""
+
+ZONE_ROWS = {
+    "1 Recovery": ["50 to 140 bpm", "up to 9.0 km/h", "slower than 6:42 /km", "up to 127 W"],
+    "4 Threshold": ["168 to 180 bpm", "12.6 to 14.9 km/h", "4:02 to 4:45 /km", "207 to 242 W"],
+    "6 Anaerobic": ["above 16.8 km/h", "faster than 3:34 /km", "above 276 W"],
+    "7 Sprint": [],
+}
+"""Ranges the page shows for some zones of the invented references, worked out by hand."""
+
+ZONE_NAMES = [
+    "1 Recovery",
+    "2 Endurance",
+    "3 Tempo",
+    "4 Threshold",
+    "5 VO2max",
+    "6 Anaerobic",
+    "7 Sprint",
+]
+"""Every zone, by number and name, from the lightest."""
+
+SPEED_NEEDS_VMA = "Speed and pace ranges need: Maximal aerobic speed (VMA)."
+"""What the Training zones section says without a VMA."""
+
 RACE_NAME = TargetRaces.model_validate(RACES).races[0].name
 """Name of the invented race."""
 
 
-def _store(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, heart_rate: dict[str, Any]) -> None:
+def _store(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    heart_rate: dict[str, Any],
+    references: dict[str, Any] = PROFILE_REFERENCES,
+) -> None:
     """Write the invented athlete's files, with its own heart rate and references.
 
     Args:
         tmp_path: Temporary directory of the test.
         monkeypatch: Pytest helper to change the environment.
         heart_rate: The heart rate file to write.
+        references: The training references to write.
     """
     for name, value in prepare(tmp_path).items():
         monkeypatch.setenv(name, value)
     references_file = tmp_path / "profile-references.json"
-    references_file.write_text(json.dumps(PROFILE_REFERENCES), encoding="utf-8")
+    references_file.write_text(json.dumps(references), encoding="utf-8")
     monkeypatch.setenv(REFERENCES_ENV, str(references_file))
     heart_rate_file = tmp_path / "heart_rate.json"
     heart_rate_file.write_text(json.dumps(heart_rate), encoding="utf-8")
@@ -98,6 +130,32 @@ def no_resting_heart_rate(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> No
         monkeypatch: Pytest helper to change the environment.
     """
     _store(tmp_path, monkeypatch, {"max_bpm": HEART_RATE["max_bpm"]})
+
+
+@given(
+    "the athlete's resting heart rate is 50 bpm, maximal heart rate 190 bpm, VMA 16 km/h "
+    "and threshold power 230 watts"
+)
+def zone_references(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Store the invented athlete with the references the scenario names.
+
+    Args:
+        tmp_path: Temporary directory of the test.
+        monkeypatch: Pytest helper to change the environment.
+    """
+    _store(tmp_path, monkeypatch, HEART_RATE, ZONE_REFERENCES)
+
+
+@given("the athlete gave no VMA")
+def no_vma(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Store the invented athlete's references without a maximal aerobic speed.
+
+    Args:
+        tmp_path: Temporary directory of the test.
+        monkeypatch: Pytest helper to change the environment.
+    """
+    without = {key: value for key, value in ZONE_REFERENCES.items() if key != "vma_kmh"}
+    _store(tmp_path, monkeypatch, HEART_RATE, without)
 
 
 @given("the races file is not valid")
@@ -235,3 +293,36 @@ def others_show(page: Page) -> None:
     expect(performance.get_by_role("status")).to_have_count(0)
     constraints = page.get_by_role("region", name="Constraints and availability")
     expect(constraints.get_by_role("heading", name="Availability", exact=True)).to_be_visible()
+
+
+@then(
+    "the Training zones section lists each zone with its name, its heart rate range in bpm, "
+    "its speed range in km/h and pace per km, and its power range in watts"
+)
+def zones_listed(page: Page) -> None:
+    """Every zone shows by name, with its ranges computed from the references.
+
+    Args:
+        page: The athlete's browser tab.
+    """
+    zones = page.get_by_role("table", name="Training zones")
+    expect(zones.get_by_role("rowheader")).to_have_text(ZONE_NAMES)
+    for name, ranges in ZONE_ROWS.items():
+        row = zones.get_by_role("row", name=re.compile(f"^{name}"))
+        for shown in ranges:
+            expect(row.get_by_text(shown, exact=True).first).to_be_visible()
+
+
+@then("the Training zones section says the speed ranges need a VMA, and shows the other ranges")
+def speed_needs_vma(page: Page) -> None:
+    """The speed ranges name the VMA they need; heart rate and power still show.
+
+    Args:
+        page: The athlete's browser tab.
+    """
+    section = page.get_by_role("region", name="Training zones")
+    expect(section.get_by_text(SPEED_NEEDS_VMA)).to_be_visible()
+    threshold = section.get_by_role("row", name=re.compile("^4 Threshold"))
+    expect(threshold.get_by_text("missing", exact=True)).to_have_count(2)
+    expect(threshold.get_by_text("207 to 242 W", exact=True)).to_be_visible()
+    expect(threshold.get_by_text("168 to 180 bpm", exact=True)).to_be_visible()

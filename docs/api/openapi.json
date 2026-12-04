@@ -2419,6 +2419,9 @@
           "performance": {
             "$ref": "#/components/schemas/PerformanceSection"
           },
+          "training_zones": {
+            "$ref": "#/components/schemas/TrainingZonesSection"
+          },
           "goals": {
             "$ref": "#/components/schemas/GoalsSection"
           },
@@ -2430,11 +2433,12 @@
         "required": [
           "morphology",
           "performance",
+          "training_zones",
           "goals",
           "constraints"
         ],
         "title": "AthleteProfile",
-        "description": "The four sections of the profile that hold values the coach reads.\n\nThe web app shows the other four itself: Profile, Health and Interaction\npreferences hold nothing the coach reads yet, and the Training zones are computed\nfrom the Performance references.\n\nAttributes:\n    morphology: Body measurements.\n    performance: Performance references.\n    goals: Target races.\n    constraints: Constraints and availability."
+        "description": "The five sections of the profile that hold values the coach reads or computes.\n\nThe web app shows the other three itself: Profile, Health and Interaction\npreferences hold nothing the coach reads yet.\n\nAttributes:\n    morphology: Body measurements.\n    performance: Performance references.\n    training_zones: Training zones computed from the performance references.\n    goals: Target races.\n    constraints: Constraints and availability."
       },
       "Attempt": {
         "properties": {
@@ -4354,6 +4358,27 @@
         "title": "MessageSent",
         "description": "A message the athlete sends.\n\nAttributes:\n    message_id: An identifier the app draws at random for it, a version 4 UUID, so\n        sending it again, after a lost answer for instance, answers the same job.\n        Random, because references to its facts use its first characters.\n    text: The athlete's words."
       },
+      "MissingRanges": {
+        "properties": {
+          "ranges": {
+            "$ref": "#/components/schemas/ZoneSystem"
+          },
+          "needs": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileValue"
+            },
+            "type": "array",
+            "title": "Needs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ranges",
+          "needs"
+        ],
+        "title": "MissingRanges",
+        "description": "A system without ranges, and the references it needs that are missing.\n\nAttributes:\n    ranges: The system.\n    needs: The references it lacks."
+      },
       "MissingValue": {
         "properties": {
           "value": {
@@ -4427,6 +4452,41 @@
         ],
         "title": "MorphologySection",
         "description": "The athlete's body measurements.\n\nAttributes:\n    weight_kg: Weight in kilograms; None when it cannot be shown."
+      },
+      "PaceRange": {
+        "properties": {
+          "fastest_s_per_km": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fastest S Per Km"
+          },
+          "slowest_s_per_km": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slowest S Per Km"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fastest_s_per_km",
+          "slowest_s_per_km"
+        ],
+        "title": "PaceRange",
+        "description": "The pace range of one speed zone, in seconds per kilometre.\n\nAttributes:\n    fastest_s_per_km: The fastest pace; None when the zone has no upper speed.\n    slowest_s_per_km: The slowest pace; None when the zone starts from a stop."
       },
       "PerformanceSection": {
         "properties": {
@@ -6139,6 +6199,113 @@
         "title": "TokenUsage",
         "description": "Tokens billed for one model call."
       },
+      "TrainingZone": {
+        "properties": {
+          "zone": {
+            "type": "integer",
+            "enum": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "title": "Zone"
+          },
+          "name": {
+            "$ref": "#/components/schemas/ZoneName"
+          },
+          "running_heart_rate_bpm": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ZoneRange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cycling_heart_rate_bpm": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ZoneRange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "speed_kmh": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ZoneRange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pace": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaceRange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "power_w": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ZoneRange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "zone",
+          "name",
+          "running_heart_rate_bpm",
+          "cycling_heart_rate_bpm",
+          "speed_kmh",
+          "pace",
+          "power_w"
+        ],
+        "title": "TrainingZone",
+        "description": "One zone, with its range in each system that defines one.\n\nAttributes:\n    zone: The zone.\n    name: Its name.\n    running_heart_rate_bpm: Running heart rate range.\n    cycling_heart_rate_bpm: Cycling heart rate range.\n    speed_kmh: Running speed range, in kilometres per hour.\n    pace: The same range as a pace.\n    power_w: Cycling power range, in watts."
+      },
+      "TrainingZonesSection": {
+        "properties": {
+          "zones": {
+            "items": {
+              "$ref": "#/components/schemas/TrainingZone"
+            },
+            "type": "array",
+            "title": "Zones"
+          },
+          "missing": {
+            "items": {
+              "$ref": "#/components/schemas/MissingRanges"
+            },
+            "type": "array",
+            "title": "Missing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "zones",
+          "missing"
+        ],
+        "title": "TrainingZonesSection",
+        "description": "The athlete's training zones.\n\nAttributes:\n    zones: Every zone, from the lightest.\n    missing: The systems without ranges, with what they need."
+      },
       "UnassignedReason": {
         "type": "string",
         "enum": [
@@ -6970,6 +7137,59 @@
         ],
         "title": "ZoneBand",
         "description": "The effort band of one intensity zone.\n\nAttributes:\n    zone: The zone.\n    band: Its band."
+      },
+      "ZoneName": {
+        "type": "string",
+        "enum": [
+          "recovery",
+          "endurance",
+          "tempo",
+          "threshold",
+          "vo2max",
+          "anaerobic",
+          "sprint"
+        ],
+        "title": "ZoneName",
+        "description": "The name of each zone, one word per zone."
+      },
+      "ZoneRange": {
+        "properties": {
+          "low": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Low"
+          },
+          "high": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High"
+          }
+        },
+        "type": "object",
+        "required": [
+          "low",
+          "high"
+        ],
+        "title": "ZoneRange",
+        "description": "The range of one zone in one unit.\n\nAttributes:\n    low: Its lower bound; 0 when the zone starts from a stop.\n    high: Its upper bound; None when the zone has none."
+      },
+      "ZoneSystem": {
+        "type": "string",
+        "enum": [
+          "running_heart_rate",
+          "cycling_heart_rate",
+          "speed",
+          "power"
+        ],
+        "title": "ZoneSystem",
+        "description": "A system of ranges, each anchored on its own references."
       }
     }
   }

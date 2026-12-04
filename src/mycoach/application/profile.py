@@ -15,6 +15,7 @@ from mycoach.application.settings import (
     heart_rate_path,
     races_path,
     references_path,
+    rules_directory,
 )
 from mycoach.athlete_profile import (
     AthleteProfile,
@@ -28,6 +29,7 @@ from mycoach.athlete_profile import (
 from mycoach.constraints import AthleteConstraints
 from mycoach.heart_rate import HeartRateProfile
 from mycoach.races import TargetRaces
+from mycoach.training_zones import ZoneReferences, ZoneRules, training_zones_section
 
 LOGGER = logging.getLogger(__name__)
 
@@ -40,11 +42,22 @@ def athlete_profile() -> AthleteProfile:
 
     Returns:
         The sections, each saying what it could not show.
+
+    Raises:
+        ConfigurationError: A zone rule file is missing or invalid.
     """
     references = _stored(references_path(), JsonObject)
+    performance = performance_section(_stored(heart_rate_path(), HeartRateProfile), references)
+    zone_references = ZoneReferences(
+        resting_bpm=performance.resting_heart_rate_bpm,
+        max_bpm=performance.max_heart_rate_bpm,
+        maximal_aerobic_speed_kmh=performance.maximal_aerobic_speed_kmh,
+        threshold_power_w=performance.threshold_power_w,
+    )
     return AthleteProfile(
         morphology=morphology_section(references),
-        performance=performance_section(_stored(heart_rate_path(), HeartRateProfile), references),
+        performance=performance,
+        training_zones=training_zones_section(zone_references, ZoneRules.load(rules_directory())),
         goals=goals_section(_stored(races_path(), TargetRaces)),
         constraints=constraints_section(_stored(constraints_path(), AthleteConstraints)),
     )

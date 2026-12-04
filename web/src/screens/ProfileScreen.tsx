@@ -12,9 +12,7 @@ import {
   Performance,
   ProfileSection,
 } from "@/profile/ProfileSections";
-
-/** Said by the Training zones section until they are computed. */
-const ZONES_NOT_COMPUTED = "Not computed yet.";
+import { TrainingZones } from "@/profile/TrainingZones";
 
 /**
  * Show every section of the profile, in order.
@@ -46,7 +44,7 @@ export function ProfileScreen() {
             <Performance section={data.performance} />
           </ProfileSection>
           <ProfileSection title="Training zones">
-            <p className="m-0 text-sm text-muted-foreground">{ZONES_NOT_COMPUTED}</p>
+            <TrainingZones section={data.training_zones} />
           </ProfileSection>
           <ProfileSection title="Goals">
             <Goals section={data.goals} />

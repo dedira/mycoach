@@ -3,12 +3,13 @@
 - **Status:** Accepted
 - **Date:** 2026-12-04
 - **Related needs:** N-06, N-08, N-12, N-14
-- **Related:** AC-1100 to AC-1102; issues #158 (this page), #159 to #166 (one edit per section); ADR 0002 (data storage location), ADR 0022 (the coach replans by itself)
+- **Related:** AC-1100 to AC-1102, AC-1120 to AC-1122; issues #158 (this page), #162 (training zones), #159 to #166 (one edit per section), #174 (align the effort bands with the zones); ADR 0002 (data storage location), ADR 0022 (the coach replans by itself)
 
 > **TL;DR**
 > - A Profile link in the header opens `/profile`: what the coach reads about the athlete, in eight sections, read-only.
 > - Each value comes from one file of the private folder, validated into a typed model. A missing value is said missing with what it is used for; a file that cannot be read is named, and the other sections still show.
 > - `heart_rate.json` is the one source of the heart rate references; the copy in the training references is not shown.
+> - The training zones are computed by code from the Performance references with rules of `knowledge/rules/`: heart rate from the reserve, for running and for cycling, speed from the VMA, power from the FTP. A missing reference leaves its ranges empty and is named.
 > - Sections whose content is only free text today (Profile, Health, Interaction preferences) say that nothing the coach reads is recorded there yet: their typed fields come with their edit.
 
 ## Context
@@ -23,10 +24,17 @@ The athlete chose on 2026-12-03 (one issue for the page, one per section to edit
 
 1. **Placement.** A page of its own at `/profile`, reached from a Profile link in the header (chosen); or a tab beside the coach's tabs on the daily view. The profile is consulted now and then, not in the daily loop, and the daily view is already full.
 2. **Heart rate source.** The heart rate values are written twice: in `heart_rate.json` and in a `heart_rate` block of the training references. `heart_rate.json` (chosen), which the effort estimate and the load already read; or the training references, which would move every reader. No fallback chain: the page never reads the other copy.
+3. **Training zones** (issue #162, chosen on 2026-12-04):
+   - Heart rate zones from the heart rate reserve, resting and maximal (chosen), already read by the effort estimate; or from the lactate threshold heart rate, which the athlete may not have measured.
+   - Zone names only (chosen): recovery, endurance, tempo, threshold, VO2max, anaerobic, sprint; or the session words of each vocabulary beside them, which stay in the knowledge card.
+   - Heart rate sets: running and cycling (chosen), each from a study placing the same five zones on measured thresholds; or the running set alone, which may place an endurance ride one zone too high.
+   - Zone 1 from rest and from a stop (chosen), so every effort below zone 2 is zone 1; or the floors of the studies (50 % of the reserve, 43 % of VMA), which leave easy efforts in no zone.
+   - Speed zone 6 above 105 % of VMA (chosen), where zone 5 ends; or above 110 %, which leaves 105 to 110 % in no zone.
+   - Effort bands: state the difference (chosen) and align them in issue #174; or change the effort band rules now, which moves the load of every recorded session.
 
 ## Decision
 
-- **Sections, in this order.** Profile, Morphology, Performance, Training zones, Goals, Constraints and availability, Health, Interaction preferences. `GET /profile` answers the four that hold values the coach reads (Morphology, Performance, Goals, Constraints and availability) in one record; the web app formats them, and shows the other four as fixed text until they hold values.
+- **Sections, in this order.** Profile, Morphology, Performance, Training zones, Goals, Constraints and availability, Health, Interaction preferences. `GET /profile` answers the five that hold values the coach reads or computes (Morphology, Performance, Training zones, Goals, Constraints and availability) in one record; the web app formats them, and shows the other three as fixed text until they hold values.
 - **Where each value is read.**
 
   | Section | Values | File |
@@ -34,7 +42,7 @@ The athlete chose on 2026-12-03 (one issue for the page, one per section to edit
   | Morphology | Weight (`weight_kg`) | `training-references.json` |
   | Performance | Maximal, resting and lactate threshold heart rate | `heart_rate.json` |
   | Performance | Threshold power (`ftp_w`), maximal aerobic speed (`vma_kmh`), date of the tests (`tested_on`, `YYYY-MM-DD`) | `training-references.json` |
-  | Training zones | Computed from the Performance references (issue #162) | none |
+  | Training zones | Computed from the Performance references and the zone rules | none |
   | Goals | The target races | `races.json` |
   | Constraints and availability | Weekly and dated commitments, availability by day, facilities, preferences | `constraints.json` |
   | Profile, Health, Interaction preferences | Nothing typed yet: the free-text profile is read by nobody | none |
@@ -42,6 +50,11 @@ The athlete chose on 2026-12-03 (one issue for the page, one per section to edit
 - **The page reads what the coach reads.** Each file is read with the model the coach reads it with: the heart rate file with the heart rate profile, the races and the constraints with theirs. The training references are a free JSON object the planner reads whole, so each value the page shows is read on its own key: the threshold power and the maximal aerobic speed as the effort estimate reads them, the weight as a positive number and the date of the tests as a date.
 - **A missing value is said, never guessed.** A value is listed missing, with what it is used for, when its file or its key is absent, and nothing is shown in its place. Reading the page never fails because one value is missing.
 - **A file or a value that cannot be read.** A file the coach refuses is named in its section, by its file name only, never its folder or its content, with the values it lacks said missing: a heart rate file without a resting heart rate is named, and the resting heart rate said missing, as the coach cannot use the file. A value of the training references written in a form the coach cannot use is said not readable on its own row. The other sections show their values.
+- **Training zones.** Seven zones, each with its name and, where its system defines one, a range:
+  - heart rate = resting + fraction x (maximum - resting), for running (`rules/running-heart-rate-reserve-zones.toml`) and for cycling (`rules/cycling-heart-rate-reserve-zones.toml`), from the same maximum; zones 6 and 7 have no heart rate range;
+  - running speed = fraction x VMA, shown also as a pace per km (`rules/aerobic-speed-zones.toml`); zone 6 has no upper bound, zone 7 no range;
+  - cycling power = fraction x FTP (`rules/threshold-power-zones.toml`), Coggan's levels; zone 6 has no upper bound, zone 7 no range.
+  The bounds and their sources are in the card `principles/intensity-zones-and-session-types`, still a draft. Each range is rounded as a watch shows it: whole bpm and watts, a tenth of km/h, whole seconds per km. A system whose reference is missing or not readable shows no range and names the reference it needs; the code never estimates it from age.
 - **Read-only.** Nothing is edited on the page; each section gets its edit in its own issue, which adds the typed fields a section needs.
 
 ## Consequences
@@ -49,3 +62,6 @@ The athlete chose on 2026-12-03 (one issue for the page, one per section to edit
 - The private folder keeps its files and formats: the page reads what the coach reads, so a value the athlete wrote but no code reads is not shown.
 - The `heart_rate` block of the training references is no longer shown anywhere; it still reaches the planner with the rest of the training references until the Performance edit (#161) leaves each value in one file.
 - Where the private files finally live stays open with ADR 0002.
+- The effort bands of the load (`rules/*-effort-bands.toml`) and the zones place some efforts differently: a run in zone 4 may be estimated moderate. The card states it; issue #174 aligns them.
+- The zone table the athlete keeps by hand in the training references is no longer needed by the page; it stays the athlete's own notes until the Performance edit (#161).
+- The zones follow a changed reference at once (AC-1121) once the Performance section can be edited (#161); until then that scenario is not built.
