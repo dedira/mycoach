@@ -122,6 +122,7 @@ source_modules = [
     "mycoach.athlete_profile",
     "mycoach.profile_value",
     "mycoach.training_zones",
+    "mycoach.profile_edits",
     "mycoach.load_rules",
     "mycoach.clock",
     "mycoach.constraints",

@@ -1321,6 +1321,75 @@
         }
       }
     },
+    "/api/v1/profile/morphology": {
+      "put": {
+        "summary": "Save Morphology Section",
+        "description": "Save the athlete's weight, set today.\n\nArgs:\n    edit: The Morphology section as the athlete saves it.\n\nReturns:\n    The profile, read again.",
+        "operationId": "save_morphology_section",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MorphologyEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AthleteProfile"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The section's file cannot be read, or changed while it was being saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The weight is missing or not a plausible weight",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Another write held the lock too long: try again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server cannot read or write its files, or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/week-proposals": {
       "post": {
         "summary": "Start Next Week Proposal",
@@ -4408,6 +4477,23 @@
         "title": "ModelRole",
         "description": "Logical model name of a task. Configuration maps each one to a pinned model version."
       },
+      "MorphologyEdit": {
+        "properties": {
+          "weight_kg": {
+            "type": "number",
+            "maximum": 250.0,
+            "minimum": 30.0,
+            "title": "Weight Kg"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "weight_kg"
+        ],
+        "title": "MorphologyEdit",
+        "description": "The Morphology section as the athlete saves it.\n\nAttributes:\n    weight_kg: Weight in kilograms, within the plausible bounds."
+      },
       "MorphologySection": {
         "properties": {
           "missing": {
@@ -4441,6 +4527,18 @@
               }
             ],
             "title": "Weight Kg"
+          },
+          "weight_set_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Set On"
           }
         },
         "type": "object",
@@ -4448,10 +4546,11 @@
           "missing",
           "unreadable_values",
           "unreadable_files",
-          "weight_kg"
+          "weight_kg",
+          "weight_set_on"
         ],
         "title": "MorphologySection",
-        "description": "The athlete's body measurements.\n\nAttributes:\n    weight_kg: Weight in kilograms; None when it cannot be shown."
+        "description": "The athlete's body measurements.\n\nAttributes:\n    weight_kg: Weight in kilograms; None when it cannot be shown.\n    weight_set_on: The day the weight was set; None when not written or not readable."
       },
       "PaceRange": {
         "properties": {
@@ -4938,6 +5037,7 @@
         "type": "string",
         "enum": [
           "weight",
+          "weight_set_on",
           "tested_on",
           "max_heart_rate",
           "resting_heart_rate",

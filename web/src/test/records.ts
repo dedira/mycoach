@@ -806,7 +806,13 @@ export function trainingZones(): AthleteProfile["training_zones"] {
  */
 export function athleteProfile(changes: Partial<AthleteProfile> = {}): AthleteProfile {
   return {
-    morphology: { weight_kg: 70, missing: [], unreadable_values: [], unreadable_files: [] },
+    morphology: {
+      weight_kg: 70,
+      weight_set_on: "2026-11-02",
+      missing: [],
+      unreadable_values: [],
+      unreadable_files: [],
+    },
     performance: {
       tested_on: "2026-11-02",
       max_heart_rate_bpm: 190,

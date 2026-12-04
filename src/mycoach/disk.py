@@ -6,6 +6,8 @@ file or the new one, never a part of it.
 """
 
 import os
+import stat
+import tempfile
 from pathlib import Path
 from typing import IO
 
@@ -58,6 +60,46 @@ def write_whole(path: Path, text: str) -> None:
             to_disk(written)
         copy.replace(path)
         to_disk_folder(path.parent)
+    except OSError as error:
+        copy.unlink(missing_ok=True)
+        raise ConfigurationError(f"Cannot write {path}: {error}") from error
+
+
+PRIVATE_FILE_MODE = 0o600
+"""Permissions of a private file the coach writes for the first time: its owner only."""
+
+
+def replace_private(path: Path, text: str) -> None:
+    """Replace a private file with a text, all at once, keeping its permissions.
+
+    The text is written to a private copy beside the file a link points to, put on the
+    disk, then renamed over it, with the permissions of the file it replaces, or the
+    owner's only for a new file. Callers hold the write lock.
+
+    Args:
+        path: The file, or a link to it; its folder exists.
+        text: Its new content.
+
+    Raises:
+        ConfigurationError: The file cannot be written; it is left as it was, and the
+            copy is removed.
+    """
+    target = path.resolve()
+    try:
+        mode = stat.S_IMODE(target.stat().st_mode) if target.exists() else PRIVATE_FILE_MODE
+        descriptor, name = tempfile.mkstemp(
+            dir=target.parent, prefix=target.name, suffix=REPLACEMENT_SUFFIX
+        )
+    except OSError as error:
+        raise ConfigurationError(f"Cannot write {path}: {error}") from error
+    copy = Path(name)
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8") as written:
+            os.fchmod(written.fileno(), mode)
+            written.write(text)
+            to_disk(written)
+        copy.replace(target)
+        to_disk_folder(target.parent)
     except OSError as error:
         copy.unlink(missing_ok=True)
         raise ConfigurationError(f"Cannot write {path}: {error}") from error

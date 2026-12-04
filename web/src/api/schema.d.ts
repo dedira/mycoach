@@ -587,6 +587,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/profile/morphology": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Morphology Section
+         * @description Save the athlete's weight, set today.
+         *
+         *     Args:
+         *         edit: The Morphology section as the athlete saves it.
+         *
+         *     Returns:
+         *         The profile, read again.
+         */
+        put: operations["save_morphology_section"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/week-proposals": {
         parameters: {
             query?: never;
@@ -2090,11 +2116,23 @@ export interface components {
          */
         ModelRole: "extraction" | "writing" | "reasoning" | "conversation";
         /**
+         * MorphologyEdit
+         * @description The Morphology section as the athlete saves it.
+         *
+         *     Attributes:
+         *         weight_kg: Weight in kilograms, within the plausible bounds.
+         */
+        MorphologyEdit: {
+            /** Weight Kg */
+            weight_kg: number;
+        };
+        /**
          * MorphologySection
          * @description The athlete's body measurements.
          *
          *     Attributes:
          *         weight_kg: Weight in kilograms; None when it cannot be shown.
+         *         weight_set_on: The day the weight was set; None when not written or not readable.
          */
         MorphologySection: {
             /** Missing */
@@ -2105,6 +2143,8 @@ export interface components {
             unreadable_files: string[];
             /** Weight Kg */
             weight_kg: number | null;
+            /** Weight Set On */
+            weight_set_on: string | null;
         };
         /**
          * PaceRange
@@ -2332,7 +2372,7 @@ export interface components {
          * @description A value of the profile the coach reads, which may be missing.
          * @enum {string}
          */
-        ProfileValue: "weight" | "tested_on" | "max_heart_rate" | "resting_heart_rate" | "lactate_threshold_heart_rate" | "threshold_power" | "maximal_aerobic_speed" | "races" | "constraints";
+        ProfileValue: "weight" | "weight_set_on" | "tested_on" | "max_heart_rate" | "resting_heart_rate" | "lactate_threshold_heart_rate" | "threshold_power" | "maximal_aerobic_speed" | "races" | "constraints";
         /**
          * Proposal
          * @description The outcome of proposing a week.
@@ -4635,6 +4675,66 @@ export interface operations {
                 };
             };
             /** @description The body names no removal */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The server cannot read or write its files, or failed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Another write held the lock too long: try again */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    save_morphology_section: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MorphologyEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AthleteProfile"];
+                };
+            };
+            /** @description The section's file cannot be read, or changed while it was being saved */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The weight is missing or not a plausible weight */
             422: {
                 headers: {
                     [name: string]: unknown;

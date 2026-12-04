@@ -12,6 +12,7 @@ type HillAccess = components["schemas"]["HillAccess"];
 /** The name of each value of the profile, said when it is missing. */
 export const VALUE_NAMES: Readonly<Record<ProfileValue, string>> = {
   weight: "Weight",
+  weight_set_on: "Date of the weight",
   tested_on: "Date of the tests",
   max_heart_rate: "Maximal heart rate",
   resting_heart_rate: "Resting heart rate",

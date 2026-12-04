@@ -149,5 +149,9 @@ class ReportedSessionNotFoundError(MyCoachError):
     """No reported water-polo session, listed or removed, has the day and identifier given."""
 
 
+class ProfileFileUnreadableError(MyCoachError):
+    """A private file the profile page edits cannot be read, so it is not rewritten."""
+
+
 class RemovalNotFoundError(MyCoachError):
     """No removal of a water-polo row has the identifier given."""
