@@ -299,6 +299,35 @@
         }
       }
     },
+    "/api/v1/profile": {
+      "get": {
+        "summary": "Read Profile",
+        "description": "Give what the coach reads about the athlete, by section.\n\nReturns:\n    The sections, each naming a missing value or a file it cannot read.",
+        "operationId": "read_profile",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AthleteProfile"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server cannot read its files or settings, or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/memory/proposals/{proposal_id}/accept": {
       "post": {
         "summary": "Accept Memory Proposal",
@@ -2382,6 +2411,31 @@
         "title": "AthleteMessage",
         "description": "One message written by the athlete, kept whatever happens to it next.\n\nAttributes:\n    message_id: Unique identifier.\n    received_at: When the coach received it.\n    text: The message as written."
       },
+      "AthleteProfile": {
+        "properties": {
+          "morphology": {
+            "$ref": "#/components/schemas/MorphologySection"
+          },
+          "performance": {
+            "$ref": "#/components/schemas/PerformanceSection"
+          },
+          "goals": {
+            "$ref": "#/components/schemas/GoalsSection"
+          },
+          "constraints": {
+            "$ref": "#/components/schemas/ConstraintsSection"
+          }
+        },
+        "type": "object",
+        "required": [
+          "morphology",
+          "performance",
+          "goals",
+          "constraints"
+        ],
+        "title": "AthleteProfile",
+        "description": "The four sections of the profile that hold values the coach reads.\n\nThe web app shows the other four itself: Profile, Health and Interaction\npreferences hold nothing the coach reads yet, and the Training zones are computed\nfrom the Performance references.\n\nAttributes:\n    morphology: Body measurements.\n    performance: Performance references.\n    goals: Target races.\n    constraints: Constraints and availability."
+      },
       "Attempt": {
         "properties": {
           "violations": {
@@ -2711,6 +2765,50 @@
         ],
         "title": "CommitmentKind",
         "description": "What a fixed commitment is, since some rules apply to matches only."
+      },
+      "ConstraintsSection": {
+        "properties": {
+          "missing": {
+            "items": {
+              "$ref": "#/components/schemas/MissingValue"
+            },
+            "type": "array",
+            "title": "Missing"
+          },
+          "unreadable_values": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileValue"
+            },
+            "type": "array",
+            "title": "Unreadable Values"
+          },
+          "unreadable_files": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unreadable Files"
+          },
+          "constraints": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AthleteConstraints"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "missing",
+          "unreadable_values",
+          "unreadable_files",
+          "constraints"
+        ],
+        "title": "ConstraintsSection",
+        "description": "The athlete's commitments, availability, facilities and preferences.\n\nAttributes:\n    constraints: The constraints; None when missing or unreadable."
       },
       "DatedCommitment": {
         "properties": {
@@ -3430,6 +3528,47 @@
         ],
         "title": "Finding",
         "description": "One way a plan breaks, or comes close to, a rule or a constraint.\n\nAttributes:\n    check: What it concerns.\n    day: Day concerned, None for the whole week.\n    reason: Why, with the numbers involved.\n    subject: The session or commitment concerned, by its name and without figures,\n        so two findings of one check on one day stay apart; None when the finding\n        concerns the day or the week as a whole."
+      },
+      "GoalsSection": {
+        "properties": {
+          "missing": {
+            "items": {
+              "$ref": "#/components/schemas/MissingValue"
+            },
+            "type": "array",
+            "title": "Missing"
+          },
+          "unreadable_values": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileValue"
+            },
+            "type": "array",
+            "title": "Unreadable Values"
+          },
+          "unreadable_files": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unreadable Files"
+          },
+          "races": {
+            "items": {
+              "$ref": "#/components/schemas/TargetRace"
+            },
+            "type": "array",
+            "title": "Races"
+          }
+        },
+        "type": "object",
+        "required": [
+          "missing",
+          "unreadable_values",
+          "unreadable_files",
+          "races"
+        ],
+        "title": "GoalsSection",
+        "description": "The races the season is planned for.\n\nAttributes:\n    races: The races, in the order the athlete wrote them; none when missing or\n        unreadable."
       },
       "GuardrailReport": {
         "properties": {
@@ -4215,6 +4354,24 @@
         "title": "MessageSent",
         "description": "A message the athlete sends.\n\nAttributes:\n    message_id: An identifier the app draws at random for it, a version 4 UUID, so\n        sending it again, after a lost answer for instance, answers the same job.\n        Random, because references to its facts use its first characters.\n    text: The athlete's words."
       },
+      "MissingValue": {
+        "properties": {
+          "value": {
+            "$ref": "#/components/schemas/ProfileValue"
+          },
+          "used_for": {
+            "type": "string",
+            "title": "Used For"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "used_for"
+        ],
+        "title": "MissingValue",
+        "description": "A value the coach reads that the athlete did not write.\n\nAttributes:\n    value: The value.\n    used_for: What the coach uses it for."
+      },
       "ModelRole": {
         "type": "string",
         "enum": [
@@ -4225,6 +4382,157 @@
         ],
         "title": "ModelRole",
         "description": "Logical model name of a task. Configuration maps each one to a pinned model version."
+      },
+      "MorphologySection": {
+        "properties": {
+          "missing": {
+            "items": {
+              "$ref": "#/components/schemas/MissingValue"
+            },
+            "type": "array",
+            "title": "Missing"
+          },
+          "unreadable_values": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileValue"
+            },
+            "type": "array",
+            "title": "Unreadable Values"
+          },
+          "unreadable_files": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unreadable Files"
+          },
+          "weight_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Kg"
+          }
+        },
+        "type": "object",
+        "required": [
+          "missing",
+          "unreadable_values",
+          "unreadable_files",
+          "weight_kg"
+        ],
+        "title": "MorphologySection",
+        "description": "The athlete's body measurements.\n\nAttributes:\n    weight_kg: Weight in kilograms; None when it cannot be shown."
+      },
+      "PerformanceSection": {
+        "properties": {
+          "missing": {
+            "items": {
+              "$ref": "#/components/schemas/MissingValue"
+            },
+            "type": "array",
+            "title": "Missing"
+          },
+          "unreadable_values": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileValue"
+            },
+            "type": "array",
+            "title": "Unreadable Values"
+          },
+          "unreadable_files": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unreadable Files"
+          },
+          "tested_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tested On"
+          },
+          "max_heart_rate_bpm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Heart Rate Bpm"
+          },
+          "resting_heart_rate_bpm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resting Heart Rate Bpm"
+          },
+          "lactate_threshold_bpm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lactate Threshold Bpm"
+          },
+          "threshold_power_w": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold Power W"
+          },
+          "maximal_aerobic_speed_kmh": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maximal Aerobic Speed Kmh"
+          }
+        },
+        "type": "object",
+        "required": [
+          "missing",
+          "unreadable_values",
+          "unreadable_files",
+          "tested_on",
+          "max_heart_rate_bpm",
+          "resting_heart_rate_bpm",
+          "lactate_threshold_bpm",
+          "threshold_power_w",
+          "maximal_aerobic_speed_kmh"
+        ],
+        "title": "PerformanceSection",
+        "description": "The athlete's performance references.\n\nAttributes:\n    tested_on: When the training references were tested.\n    max_heart_rate_bpm: Maximal heart rate.\n    resting_heart_rate_bpm: Resting heart rate.\n    lactate_threshold_bpm: Heart rate at the lactate threshold.\n    threshold_power_w: Functional threshold power, in watts.\n    maximal_aerobic_speed_kmh: Maximal aerobic speed, in kilometres per hour."
       },
       "PhaseKind": {
         "type": "string",
@@ -4566,6 +4874,22 @@
         "title": "ProcessingOutcome",
         "description": "What became of a message once the coach tried to process it."
       },
+      "ProfileValue": {
+        "type": "string",
+        "enum": [
+          "weight",
+          "tested_on",
+          "max_heart_rate",
+          "resting_heart_rate",
+          "lactate_threshold_heart_rate",
+          "threshold_power",
+          "maximal_aerobic_speed",
+          "races",
+          "constraints"
+        ],
+        "title": "ProfileValue",
+        "description": "A value of the profile the coach reads, which may be missing."
+      },
       "Proposal": {
         "properties": {
           "plan": {
@@ -4684,6 +5008,16 @@
         ],
         "title": "RaceAhead",
         "description": "The next A race.\n\nAttributes:\n    name: The athlete's name for it.\n    date: Race day.\n    weeks_until: Whole weeks from today to race day.\n    days_until: Days from today to race day, 0 on race day."
+      },
+      "RacePriority": {
+        "type": "string",
+        "enum": [
+          "A",
+          "B",
+          "C"
+        ],
+        "title": "RacePriority",
+        "description": "How much a race matters: A races are the season's peaks."
       },
       "RatedEffort": {
         "properties": {
@@ -5634,6 +5968,67 @@
         ],
         "title": "StoredPlan",
         "description": "One version of a week's plan.\n\nAttributes:\n    version: 1 for the first version of the week, then one more each time.\n    created_at: When it was stored, with the time zone.\n    author: Who made it.\n    plan: The plan."
+      },
+      "TargetRace": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Name"
+          },
+          "sport": {
+            "$ref": "#/components/schemas/Sport"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "distance_km": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Distance Km"
+          },
+          "climb_m": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Climb M"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/RacePriority"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "sport",
+          "date",
+          "start",
+          "distance_km",
+          "climb_m",
+          "priority"
+        ],
+        "title": "TargetRace",
+        "description": "One race of the season.\n\nAttributes:\n    name: The athlete's name for it.\n    sport: Its sport, such as trail_running.\n    date: Race day.\n    start: Start time, None when not known.\n    distance_km: Distance.\n    climb_m: Total climbing, None when not known.\n    priority: How much it matters."
       },
       "TodayBrief": {
         "properties": {

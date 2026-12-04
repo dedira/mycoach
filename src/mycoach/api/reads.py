@@ -12,10 +12,12 @@ from mycoach.application.history import ActivityPage, activity_page
 from mycoach.application.load_history import WeeklyLoadHistory, weekly_load_history
 from mycoach.application.memory import MemoryView, show_memory
 from mycoach.application.plans import PlannedWeek, planned_week
+from mycoach.application.profile import athlete_profile
 from mycoach.application.season import current_season
 from mycoach.application.today import DueToday, due_today
 from mycoach.application.training import LoadReading, current_load
 from mycoach.application.week_inputs import Week
+from mycoach.athlete_profile import AthleteProfile
 from mycoach.season import SeasonOutline
 
 READ_ERRORS: dict[int | str, dict[str, Any]] = {
@@ -64,6 +66,7 @@ def read_routes() -> APIRouter:
     router.add_api_route("/season", read_season, methods=["GET"], response_model=SeasonOutline)
     router.add_api_route("/memory", read_memory, methods=["GET"], response_model=MemoryView)
     router.add_api_route("/facts", read_facts, methods=["GET"], response_model=RecordedFacts)
+    router.add_api_route("/profile", read_profile, methods=["GET"], response_model=AthleteProfile)
     return router
 
 
@@ -143,3 +146,12 @@ def read_facts() -> RecordedFacts:
         The facts and the messages they come from.
     """
     return recorded_facts()
+
+
+def read_profile() -> AthleteProfile:
+    """Give what the coach reads about the athlete, by section.
+
+    Returns:
+        The sections, each naming a missing value or a file it cannot read.
+    """
+    return athlete_profile()

@@ -27,6 +27,8 @@ type RestoredWeek = components["schemas"]["RestoredWeek"];
 type TodayBrief = components["schemas"]["TodayBrief"];
 type BriefSession = components["schemas"]["BriefSession"];
 type SeasonOutline = components["schemas"]["SeasonOutline"];
+type AthleteProfile = components["schemas"]["AthleteProfile"];
+type AthleteConstraints = components["schemas"]["AthleteConstraints"];
 
 /**
  * Build the totals of an empty load window.
@@ -671,6 +673,96 @@ export function seasonOutline(changes: Partial<SeasonOutline> = {}): SeasonOutli
     next_race: { name: "Spring trail", date: "2027-04-04", weeks_until: 18, days_until: 129 },
     current: base,
     phases: [base],
+    ...changes,
+  };
+}
+
+/** A day of availability: an hour in the evening. */
+const EVENING_HOUR = { minutes: 60, slots: ["evening" as const] };
+
+/**
+ * Build the constraints of an invented athlete: a weekly water-polo practice, an hour
+ * each evening, no facility said.
+ *
+ * @returns The constraints.
+ */
+export function athleteConstraints(): AthleteConstraints {
+  return {
+    schema_version: 1,
+    weekly_commitments: [
+      {
+        name: "Club practice",
+        kind: "practice",
+        sport: "water_polo",
+        weekdays: ["tuesday", "thursday"],
+        start: "20:00",
+        duration_minutes: 90,
+        intensity: null,
+        skipped_dates: [],
+      },
+    ],
+    dated_commitments: [],
+    availability: {
+      monday: EVENING_HOUR,
+      tuesday: EVENING_HOUR,
+      wednesday: EVENING_HOUR,
+      thursday: EVENING_HOUR,
+      friday: EVENING_HOUR,
+      saturday: { minutes: null, slots: [] },
+      sunday: { minutes: 180, slots: ["morning"] },
+    },
+    facilities: {
+      indoor_trainer: true,
+      treadmill: null,
+      pool: { weekdays: [], length_m: null },
+      hills: { climb_m_per_session: null, access: null },
+    },
+    preferences: { long_run_weekdays: ["sunday"], rest_weekdays: [] },
+  };
+}
+
+/**
+ * Build the profile of an invented athlete, every value written.
+ *
+ * @param changes - Sections that differ.
+ * @returns The profile.
+ */
+export function athleteProfile(changes: Partial<AthleteProfile> = {}): AthleteProfile {
+  return {
+    morphology: { weight_kg: 70, missing: [], unreadable_values: [], unreadable_files: [] },
+    performance: {
+      tested_on: "2026-11-02",
+      max_heart_rate_bpm: 190,
+      resting_heart_rate_bpm: 50,
+      lactate_threshold_bpm: 170,
+      threshold_power_w: 230,
+      maximal_aerobic_speed_kmh: 16,
+      missing: [],
+      unreadable_values: [],
+      unreadable_files: [],
+    },
+    goals: {
+      races: [
+        {
+          name: "Invented spring trail",
+          sport: "trail_running",
+          date: "2027-04-11",
+          start: "08:00",
+          distance_km: 43,
+          climb_m: 1500,
+          priority: "A",
+        },
+      ],
+      missing: [],
+      unreadable_values: [],
+      unreadable_files: [],
+    },
+    constraints: {
+      constraints: athleteConstraints(),
+      missing: [],
+      unreadable_values: [],
+      unreadable_files: [],
+    },
     ...changes,
   };
 }

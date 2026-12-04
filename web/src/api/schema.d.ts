@@ -217,6 +217,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Profile
+         * @description Give what the coach reads about the athlete, by section.
+         *
+         *     Returns:
+         *         The sections, each naming a missing value or a file it cannot read.
+         */
+        get: operations["read_profile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/memory/proposals/{proposal_id}/accept": {
         parameters: {
             query?: never;
@@ -1076,6 +1099,26 @@ export interface components {
             text: string;
         };
         /**
+         * AthleteProfile
+         * @description The four sections of the profile that hold values the coach reads.
+         *
+         *     The web app shows the other four itself: Profile, Health and Interaction
+         *     preferences hold nothing the coach reads yet, and the Training zones are computed
+         *     from the Performance references.
+         *
+         *     Attributes:
+         *         morphology: Body measurements.
+         *         performance: Performance references.
+         *         goals: Target races.
+         *         constraints: Constraints and availability.
+         */
+        AthleteProfile: {
+            morphology: components["schemas"]["MorphologySection"];
+            performance: components["schemas"]["PerformanceSection"];
+            goals: components["schemas"]["GoalsSection"];
+            constraints: components["schemas"]["ConstraintsSection"];
+        };
+        /**
          * Attempt
          * @description One proposal and what the guardrails said of it.
          *
@@ -1255,6 +1298,22 @@ export interface components {
          * @enum {string}
          */
         CommitmentKind: "practice" | "match" | "other";
+        /**
+         * ConstraintsSection
+         * @description The athlete's commitments, availability, facilities and preferences.
+         *
+         *     Attributes:
+         *         constraints: The constraints; None when missing or unreadable.
+         */
+        ConstraintsSection: {
+            /** Missing */
+            missing: components["schemas"]["MissingValue"][];
+            /** Unreadable Values */
+            unreadable_values: components["schemas"]["ProfileValue"][];
+            /** Unreadable Files */
+            unreadable_files: string[];
+            constraints: components["schemas"]["AthleteConstraints"] | null;
+        };
         /**
          * DatedCommitment
          * @description A session on one date, such as a match.
@@ -1606,6 +1665,24 @@ export interface components {
             reason: string;
             /** Subject */
             subject?: string | null;
+        };
+        /**
+         * GoalsSection
+         * @description The races the season is planned for.
+         *
+         *     Attributes:
+         *         races: The races, in the order the athlete wrote them; none when missing or
+         *             unreadable.
+         */
+        GoalsSection: {
+            /** Missing */
+            missing: components["schemas"]["MissingValue"][];
+            /** Unreadable Values */
+            unreadable_values: components["schemas"]["ProfileValue"][];
+            /** Unreadable Files */
+            unreadable_files: string[];
+            /** Races */
+            races: components["schemas"]["TargetRace"][];
         };
         /**
          * GuardrailReport
@@ -1980,11 +2057,73 @@ export interface components {
             text: string;
         };
         /**
+         * MissingValue
+         * @description A value the coach reads that the athlete did not write.
+         *
+         *     Attributes:
+         *         value: The value.
+         *         used_for: What the coach uses it for.
+         */
+        MissingValue: {
+            value: components["schemas"]["ProfileValue"];
+            /** Used For */
+            used_for: string;
+        };
+        /**
          * ModelRole
          * @description Logical model name of a task. Configuration maps each one to a pinned model version.
          * @enum {string}
          */
         ModelRole: "extraction" | "writing" | "reasoning" | "conversation";
+        /**
+         * MorphologySection
+         * @description The athlete's body measurements.
+         *
+         *     Attributes:
+         *         weight_kg: Weight in kilograms; None when it cannot be shown.
+         */
+        MorphologySection: {
+            /** Missing */
+            missing: components["schemas"]["MissingValue"][];
+            /** Unreadable Values */
+            unreadable_values: components["schemas"]["ProfileValue"][];
+            /** Unreadable Files */
+            unreadable_files: string[];
+            /** Weight Kg */
+            weight_kg: number | null;
+        };
+        /**
+         * PerformanceSection
+         * @description The athlete's performance references.
+         *
+         *     Attributes:
+         *         tested_on: When the training references were tested.
+         *         max_heart_rate_bpm: Maximal heart rate.
+         *         resting_heart_rate_bpm: Resting heart rate.
+         *         lactate_threshold_bpm: Heart rate at the lactate threshold.
+         *         threshold_power_w: Functional threshold power, in watts.
+         *         maximal_aerobic_speed_kmh: Maximal aerobic speed, in kilometres per hour.
+         */
+        PerformanceSection: {
+            /** Missing */
+            missing: components["schemas"]["MissingValue"][];
+            /** Unreadable Values */
+            unreadable_values: components["schemas"]["ProfileValue"][];
+            /** Unreadable Files */
+            unreadable_files: string[];
+            /** Tested On */
+            tested_on: string | null;
+            /** Max Heart Rate Bpm */
+            max_heart_rate_bpm: number | null;
+            /** Resting Heart Rate Bpm */
+            resting_heart_rate_bpm: number | null;
+            /** Lactate Threshold Bpm */
+            lactate_threshold_bpm: number | null;
+            /** Threshold Power W */
+            threshold_power_w: number | null;
+            /** Maximal Aerobic Speed Kmh */
+            maximal_aerobic_speed_kmh: number | null;
+        };
         /**
          * PhaseKind
          * @description What a phase of the season is for.
@@ -2161,6 +2300,12 @@ export interface components {
          */
         ProcessingOutcome: "understood" | "retry_later" | "not_understood" | "not_processed";
         /**
+         * ProfileValue
+         * @description A value of the profile the coach reads, which may be missing.
+         * @enum {string}
+         */
+        ProfileValue: "weight" | "tested_on" | "max_heart_rate" | "resting_heart_rate" | "lactate_threshold_heart_rate" | "threshold_power" | "maximal_aerobic_speed" | "races" | "constraints";
+        /**
          * Proposal
          * @description The outcome of proposing a week.
          *
@@ -2223,6 +2368,12 @@ export interface components {
             /** Days Until */
             days_until: number;
         };
+        /**
+         * RacePriority
+         * @description How much a race matters: A races are the season's peaks.
+         * @enum {string}
+         */
+        RacePriority: "A" | "B" | "C";
         /**
          * RatedEffort
          * @description An effort recorded from a tap.
@@ -2744,6 +2895,36 @@ export interface components {
             created_at: string;
             author: components["schemas"]["PlanAuthor"];
             plan: components["schemas"]["WeekPlan"];
+        };
+        /**
+         * TargetRace
+         * @description One race of the season.
+         *
+         *     Attributes:
+         *         name: The athlete's name for it.
+         *         sport: Its sport, such as trail_running.
+         *         date: Race day.
+         *         start: Start time, None when not known.
+         *         distance_km: Distance.
+         *         climb_m: Total climbing, None when not known.
+         *         priority: How much it matters.
+         */
+        TargetRace: {
+            /** Name */
+            name: string;
+            sport: components["schemas"]["Sport"];
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Start */
+            start: string | null;
+            /** Distance Km */
+            distance_km: number;
+            /** Climb M */
+            climb_m: number | null;
+            priority: components["schemas"]["RacePriority"];
         };
         /**
          * TodayBrief
@@ -3500,6 +3681,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecordedFacts"];
+                };
+            };
+            /** @description The server cannot read its files or settings, or failed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    read_profile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AthleteProfile"];
                 };
             };
             /** @description The server cannot read its files or settings, or failed */

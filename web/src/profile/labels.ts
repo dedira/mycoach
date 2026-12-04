@@ -1,0 +1,53 @@
+/**
+ * The athlete's words for the values of the profile the API names by key.
+ */
+import type { components } from "@/api/schema";
+
+type ProfileValue = components["schemas"]["ProfileValue"];
+type CommitmentKind = components["schemas"]["CommitmentKind"];
+type Intensity = components["schemas"]["Intensity"];
+type Slot = components["schemas"]["Slot"];
+type HillAccess = components["schemas"]["HillAccess"];
+
+/** The name of each value of the profile, said when it is missing. */
+export const VALUE_NAMES: Readonly<Record<ProfileValue, string>> = {
+  weight: "Weight",
+  tested_on: "Date of the tests",
+  max_heart_rate: "Maximal heart rate",
+  resting_heart_rate: "Resting heart rate",
+  lactate_threshold_heart_rate: "Lactate threshold heart rate",
+  threshold_power: "Threshold power (FTP)",
+  maximal_aerobic_speed: "Maximal aerobic speed (VMA)",
+  races: "Target races",
+  constraints: "Constraints and availability",
+};
+
+/** The name of each kind of commitment. */
+export const COMMITMENT_KIND_NAMES: Readonly<Record<CommitmentKind, string>> = {
+  practice: "practice",
+  match: "match",
+  other: "commitment",
+};
+
+/** The name of each intensity a commitment may have. */
+export const INTENSITY_NAMES: Readonly<Record<Intensity, string>> = {
+  easy: "easy",
+  moderate: "moderate",
+  high: "high",
+  maximal: "maximal",
+};
+
+/** The name of each part of the day the athlete is available in. */
+export const SLOT_NAMES: Readonly<Record<Slot, string>> = {
+  morning: "morning",
+  midday: "midday",
+  afternoon: "afternoon",
+  evening: "evening",
+};
+
+/** How often each kind of hill access lets the athlete climb. */
+export const HILL_ACCESS_NAMES: Readonly<Record<HillAccess, string>> = {
+  daily: "any day",
+  weekend: "at the weekend",
+  none: "none",
+};

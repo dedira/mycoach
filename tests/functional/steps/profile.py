@@ -1,0 +1,237 @@
+"""Steps of `acceptance/profile.feature`: what the coach reads about the athlete, by section.
+
+The invented athlete is the one of the planning scenarios, with a heart rate file of its
+own and a weight in its training references. Every scenario opens the page in a
+headless browser on the built app served by the API, and reads what it shows.
+"""
+
+import json
+import re
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
+
+import pytest
+from playwright.sync_api import Page, expect
+from pytest_bdd import given, then, when
+
+from mycoach.application.settings import (
+    DEFAULT_WEB_DIR,
+    HEART_RATE_ENV,
+    REFERENCES_ENV,
+    WEB_DIR_ENV,
+)
+from mycoach.athlete_profile import VALUE_USES, ProfileValue
+from mycoach.races import TargetRaces
+from tests.fixtures.planning_scenario import RACES, REFERENCES, prepare
+from tests.functional.daily_view import served_daily_view
+
+BUILT_SCENARIOS = frozenset({"AC-1100", "AC-1101", "AC-1102"})
+"""Scenarios of the feature whose behaviour is fully built and verified here."""
+
+PROFILE_PAGE = "profile"
+"""Address of the profile page, relative to the app."""
+
+HEART_RATE = {"max_bpm": 190, "resting_bpm": 50, "coefficient_set": "male"}
+"""Invented heart rate profile, without a lactate threshold."""
+
+SECTIONS = [
+    "Profile",
+    "Morphology",
+    "Performance",
+    "Training zones",
+    "Goals",
+    "Constraints and availability",
+    "Health",
+    "Interaction preferences",
+]
+"""The sections of the profile page, in the order the scenario names them."""
+
+PROFILE_REFERENCES = {**REFERENCES, "weight_kg": 68.5}
+"""The invented training references, with a weight for the Morphology section."""
+
+TEST_DAY = re.compile("1 December")
+"""How the page writes the invented day of the tests."""
+
+RACES_UNREADABLE = "Could not read races.json: check the file."
+"""What the Goals section says when the races file cannot be read."""
+
+RACE_NAME = TargetRaces.model_validate(RACES).races[0].name
+"""Name of the invented race."""
+
+
+def _store(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, heart_rate: dict[str, Any]) -> None:
+    """Write the invented athlete's files, with its own heart rate and references.
+
+    Args:
+        tmp_path: Temporary directory of the test.
+        monkeypatch: Pytest helper to change the environment.
+        heart_rate: The heart rate file to write.
+    """
+    for name, value in prepare(tmp_path).items():
+        monkeypatch.setenv(name, value)
+    references_file = tmp_path / "profile-references.json"
+    references_file.write_text(json.dumps(PROFILE_REFERENCES), encoding="utf-8")
+    monkeypatch.setenv(REFERENCES_ENV, str(references_file))
+    heart_rate_file = tmp_path / "heart_rate.json"
+    heart_rate_file.write_text(json.dumps(heart_rate), encoding="utf-8")
+    monkeypatch.setenv(HEART_RATE_ENV, str(heart_rate_file))
+
+
+@given("the athlete's profile, performance references, races and constraints are stored")
+def profile_stored(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Store the invented athlete's files.
+
+    Args:
+        tmp_path: Temporary directory of the test.
+        monkeypatch: Pytest helper to change the environment.
+    """
+    _store(tmp_path, monkeypatch, HEART_RATE)
+
+
+@given("the athlete gave no resting heart rate")
+def no_resting_heart_rate(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Store the invented athlete with a heart rate file holding only the maximum.
+
+    Args:
+        tmp_path: Temporary directory of the test.
+        monkeypatch: Pytest helper to change the environment.
+    """
+    _store(tmp_path, monkeypatch, {"max_bpm": HEART_RATE["max_bpm"]})
+
+
+@given("the races file is not valid")
+def races_not_valid(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Store the invented athlete, then break its races file.
+
+    Args:
+        tmp_path: Temporary directory of the test.
+        monkeypatch: Pytest helper to change the environment.
+    """
+    _store(tmp_path, monkeypatch, HEART_RATE)
+    (tmp_path / "races.json").write_text("{not json", encoding="utf-8")
+
+
+@pytest.fixture
+def profile_view(monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
+    """Serve the built app over the invented athlete.
+
+    Args:
+        monkeypatch: Pytest helper to change the environment.
+
+    Yields:
+        The address of the daily view.
+    """
+    monkeypatch.setenv(WEB_DIR_ENV, str(DEFAULT_WEB_DIR.resolve()))
+    with served_daily_view() as address:
+        yield address
+
+
+@when("the athlete taps Profile in the header")
+def taps_profile(page: Page, profile_view: str) -> None:
+    """Open the daily view, then follow the Profile link of the header.
+
+    Args:
+        page: The athlete's browser tab.
+        profile_view: Address of the daily view.
+    """
+    page.goto(profile_view)
+    page.get_by_role("navigation", name="Screens").get_by_role("link", name="Profile").click()
+
+
+@when("the athlete opens the profile page")
+def opens_profile(page: Page, profile_view: str) -> None:
+    """Open the profile page.
+
+    Args:
+        page: The athlete's browser tab.
+        profile_view: Address of the daily view.
+    """
+    page.goto(f"{profile_view}{PROFILE_PAGE}")
+    expect(page.get_by_role("region", name="Performance")).to_be_visible()
+
+
+@then(
+    "the profile page shows the sections Profile, Morphology, Performance, Training zones, "
+    "Goals, Constraints and availability, Health, and Interaction preferences, in that order"
+)
+def sections_in_order(page: Page) -> None:
+    """Every section shows, in order.
+
+    Args:
+        page: The athlete's browser tab.
+    """
+    titles = page.get_by_role("main").get_by_role("region").locator("h2")
+    expect(titles).to_have_text(SECTIONS)
+
+
+@then("each section shows the values the coach reads")
+def sections_show_values(page: Page) -> None:
+    """The stored values show in their sections, and the sections without any say so.
+
+    Args:
+        page: The athlete's browser tab.
+    """
+    main = page.get_by_role("main")
+    morphology = main.get_by_role("region", name="Morphology")
+    expect(morphology.get_by_text(f"{PROFILE_REFERENCES['weight_kg']:.1f} kg")).to_be_visible()
+    performance = main.get_by_role("region", name="Performance")
+    expect(performance.get_by_text("Tested on")).to_be_visible()
+    expect(performance.get_by_text(TEST_DAY)).to_be_visible()
+    expect(performance.get_by_text(f"{HEART_RATE['max_bpm']} bpm")).to_be_visible()
+    expect(performance.get_by_text(f"{REFERENCES['vma_kmh']:.1f} km/h")).to_be_visible()
+    expect(main.get_by_role("region", name="Goals").get_by_text(RACE_NAME)).to_be_visible()
+    constraints = main.get_by_role("region", name="Constraints and availability")
+    expect(constraints.get_by_role("heading", name="Availability", exact=True)).to_be_visible()
+    nothing = re.compile("^Nothing the coach reads is recorded here yet\\.$")
+    expect(main.get_by_role("region", name="Health").get_by_text(nothing)).to_be_visible()
+
+
+@then("the Performance section says the resting heart rate is missing and what it is used for")
+def resting_said_missing(page: Page) -> None:
+    """The resting heart rate is listed missing, with its use.
+
+    Args:
+        page: The athlete's browser tab.
+    """
+    performance = page.get_by_role("region", name="Performance")
+    expect(performance.get_by_text("Resting heart rate: missing.")).to_be_visible()
+    use = VALUE_USES[ProfileValue.RESTING_HEART_RATE]
+    expect(performance.get_by_text(use, exact=True).first).to_be_visible()
+
+
+@then("no value is shown in its place")
+def no_resting_value(page: Page) -> None:
+    """No resting heart rate is shown.
+
+    Args:
+        page: The athlete's browser tab.
+    """
+    performance = page.get_by_role("region", name="Performance")
+    expect(performance.get_by_text("Resting heart rate", exact=True)).to_have_count(0)
+
+
+@then("the Goals section says the races could not be read, naming the file")
+def races_named(page: Page) -> None:
+    """The races file is named, and no race is listed.
+
+    Args:
+        page: The athlete's browser tab.
+    """
+    goals = page.get_by_role("region", name="Goals")
+    expect(goals.get_by_text(RACES_UNREADABLE)).to_be_visible()
+    expect(goals.get_by_text(RACE_NAME)).to_have_count(0)
+
+
+@then("the other sections show their values")
+def others_show(page: Page) -> None:
+    """Performance and constraints still show what is stored.
+
+    Args:
+        page: The athlete's browser tab.
+    """
+    performance = page.get_by_role("region", name="Performance")
+    expect(performance.get_by_text(f"{REFERENCES['vma_kmh']:.1f} km/h")).to_be_visible()
+    expect(performance.get_by_role("status")).to_have_count(0)
+    constraints = page.get_by_role("region", name="Constraints and availability")
+    expect(constraints.get_by_role("heading", name="Availability", exact=True)).to_be_visible()
