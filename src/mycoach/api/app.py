@@ -11,6 +11,7 @@ from mycoach.api.brief_writes import brief_routes
 from mycoach.api.docs import add_docs
 from mycoach.api.errors import handle_errors
 from mycoach.api.jobs import JOB_ROUTES, job_routes
+from mycoach.api.profile_writes import profile_write_routes
 from mycoach.api.reads import read_routes
 from mycoach.api.water_polo_writes import water_polo_routes
 from mycoach.api.web import add_web_app
@@ -74,6 +75,7 @@ def create_app(web_app: Path | None = None) -> FastAPI:
     router.include_router(write_routes())
     router.include_router(brief_routes())
     router.include_router(water_polo_routes())
+    router.include_router(profile_write_routes())
     router.include_router(job_routes((*WEEK_JOB_ROUTES, *JOB_ROUTES)))
     app.include_router(router)
     add_docs(app, API_PREFIX)

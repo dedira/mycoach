@@ -81,6 +81,9 @@ export const WATER_POLO_RESTORES_PATH = "/api/v1/water-polo/restores";
 /** Address of what the coach reads about the athlete, by section. */
 export const PROFILE_PATH = "/api/v1/profile";
 
+/** Saves the Morphology section of the profile. */
+export const PROFILE_MORPHOLOGY_PATH = "/api/v1/profile/morphology";
+
 /** Address of the recorded facts, read again once a message or a removal changed them. */
 export const FACTS_PATH = "/api/v1/facts";
 

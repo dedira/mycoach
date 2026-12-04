@@ -7,8 +7,6 @@ rewrites the constraints file all at once and records it before and after the ch
 
 import datetime as dt
 import os
-import stat
-import tempfile
 from collections.abc import Callable
 from enum import StrEnum
 from pathlib import Path
@@ -16,6 +14,7 @@ from pathlib import Path
 from pydantic import AwareDatetime, BaseModel, ConfigDict, ValidationError
 
 from mycoach.constraints import AthleteConstraints
+from mycoach.disk import replace_private
 from mycoach.errors import ConfigurationError, ConstraintsChangedError, MemoryReferenceError
 from mycoach.memory import MemoryUpdate
 from mycoach.write_lock import WriteLock
@@ -31,9 +30,6 @@ DECISIONS_FILE = "memory_decisions.jsonl"
 
 CHANGES_FILE = "memory_changes.jsonl"
 """Each change written to the constraints file, before and after, one per line."""
-
-REWRITE_SUFFIX = ".rewrite"
-"""Suffix of the copy written before it replaces the constraints file."""
 
 
 class Decision(StrEnum):
@@ -222,7 +218,7 @@ class LocalMemoryStore:
                 raise ConstraintsChangedError(
                     "The constraints changed while they were being written: try again"
                 )
-            self._replace_constraints(path, after)
+            replace_private(path, after.model_dump_json(indent=2) + "\n")
             self._append(
                 CHANGES_FILE,
                 MemoryChange(
@@ -232,45 +228,6 @@ class LocalMemoryStore:
                     after=after,
                 ).model_dump_json(),
             )
-
-    def _replace_constraints(self, path: Path, after: AthleteConstraints) -> None:
-        """Replace the constraints file all at once, keeping its permissions.
-
-        Args:
-            path: The athlete's constraints file.
-            after: The new constraints.
-
-        Raises:
-            ConfigurationError: The file cannot be written.
-        """
-        target = path.resolve()
-        try:
-            mode = stat.S_IMODE(target.stat().st_mode)
-            descriptor, name = tempfile.mkstemp(
-                dir=target.parent, prefix=target.name, suffix=REWRITE_SUFFIX
-            )
-        except OSError as error:
-            raise ConfigurationError(
-                f"Cannot write the constraints file {path}: {error}"
-            ) from error
-        copy = Path(name)
-        try:
-            with os.fdopen(descriptor, "w", encoding="utf-8") as rewritten:
-                os.fchmod(rewritten.fileno(), mode)
-                rewritten.write(after.model_dump_json(indent=2) + "\n")
-                rewritten.flush()
-                os.fsync(rewritten.fileno())
-            copy.replace(target)
-            folder = os.open(target.parent, os.O_RDONLY)
-            try:
-                os.fsync(folder)
-            finally:
-                os.close(folder)
-        except OSError as error:
-            copy.unlink(missing_ok=True)
-            raise ConfigurationError(
-                f"Cannot write the constraints file {path}: {error}"
-            ) from error
 
     def _append(self, name: str, line: str) -> None:
         """Append one line to a memory file.

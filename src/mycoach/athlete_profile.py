@@ -41,6 +41,7 @@ PLANNER_USE = "Given to the coach when it plans, with the other training referen
 
 VALUE_USES: Mapping[ProfileValue, str] = {
     ProfileValue.WEIGHT: PLANNER_USE,
+    ProfileValue.WEIGHT_SET_ON: "Says how recent the weight given to the coach is.",
     ProfileValue.TESTED_ON: PLANNER_USE,
     ProfileValue.MAX_HEART_RATE: HEART_RATE_RESERVE_USE,
     ProfileValue.RESTING_HEART_RATE: HEART_RATE_RESERVE_USE,
@@ -69,6 +70,9 @@ HEART_RATE_KEYS: Mapping[str, ProfileValue] = {
 
 WEIGHT_KEY = "weight_kg"
 """Key of the weight, in kilograms, in the training references."""
+
+WEIGHT_SET_ON_KEY = "weight_set_on"
+"""Key of the day the weight was set, written `YYYY-MM-DD`, in the training references."""
 
 TESTED_ON_KEY = "tested_on"
 """Key of the date of the tests, written `YYYY-MM-DD`, in the training references."""
@@ -160,9 +164,11 @@ class MorphologySection(SectionReading):
 
     Attributes:
         weight_kg: Weight in kilograms; None when it cannot be shown.
+        weight_set_on: The day the weight was set; None when not written or not readable.
     """
 
     weight_kg: float | None
+    weight_set_on: dt.date | None
 
 
 class PerformanceSection(SectionReading):
@@ -278,10 +284,16 @@ def morphology_section(references: StoredFile[JsonObject]) -> MorphologySection:
         The section.
     """
     weight = _key(references, WEIGHT_KEY, WEIGHT)
+    set_on = _key(references, WEIGHT_SET_ON_KEY, TESTED_ON)
+    unreadable = {
+        ProfileValue.WEIGHT: weight.is_unreadable,
+        ProfileValue.WEIGHT_SET_ON: set_on.is_unreadable,
+    }
     return MorphologySection(
         weight_kg=weight.value,
+        weight_set_on=set_on.value,
         missing=[] if references.is_unreadable else _not_written({ProfileValue.WEIGHT: weight}),
-        unreadable_values=[ProfileValue.WEIGHT] if weight.is_unreadable else [],
+        unreadable_values=[value for value, is_unreadable in unreadable.items() if is_unreadable],
         unreadable_files=_unreadable(references),
     )
 

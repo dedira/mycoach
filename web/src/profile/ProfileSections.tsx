@@ -57,20 +57,26 @@ interface Field {
  *
  * @param props - The section.
  * @param props.title - Its title.
+ * @param props.action - A button beside the title, such as Edit.
  * @param props.children - What it shows.
  * @returns The card.
  */
 export function ProfileSection({
   title,
+  action = null,
   children,
 }: {
   readonly title: string;
+  readonly action?: ReactNode;
   readonly children: ReactNode;
 }) {
   const id = `profile-${title.toLowerCase().replaceAll(" ", "-")}`;
   return (
     <Card aria-labelledby={id}>
-      <CardTitle id={id}>{title}</CardTitle>
+      <div className="flex items-center justify-between gap-2">
+        <CardTitle id={id}>{title}</CardTitle>
+        {action}
+      </div>
       {children}
     </Card>
   );
@@ -161,7 +167,15 @@ function measure(value: number | null, unit: string, digits = 0): string | null 
 export function Morphology({ section }: { readonly section: MorphologySection }) {
   return (
     <>
-      <Fields fields={[{ label: "Weight", value: measure(section.weight_kg, "kg", 1) }]} />
+      <Fields
+        fields={[
+          { label: "Weight", value: measure(section.weight_kg, "kg", 1) },
+          {
+            label: "Set on",
+            value: section.weight_set_on === null ? null : formatDay(section.weight_set_on),
+          },
+        ]}
+      />
       <Shortfalls reading={section} />
     </>
   );

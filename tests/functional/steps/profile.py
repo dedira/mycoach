@@ -5,6 +5,7 @@ own and a weight in its training references. Every scenario opens the page in a
 headless browser on the built app served by the API, and reads what it shows.
 """
 
+import datetime as dt
 import json
 import re
 from collections import Counter
@@ -14,7 +15,7 @@ from typing import Any
 
 import pytest
 from playwright.sync_api import Page, expect
-from pytest_bdd import given, then, when
+from pytest_bdd import given, parsers, then, when
 
 from mycoach.application.settings import (
     DEFAULT_WEB_DIR,
@@ -28,7 +29,9 @@ from mycoach.races import TargetRaces
 from tests.fixtures.planning_scenario import RACES, REFERENCES, prepare
 from tests.functional.daily_view import served_daily_view
 
-BUILT_SCENARIOS = frozenset({"AC-1100", "AC-1101", "AC-1102", "AC-1120", "AC-1122"})
+BUILT_SCENARIOS = frozenset(
+    {"AC-1100", "AC-1101", "AC-1102", "AC-1105", "AC-1106", "AC-1120", "AC-1122"}
+)
 """Scenarios of the feature whose behaviour is fully built and verified here."""
 
 PROFILE_PAGE = "profile"
@@ -327,3 +330,65 @@ def speed_needs_vma(page: Page) -> None:
     expect(threshold.get_by_text("missing", exact=True)).to_have_count(2)
     expect(threshold.get_by_text("207 to 242 W", exact=True)).to_be_visible()
     expect(threshold.get_by_text("168 to 180 bpm", exact=True)).to_be_visible()
+
+
+@given("the athlete's weight is recorded")
+def weight_recorded(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Store the invented athlete, with a weight.
+
+    Args:
+        tmp_path: Temporary directory of the test.
+        monkeypatch: Pytest helper to change the environment.
+    """
+    _store(tmp_path, monkeypatch, HEART_RATE)
+
+
+@when(
+    parsers.parse(
+        "the athlete sets the weight to {kilograms:d} kg and saves the Morphology section"
+    )
+)
+def sets_weight(page: Page, profile_view: str, kilograms: int) -> None:
+    """Open the profile page, edit the Morphology section and save it.
+
+    Args:
+        page: The athlete's browser tab.
+        profile_view: Address of the daily view.
+        kilograms: The weight typed.
+    """
+    page.goto(f"{profile_view}{PROFILE_PAGE}")
+    page.get_by_role("button", name="Edit Morphology").click()
+    form = page.get_by_role("form", name="Morphology")
+    form.get_by_label("Weight (kg)").fill(str(kilograms))
+    form.get_by_role("button", name="Save").click()
+
+
+@then("the profile page shows 71 kg with today's date")
+def weight_shown(page: Page) -> None:
+    """The weight saved shows, set today, and the form is closed.
+
+    Args:
+        page: The athlete's browser tab.
+    """
+    morphology = page.get_by_role("region", name="Morphology")
+    expect(morphology.get_by_text("71.0 kg", exact=True)).to_be_visible()
+    today = dt.datetime.now().astimezone().date()
+    expect(morphology.get_by_text(f"{today:%A} {today.day} {today:%B}", exact=True)).to_be_visible()
+    expect(page.get_by_role("form", name="Morphology")).to_have_count(0)
+
+
+@then("the Morphology section is refused for its weight, and nothing is saved")
+def weight_refused(page: Page, profile_view: str) -> None:
+    """The form says why the weight is refused; the page read again keeps the old weight.
+
+    Args:
+        page: The athlete's browser tab.
+        profile_view: Address of the daily view.
+    """
+    form = page.get_by_role("form", name="Morphology")
+    expect(form.get_by_role("alert")).to_contain_text("weight_kg")
+    page.goto(f"{profile_view}{PROFILE_PAGE}")
+    morphology = page.get_by_role("region", name="Morphology")
+    expect(
+        morphology.get_by_text(f"{PROFILE_REFERENCES['weight_kg']:.1f} kg", exact=True)
+    ).to_be_visible()

@@ -3,10 +3,10 @@
 - **Status:** Accepted
 - **Date:** 2026-12-04
 - **Related needs:** N-06, N-08, N-12, N-14
-- **Related:** AC-1100 to AC-1102, AC-1120 to AC-1122; issues #158 (this page), #162 (training zones), #159 to #166 (one edit per section), #174 (the effort bands of power and speed follow the zones); ADR 0002 (data storage location), ADR 0022 (the coach replans by itself)
+- **Related:** AC-1100 to AC-1102, AC-1105, AC-1106, AC-1120 to AC-1122; issues #158 (this page), #162 (training zones), #159 to #166 (one edit per section), #174 (the effort bands of power and speed follow the zones); ADR 0002 (data storage location), ADR 0022 (the coach replans by itself)
 
 > **TL;DR**
-> - A Profile link in the header opens `/profile`: what the coach reads about the athlete, in eight sections, read-only.
+> - A Profile link in the header opens `/profile`: what the coach reads about the athlete, in eight sections; each section is edited in place, one section per issue.
 > - Each value comes from one file of the private folder, validated into a typed model. A missing value is said missing with what it is used for; a file that cannot be read is named, and the other sections still show.
 > - `heart_rate.json` is the one source of the heart rate references; the copy in the training references is not shown.
 > - The training zones are computed by code from the Performance references with rules of `knowledge/rules/`: heart rate from the reserve, for running and for cycling, speed from the VMA, power from the FTP. A missing reference leaves its ranges empty and is named.
@@ -56,7 +56,14 @@ The athlete chose on 2026-12-03 (one issue for the page, one per section to edit
   - running speed = fraction x VMA, shown also as a pace per km (`rules/aerobic-speed-zones.toml`); zone 6 has no upper bound, zone 7 no range;
   - cycling power = fraction x FTP (`rules/threshold-power-zones.toml`), Coggan's levels; zone 6 has no upper bound, zone 7 no range.
   The bounds and their sources are in the card `principles/intensity-zones-and-session-types`, still a draft. Each range is rounded as a watch shows it: whole bpm and watts, a tenth of km/h, whole seconds per km. A system whose reference is missing or not readable shows no range and names the reference it needs; the code never estimates it from age.
-- **Read-only.** Nothing is edited on the page; each section gets its edit in its own issue, which adds the typed fields a section needs.
+- **Editing, section by section** (chosen on 2026-12-04, issues #159 to #166). Each section gets an Edit button that opens a form in place; Save writes the section's file of the private folder, Cancel leaves it unchanged. Shared rules:
+  - The write takes the write lock, reads the file, applies the edit, checks the file did not change meanwhile and replaces it atomically, keeping its permissions (a new file is readable by its owner only). A file the coach cannot read is never overwritten: the save is refused and names the file.
+  - Every value is validated by the API into a typed record; a refused value is answered with the field it concerns and nothing is written.
+  - Each value keeps only its latest figure, with the date it was set; there is no history of past values.
+  - Saving a section that shapes the plan (Profile roles, Performance, Goals, Constraints and availability, Health) replans the rest of the current week (a fifth trigger of ADR 0022). Saving Morphology or Interaction preferences never replans.
+  - `heart_rate.json` stays the one heart rate source: the first Performance save removes the `heart_rate` block from the training references.
+  - `constraints.json` stays one file, written by both the edit and the coach's memory under the lock; the last write wins.
+- **Morphology edit** (issue #160). The weight, in kilograms from 30 to 250, is written to `weight_kg` of the training references with the day it was set in `weight_set_on` (`YYYY-MM-DD`), shown beside it. The other keys of the file are kept as they are. No replanning.
 
 ## Consequences
 

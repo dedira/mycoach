@@ -7,6 +7,7 @@ class ProfileValue(StrEnum):
     """A value of the profile the coach reads, which may be missing."""
 
     WEIGHT = "weight"
+    WEIGHT_SET_ON = "weight_set_on"
     TESTED_ON = "tested_on"
     MAX_HEART_RATE = "max_heart_rate"
     RESTING_HEART_RATE = "resting_heart_rate"

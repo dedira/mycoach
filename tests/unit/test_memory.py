@@ -288,7 +288,7 @@ def test_accept_keeps_permissions_and_follows_a_link(
     assert link.is_symlink()
     assert real.stat().st_mode & 0o777 == 0o600
     assert AthleteConstraints.load(real).weekly_commitments[0].weekdays == [Weekday.FRIDAY]
-    assert not list(tmp_path.glob("*.rewrite"))
+    assert not list(tmp_path.glob("*.new"))
 
 
 def test_a_file_changed_after_the_proposal_is_checked_again(
