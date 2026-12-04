@@ -19,6 +19,8 @@ export const VALUE_NAMES: Readonly<Record<ProfileValue, string>> = {
   lactate_threshold_heart_rate: "Lactate threshold heart rate",
   threshold_power: "Threshold power (FTP)",
   maximal_aerobic_speed: "Maximal aerobic speed (VMA)",
+  threshold_power_tested_on: "Date of the threshold power test",
+  maximal_aerobic_speed_tested_on: "Date of the maximal aerobic speed test",
   races: "Target races",
   constraints: "Constraints and availability",
 };

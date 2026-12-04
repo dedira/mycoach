@@ -613,6 +613,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/profile/performance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Performance Section
+         * @description Save the athlete's performance references, then replan the rest of the week.
+         *
+         *     Args:
+         *         edit: The Performance section as the athlete saves it.
+         *         request: The request, for the application's jobs.
+         *
+         *     Returns:
+         *         The profile, read again.
+         */
+        put: operations["save_performance_section"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/week-proposals": {
         parameters: {
             query?: never;
@@ -1319,6 +1346,12 @@ export interface components {
             stored: components["schemas"]["StoredPlan"];
             report: components["schemas"]["GuardrailReport"];
         };
+        /**
+         * CoefficientSet
+         * @description Which Banister coefficient set applies to the athlete.
+         * @enum {string}
+         */
+        CoefficientSet: "male" | "female";
         /**
          * CommitmentKind
          * @description What a fixed commitment is, since some rules apply to matches only.
@@ -2161,16 +2194,43 @@ export interface components {
             slowest_s_per_km: number | null;
         };
         /**
+         * PerformanceEdit
+         * @description The Performance section as the athlete saves it; a reference left out is removed.
+         *
+         *     Attributes:
+         *         max_heart_rate: Maximal heart rate.
+         *         resting_heart_rate: Resting heart rate.
+         *         lactate_threshold_heart_rate: Heart rate at the lactate threshold.
+         *         coefficient_set: Banister coefficient set of the heart rate impulse.
+         *         threshold_power: Functional threshold power.
+         *         maximal_aerobic_speed: Maximal aerobic speed.
+         */
+        PerformanceEdit: {
+            max_heart_rate: components["schemas"]["TestedHeartRate"] | null;
+            resting_heart_rate: components["schemas"]["TestedHeartRate"] | null;
+            lactate_threshold_heart_rate: components["schemas"]["TestedHeartRate"] | null;
+            coefficient_set: components["schemas"]["CoefficientSet"] | null;
+            threshold_power: components["schemas"]["TestedPower"] | null;
+            maximal_aerobic_speed: components["schemas"]["TestedSpeed"] | null;
+        };
+        /**
          * PerformanceSection
          * @description The athlete's performance references.
          *
          *     Attributes:
-         *         tested_on: When the training references were tested.
+         *         tested_on: One date for all the tests, from training references not yet saved
+         *             from the section; None when not written or not readable.
          *         max_heart_rate_bpm: Maximal heart rate.
+         *         max_heart_rate_tested_on: The day it was tested.
          *         resting_heart_rate_bpm: Resting heart rate.
+         *         resting_heart_rate_tested_on: The day it was measured.
          *         lactate_threshold_bpm: Heart rate at the lactate threshold.
+         *         lactate_threshold_tested_on: The day it was tested.
+         *         coefficient_set: Banister coefficient set of the heart rate impulse.
          *         threshold_power_w: Functional threshold power, in watts.
+         *         threshold_power_tested_on: The day it was tested.
          *         maximal_aerobic_speed_kmh: Maximal aerobic speed, in kilometres per hour.
+         *         maximal_aerobic_speed_tested_on: The day it was tested.
          */
         PerformanceSection: {
             /** Missing */
@@ -2183,14 +2243,25 @@ export interface components {
             tested_on: string | null;
             /** Max Heart Rate Bpm */
             max_heart_rate_bpm: number | null;
+            /** Max Heart Rate Tested On */
+            max_heart_rate_tested_on: string | null;
             /** Resting Heart Rate Bpm */
             resting_heart_rate_bpm: number | null;
+            /** Resting Heart Rate Tested On */
+            resting_heart_rate_tested_on: string | null;
             /** Lactate Threshold Bpm */
             lactate_threshold_bpm: number | null;
+            /** Lactate Threshold Tested On */
+            lactate_threshold_tested_on: string | null;
+            coefficient_set: components["schemas"]["CoefficientSet"] | null;
             /** Threshold Power W */
             threshold_power_w: number | null;
+            /** Threshold Power Tested On */
+            threshold_power_tested_on: string | null;
             /** Maximal Aerobic Speed Kmh */
             maximal_aerobic_speed_kmh: number | null;
+            /** Maximal Aerobic Speed Tested On */
+            maximal_aerobic_speed_tested_on: string | null;
         };
         /**
          * PhaseKind
@@ -2372,7 +2443,7 @@ export interface components {
          * @description A value of the profile the coach reads, which may be missing.
          * @enum {string}
          */
-        ProfileValue: "weight" | "weight_set_on" | "tested_on" | "max_heart_rate" | "resting_heart_rate" | "lactate_threshold_heart_rate" | "threshold_power" | "maximal_aerobic_speed" | "races" | "constraints";
+        ProfileValue: "weight" | "weight_set_on" | "tested_on" | "max_heart_rate" | "resting_heart_rate" | "lactate_threshold_heart_rate" | "threshold_power" | "maximal_aerobic_speed" | "threshold_power_tested_on" | "maximal_aerobic_speed_tested_on" | "races" | "constraints";
         /**
          * Proposal
          * @description The outcome of proposing a week.
@@ -2993,6 +3064,57 @@ export interface components {
             /** Climb M */
             climb_m: number | null;
             priority: components["schemas"]["RacePriority"];
+        };
+        /**
+         * TestedHeartRate
+         * @description A heart rate reference, with the day it was tested.
+         *
+         *     Attributes:
+         *         bpm: The heart rate, in beats per minute.
+         *         tested_on: The day it was tested or measured.
+         */
+        TestedHeartRate: {
+            /** Bpm */
+            bpm: number;
+            /**
+             * Tested On
+             * Format: date
+             */
+            tested_on: string;
+        };
+        /**
+         * TestedPower
+         * @description The threshold power, with the day it was tested.
+         *
+         *     Attributes:
+         *         watts: The power, in watts.
+         *         tested_on: The day it was tested.
+         */
+        TestedPower: {
+            /** Watts */
+            watts: number;
+            /**
+             * Tested On
+             * Format: date
+             */
+            tested_on: string;
+        };
+        /**
+         * TestedSpeed
+         * @description The maximal aerobic speed, with the day it was tested.
+         *
+         *     Attributes:
+         *         kmh: The speed, in kilometres per hour.
+         *         tested_on: The day it was tested.
+         */
+        TestedSpeed: {
+            /** Kmh */
+            kmh: number;
+            /**
+             * Tested On
+             * Format: date
+             */
+            tested_on: string;
         };
         /**
          * TodayBrief
@@ -4725,7 +4847,7 @@ export interface operations {
                     "application/json": components["schemas"]["AthleteProfile"];
                 };
             };
-            /** @description The section's file cannot be read, or changed while it was being saved */
+            /** @description A file of the section cannot be read */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -4735,6 +4857,66 @@ export interface operations {
                 };
             };
             /** @description The weight is missing or not a plausible weight */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The server cannot read or write its files, or failed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Another write held the lock too long: try again */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    save_performance_section: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PerformanceEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AthleteProfile"];
+                };
+            };
+            /** @description A file of the section cannot be read */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A reference is not plausible, or the heart rates cannot be true together */
             422: {
                 headers: {
                     [name: string]: unknown;

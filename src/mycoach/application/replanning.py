@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict
 from mycoach.application.model import model_gateway
 from mycoach.application.settings import (
     data_directory,
+    heart_rate_path,
     knowledge_directory,
     races_path,
     write_lock,
@@ -26,6 +27,7 @@ from mycoach.application.week_inputs import (
 )
 from mycoach.errors import WeekOverError
 from mycoach.guardrail_report import GuardrailReport
+from mycoach.heart_rate import HeartRateProfile
 from mycoach.knowledge import planning_knowledge
 from mycoach.plan_store import LocalPlanStore
 from mycoach.planning import Proposal, build_context
@@ -86,6 +88,7 @@ def replan_this_week() -> WeekReplan:
         TargetRaces.load(races_path()).upcoming(inputs.today),
         inputs.summary.sessions,
         training_references(),
+        HeartRateProfile.load(heart_rate_path()),
         inputs.rules,
         inputs.spike,
         inputs.history,

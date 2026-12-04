@@ -46,6 +46,8 @@ VALUE_USES: Mapping[ProfileValue, str] = {
     ProfileValue.MAXIMAL_AEROBIC_SPEED: (
         "Estimates the effort of a flat run from its speed, and sets the speed zones."
     ),
+    ProfileValue.THRESHOLD_POWER_TESTED_ON: "Says how recent the threshold power is.",
+    ProfileValue.MAXIMAL_AEROBIC_SPEED_TESTED_ON: "Says how recent the maximal aerobic speed is.",
     ProfileValue.RACES: "The phases of the season and each week are planned around the A races.",
     ProfileValue.CONSTRAINTS: (
         "Each week is planned around the commitments and the time available each day."

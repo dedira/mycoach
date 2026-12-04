@@ -24,6 +24,7 @@ from mycoach.constraints import AthleteConstraints, CommitmentKind, Slot
 from mycoach.days import WEEKDAY_ORDER, Weekday
 from mycoach.facts import Intensity, Sport
 from mycoach.guardrail_report import Check, Finding, GuardrailReport, History, when
+from mycoach.heart_rate import HeartRateProfile
 from mycoach.knowledge import CardRules
 from mycoach.language_model import ChatMessage, MessageRole, ModelRole, TokenUsage
 from mycoach.load import EffortSource, SessionLoad
@@ -281,6 +282,22 @@ class RulesContext(BaseModel):
     aerobic_axis_top_zone: Zone
 
 
+class HeartRateContext(BaseModel):
+    """The athlete's heart rate references, from the heart rate file.
+
+    Attributes:
+        max_bpm: Maximal heart rate.
+        resting_bpm: Resting heart rate.
+        lactate_threshold_bpm: Heart rate at the lactate threshold, None when unknown.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    max_bpm: int
+    resting_bpm: int
+    lactate_threshold_bpm: int | None
+
+
 class PlanningContext(BaseModel):
     """Everything the model may use to plan the week.
 
@@ -291,6 +308,7 @@ class PlanningContext(BaseModel):
         recent_sessions: Sessions of the recent days.
         athlete_references: The athlete's training references, as they wrote them, None
             when they have not written any.
+        heart_rate: The athlete's heart rate references, None when not recorded.
         rules: The rules the proposal is checked against.
         knowledge: Decision rules of the knowledge cards.
     """
@@ -302,6 +320,7 @@ class PlanningContext(BaseModel):
     races: list[RaceContext]
     recent_sessions: list[RecentSession]
     athlete_references: dict[str, JsonValue] | None
+    heart_rate: HeartRateContext | None
     rules: RulesContext
     knowledge: list[CardRules]
 
@@ -370,6 +389,7 @@ def build_context(
     races: Sequence[TargetRace],
     sessions: Sequence[SessionLoad],
     references: dict[str, JsonValue] | None,
+    heart_rate: HeartRateProfile | None,
     rules: PlanningRules,
     spike: RunningSessionSpike,
     history: History,
@@ -385,6 +405,7 @@ def build_context(
         races: Upcoming target races.
         sessions: Sessions done or reported, with their efforts.
         references: The athlete's training references, None when not written.
+        heart_rate: The athlete's heart rate references, None when not recorded.
         rules: The planning rules.
         spike: The run spike rule.
         history: Hard sessions, runs and history coverage before the week.
@@ -444,6 +465,13 @@ def build_context(
             if recent_from <= s.day < history.plans_from(week_start)
         ],
         athlete_references=references,
+        heart_rate=None
+        if heart_rate is None
+        else HeartRateContext(
+            max_bpm=heart_rate.max_bpm,
+            resting_bpm=heart_rate.resting_bpm,
+            lactate_threshold_bpm=heart_rate.lactate_threshold_bpm,
+        ),
         rules=RulesContext(
             max_hard_sessions=rules.hard_cap.max_hard_sessions,
             window_days=rules.hard_cap.window_days,

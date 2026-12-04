@@ -1,7 +1,7 @@
 """Record the real answer of the reasoning model to the invented replanning scenarios.
 
-Usage, from the repository root, one line, with `after-import`, `after-skip` or
-`during-restore` at its end for the others:
+Usage, from the repository root, one line, with `after-import`, `after-skip`,
+`during-restore` or `after-performance` at its end for the others:
 set -a && . ./.env && set +a && PYTHONPATH=. pdm run python scripts/record_replanning_responses.py
 
 The first records the replanning the athlete asks for, after a run reported on Monday and
@@ -10,7 +10,8 @@ a ride the plan does not hold is imported for Tuesday. The third records the one
 for once the athlete skips Wednesday's session from the brief. The fourth records the one
 it asks for over the athlete's restore of a version holding Saturday's sessions, once a
 message says Saturday is unavailable; the message's extraction is replayed from its
-recording, so only the replanning reaches the real model.
+recording, so only the replanning reaches the real model. The fifth records the one it
+asks for once the athlete saves a new threshold power from the Performance section.
 
 Needs `MISTRAL_API_KEY`. Only invented data and the anonymised recorded activities are
 sent. The clock is set to the scenario's Wednesday. Response identifiers and timestamps
@@ -30,10 +31,12 @@ import httpx2
 import time_machine
 
 from mycoach.application.messages import process_message, receive_message
+from mycoach.application.profile_writes import save_performance
 from mycoach.application.replanning import replan_this_week
 from mycoach.application.restore import restore_previous_version
 from mycoach.application.week_inputs import Week
 from mycoach.errors import MyCoachError
+from mycoach.profile_edits import PerformanceEdit
 from mycoach.quality import quality_issues
 from mycoach.sources.garmin_personal_api import SOURCE_NAME, parse_activity
 from mycoach.store import LocalActivityStore
@@ -43,12 +46,14 @@ from tests.fixtures.mistral_recording import FIXED_CREATED, FIXED_RESPONSE_ID, w
 from tests.fixtures.planning_scenario import ATHLETE_TIME_ZONE, prepare
 from tests.fixtures.replanning_scenario import (
     AFTER_IMPORT_RECORDINGS_FILE,
+    AFTER_PERFORMANCE_RECORDINGS_FILE,
     AFTER_SKIP_RECORDINGS_FILE,
     DURING_RESTORE_RECORDINGS_FILE,
     REPLAN_NOON,
     REPLANNING_RECORDINGS_FILE,
     SATURDAY,
     SATURDAY_OFF_MESSAGE,
+    SAVED_PERFORMANCE,
     record_facts,
     skip_wednesday_session,
     store_proposed_plan,
@@ -61,6 +66,9 @@ AFTER_IMPORT = "after-import"
 
 AFTER_SKIP = "after-skip"
 """Argument that records the replanning after Wednesday's session is skipped."""
+
+AFTER_PERFORMANCE = "after-performance"
+"""Argument that records the replanning after the Performance section is saved."""
 
 DURING_RESTORE = "during-restore"
 """Argument that records the replanning over a restore made while a message is processed."""
@@ -97,16 +105,17 @@ def restore_then_say_saturday_off(data_dir: Path) -> None:
 def main_record() -> None:
     """Replan the invented week on its Wednesday and write every request and response."""
     arguments = sys.argv[1:]
-    if arguments not in ([], [AFTER_IMPORT], [AFTER_SKIP], [DURING_RESTORE]):
+    if arguments not in ([], [AFTER_IMPORT], [AFTER_SKIP], [DURING_RESTORE], [AFTER_PERFORMANCE]):
         print(
-            f"unknown arguments {arguments}: give none, {AFTER_IMPORT}, {AFTER_SKIP} or "
-            f"{DURING_RESTORE}",
+            f"unknown arguments {arguments}: give none, {AFTER_IMPORT}, {AFTER_SKIP}, "
+            f"{DURING_RESTORE} or {AFTER_PERFORMANCE}",
             file=sys.stderr,
         )
         sys.exit(2)
     is_after_import = arguments == [AFTER_IMPORT]
     is_after_skip = arguments == [AFTER_SKIP]
     is_during_restore = arguments == [DURING_RESTORE]
+    is_after_performance = arguments == [AFTER_PERFORMANCE]
     captured: list[dict[str, Any]] = []
     replayed = load_recordings()
     original = httpx2.HTTPTransport.handle_request
@@ -153,12 +162,14 @@ def main_record() -> None:
             import_unplanned_ride(Path(folder) / "data")
         elif is_after_skip:
             skip_wednesday_session(Path(folder) / "data")
-        elif not is_during_restore:
+        elif not is_during_restore and not is_after_performance:
             record_facts(Path(folder) / "data")
         with time_machine.travel(REPLAN_NOON, tick=False):
             try:
                 if is_during_restore:
                     restore_then_say_saturday_off(Path(folder) / "data")
+                if is_after_performance:
+                    save_performance(PerformanceEdit.model_validate(SAVED_PERFORMANCE))
                 outcome = replan_this_week()
             except MyCoachError as error:
                 print(f"the replanning failed: {error}; nothing written", file=sys.stderr)
@@ -180,6 +191,8 @@ def main_record() -> None:
         target = AFTER_SKIP_RECORDINGS_FILE
     if is_during_restore:
         target = DURING_RESTORE_RECORDINGS_FILE
+    if is_after_performance:
+        target = AFTER_PERFORMANCE_RECORDINGS_FILE
     target.write_text(json.dumps(captured, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 

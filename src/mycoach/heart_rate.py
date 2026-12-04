@@ -1,5 +1,6 @@
 """The athlete's heart rate parameters, kept in `private/` because they are personal."""
 
+import datetime as dt
 from pathlib import Path
 from typing import Self
 
@@ -18,6 +19,11 @@ class HeartRateProfile(BaseModel):
         coefficient_set: Banister coefficient set that applies to the athlete.
         lactate_threshold_bpm: Heart rate at the lactate threshold, from which an
             average heart rate counts as a high effort; None when unknown.
+        max_bpm_tested_on: The day the maximum was tested; None when not recorded.
+        resting_bpm_tested_on: The day the resting heart rate was measured; None when
+            not recorded.
+        lactate_threshold_bpm_tested_on: The day the lactate threshold was tested; None
+            when not recorded.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -26,6 +32,9 @@ class HeartRateProfile(BaseModel):
     resting_bpm: PositiveInt
     coefficient_set: CoefficientSet
     lactate_threshold_bpm: PositiveInt | None = None
+    max_bpm_tested_on: dt.date | None = None
+    resting_bpm_tested_on: dt.date | None = None
+    lactate_threshold_bpm_tested_on: dt.date | None = None
 
     @model_validator(mode="after")
     def _resting_below_max(self) -> Self:

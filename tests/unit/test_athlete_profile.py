@@ -150,14 +150,13 @@ def test_a_value_written_null_is_said_missing() -> None:
 
 
 def test_references_not_written_say_each_value_missing() -> None:
-    """Without training references, weight, power, speed and date are each said missing."""
+    """Without training references, weight, power and speed are each said missing, no date."""
     performance = performance_section(_heart_rate(HEART_RATE), _references(None))
     morphology = morphology_section(_references(None))
 
     assert [m.value for m in performance.missing] == [
         ProfileValue.THRESHOLD_POWER,
         ProfileValue.MAXIMAL_AEROBIC_SPEED,
-        ProfileValue.TESTED_ON,
     ]
     assert morphology.missing == [_missing(ProfileValue.WEIGHT)]
 
@@ -191,3 +190,25 @@ def test_goals_and_constraints_never_written_are_said_missing() -> None:
 def test_every_value_says_what_it_is_used_for() -> None:
     """No value of the profile can be said missing without its use."""
     assert set(VALUE_USES) == set(ProfileValue)
+
+
+def test_each_reference_shows_the_day_it_was_tested() -> None:
+    """Every reference carries its own date, from the file it is read from."""
+    beats = HEART_RATE.model_copy(
+        update={
+            "max_bpm_tested_on": dt.date(2030, 1, 5),
+            "resting_bpm_tested_on": dt.date(2030, 1, 6),
+            "lactate_threshold_bpm_tested_on": dt.date(2030, 1, 7),
+        }
+    )
+    references = {**REFERENCES, "ftp_tested_on": "2030-01-8", "vma_tested_on": "2030-01-09"}
+
+    performance = performance_section(_heart_rate(beats), _references(references))
+
+    assert performance.max_heart_rate_tested_on == dt.date(2030, 1, 5)
+    assert performance.resting_heart_rate_tested_on == dt.date(2030, 1, 6)
+    assert performance.lactate_threshold_tested_on == dt.date(2030, 1, 7)
+    assert performance.coefficient_set == HEART_RATE.coefficient_set
+    assert performance.threshold_power_tested_on is None
+    assert performance.unreadable_values == [ProfileValue.THRESHOLD_POWER_TESTED_ON]
+    assert performance.maximal_aerobic_speed_tested_on == dt.date(2030, 1, 9)

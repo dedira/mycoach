@@ -25,6 +25,7 @@ from mycoach.profile_reading import (
     unreadable_names,
 )
 from mycoach.profile_value import ProfileValue
+from mycoach.rules import CoefficientSet
 
 HEART_RATE_KEYS: Mapping[str, ProfileValue] = {
     "max_bpm": ProfileValue.MAX_HEART_RATE,
@@ -34,7 +35,8 @@ HEART_RATE_KEYS: Mapping[str, ProfileValue] = {
 """The key of each heart rate reference in the heart rate file, in the order shown."""
 
 TESTED_ON_KEY = "tested_on"
-"""Key of the date of the tests, written `YYYY-MM-DD`, in the training references."""
+"""Key of one date for all the tests, written `YYYY-MM-DD`, in training references not yet
+saved from the Performance section, which writes a date for each reference instead."""
 
 FTP_KEY = "ftp_w"
 """Key of the functional threshold power, in watts, in the training references."""
@@ -42,25 +44,50 @@ FTP_KEY = "ftp_w"
 VMA_KEY = "vma_kmh"
 """Key of the maximal aerobic speed, in kilometres per hour, in the training references."""
 
+HEART_RATE_COPY_KEY = "heart_rate"
+"""Key of a copy of the heart rate references the athlete once kept in the training
+references; the heart rate file is their one source, and the Performance section's save
+removes the copy."""
+
+FTP_TESTED_ON_KEY = "ftp_tested_on"
+"""Key of the day the threshold power was tested, `YYYY-MM-DD`, in the training references."""
+
+VMA_TESTED_ON_KEY = "vma_tested_on"
+"""Key of the day the maximal aerobic speed was tested, `YYYY-MM-DD`, in the training
+references."""
+
 
 class PerformanceSection(SectionReading):
     """The athlete's performance references.
 
     Attributes:
-        tested_on: When the training references were tested.
+        tested_on: One date for all the tests, from training references not yet saved
+            from the section; None when not written or not readable.
         max_heart_rate_bpm: Maximal heart rate.
+        max_heart_rate_tested_on: The day it was tested.
         resting_heart_rate_bpm: Resting heart rate.
+        resting_heart_rate_tested_on: The day it was measured.
         lactate_threshold_bpm: Heart rate at the lactate threshold.
+        lactate_threshold_tested_on: The day it was tested.
+        coefficient_set: Banister coefficient set of the heart rate impulse.
         threshold_power_w: Functional threshold power, in watts.
+        threshold_power_tested_on: The day it was tested.
         maximal_aerobic_speed_kmh: Maximal aerobic speed, in kilometres per hour.
+        maximal_aerobic_speed_tested_on: The day it was tested.
     """
 
     tested_on: dt.date | None
     max_heart_rate_bpm: int | None
+    max_heart_rate_tested_on: dt.date | None
     resting_heart_rate_bpm: int | None
+    resting_heart_rate_tested_on: dt.date | None
     lactate_threshold_bpm: int | None
+    lactate_threshold_tested_on: dt.date | None
+    coefficient_set: CoefficientSet | None
     threshold_power_w: float | None
+    threshold_power_tested_on: dt.date | None
     maximal_aerobic_speed_kmh: float | None
+    maximal_aerobic_speed_tested_on: dt.date | None
 
 
 def performance_section(
@@ -73,30 +100,41 @@ def performance_section(
         references: The training references.
 
     Returns:
-        The section.
+        The section. A date is never listed missing: a reference without one shows alone.
     """
     beats = heart_rate.content
     effort = _performance_keys(references)
     ftp = effort[FTP_KEY]
     vma = effort[VMA_KEY]
     tested_on = key_reading(references, TESTED_ON_KEY, DAY)
+    ftp_tested_on = key_reading(references, FTP_TESTED_ON_KEY, DAY)
+    vma_tested_on = key_reading(references, VMA_TESTED_ON_KEY, DAY)
     written = {
         ProfileValue.THRESHOLD_POWER: ftp.is_written,
         ProfileValue.MAXIMAL_AEROBIC_SPEED: vma.is_written,
-        ProfileValue.TESTED_ON: tested_on.is_written,
     }
     unreadable = {
         ProfileValue.THRESHOLD_POWER: ftp.is_unreadable,
+        ProfileValue.THRESHOLD_POWER_TESTED_ON: ftp_tested_on.is_unreadable,
         ProfileValue.MAXIMAL_AEROBIC_SPEED: vma.is_unreadable,
+        ProfileValue.MAXIMAL_AEROBIC_SPEED_TESTED_ON: vma_tested_on.is_unreadable,
         ProfileValue.TESTED_ON: tested_on.is_unreadable,
     }
     return PerformanceSection(
         tested_on=tested_on.value,
         max_heart_rate_bpm=None if beats is None else beats.max_bpm,
+        max_heart_rate_tested_on=None if beats is None else beats.max_bpm_tested_on,
         resting_heart_rate_bpm=None if beats is None else beats.resting_bpm,
+        resting_heart_rate_tested_on=None if beats is None else beats.resting_bpm_tested_on,
         lactate_threshold_bpm=None if beats is None else beats.lactate_threshold_bpm,
+        lactate_threshold_tested_on=(
+            None if beats is None else beats.lactate_threshold_bpm_tested_on
+        ),
+        coefficient_set=None if beats is None else beats.coefficient_set,
         threshold_power_w=ftp.value,
+        threshold_power_tested_on=ftp_tested_on.value,
         maximal_aerobic_speed_kmh=vma.value,
+        maximal_aerobic_speed_tested_on=vma_tested_on.value,
         missing=[
             *_heart_rate_missing(heart_rate),
             *([] if references.is_unreadable else not_written_values(written)),
