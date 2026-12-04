@@ -111,7 +111,8 @@ class ZoneFractions(Rule):
             zone's upper bound.
         """
         top = self.top_zone_up_to_fraction
-        if top is not None and fraction > top:
+        is_above_top = top is not None and fraction > top
+        if is_above_top:
             return None
         above = sum(1 for floor in self.zone_floor_fractions[1:] if fraction > floor)
         return ZONES[above]

@@ -199,3 +199,22 @@ def test_a_zero_garmin_reading_means_no_sensor() -> None:
     assert activity.average_hr_bpm is None
     assert activity.max_hr_bpm is None
     assert activity.normalized_power_w is not None
+
+
+@pytest.mark.parametrize(
+    ("fraction", "band"),
+    [(0.68, Intensity.EASY), (0.79, Intensity.MODERATE), (1.05, Intensity.HIGH)],
+)
+def test_a_speed_on_a_zone_bound_takes_the_band_of_the_zone_below(
+    fraction: float, band: Intensity
+) -> None:
+    """A run at exactly a bound of the speed zones is in the zone below it."""
+    zone = RULES.speed_zones.zone_of(fraction)
+    assert zone is not None
+    assert RULES.zone_bands.band(zone) is band
+
+
+def test_power_and_speed_zones_place_every_ride_and_run() -> None:
+    """The top power and speed zones are open, so no ride or run falls outside them."""
+    assert RULES.power_zones.top_zone_up_to_fraction is None
+    assert RULES.speed_zones.top_zone_up_to_fraction is None

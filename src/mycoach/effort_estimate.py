@@ -22,6 +22,7 @@ from mycoach.heart_rate import HeartRateProfile
 from mycoach.heart_rate_effort import estimated_band
 from mycoach.load_rules import LoadRules
 from mycoach.performance_references import PerformanceReferences
+from mycoach.planning_rules import ZoneEffortBands
 from mycoach.training_zones import ZoneFractions
 
 KMH_PER_METRE_PER_SECOND = 3.6
@@ -102,7 +103,7 @@ def power_band(
     power = activity.normalized_power_w
     if power is None or references is None or references.ftp_w is None:
         return None
-    return _zone_band(power / references.ftp_w, rules.power_zones, rules)
+    return _zone_band(power / references.ftp_w, rules.power_zones, rules.zone_bands)
 
 
 def speed_band(
@@ -135,19 +136,19 @@ def speed_band(
     if not is_flat:
         return None
     fraction = distance / moving * KMH_PER_METRE_PER_SECOND / references.vma_kmh
-    return _zone_band(fraction, rules.speed_zones, rules)
+    return _zone_band(fraction, rules.speed_zones, rules.zone_bands)
 
 
-def _zone_band(fraction: float, zones: ZoneFractions, rules: LoadRules) -> Intensity | None:
+def _zone_band(fraction: float, zones: ZoneFractions, bands: ZoneEffortBands) -> Intensity | None:
     """Give the effort band of the zone a fraction of a reference falls in.
 
     Args:
         fraction: The fraction of the reference.
         zones: The zones of the reference.
-        rules: The band of each zone.
+        bands: The band of each zone.
 
     Returns:
         The band, None when the fraction is in no zone.
     """
     zone = zones.zone_of(fraction)
-    return None if zone is None else rules.zone_bands.band(zone)
+    return None if zone is None else bands.band(zone)
