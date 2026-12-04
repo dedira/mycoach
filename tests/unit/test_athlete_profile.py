@@ -131,6 +131,31 @@ def test_a_value_written_in_a_form_the_coach_cannot_use_is_said_on_its_own() -> 
     assert (morphology.weight_kg, morphology.missing) == (None, [])
 
 
+def test_an_invalid_threshold_power_makes_both_effort_values_not_readable() -> None:
+    """The effort estimate refuses both when one is invalid, so the page shows neither."""
+    written: dict[str, JsonValue] = {**REFERENCES, "ftp_w": -5}
+
+    section = performance_section(_heart_rate(HEART_RATE), _references(written))
+
+    assert section.unreadable_values == [
+        ProfileValue.THRESHOLD_POWER,
+        ProfileValue.MAXIMAL_AEROBIC_SPEED,
+    ]
+    assert (section.threshold_power_w, section.maximal_aerobic_speed_kmh) == (None, None)
+
+
+def test_a_value_written_null_is_said_missing() -> None:
+    """A null weight or power is not written, the same for every value."""
+    written: dict[str, JsonValue] = {**REFERENCES, "weight_kg": None, "ftp_w": None}
+
+    performance = performance_section(_heart_rate(HEART_RATE), _references(written))
+    morphology = morphology_section(_references(written))
+
+    assert performance.missing == [_missing(ProfileValue.THRESHOLD_POWER)]
+    assert (performance.unreadable_values, performance.maximal_aerobic_speed_kmh) == ([], 16.0)
+    assert morphology.missing == [_missing(ProfileValue.WEIGHT)]
+
+
 def test_references_not_written_say_each_value_missing() -> None:
     """Without training references, weight, power, speed and date are each said missing."""
     performance = performance_section(_heart_rate(HEART_RATE), _references(None))

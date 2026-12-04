@@ -308,8 +308,9 @@ def performance_section(
         The section.
     """
     beats = heart_rate.content
-    ftp = _performance_key(references, FTP_KEY)
-    vma = _performance_key(references, VMA_KEY)
+    effort = _performance_keys(references)
+    ftp = effort[FTP_KEY]
+    vma = effort[VMA_KEY]
     tested_on = _key(references, TESTED_ON_KEY, TESTED_ON)
     written = {
         ProfileValue.THRESHOLD_POWER: ftp.is_written,
@@ -413,7 +414,7 @@ def _key[T](references: StoredFile[JsonObject], key: str, adapter: TypeAdapter[T
         The value, or why it cannot be shown.
     """
     values = {} if references.content is None else references.content.root
-    if key not in values:
+    if values.get(key) is None:
         return KeyReading[T](value=None, is_written=False)
     try:
         return KeyReading[T](value=adapter.validate_python(values[key]), is_written=True)
@@ -421,25 +422,31 @@ def _key[T](references: StoredFile[JsonObject], key: str, adapter: TypeAdapter[T
         return KeyReading[T](value=None, is_written=True)
 
 
-def _performance_key(references: StoredFile[JsonObject], key: str) -> KeyReading[float]:
-    """Read the threshold power or the maximal aerobic speed as the effort estimate does.
+def _performance_keys(references: StoredFile[JsonObject]) -> dict[str, KeyReading[float]]:
+    """Read the threshold power and the maximal aerobic speed together, as the effort estimate does.
+
+    The effort estimate refuses both when either is invalid, so both are then said not
+    readable. A key absent or null is not written.
 
     Args:
         references: The training references.
-        key: `FTP_KEY` or `VMA_KEY`.
 
     Returns:
-        The value, or why it cannot be shown.
+        Each value by its key, or why it cannot be shown.
     """
     values = {} if references.content is None else references.content.root
-    if key not in values:
-        return KeyReading[float](value=None, is_written=False)
+    written = {key: values[key] for key in (FTP_KEY, VMA_KEY) if values.get(key) is not None}
     try:
-        read = PerformanceReferences.model_validate({key: values[key]})
+        read = PerformanceReferences.model_validate(written).model_dump()
     except ValidationError:
-        return KeyReading[float](value=None, is_written=True)
-    value: float | None = getattr(read, key)
-    return KeyReading[float](value=value, is_written=value is not None)
+        return {
+            key: KeyReading[float](value=None, is_written=key in written)
+            for key in (FTP_KEY, VMA_KEY)
+        }
+    return {
+        key: KeyReading[float](value=read[key], is_written=key in written)
+        for key in (FTP_KEY, VMA_KEY)
+    }
 
 
 def _not_written(readings: Mapping[ProfileValue, KeyReading[float]]) -> list[MissingValue]:
