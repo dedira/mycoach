@@ -722,6 +722,83 @@ export function athleteConstraints(): AthleteConstraints {
 }
 
 /**
+ * Build the training zones of the invented athlete: resting 50 bpm, maximum 190 bpm,
+ * VMA 16 km/h and FTP 230 W, as the API computes them.
+ *
+ * @returns The section, every system computed.
+ */
+export function trainingZones(): AthleteProfile["training_zones"] {
+  return {
+    zones: [
+      {
+        zone: 1,
+        name: "recovery",
+        running_heart_rate_bpm: { low: 50.0, high: 140.0 },
+        cycling_heart_rate_bpm: { low: 50.0, high: 137.0 },
+        speed_kmh: { low: 0.0, high: 9.0 },
+        pace: { fastest_s_per_km: 402.0, slowest_s_per_km: null },
+        power_w: { low: 0.0, high: 127.0 },
+      },
+      {
+        zone: 2,
+        name: "endurance",
+        running_heart_rate_bpm: { low: 140.0, high: 158.0 },
+        cycling_heart_rate_bpm: { low: 137.0, high: 149.0 },
+        speed_kmh: { low: 9.0, high: 10.9 },
+        pace: { fastest_s_per_km: 331.0, slowest_s_per_km: 402.0 },
+        power_w: { low: 127.0, high: 173.0 },
+      },
+      {
+        zone: 3,
+        name: "tempo",
+        running_heart_rate_bpm: { low: 158.0, high: 168.0 },
+        cycling_heart_rate_bpm: { low: 149.0, high: 169.0 },
+        speed_kmh: { low: 10.9, high: 12.6 },
+        pace: { fastest_s_per_km: 285.0, slowest_s_per_km: 331.0 },
+        power_w: { low: 173.0, high: 207.0 },
+      },
+      {
+        zone: 4,
+        name: "threshold",
+        running_heart_rate_bpm: { low: 168.0, high: 180.0 },
+        cycling_heart_rate_bpm: { low: 169.0, high: 182.0 },
+        speed_kmh: { low: 12.6, high: 14.9 },
+        pace: { fastest_s_per_km: 242.0, slowest_s_per_km: 285.0 },
+        power_w: { low: 207.0, high: 242.0 },
+      },
+      {
+        zone: 5,
+        name: "vo2max",
+        running_heart_rate_bpm: { low: 180.0, high: 190.0 },
+        cycling_heart_rate_bpm: { low: 182.0, high: 190.0 },
+        speed_kmh: { low: 14.9, high: 16.8 },
+        pace: { fastest_s_per_km: 214.0, slowest_s_per_km: 242.0 },
+        power_w: { low: 242.0, high: 276.0 },
+      },
+      {
+        zone: 6,
+        name: "anaerobic",
+        running_heart_rate_bpm: null,
+        cycling_heart_rate_bpm: null,
+        speed_kmh: { low: 16.8, high: null },
+        pace: { fastest_s_per_km: null, slowest_s_per_km: 214.0 },
+        power_w: { low: 276.0, high: null },
+      },
+      {
+        zone: 7,
+        name: "sprint",
+        running_heart_rate_bpm: null,
+        cycling_heart_rate_bpm: null,
+        speed_kmh: null,
+        pace: null,
+        power_w: null,
+      },
+    ],
+    missing: [],
+  };
+}
+
+/**
  * Build the profile of an invented athlete, every value written.
  *
  * @param changes - Sections that differ.
@@ -741,6 +818,7 @@ export function athleteProfile(changes: Partial<AthleteProfile> = {}): AthletePr
       unreadable_values: [],
       unreadable_files: [],
     },
+    training_zones: trainingZones(),
     goals: {
       races: [
         {

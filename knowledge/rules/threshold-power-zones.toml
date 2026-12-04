@@ -1,0 +1,7 @@
+id = "threshold-power-zones"
+card = "principles/intensity-zones-and-session-types"
+evidence = "practice"
+summary = "Fractions of the athlete's functional threshold power bounding the cycling power zones (power = fraction x threshold power), Coggan's levels made contiguous: the lower bound of each zone with a range, zone 1 from zero, the last one with no upper bound; zone 7 has no power range."
+
+zone_floor_fractions = [0.0, 0.55, 0.75, 0.90, 1.05, 1.20]
+zones_without_range = [7]

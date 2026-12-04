@@ -1,0 +1,8 @@
+id = "running-heart-rate-reserve-zones"
+card = "principles/intensity-zones-and-session-types"
+evidence = "limited"
+summary = "Fractions of heart rate reserve bounding the athlete's running heart rate zones (heart rate = resting + fraction x (maximum - resting)): the lower bound of each zone with a range, zone 1 from rest, the last one up to the maximum heart rate; zones 6 and 7 have no heart rate range."
+
+zone_floor_fractions = [0.0, 0.64, 0.77, 0.84, 0.93]
+top_zone_up_to_fraction = 1.0
+zones_without_range = [6, 7]
