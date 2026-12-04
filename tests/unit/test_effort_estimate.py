@@ -17,7 +17,6 @@ from mycoach.errors import ConfigurationError
 from mycoach.facts import Intensity
 from mycoach.load import EffortSource, load_summary
 from mycoach.performance_references import PerformanceReferences
-from mycoach.rules import AerobicSpeedEffortBands, ThresholdPowerEffortBands
 from mycoach.sources.garmin_personal_api import parse_activity
 from tests.fixtures import load_garmin_payload
 from tests.unit.test_load import PROFILE, RULES, TODAY, _activity
@@ -72,13 +71,13 @@ def _run(kmh: float, gain_m: float | None = 50.0, average_hr: float | None = Non
         (188.0, Intensity.MODERATE),
         (225.0, Intensity.MODERATE),
         (226.0, Intensity.HIGH),
-        (262.5, Intensity.HIGH),
-        (263.0, Intensity.MAXIMAL),
+        (300.0, Intensity.HIGH),
+        (301.0, Intensity.MAXIMAL),
     ],
 )
 def test_normalized_power_falls_in_its_band(power: float, band: Intensity) -> None:
-    """Easy up to 75 % of threshold power, then moderate, high above 90 %, maximal above 105 %."""
-    assert power_band(_ride(power), REFERENCES, RULES.power_bands) is band
+    """Zones 1 and 2 of threshold power are easy, 3 moderate, 4 and 5 high, 6 maximal."""
+    assert power_band(_ride(power), REFERENCES, RULES) is band
 
 
 @pytest.mark.parametrize(
@@ -87,28 +86,28 @@ def test_normalized_power_falls_in_its_band(power: float, band: Intensity) -> No
 def test_no_power_band_without_threshold_power(references: PerformanceReferences | None) -> None:
     """Without the athlete's threshold power, power places nothing."""
     expected = None if references is None or references.ftp_w is None else Intensity.MODERATE
-    assert power_band(_ride(200.0), references, RULES.power_bands) is expected
+    assert power_band(_ride(200.0), references, RULES) is expected
 
 
 def test_no_power_band_without_power() -> None:
     """A ride without a power meter has no power band."""
-    assert power_band(_ride(None), REFERENCES, RULES.power_bands) is None
+    assert power_band(_ride(None), REFERENCES, RULES) is None
 
 
 @pytest.mark.parametrize(
     ("kmh", "band"),
     [
-        (9.7, Intensity.EASY),
-        (9.75, Intensity.MODERATE),
-        (12.7, Intensity.MODERATE),
-        (12.75, Intensity.HIGH),
-        (14.2, Intensity.HIGH),
-        (14.25, Intensity.MAXIMAL),
+        (10.15, Intensity.EASY),
+        (10.25, Intensity.MODERATE),
+        (11.8, Intensity.MODERATE),
+        (11.9, Intensity.HIGH),
+        (15.7, Intensity.HIGH),
+        (15.8, Intensity.MAXIMAL),
     ],
 )
 def test_flat_speed_falls_in_its_band(kmh: float, band: Intensity) -> None:
-    """Easy below 65 % of maximal aerobic speed, moderate from it, high from 85 %, maximal 95 %."""
-    assert speed_band(_run(kmh), REFERENCES, RULES.speed_bands) is band
+    """Zones 1 and 2 of maximal aerobic speed are easy, 3 moderate, 4 and 5 high, 6 maximal."""
+    assert speed_band(_run(kmh), REFERENCES, RULES) is band
 
 
 @pytest.mark.parametrize(
@@ -116,20 +115,20 @@ def test_flat_speed_falls_in_its_band(kmh: float, band: Intensity) -> None:
 )
 def test_only_a_flat_run_is_placed_by_its_speed(gain: float | None, band: Intensity | None) -> None:
     """Up to 10 m of climbing a kilometre, a run is flat; past it, or unknown, no band."""
-    assert speed_band(_run(11.0, gain_m=gain), REFERENCES, RULES.speed_bands) is band
+    assert speed_band(_run(11.0, gain_m=gain), REFERENCES, RULES) is band
 
 
 def test_no_speed_band_without_moving_time_or_reference() -> None:
     """Without moving time or maximal aerobic speed, speed places nothing."""
     no_moving = _run(11.0).model_copy(update={"moving_duration_s": None})
-    assert speed_band(no_moving, REFERENCES, RULES.speed_bands) is None
-    assert speed_band(_run(11.0), PerformanceReferences(ftp_w=250), RULES.speed_bands) is None
-    assert speed_band(_run(11.0), None, RULES.speed_bands) is None
+    assert speed_band(no_moving, REFERENCES, RULES) is None
+    assert speed_band(_run(11.0), PerformanceReferences(ftp_w=250), RULES) is None
+    assert speed_band(_run(11.0), None, RULES) is None
 
 
 def test_power_comes_before_heart_rate_on_a_ride() -> None:
     """A ride's power wins over its heart rate; heart rate counts when power is missing."""
-    with_power = _ride(300.0, average_hr=MODERATE_HEART_RATE)
+    with_power = _ride(310.0, average_hr=MODERATE_HEART_RATE)
     without_power = _ride(None, average_hr=MODERATE_HEART_RATE)
 
     assert estimate_effort(with_power, PROFILE, REFERENCES, RULES) == EffortEstimate(
@@ -142,8 +141,8 @@ def test_power_comes_before_heart_rate_on_a_ride() -> None:
 
 def test_heart_rate_comes_before_pace_on_a_run() -> None:
     """A run's heart rate wins over its pace; pace counts when heart rate places nothing."""
-    with_heart_rate = _run(14.5, average_hr=MODERATE_HEART_RATE)
-    without = _run(14.5)
+    with_heart_rate = _run(16.0, average_hr=MODERATE_HEART_RATE)
+    without = _run(16.0)
 
     assert estimate_effort(with_heart_rate, WITH_THRESHOLD, REFERENCES, RULES) == EffortEstimate(
         band=Intensity.MODERATE, basis=EstimateBasis.HEART_RATE
@@ -161,7 +160,7 @@ def test_other_sports_are_estimated_from_heart_rate_only() -> None:
 
 def test_the_load_counts_an_estimate_from_power_apart() -> None:
     """The ride counts the middle of its band, marked as estimated from power."""
-    summary = load_summary([_ride(300.0)], [], None, REFERENCES, RULES, TODAY)
+    summary = load_summary([_ride(310.0)], [], None, REFERENCES, RULES, TODAY)
     session = summary.sessions[0]
     anchor = RULES.anchors.for_intensity(Intensity.MAXIMAL)
 
@@ -172,18 +171,6 @@ def test_the_load_counts_an_estimate_from_power_apart() -> None:
         anchor.highest_rpe,
     )
     assert summary.short.estimated_load == session.systemic_load
-
-
-def test_bounds_out_of_order_are_refused() -> None:
-    """Each rule's bounds rise from the lightest band to the hardest."""
-    with pytest.raises(ValueError, match="increase"):
-        ThresholdPowerEffortBands.model_validate(
-            {**RULES.power_bands.model_dump(), "high_above_threshold_fraction": 0.7}
-        )
-    with pytest.raises(ValueError, match="increase"):
-        AerobicSpeedEffortBands.model_validate(
-            {**RULES.speed_bands.model_dump(), "maximal_from_speed_fraction": 0.8}
-        )
 
 
 def test_references_are_read_among_the_other_keys(tmp_path: Path) -> None:
@@ -212,3 +199,22 @@ def test_a_zero_garmin_reading_means_no_sensor() -> None:
     assert activity.average_hr_bpm is None
     assert activity.max_hr_bpm is None
     assert activity.normalized_power_w is not None
+
+
+@pytest.mark.parametrize(
+    ("fraction", "band"),
+    [(0.68, Intensity.EASY), (0.79, Intensity.MODERATE), (1.05, Intensity.HIGH)],
+)
+def test_a_speed_on_a_zone_bound_takes_the_band_of_the_zone_below(
+    fraction: float, band: Intensity
+) -> None:
+    """A run at exactly a bound of the speed zones is in the zone below it."""
+    zone = RULES.speed_zones.zone_of(fraction)
+    assert zone is not None
+    assert RULES.zone_bands.band(zone) is band
+
+
+def test_power_and_speed_zones_place_every_ride_and_run() -> None:
+    """The top power and speed zones are open, so no ride or run falls outside them."""
+    assert RULES.power_zones.top_zone_up_to_fraction is None
+    assert RULES.speed_zones.top_zone_up_to_fraction is None

@@ -33,7 +33,7 @@ from mycoach.facts import (
     WaterPoloKind,
 )
 from mycoach.load import SessionLoad, session_loads
-from mycoach.rules import LoadRules
+from mycoach.load_rules import LoadRules
 from mycoach.water_polo_reports import (
     RemovalPlan,
     SessionReference,

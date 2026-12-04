@@ -64,11 +64,11 @@ Feature: Global load management across sports
       | 300       | an easy effort estimated from its power    |
       | 250       | a moderate effort estimated from its power |
       | 230       | a high effort estimated from its power     |
-      | 200       | a maximal effort estimated from its power  |
+      | 170       | a maximal effort estimated from its power  |
 
   @AC-212 @N-02 @N-06 @poc @deterministic
   Scenario: On a ride, power comes before heart rate
-    Given the athlete's threshold power is 230 watts
+    Given the athlete's threshold power is 200 watts
     And a 45-minute indoor ride was imported for Friday
     When the load is computed
     Then the ride counts with a maximal effort estimated from its power
@@ -85,7 +85,7 @@ Feature: Global load management across sports
       | 20    | an easy effort estimated from its pace    |
       | 16    | a moderate effort estimated from its pace |
       | 13    | a high effort estimated from its pace     |
-      | 12    | a maximal effort estimated from its pace  |
+      | 10    | a maximal effort estimated from its pace  |
 
   @AC-214 @N-02 @N-06 @poc @deterministic
   Scenario: A hilly run without heart rate keeps an unknown effort
@@ -125,7 +125,7 @@ Feature: Global load management across sports
 
   @AC-216 @N-02 @N-06 @poc @deterministic
   Scenario: A ride with power also carries the effort its heart rate gives
-    Given the athlete's threshold power is 230 watts
+    Given the athlete's threshold power is 200 watts
     And a 45-minute indoor ride was imported for Friday
     When the load is computed
     Then the ride counts with a maximal effort estimated from its power

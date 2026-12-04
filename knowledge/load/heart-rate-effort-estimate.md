@@ -24,6 +24,7 @@ No source gives a validated conversion from a session's heart rate to a session 
 ## Nuances and limits
 - The table [3] is built for exercise prescription in healthy adults: it calls vigorous anything from 60 to 89 %HRR, while an endurance athlete rates most of that range 5 to 6, below the second threshold [6]. The coach follows [6] for the hard band and [3] for the other bounds; the mix is practice, not evidence.
 - The lactate threshold heart rate stands in for the second ventilatory threshold; the two are close but not equal.
+- These bands are not the heart rate zones of the profile (`principles/intensity-zones-and-session-types`): an average hides the intervals of a session, so a session averaging zone 3 may be estimated moderate or high from these bounds. Power and speed, by contrast, take the band of their zone (`load/power-and-pace-effort-estimate`); the athlete chose to keep heart rate apart on 2026-12-04.
 - The relationship between %HRR and perceived exertion varies with the mode of exercise and the test protocol [3]. Heart rate is lower in water for the same effort, so a swimming or water-polo estimate is likely too low; the athlete chose to estimate those sports too, knowing it.
 - The estimate needs a correct maximum and resting heart rate: an outdated profile shifts every band.
 - An estimate is never a rating. The athlete's own effort, given later, replaces it.

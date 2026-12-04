@@ -100,6 +100,23 @@ class ZoneFractions(Rule):
             raise ValueError("the zones without range must follow the others, up to zone 7")
         return self
 
+    def zone_of(self, fraction: float) -> Zone | None:
+        """Find the zone of a fraction of the reference.
+
+        Args:
+            fraction: The fraction, zero or more.
+
+        Returns:
+            The zone it is in, a bound belonging to the zone below; None above the last
+            zone's upper bound.
+        """
+        top = self.top_zone_up_to_fraction
+        is_above_top = top is not None and fraction > top
+        if is_above_top:
+            return None
+        above = sum(1 for floor in self.zone_floor_fractions[1:] if fraction > floor)
+        return ZONES[above]
+
     def bounds(self, zone: Zone) -> ZoneRange | None:
         """Give the fractions bounding one zone.
 

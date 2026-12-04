@@ -116,6 +116,20 @@ def test_the_heart_rate_zones_need_what_the_performance_section_says_missing() -
 
 
 @pytest.mark.parametrize(
+    ("fraction", "zone"), [(0.0, 1), (0.75, 2), (0.7501, 3), (1.2, 5), (1.21, 6), (3.0, 6)]
+)
+def test_a_fraction_falls_in_the_zone_whose_bounds_hold_it(fraction: float, zone: int) -> None:
+    """A bound belongs to the zone below; the open top zone holds every higher fraction."""
+    assert RULES.power.zone_of(fraction) == zone
+
+
+def test_above_the_maximum_heart_rate_is_in_no_zone() -> None:
+    """The heart rate zones stop at the maximum heart rate."""
+    assert RULES.running_heart_rate.zone_of(1.0) == 5
+    assert RULES.running_heart_rate.zone_of(1.01) is None
+
+
+@pytest.mark.parametrize(
     ("floors", "without"),
     [
         ([0.0, 0.5, 0.5], [4, 5, 6, 7]),

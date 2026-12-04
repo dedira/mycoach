@@ -7,7 +7,8 @@ import pytest
 from mycoach.errors import ConfigurationError
 from mycoach.facts import Intensity
 from mycoach.heart_rate import HeartRateProfile
-from mycoach.rules import CoefficientSet, LoadRules, LoadWindows, RpeCategoryAnchors
+from mycoach.load_rules import LoadRules
+from mycoach.rules import CoefficientSet, LoadWindows, RpeCategoryAnchors
 
 RULES_DIR = Path(__file__).parents[2] / "knowledge" / "rules"
 """The real coaching rules of the repository."""

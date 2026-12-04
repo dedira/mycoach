@@ -12,7 +12,7 @@ from pytest_bdd import given, parsers, then
 
 from mycoach.facts import Intensity
 from mycoach.load import EffortSource, LoadSummary, SessionLoad
-from mycoach.rules import LoadRules
+from mycoach.load_rules import LoadRules
 from tests.functional.steps.load import (
     RULES_DIR,
     TEST_PROFILE,

@@ -14,7 +14,7 @@ from mycoach.application.settings import write_lock
 from mycoach.facts import Intensity, SessionFact, SessionStatus, Sport
 from mycoach.journal import LocalJournal
 from mycoach.load import EffortSource
-from mycoach.rules import LoadRules
+from mycoach.load_rules import LoadRules
 from tests.fixtures.recorded_week import VIRTUAL_RIDE_DAY
 from tests.functional.steps.load import RULES_DIR, LoadRun
 from tests.functional.steps.load_heart_rate import only_session

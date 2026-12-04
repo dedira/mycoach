@@ -33,7 +33,8 @@ from mycoach.load import (
     LoadSummary,
     SessionLoad,
 )
-from mycoach.rules import CoefficientSet, LoadRules
+from mycoach.load_rules import LoadRules
+from mycoach.rules import CoefficientSet
 from mycoach.sources.garmin_personal_api import SOURCE_NAME, parse_activity
 from mycoach.store import LocalActivityStore
 from mycoach.write_lock import WriteLock
