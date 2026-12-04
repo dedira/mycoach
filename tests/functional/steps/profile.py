@@ -23,7 +23,7 @@ from mycoach.application.settings import (
     REFERENCES_ENV,
     WEB_DIR_ENV,
 )
-from mycoach.athlete_profile import VALUE_USES
+from mycoach.profile_reading import VALUE_USES
 from mycoach.profile_value import ProfileValue
 from mycoach.races import TargetRaces
 from tests.fixtures.planning_scenario import RACES, REFERENCES, prepare

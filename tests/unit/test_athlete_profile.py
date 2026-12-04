@@ -4,18 +4,11 @@ import datetime as dt
 
 from pydantic import JsonValue
 
-from mycoach.athlete_profile import (
-    VALUE_USES,
-    JsonObject,
-    MissingValue,
-    StoredFile,
-    constraints_section,
-    goals_section,
-    morphology_section,
-    performance_section,
-)
+from mycoach.athlete_profile import constraints_section, goals_section, morphology_section
 from mycoach.constraints import AthleteConstraints
 from mycoach.heart_rate import HeartRateProfile
+from mycoach.profile_performance import performance_section
+from mycoach.profile_reading import VALUE_USES, JsonObject, MissingValue, StoredFile
 from mycoach.profile_value import ProfileValue
 from mycoach.races import TargetRaces
 from mycoach.rules import CoefficientSet

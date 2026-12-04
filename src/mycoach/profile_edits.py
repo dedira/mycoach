@@ -8,7 +8,8 @@ import datetime as dt
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
-from mycoach.athlete_profile import WEIGHT_KEY, WEIGHT_SET_ON_KEY, JsonObject
+from mycoach.athlete_profile import WEIGHT_KEY, WEIGHT_SET_ON_KEY
+from mycoach.profile_reading import JsonObject
 
 LIGHTEST_WEIGHT_KG = 30.0
 """Lightest weight accepted, in kilograms: below it, the value is a typing error, not an

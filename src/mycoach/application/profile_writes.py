@@ -15,10 +15,11 @@ from pydantic import ValidationError
 
 from mycoach.application.profile import athlete_profile
 from mycoach.application.settings import references_path, write_lock
-from mycoach.athlete_profile import AthleteProfile, JsonObject
+from mycoach.athlete_profile import AthleteProfile
 from mycoach.disk import replace_private
 from mycoach.errors import ProfileFileUnreadableError
 from mycoach.profile_edits import MorphologyEdit, with_weight
+from mycoach.profile_reading import JsonObject
 
 JSON_INDENT = 2
 """Indentation of a private file the profile page writes, for a reader opening it."""
