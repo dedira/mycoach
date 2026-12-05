@@ -87,9 +87,8 @@ def test_a_race_that_does_not_match_is_refused(tmp_path: Path, changes: dict[str
         _races(tmp_path, [_race("2030-03-04", "race", **changes)])
 
 
-def test_a_season_needs_a_race_and_a_known_version(tmp_path: Path) -> None:
-    """A file without any race, or of another version, is refused."""
-    with pytest.raises(ConfigurationError):
-        _races(tmp_path, [])
+def test_a_file_without_any_race_is_read_and_another_version_refused(tmp_path: Path) -> None:
+    """The athlete may remove every race; a file of another version is refused."""
+    assert _races(tmp_path, []).races == []
     with pytest.raises(ConfigurationError):
         _races(tmp_path, [_race("2030-03-04", "race")], version=2)

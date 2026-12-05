@@ -145,6 +145,10 @@ class FutureDayError(MyCoachError):
     """A session reported done names a day after today."""
 
 
+class PastRaceError(MyCoachError):
+    """A race added or changed on the profile page is dated before today."""
+
+
 class ReportedSessionNotFoundError(MyCoachError):
     """No reported water-polo session, listed or removed, has the day and identifier given."""
 

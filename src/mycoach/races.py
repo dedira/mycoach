@@ -79,13 +79,14 @@ class TargetRaces(BaseModel):
 
     Attributes:
         schema_version: Version of the file format.
-        races: The races, at least one.
+        races: The races; none once the athlete removed the last one, when the season
+            has no phases.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     schema_version: Literal[1]
-    races: list[TargetRace] = Field(min_length=1)
+    races: list[TargetRace]
 
     @classmethod
     def load(cls, path: Path) -> Self:

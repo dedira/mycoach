@@ -24,6 +24,7 @@ from mycoach.facts import (
 from mycoach.journal import LocalJournal
 from mycoach.plan_store import LocalPlanStore, PlanAuthor
 from mycoach.planning import ProposedWeek, to_plan
+from mycoach.races import TargetRaces
 from mycoach.week_plan import PlannedSession, WeekPlan, commitments_on, week_days
 from mycoach.write_lock import WriteLock
 from tests.fixtures import FIXTURES_DIR, load_garmin_payload
@@ -32,6 +33,7 @@ from tests.fixtures.planning import constraints_document
 from tests.fixtures.planning_scenario import (
     MATCH_OFFSET,
     MOUNTAIN_BIKE_RIDE,
+    RACES,
     REFERENCES,
     SCENARIO_NOON,
     load_planning_recordings,
@@ -51,6 +53,9 @@ DURING_RESTORE_RECORDINGS_FILE = FIXTURES_DIR / "mistral" / "replanning_during_r
 
 AFTER_PERFORMANCE_RECORDINGS_FILE = FIXTURES_DIR / "mistral" / "replanning_after_performance.json"
 """Recorded pairs of the replanning the coach asks by itself after a Performance save."""
+
+AFTER_GOALS_RECORDINGS_FILE = FIXTURES_DIR / "mistral" / "replanning_after_goals.json"
+"""Recorded pairs of the replanning the coach asks by itself after a Goals save."""
 
 SATURDAY_OFF_MESSAGE = "slept badly, RPE 7 on yesterday's intervals, and I can't train on Saturday"
 """Message saying Saturday is unavailable, whose extraction is recorded."""
@@ -78,6 +83,17 @@ SAVED_PERFORMANCE: dict[str, Any] = {
 """The Performance section as the athlete saves it on Wednesday: a new threshold power,
 tested that day, the aerobic speed kept, and no heart rate, as the invented athlete has no
 heart rate file."""
+
+MOVED_RACE_DAY = dt.date(2030, 4, 14)
+"""Day the athlete moves the A race to from the Goals section, a week after its first one."""
+
+SAVED_GOALS: dict[str, Any] = {
+    "races": [
+        race.model_copy(update={"date": MOVED_RACE_DAY}).model_dump(mode="json")
+        for race in TargetRaces.model_validate(RACES).races
+    ]
+}
+"""The Goals section as the athlete saves it on Wednesday: the A race moved a week later."""
 
 TUESDAY = WEEK_START + dt.timedelta(days=1)
 """The day of the ride the plan does not hold."""
@@ -219,6 +235,7 @@ def load_replanning_recordings() -> list[dict[str, Any]]:
         AFTER_SKIP_RECORDINGS_FILE,
         DURING_RESTORE_RECORDINGS_FILE,
         AFTER_PERFORMANCE_RECORDINGS_FILE,
+        AFTER_GOALS_RECORDINGS_FILE,
     ):
         recordings += json.loads(path.read_text(encoding="utf-8"))
     return recordings
