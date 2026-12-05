@@ -7,6 +7,9 @@ import { useEffect, useId, useRef } from "react";
 
 import { useFormat } from "@/format";
 import { Button } from "@/components/ui/button";
+import { useMessages } from "@/i18n/LanguageProvider";
+
+import { WATER_POLO_MESSAGES } from "./messages/waterPolo";
 
 /** Longest duration saved without a question: three hours, above a long practice or a match with its warm-up. */
 export const UNUSUAL_MINUTES = 180;
@@ -42,6 +45,7 @@ export function LongDurationQuestion({
   readonly onConfirm: () => void;
 }) {
   const { formatMinutes } = useFormat();
+  const messages = useMessages(WATER_POLO_MESSAGES);
   const question = useRef<HTMLDivElement>(null);
   const sentence = useId();
   useEffect(() => {
@@ -52,15 +56,13 @@ export function LongDurationQuestion({
       ref={question}
       tabIndex={-1}
       role="group"
-      aria-label="Confirm the duration"
+      aria-label={messages.confirmDuration}
       aria-describedby={sentence}
       className="flex flex-wrap items-center gap-2 text-xs text-zinc-700"
     >
-      <span id={sentence}>
-        {`${formatMinutes(minutes)} is a long water-polo session. Save it anyway, or change the duration.`}
-      </span>
+      <span id={sentence}>{messages.longSession(formatMinutes(minutes))}</span>
       <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={onConfirm}>
-        Save anyway
+        {messages.saveAnyway}
       </Button>
     </div>
   );

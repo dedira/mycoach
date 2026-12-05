@@ -6,7 +6,10 @@ import { Link } from "react-router";
 
 import type { components } from "@/api/schema";
 import { useFormat } from "@/format";
+import { useMessages } from "@/i18n/LanguageProvider";
 import { BODY_AREA_NAMES } from "@/profile/labels";
+
+import { PAIN_CHECK_IN_MESSAGES } from "./messages/today";
 
 type PainCheckIn = components["schemas"]["PainCheckIn"];
 
@@ -19,22 +22,20 @@ type PainCheckIn = components["schemas"]["PainCheckIn"];
  */
 export function PainCheckIns({ checkIns }: { checkIns: readonly PainCheckIn[] }) {
   const { formatDay } = useFormat();
+  const messages = useMessages(PAIN_CHECK_IN_MESSAGES);
   if (checkIns.length === 0) {
     return null;
   }
   return (
-    <section aria-label="Pain check-ins" className="flex flex-col gap-1">
+    <section aria-label={messages.label} className="flex flex-col gap-1">
       {checkIns.map((checkIn) => (
         <p key={checkIn.area} role="status" className="m-0 text-sm">
-          {`Check-in on your ${BODY_AREA_NAMES[checkIn.area]}, said painful, ${
-            checkIn.since === null
-              ? "its last episode not given"
-              : `last episode ${formatDay(checkIn.since)}`
-          }: how does it feel today? Once it eases, set it to watch or fine in the `}
-          <Link to="/profile">Health section</Link>
-          {
-            ". Pain at rest, at night or getting worse calls for a health professional; while it is set to painful, hard sessions that load it stay out of the plan."
-          }
+          {messages.checkIn(
+            BODY_AREA_NAMES[checkIn.area],
+            checkIn.since === null ? null : formatDay(checkIn.since),
+          )}
+          <Link to="/profile">{messages.healthSection}</Link>
+          {messages.advice}
         </p>
       ))}
     </section>

@@ -5,7 +5,7 @@
 import { UnreadableRecord } from "../api/errors";
 import type { components } from "../api/schema";
 import type { Formats } from "../format";
-import { FACT_MESSAGES, type FactMessages } from "./messages";
+import type { FactMessages } from "./messages";
 
 type Fact = components["schemas"]["MessageReply"]["facts"][number];
 type SessionFact = components["schemas"]["SessionFact"];
@@ -33,16 +33,11 @@ const DETAIL_SEPARATOR = ", ";
  *
  * @param fact - The fact.
  * @param formats - The formats of the app's language.
- * @param messages - How a fact is written in the app's language; English for a caller
- * that does not give it yet.
+ * @param messages - How a fact is written in the app's language.
  * @returns The description, such as "reported session, Thursday 26 November: cycling, 45 min".
  * The details that follow are named the same way.
  */
-export function describeFact(
-  fact: Fact,
-  formats: Formats,
-  messages: FactMessages = FACT_MESSAGES.en,
-): string {
+export function describeFact(fact: Fact, formats: Formats, messages: FactMessages): string {
   switch (fact.kind) {
     case SESSION_FACT:
       return describeSession(fact, formats, messages);

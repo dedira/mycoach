@@ -9,23 +9,16 @@ import { useState } from "react";
 
 import { api, MEMORY_PATH } from "@/api/client";
 import { useChatPrompt } from "@/chat/ChatPrompt";
+import { useMessages } from "@/i18n/LanguageProvider";
 import { cn } from "@/lib/utils";
+
+import { COACH_MESSAGES, type CoachTab, TAB_NAMES } from "./messages/coach";
 
 /** Said in the memory's tab when the memory could not be read. */
 const UNREAD = "?";
 
 /** The tabs, in their order. */
-const TABS = ["chat", "memory", "recorded"] as const;
-
-/** One tab. */
-type Tab = (typeof TABS)[number];
-
-/** The name of each tab, the memory's followed by its count when changes wait. */
-const TAB_NAMES: Readonly<Record<Tab, string>> = {
-  chat: "Chat",
-  memory: "Memory",
-  recorded: "Recorded",
-};
+const TABS: readonly CoachTab[] = ["chat", "memory", "recorded"];
 
 /**
  * Show the tabs and the panel of the one chosen.
@@ -45,7 +38,9 @@ export function CoachTabs({
   readonly memory: ReactNode;
   readonly recorded: ReactNode;
 }) {
-  const [shown, setShown] = useState<Tab>("chat");
+  const names = useMessages(TAB_NAMES);
+  const messages = useMessages(COACH_MESSAGES);
+  const [shown, setShown] = useState<CoachTab>("chat");
   const { request } = useChatPrompt();
   const [answered, setAnswered] = useState(request?.number ?? 0);
   const isNewRequest = request !== null && request.number !== answered;
@@ -53,7 +48,7 @@ export function CoachTabs({
     setAnswered(request.number);
     setShown("chat");
   }
-  const panels: Readonly<Record<Tab, ReactNode>> = { chat, memory, recorded };
+  const panels: Readonly<Record<CoachTab, ReactNode>> = { chat, memory, recorded };
 
   /**
    * Move to another tab with the arrow keys, Home or End, as a tab list does, and
@@ -75,10 +70,10 @@ export function CoachTabs({
     document.getElementById(`coach-tab-${tab}`)?.focus();
   }
   return (
-    <section aria-label="Coach" className="flex min-w-0 flex-col gap-3">
+    <section aria-label={messages.coach} className="flex min-w-0 flex-col gap-3">
       <div
         role="tablist"
-        aria-label="Coach"
+        aria-label={messages.coach}
         onKeyDown={move}
         className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1"
       >
@@ -99,7 +94,7 @@ export function CoachTabs({
               shown === tab ? "bg-card text-foreground shadow-sm" : "text-muted-foreground",
             )}
           >
-            {tab === "memory" ? <MemoryTabName /> : TAB_NAMES[tab]}
+            {tab === "memory" ? <MemoryTabName /> : names[tab]}
           </button>
         ))}
       </div>
@@ -126,12 +121,13 @@ export function CoachTabs({
  * @returns The name.
  */
 function MemoryTabName() {
+  const { memory: name } = useMessages(TAB_NAMES);
   const memory = api.useQuery("get", MEMORY_PATH);
   if (memory.data === undefined) {
-    return memory.isError ? `${TAB_NAMES.memory} · ${UNREAD}` : TAB_NAMES.memory;
+    return memory.isError ? `${name} · ${UNREAD}` : name;
   }
   const waiting = memory.data.pending.length;
-  return waiting === 0 ? TAB_NAMES.memory : `${TAB_NAMES.memory} · ${String(waiting)}`;
+  return waiting === 0 ? name : `${name} · ${String(waiting)}`;
 }
 
 /**

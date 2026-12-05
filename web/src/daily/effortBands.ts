@@ -8,6 +8,9 @@ type EffortSource = components["schemas"]["EffortSource"];
 /** Source of an effort the athlete tapped. */
 export const RATED: EffortSource = "rated";
 
+/** Source of an effort the athlete told as a level, in the chat or in a report. */
+export const TOLD: EffortSource = "level";
+
 /** The look of the badge of an unknown effort. */
 export const UNKNOWN_LOOK = "border border-dashed border-zinc-400 bg-muted text-muted-foreground";
 

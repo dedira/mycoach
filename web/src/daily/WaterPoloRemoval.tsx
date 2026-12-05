@@ -12,8 +12,11 @@ import { newClientId } from "@/api/clientId";
 import type { components } from "@/api/schema";
 import { ProblemMessage } from "@/components/ProblemMessage";
 import { Button } from "@/components/ui/button";
+import { useMessages } from "@/i18n/LanguageProvider";
 
 import { UNDO_MS } from "./ActivityRemoval";
+import { ACTIVITIES_MESSAGES } from "./messages/activities";
+import { WATER_POLO_MESSAGES } from "./messages/waterPolo";
 import { useReadAgain } from "./tableReads";
 import { useIsTableWriting } from "./tableWrites";
 
@@ -52,6 +55,7 @@ export function RemoveWaterPolo({
   readonly onRemoved: (removed: RemovedWaterPolo) => void;
   readonly onAlreadyRemoved: (label: string) => void;
 }) {
+  const messages = useMessages(ACTIVITIES_MESSAGES);
   const readAgain = useReadAgain();
   const [removalId, setRemovalId] = useState(newClientId);
   const remove = api.useMutation("post", WATER_POLO_REMOVALS_PATH, {
@@ -76,7 +80,7 @@ export function RemoveWaterPolo({
       <Button
         variant="ghost"
         size="sm"
-        aria-label={`Remove ${label}`}
+        aria-label={messages.removeLabel(label)}
         disabled={disabled}
         onClick={() => {
           remove.mutate({
@@ -109,6 +113,8 @@ export function UndoWaterPoloRemoval({
   readonly removed: RemovedWaterPolo;
   readonly onDone: (removed: RemovedWaterPolo) => void;
 }) {
+  const messages = useMessages(ACTIVITIES_MESSAGES);
+  const { undoRemoval } = useMessages(WATER_POLO_MESSAGES);
   const readAgain = useReadAgain();
   const isWriting = useIsTableWriting();
   const restore = api.useMutation("post", WATER_POLO_RESTORES_PATH, {
@@ -132,17 +138,17 @@ export function UndoWaterPoloRemoval({
   }, [isHeld, onDone, removed]);
   return (
     <span role="status" className="flex flex-wrap items-center gap-2 text-xs text-zinc-700">
-      {`Removed ${removed.label}.`}
+      {messages.removed(removed.label, false)}
       <Button
         variant="outline"
         size="sm"
-        aria-label={`Undo the removal of ${removed.label}`}
+        aria-label={undoRemoval(removed.label)}
         disabled={isWriting}
         onClick={() => {
           restore.mutate({ body: { removal_id: removed.removalId } });
         }}
       >
-        Undo
+        {messages.undo}
       </Button>
       {restore.isError && <ProblemMessage error={restore.error} />}
     </span>

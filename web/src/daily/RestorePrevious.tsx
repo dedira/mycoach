@@ -8,6 +8,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { api, CURRENT_WEEK, WEEK_PATH, WEEK_RESTORE_PATH } from "@/api/client";
 import { ProblemMessage } from "@/components/ProblemMessage";
 import { Button } from "@/components/ui/button";
+import { useMessages } from "@/i18n/LanguageProvider";
+
+import { PLANNING_MESSAGES } from "./messages/week";
 
 /**
  * Restore the previous version of this week.
@@ -26,6 +29,7 @@ export function RestorePrevious({
   readonly replaces: number;
   readonly onRestored: () => void;
 }) {
+  const messages = useMessages(PLANNING_MESSAGES);
   const queryClient = useQueryClient();
   const restore = api.useMutation("post", WEEK_RESTORE_PATH, {
     onSuccess: tellRestored,
@@ -56,13 +60,12 @@ export function RestorePrevious({
     <div className="flex flex-wrap items-center gap-2">
       {hasRestored && (
         <span className="text-xs text-moderate-ink">
-          Version {String(answer.restored_version)} is the plan again.
+          {messages.restored(answer.restored_version)}
         </span>
       )}
       {refused !== null && (
         <span role="alert" className="text-xs text-maximal-ink">
-          The previous version breaks a rule now, so it stays aside:{" "}
-          {refused.violations.map((finding) => finding.reason).join("; ")}.
+          {messages.restoreRefused(refused.violations.map((finding) => finding.reason).join("; "))}
         </span>
       )}
       {restore.isError && <ProblemMessage error={restore.error} />}
@@ -74,7 +77,7 @@ export function RestorePrevious({
           restore.mutate({ params: { path: { week: CURRENT_WEEK } }, body: { replaces } });
         }}
       >
-        Restore previous version
+        {messages.restorePrevious}
       </Button>
     </div>
   );

@@ -6,7 +6,7 @@ import type { components } from "@/api/schema";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
-import { TONE_NAMES, type ToneNames, useToneNames } from "./messages";
+import { useToneNames } from "./messages";
 
 /** An effort band, as the API names it. */
 export type Band = components["schemas"]["Intensity"];
@@ -16,12 +16,6 @@ export const REST = "rest";
 
 /** What a badge or a button shows: a band, or a day without training. */
 export type Tone = Band | typeof REST;
-
-/**
- * The athlete's word for each band, in English only: kept for the parts of the daily view
- * that do not read `useToneNames` yet, which gives the word in the language of the app.
- */
-export const TONE_LABELS: ToneNames = TONE_NAMES.en;
 
 /** The tinted look of each band: a light background and dark text. */
 export const TINTS: Readonly<Record<Tone, string>> = {

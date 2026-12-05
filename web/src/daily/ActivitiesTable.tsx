@@ -17,16 +17,20 @@ import { isConflict, isNotFound } from "@/api/errors";
 import { isLasting } from "@/api/jobs";
 import type { components } from "@/api/schema";
 import { ReadProblem } from "@/components/ReadProblem";
-import { OUTLINES, SOLIDS, TINTS, TONE_LABELS } from "@/components/EffortBadge";
+import { OUTLINES, SOLIDS, TINTS } from "@/components/EffortBadge";
+import { useToneNames } from "@/components/messages";
 import { ProblemMessage } from "@/components/ProblemMessage";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { type Formats, useFormat } from "@/format";
+import { useMessages } from "@/i18n/LanguageProvider";
 import { cn } from "@/lib/utils";
 
 import { type Removed, RemoveActivity, UndoRemoval } from "./ActivityRemoval";
 import { bandOf, effortsOf, RATED, UNKNOWN_LOOK } from "./effortBands";
+import { ACTIVITIES_MESSAGES, EFFORT_SOURCE_NAMES } from "./messages/activities";
+import { EFFORT_MESSAGES } from "./messages/effort";
 import { useReadAgain } from "./tableReads";
 import { tableRows } from "./tableRows";
 import { useIsTableWriting } from "./tableWrites";
@@ -66,16 +70,6 @@ interface Tap {
   readonly effort: number;
 }
 
-/** How each source of an effort is named, after "effort". */
-const SOURCE_NAMES: Readonly<Record<EffortSource, string>> = {
-  rated: "rated by you",
-  level: "told by you",
-  heart_rate: "estimated from heart rate",
-  power: "estimated from power",
-  pace: "estimated from pace",
-  unknown: "unknown",
-};
-
 /** The icon of each source of a known effort. */
 const SOURCE_ICONS: Readonly<Partial<Record<EffortSource, ReactNode>>> = {
   heart_rate: <Heart aria-hidden="true" className="size-3" strokeWidth={2.2} />,
@@ -85,22 +79,16 @@ const SOURCE_ICONS: Readonly<Partial<Record<EffortSource, ReactNode>>> = {
   level: <Pencil aria-hidden="true" className="size-3" strokeWidth={2.2} />,
 };
 
+/** A source in the legend, as the texts of the activities table name it. */
+type LegendName = "heartRate" | "power" | "pace" | "rated";
+
 /** The legend of the sources, in the order the coach prefers them. */
-const SOURCE_LEGEND: readonly { readonly name: string; readonly icon: ReactNode }[] = [
-  { name: "Heart rate", icon: SOURCE_ICONS.heart_rate },
-  { name: "Power", icon: SOURCE_ICONS.power },
-  { name: "Pace or speed", icon: SOURCE_ICONS.pace },
-  { name: "Rated by you", icon: SOURCE_ICONS.rated },
+const SOURCE_LEGEND: readonly { readonly name: LegendName; readonly icon: ReactNode }[] = [
+  { name: "heartRate", icon: SOURCE_ICONS.heart_rate },
+  { name: "power", icon: SOURCE_ICONS.power },
+  { name: "pace", icon: SOURCE_ICONS.pace },
+  { name: "rated", icon: SOURCE_ICONS.rated },
 ];
-
-/** Said of an activity the platform gave no name. */
-const NO_NAME = "no name";
-
-/** The word for an unknown effort. */
-const UNKNOWN = "Unknown";
-
-/** What the legend shows in an outlined badge, the look of the effort that counts. */
-const OUTLINED = "Outlined";
 
 /** The source of an effort estimated from heart rate, whose badge then stands alone. */
 const HEART_RATE_SOURCE: EffortSource = "heart_rate";
@@ -124,14 +112,13 @@ export function ActivitiesPanel({
   readonly fetch: ReactNode;
   readonly children: ReactNode;
 }) {
+  const messages = useMessages(ACTIVITIES_MESSAGES);
   return (
     <Card aria-labelledby="activities-title" className="gap-3.5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-0.5">
-          <CardTitle id="activities-title">Activities</CardTitle>
-          <span className="text-xs text-muted-foreground">
-            Tap an effort to rate or correct it.
-          </span>
+          <CardTitle id="activities-title">{messages.title}</CardTitle>
+          <span className="text-xs text-muted-foreground">{messages.hint}</span>
         </div>
         {fetch}
       </div>
@@ -147,6 +134,7 @@ export function ActivitiesPanel({
  */
 export function ActivitiesTable() {
   const { formatDay } = useFormat();
+  const messages = useMessages(ACTIVITIES_MESSAGES);
   const [page, setPage] = useState(1);
   const [openId, setOpenId] = useState<string | null>(null);
   const [saved, setSaved] = useState<Saved | null>(null);
@@ -209,7 +197,7 @@ export function ActivitiesTable() {
     <>
       {saved !== null && (
         <span role="status" className="text-xs font-medium text-zinc-700">
-          Saved for {saved.activity}: {saved.effort}/10.
+          {messages.savedFor(saved.activity, saved.effort)}
         </span>
       )}
       {removed !== null && (
@@ -228,14 +216,14 @@ export function ActivitiesTable() {
         />
       )}
       {data !== undefined && <Legend ranges={data.effort_bands} />}
-      {listed.isPending && <p className="m-0 text-sm text-muted-foreground">Loading activities.</p>}
+      {listed.isPending && <p className="m-0 text-sm text-muted-foreground">{messages.loading}</p>}
       <ReadProblem read={listed} />
       {data?.total === 0 && data.water_polo.length === 0 && (
-        <p className="m-0 text-sm">No activity recorded yet: fetch them from the platform.</p>
+        <p className="m-0 text-sm">{messages.empty}</p>
       )}
       {data !== undefined && (data.activities.length > 0 || data.water_polo.length > 0) && (
         <div className="overflow-x-auto rounded-lg border border-border">
-          <div role="table" aria-label="Activities" className="flex min-w-[600px] flex-col">
+          <div role="table" aria-label={messages.table} className="flex min-w-[600px] flex-col">
             <div
               role="row"
               className={cn(
@@ -243,13 +231,13 @@ export function ActivitiesTable() {
                 "border-b border-border bg-muted/50 px-3 py-2 text-xs font-semibold text-muted-foreground",
               )}
             >
-              <span role="columnheader">Date</span>
-              <span role="columnheader">Activity</span>
-              <span role="columnheader">Duration</span>
-              <span role="columnheader">Distance</span>
-              <span role="columnheader">Effort</span>
+              <span role="columnheader">{messages.date}</span>
+              <span role="columnheader">{messages.activity}</span>
+              <span role="columnheader">{messages.duration}</span>
+              <span role="columnheader">{messages.distance}</span>
+              <span role="columnheader">{messages.effort}</span>
               <span role="columnheader" className="sr-only">
-                Remove
+                {messages.remove}
               </span>
             </div>
             {tableRows(data.activities, data.water_polo).map(
@@ -302,7 +290,10 @@ export function ActivitiesTable() {
                     onSaved={(effort) => {
                       setOpenId((open) => (open === activity.activity_id ? null : open));
                       lines.clear();
-                      setSaved({ activity: describe(activity, formatDay), effort });
+                      setSaved({
+                        activity: describe(activity, formatDay, messages.unnamed),
+                        effort,
+                      });
                     }}
                   />
                 ),
@@ -312,12 +303,11 @@ export function ActivitiesTable() {
       )}
       {data !== undefined && data.total > 0 && (
         <nav
-          aria-label="Pages of activities"
+          aria-label={messages.pages}
           className="flex flex-wrap items-center justify-between gap-2"
         >
           <span className="text-xs text-muted-foreground">
-            {data.total} {data.total === 1 ? "activity" : "activities"}
-            {data.first_day !== null && `, since ${formatDay(data.first_day)}`}
+            {messages.count(data.total, data.first_day === null ? null : formatDay(data.first_day))}
           </span>
           <div className="flex items-center gap-2">
             <Button
@@ -328,11 +318,9 @@ export function ActivitiesTable() {
                 turnTo(page - 1);
               }}
             >
-              Previous
+              {messages.previous}
             </Button>
-            <span className="text-xs text-zinc-700">
-              Page {page} of {data.page_count}
-            </span>
+            <span className="text-xs text-zinc-700">{messages.page(page, data.page_count)}</span>
             <Button
               variant="outline"
               size="sm"
@@ -341,7 +329,7 @@ export function ActivitiesTable() {
                 turnTo(page + 1);
               }}
             >
-              Next
+              {messages.next}
             </Button>
           </div>
         </nav>
@@ -358,27 +346,30 @@ export function ActivitiesTable() {
  * @returns The legend.
  */
 function Legend({ ranges }: { readonly ranges: readonly EffortRange[] }) {
+  const messages = useMessages(ACTIVITIES_MESSAGES);
+  const { unknown } = useMessages(EFFORT_MESSAGES);
+  const toneNames = useToneNames();
   return (
     <div className="flex flex-col gap-2 rounded-lg border border-border bg-muted/50 px-3 py-2.5">
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="mr-1 text-xs font-semibold text-zinc-700">Effort</span>
+        <span className="mr-1 text-xs font-semibold text-zinc-700">{messages.effort}</span>
         {ranges.map((range) => (
           <Badge key={range.band} className={TINTS[range.band]}>
-            {TONE_LABELS[range.band]} {range.lowest}-{range.highest}
+            {toneNames[range.band]} {range.lowest}-{range.highest}
           </Badge>
         ))}
-        <Badge className={UNKNOWN_LOOK}>{UNKNOWN}</Badge>
+        <Badge className={UNKNOWN_LOOK}>{unknown}</Badge>
         <span className="inline-flex items-center gap-1 text-xs text-zinc-700">
-          <Badge className={cn(TINTS.moderate, OUTLINES.moderate)}>{OUTLINED}</Badge>
-          the effort that counts
+          <Badge className={cn(TINTS.moderate, OUTLINES.moderate)}>{messages.outlined}</Badge>
+          {messages.effortThatCounts}
         </span>
       </div>
       <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5">
-        <span className="text-xs font-semibold text-zinc-700">Source</span>
+        <span className="text-xs font-semibold text-zinc-700">{messages.source}</span>
         {SOURCE_LEGEND.map((source) => (
           <span key={source.name} className="inline-flex items-center gap-1 text-xs text-zinc-700">
             {source.icon}
-            {source.name}
+            {messages[source.name]}
           </span>
         ))}
       </div>
@@ -429,6 +420,11 @@ function ActivityRow({
   readonly onSaved: (effort: number) => void;
 }) {
   const { formatDay, formatKilometres, formatMinutes, formatShortDay } = useFormat();
+  const messages = useMessages(ACTIVITIES_MESSAGES);
+  const efforts = useMessages(EFFORT_MESSAGES);
+  const toneNames = useToneNames();
+  const sourceNames = useMessages(EFFORT_SOURCE_NAMES);
+  const label = describe(activity, formatDay, messages.unnamed);
   const day = activity.start_local.slice(0, 10);
   const { effort } = activity;
   const band = effort === null ? undefined : bandOf(effort, ranges);
@@ -436,12 +432,12 @@ function ActivityRow({
   const badge = (
     <Badge className={cn("gap-1", isKnown ? cn(TINTS[band], OUTLINES[band]) : UNKNOWN_LOOK)}>
       {isKnown && SOURCE_ICONS[activity.effort_source]}
-      {isKnown ? `${TONE_LABELS[band]} ${String(effort)}` : UNKNOWN}
+      {isKnown ? `${toneNames[band]} ${String(effort)}` : efforts.unknown}
     </Badge>
   );
   const said = isKnown
-    ? `${TONE_LABELS[band]} ${String(effort)} of 10, ${SOURCE_NAMES[activity.effort_source]}, counts`
-    : "effort unknown";
+    ? efforts.counted(toneNames[band], effort, sourceNames[activity.effort_source])
+    : efforts.unknownSaid;
   const heartRate = activity.heart_rate_effort;
   const isHeartRateApart = heartRate !== null && activity.effort_source !== HEART_RATE_SOURCE;
   return (
@@ -453,7 +449,7 @@ function ActivityRow({
           {formatShortDay(day)}
         </span>
         <span role="cell" className="truncate font-medium">
-          {nameOf(activity)}
+          {nameOf(activity, messages.unnamed)}
         </span>
         <span role="cell" className="text-zinc-700">
           {formatMinutes(activity.duration_minutes)}
@@ -465,7 +461,7 @@ function ActivityRow({
           {activity.rateable ? (
             <button
               type="button"
-              aria-label={`${describe(activity, formatDay)}: ${said}. ${isKnown ? "Change it" : "Rate it"}`}
+              aria-label={messages.rateLabel(label, said, isKnown)}
               aria-expanded={isOpen}
               disabled={isWriting}
               onClick={onToggle}
@@ -474,29 +470,26 @@ function ActivityRow({
               {badge}
             </button>
           ) : (
-            <span
-              title="Another activity of this sport that day, or a mixed sport: it cannot be rated yet"
-              className="flex min-h-8 items-center"
-            >
-              <span className="sr-only">{`${said}:`}</span>
+            <span title={messages.unrateable} className="flex min-h-8 items-center">
+              <span className="sr-only">{messages.unrateableSaid(said)}</span>
               {badge}
             </span>
           )}
           {isHeartRateApart && (
             <Badge
-              title={`Heart rate: ${TONE_LABELS[heartRate.band]} ${String(heartRate.effort)} of 10, does not count`}
+              title={messages.heartRateTitle(toneNames[heartRate.band], heartRate.effort)}
               className={cn("gap-1", TINTS[heartRate.band])}
             >
-              <span className="sr-only">Heart rate, does not count:</span>
+              <span className="sr-only">{messages.heartRateApart}</span>
               {SOURCE_ICONS[HEART_RATE_SOURCE]}
-              {`${TONE_LABELS[heartRate.band]} ${String(heartRate.effort)}`}
+              {`${toneNames[heartRate.band]} ${String(heartRate.effort)}`}
             </Badge>
           )}
         </span>
         <span role="cell">
           <RemoveActivity
             activityId={activity.activity_id}
-            label={describe(activity, formatDay)}
+            label={label}
             disabled={isWriting}
             onRemoved={onRemoved}
           />
@@ -555,6 +548,8 @@ function EffortScale({
 }) {
   const queryClient = useQueryClient();
   const readRatingAgain = useReadAgain();
+  const messages = useMessages(EFFORT_MESSAGES);
+  const toneNames = useToneNames();
   const [tap, setTap] = useState<Tap | null>(null);
   const rate = api.useMutation("post", EFFORTS_PATH, {
     onSuccess: readAgain,
@@ -633,7 +628,7 @@ function EffortScale({
   const efforts = effortsOf(ranges);
   return (
     <div className="flex flex-col gap-1.5 px-3 pt-1 pb-3">
-      <span className="text-xs text-zinc-700">How hard did it feel, from 1 to 10?</span>
+      <span className="text-xs text-zinc-700">{messages.scaleQuestion}</span>
       <div
         className="grid max-w-[460px] gap-1"
         style={{ gridTemplateColumns: `repeat(${String(efforts.length)}, minmax(0, 1fr))` }}
@@ -645,7 +640,7 @@ function EffortScale({
               key={item.value}
               type="button"
               aria-pressed={isPicked}
-              aria-label={`Effort ${String(item.value)} of 10, ${TONE_LABELS[item.band]}`}
+              aria-label={messages.scaleEffort(item.value, toneNames[item.band])}
               disabled={disabled}
               onClick={() => {
                 send(item.value);
@@ -670,10 +665,15 @@ function EffortScale({
  *
  * @param activity - The activity.
  * @param formatDay - How the app's language writes a day.
+ * @param unnamed - How the app's language names an activity without a name, by its sport.
  * @returns The description, such as "Indoor ride, Thursday 26 November".
  */
-function describe(activity: ListedActivity, formatDay: Formats["formatDay"]): string {
-  return `${nameOf(activity)}, ${formatDay(activity.start_local.slice(0, 10))}`;
+function describe(
+  activity: ListedActivity,
+  formatDay: Formats["formatDay"],
+  unnamed: (sport: string) => string,
+): string {
+  return `${nameOf(activity, unnamed)}, ${formatDay(activity.start_local.slice(0, 10))}`;
 }
 
 /**
@@ -681,8 +681,9 @@ function describe(activity: ListedActivity, formatDay: Formats["formatDay"]): st
  * by its sport key, said to have no name.
  *
  * @param activity - The activity.
+ * @param unnamed - How the app's language names an activity without a name, by its sport.
  * @returns The name.
  */
-function nameOf(activity: ListedActivity): string {
-  return activity.name ?? `${activity.sport} (${NO_NAME})`;
+function nameOf(activity: ListedActivity, unnamed: (sport: string) => string): string {
+  return activity.name ?? unnamed(activity.sport);
 }

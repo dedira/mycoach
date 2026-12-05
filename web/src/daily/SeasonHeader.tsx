@@ -8,38 +8,31 @@ import { api, SEASON_PATH } from "@/api/client";
 import type { components } from "@/api/schema";
 import { ReadProblem } from "@/components/ReadProblem";
 import { useFormat } from "@/format";
+import { useMessages } from "@/i18n/LanguageProvider";
 
-/** A phase of the season, as the API names it. */
-type PhaseKind = components["schemas"]["PhaseKind"];
+import { PHASE_NAMES, SEASON_MESSAGES } from "./messages/season";
 
 /** A race ahead, as the API gives it. */
 type RaceAhead = components["schemas"]["RaceAhead"];
 
-/** How each phase of the season is written. */
-const PHASE_LABELS: Record<PhaseKind, string> = {
-  base: "Base",
-  build: "Specific build",
-  taper: "Taper",
-  recovery: "Recovery",
-  transition: "Transition",
-};
+/** The texts of the season's line, in one language. */
+type SeasonMessages = (typeof SEASON_MESSAGES)["en"];
 
 /**
  * Say how far the next race is.
  *
  * @param race - The next A race.
+ * @param messages - The texts of the season's line, in the app's language.
  * @returns That it is race day, the days left in its last week, or the weeks left.
  */
-function timeBefore(race: RaceAhead): string {
+function timeBefore(race: RaceAhead, messages: SeasonMessages): string {
   if (race.days_until === 0) {
-    return `Race day: ${race.name}`;
+    return messages.raceDay(race.name);
   }
   if (race.weeks_until < 1) {
-    const days = race.days_until === 1 ? "1 day" : `${String(race.days_until)} days`;
-    return `${days} before ${race.name}`;
+    return messages.daysBefore(race.days_until, race.name);
   }
-  const weeks = race.weeks_until === 1 ? "1 week" : `${String(race.weeks_until)} weeks`;
-  return `${weeks} before ${race.name}`;
+  return messages.weeksBefore(race.weeks_until, race.name);
 }
 
 /**
@@ -49,6 +42,8 @@ function timeBefore(race: RaceAhead): string {
  */
 export function SeasonHeader() {
   const { formatShortDay } = useFormat();
+  const messages = useMessages(SEASON_MESSAGES);
+  const phaseNames = useMessages(PHASE_NAMES);
   const season = api.useQuery("get", SEASON_PATH);
   const outline = season.data;
   const isRaceDay = outline?.next_race?.days_until === 0;
@@ -57,12 +52,15 @@ export function SeasonHeader() {
       <ReadProblem read={season} />
       {outline !== undefined && (
         <span>
-          {outline.next_race === null ? "No A race ahead" : timeBefore(outline.next_race)}
+          {outline.next_race === null ? messages.noRace : timeBefore(outline.next_race, messages)}
         </span>
       )}
       {outline?.current != null && !isRaceDay && (
         <span>
-          {PHASE_LABELS[outline.current.kind]} until {formatShortDay(outline.current.end)}
+          {messages.phaseUntil(
+            phaseNames[outline.current.kind],
+            formatShortDay(outline.current.end),
+          )}
         </span>
       )}
     </span>
