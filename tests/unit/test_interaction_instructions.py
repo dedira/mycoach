@@ -1,6 +1,12 @@
-"""Unit tests of the lines the athlete's preferences add to a model request."""
+"""Unit tests of the preferences read from the file and the lines they add to a model request."""
 
-from mycoach.athlete_interaction import AnswerLength, InteractionEdit, RationaleMode
+from mycoach.athlete_interaction import (
+    AnswerLength,
+    AthleteInteraction,
+    InteractionEdit,
+    RationaleMode,
+    preferences_of,
+)
 from mycoach.interaction_instructions import (
     ANSWER_LENGTH_LINES,
     RATIONALE_LINES,
@@ -31,3 +37,15 @@ def test_every_choice_has_a_line() -> None:
     """No answer length or rationale mode is offered without its line."""
     assert set(ANSWER_LENGTH_LINES) == set(AnswerLength)
     assert set(RATIONALE_LINES) == set(RationaleMode)
+
+
+def test_the_preferences_of_a_file_leave_its_version_out() -> None:
+    """The preferences read from the file are the edit alone, without the file's version."""
+    saved = AthleteInteraction(
+        schema_version=1, answer_length=AnswerLength.SHORT, rationale=RationaleMode.ALWAYS
+    )
+
+    preferences = preferences_of(saved)
+
+    assert type(preferences) is InteractionEdit
+    assert preferences.model_dump() == {"answer_length": "short", "rationale": "always"}

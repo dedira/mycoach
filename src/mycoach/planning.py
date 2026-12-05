@@ -86,15 +86,16 @@ running, null otherwise.
 the phase given by the weeks before each race, and how water-polo weighs on running.
 - sports gives the role of each sport the athlete names. A goal sport is the one the \
 season trains for: it carries the key sessions, pitched at its level (beginner, \
-intermediate or advanced). A cross_training sport supports the goal with aerobic work \
-at lower impact. A fixed_commitment or social sport is not yours to plan: count its \
-load when it appears in the week. Never plan a not_practised sport.
+intermediate or advanced). A cross_training sport supports the goal sport with aerobic \
+work at lower impact. A fixed_commitment or social sport is not yours to plan: count \
+its load when it appears in the week. Never plan a not_practised sport.
 - risk_areas lists the body areas at risk, each with its status. For every area, plan \
-the strength or mobility work the injury prevention cards give for it. An area \
-to_watch keeps its load: no sharp rise and no new hard session that loads it. An \
-area painful gets no hard session, interval or test that loads it; keep what loads \
-it short, easy and flat, and move the rest of the load to sports that spare it, as \
-the pain monitoring card describes.
+the strength or mobility work the injury prevention cards give for it, or general \
+strength and mobility for the area when no card covers it. An area whose status is \
+to_watch keeps its load: no sharp rise and no new hard session that loads it. An area \
+whose status is painful gets no hard session, interval or test that loads it, and less \
+load on it, the rest moving to sports that spare it, as \
+`injury-prevention/pain-red-flags` describes.
 - goal names the axis of the week from the energy systems card: energy_system is \
 the system the week mainly develops or maintains, sport is the sport it targets, or \
 null for a general week across sports. The sessions support it: an anaerobic_lactic \

@@ -373,8 +373,9 @@ def _monday_slot() -> Slot:
     Returns:
         That part of the day.
     """
-    (slot,) = {slot for day, _, slot in _recorded_sessions() if day is Weekday.MONDAY}
-    return slot
+    slots = {slot for day, _, slot in _recorded_sessions() if day is Weekday.MONDAY}
+    assert len(slots) == 1, slots
+    return slots.pop()
 
 
 @given("the proposed week has a run on that Saturday")

@@ -149,6 +149,13 @@ Feature: The athlete's profile
     Then the profile holds each sport with its role, and the level of the goal sport
     And the coach plans the rest of the week again by itself
 
+  @AC-1133 @N-01 @N-12 @poc @evaluated
+  Scenario: The goal sport carries the week's key sessions
+    Given the athlete made trail running the goal at an intermediate level and cycling cross-training in the Profile section
+    When the coach plans the week
+    Then the week's key sessions are in trail running or running, pitched at an intermediate level
+    And cycling holds only easy aerobic work, and no session is in a sport said not practised
+
   @AC-1104 @N-01 @deprecated @deterministic
   Scenario: A running volume that cannot be true is refused
     The usual running volume is no longer typed: the coach computes it from the runs
@@ -186,6 +193,13 @@ Feature: The athlete's profile
     Then the profile holds that area with its history and status
     And the coach plans the rest of the week again by itself
     And the new version passes every rule and keeps a strength or mobility session
+
+  @AC-1134 @N-11 @poc @evaluated
+  Scenario: A body area to watch or painful eases the load on it
+    Given the athlete recorded the ankle as painful and the knee as to watch in the Health section
+    When the coach plans the week
+    Then no hard session, interval or test loads the ankle, and the load moves to sports that spare it
+    And the knee gets no sharp rise and no new hard session, and each area gets its prevention work
 
   @AC-1117 @N-11 @poc @deterministic
   Scenario: A body area set to painful triggers the pain red flag rules

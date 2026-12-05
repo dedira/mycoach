@@ -147,7 +147,7 @@ SHORT_DAY = Weekday.SATURDAY
 """Weekday whose available time the athlete shortens."""
 
 SHORT_DAY_MINUTES = 20
-"""Minutes the athlete leaves available on that weekday, less than its 25-minute session."""
+"""Minutes the athlete leaves available on that weekday, less than the session planned on it."""
 
 
 def _constraints_section() -> dict[str, Any]:
