@@ -1597,6 +1597,75 @@
         }
       }
     },
+    "/api/v1/profile/sports": {
+      "put": {
+        "summary": "Save Sports Section",
+        "description": "Save the athlete's sports, each with its role and level, then replan the week.\n\nArgs:\n    edit: The sports of the Profile section as the athlete saves them.\n    request: The request, for the application's jobs.\n\nReturns:\n    The profile, read again.",
+        "operationId": "save_sports_section",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SportsEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AthleteProfile"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A file of the section cannot be read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A sport is listed twice, or its level does not match its role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Another write held the lock too long: try again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server cannot read or write its files, or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/week-proposals": {
       "post": {
         "summary": "Start Next Week Proposal",
@@ -2689,6 +2758,9 @@
       },
       "AthleteProfile": {
         "properties": {
+          "profile": {
+            "$ref": "#/components/schemas/ProfileSection"
+          },
           "morphology": {
             "$ref": "#/components/schemas/MorphologySection"
           },
@@ -2707,6 +2779,7 @@
         },
         "type": "object",
         "required": [
+          "profile",
           "morphology",
           "performance",
           "training_zones",
@@ -2714,7 +2787,7 @@
           "constraints"
         ],
         "title": "AthleteProfile",
-        "description": "The five sections of the profile that hold values the coach reads or computes.\n\nThe web app shows the other three itself: Profile, Health and Interaction\npreferences hold nothing the coach reads yet.\n\nAttributes:\n    morphology: Body measurements.\n    performance: Performance references.\n    training_zones: Training zones computed from the performance references.\n    goals: Target races.\n    constraints: Constraints and availability."
+        "description": "The six sections of the profile that hold values the coach reads or computes.\n\nThe web app shows the other two itself: Health and Interaction preferences hold\nnothing the coach reads yet.\n\nAttributes:\n    profile: The sports practised and the usual running volume.\n    morphology: Body measurements.\n    performance: Performance references.\n    training_zones: Training zones computed from the performance references.\n    goals: Target races.\n    constraints: Constraints and availability."
       },
       "Attempt": {
         "properties": {
@@ -5524,6 +5597,59 @@
         "title": "ProcessingOutcome",
         "description": "What became of a message once the coach tried to process it."
       },
+      "ProfileSection": {
+        "properties": {
+          "missing": {
+            "items": {
+              "$ref": "#/components/schemas/MissingValue"
+            },
+            "type": "array",
+            "title": "Missing"
+          },
+          "unreadable_values": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileValue"
+            },
+            "type": "array",
+            "title": "Unreadable Values"
+          },
+          "unreadable_files": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unreadable Files"
+          },
+          "sports": {
+            "items": {
+              "$ref": "#/components/schemas/SportProfile"
+            },
+            "type": "array",
+            "title": "Sports"
+          },
+          "running_volume_km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Running Volume Km"
+          }
+        },
+        "type": "object",
+        "required": [
+          "missing",
+          "unreadable_values",
+          "unreadable_files",
+          "sports",
+          "running_volume_km"
+        ],
+        "title": "ProfileSection",
+        "description": "Who the athlete is as an athlete.\n\nAttributes:\n    sports: Each sport said with its role, and a level for a goal sport; none when\n        not saved or unreadable.\n    running_volume_km: Usual running distance per week, computed from the runs\n        recorded; None without a week of recorded runs."
+      },
       "ProfileValue": {
         "type": "string",
         "enum": [
@@ -5537,6 +5663,8 @@
           "maximal_aerobic_speed",
           "threshold_power_tested_on",
           "maximal_aerobic_speed_tested_on",
+          "sports",
+          "running_volume",
           "races",
           "constraints"
         ],
@@ -6583,6 +6711,75 @@
         ],
         "title": "SportFamily",
         "description": "Broad sport groups used across sources. Each source adapter maps its own keys."
+      },
+      "SportLevel": {
+        "type": "string",
+        "enum": [
+          "beginner",
+          "intermediate",
+          "advanced"
+        ],
+        "title": "SportLevel",
+        "description": "How experienced the athlete is in a goal sport."
+      },
+      "SportProfile": {
+        "properties": {
+          "sport": {
+            "$ref": "#/components/schemas/Sport"
+          },
+          "role": {
+            "$ref": "#/components/schemas/SportRole"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SportLevel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sport",
+          "role",
+          "level"
+        ],
+        "title": "SportProfile",
+        "description": "One sport, its role, and the athlete's level when it is a goal.\n\nAttributes:\n    sport: The sport.\n    role: Its role in the season.\n    level: The athlete's level, given for a goal sport and only for one."
+      },
+      "SportRole": {
+        "type": "string",
+        "enum": [
+          "goal",
+          "cross_training",
+          "fixed_commitment",
+          "social",
+          "not_practised"
+        ],
+        "title": "SportRole",
+        "description": "What a sport is in the athlete's season."
+      },
+      "SportsEdit": {
+        "properties": {
+          "sports": {
+            "items": {
+              "$ref": "#/components/schemas/SportProfile"
+            },
+            "type": "array",
+            "title": "Sports"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sports"
+        ],
+        "title": "SportsEdit",
+        "description": "The sports of the Profile section, as the athlete saves them.\n\nAttributes:\n    sports: Each sport said, once."
       },
       "Status": {
         "type": "string",

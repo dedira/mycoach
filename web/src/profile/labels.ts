@@ -10,6 +10,8 @@ type Slot = components["schemas"]["Slot"];
 type HillAccess = components["schemas"]["HillAccess"];
 type CoefficientSet = components["schemas"]["CoefficientSet"];
 type RacePriority = components["schemas"]["RacePriority"];
+type SportRole = components["schemas"]["SportRole"];
+type SportLevel = components["schemas"]["SportLevel"];
 
 /** The name of each value of the profile, said when it is missing. */
 export const VALUE_NAMES: Readonly<Record<ProfileValue, string>> = {
@@ -23,6 +25,8 @@ export const VALUE_NAMES: Readonly<Record<ProfileValue, string>> = {
   maximal_aerobic_speed: "Maximal aerobic speed (VMA)",
   threshold_power_tested_on: "Date of the threshold power test",
   maximal_aerobic_speed_tested_on: "Date of the maximal aerobic speed test",
+  sports: "Sports and their roles",
+  running_volume: "Usual running volume",
   races: "Target races",
   constraints: "Constraints and availability",
 };
@@ -68,3 +72,22 @@ export const PEAK_PRIORITY: RacePriority = "A";
 
 /** The priorities a race may have, the season's peaks first. */
 export const RACE_PRIORITIES: readonly RacePriority[] = ["A", "B", "C"];
+
+/** The athlete's words for each role a sport may have in the season. */
+export const SPORT_ROLE_NAMES: Readonly<Record<SportRole, string>> = {
+  goal: "goal sport",
+  cross_training: "cross-training",
+  fixed_commitment: "fixed commitment",
+  social: "social",
+  not_practised: "not practised",
+};
+
+/** The athlete's words for each level in a goal sport. */
+export const SPORT_LEVEL_NAMES: Readonly<Record<SportLevel, string>> = {
+  beginner: "beginner",
+  intermediate: "intermediate",
+  advanced: "advanced",
+};
+
+/** The role whose sport is given a level: what the season aims at. */
+export const GOAL_ROLE: SportRole = "goal";

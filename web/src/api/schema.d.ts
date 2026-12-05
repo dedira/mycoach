@@ -694,6 +694,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/profile/sports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Sports Section
+         * @description Save the athlete's sports, each with its role and level, then replan the week.
+         *
+         *     Args:
+         *         edit: The sports of the Profile section as the athlete saves them.
+         *         request: The request, for the application's jobs.
+         *
+         *     Returns:
+         *         The profile, read again.
+         */
+        put: operations["save_sports_section"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/week-proposals": {
         parameters: {
             query?: never;
@@ -1207,12 +1234,13 @@ export interface components {
         };
         /**
          * AthleteProfile
-         * @description The five sections of the profile that hold values the coach reads or computes.
+         * @description The six sections of the profile that hold values the coach reads or computes.
          *
-         *     The web app shows the other three itself: Profile, Health and Interaction
-         *     preferences hold nothing the coach reads yet.
+         *     The web app shows the other two itself: Health and Interaction preferences hold
+         *     nothing the coach reads yet.
          *
          *     Attributes:
+         *         profile: The sports practised and the usual running volume.
          *         morphology: Body measurements.
          *         performance: Performance references.
          *         training_zones: Training zones computed from the performance references.
@@ -1220,6 +1248,7 @@ export interface components {
          *         constraints: Constraints and availability.
          */
         AthleteProfile: {
+            profile: components["schemas"]["ProfileSection"];
             morphology: components["schemas"]["MorphologySection"];
             performance: components["schemas"]["PerformanceSection"];
             training_zones: components["schemas"]["TrainingZonesSection"];
@@ -2553,11 +2582,33 @@ export interface components {
          */
         ProcessingOutcome: "understood" | "retry_later" | "not_understood" | "not_processed";
         /**
+         * ProfileSection
+         * @description Who the athlete is as an athlete.
+         *
+         *     Attributes:
+         *         sports: Each sport said with its role, and a level for a goal sport; none when
+         *             not saved or unreadable.
+         *         running_volume_km: Usual running distance per week, computed from the runs
+         *             recorded; None without a week of recorded runs.
+         */
+        ProfileSection: {
+            /** Missing */
+            missing: components["schemas"]["MissingValue"][];
+            /** Unreadable Values */
+            unreadable_values: components["schemas"]["ProfileValue"][];
+            /** Unreadable Files */
+            unreadable_files: string[];
+            /** Sports */
+            sports: components["schemas"]["SportProfile"][];
+            /** Running Volume Km */
+            running_volume_km: number | null;
+        };
+        /**
          * ProfileValue
          * @description A value of the profile the coach reads, which may be missing.
          * @enum {string}
          */
-        ProfileValue: "weight" | "weight_set_on" | "tested_on" | "max_heart_rate" | "resting_heart_rate" | "lactate_threshold_heart_rate" | "threshold_power" | "maximal_aerobic_speed" | "threshold_power_tested_on" | "maximal_aerobic_speed_tested_on" | "races" | "constraints";
+        ProfileValue: "weight" | "weight_set_on" | "tested_on" | "max_heart_rate" | "resting_heart_rate" | "lactate_threshold_heart_rate" | "threshold_power" | "maximal_aerobic_speed" | "threshold_power_tested_on" | "maximal_aerobic_speed_tested_on" | "sports" | "running_volume" | "races" | "constraints";
         /**
          * Proposal
          * @description The outcome of proposing a week.
@@ -3122,6 +3173,43 @@ export interface components {
          * @enum {string}
          */
         SportFamily: "running" | "hiking" | "cycling" | "strength" | "swimming" | "other";
+        /**
+         * SportLevel
+         * @description How experienced the athlete is in a goal sport.
+         * @enum {string}
+         */
+        SportLevel: "beginner" | "intermediate" | "advanced";
+        /**
+         * SportProfile
+         * @description One sport, its role, and the athlete's level when it is a goal.
+         *
+         *     Attributes:
+         *         sport: The sport.
+         *         role: Its role in the season.
+         *         level: The athlete's level, given for a goal sport and only for one.
+         */
+        SportProfile: {
+            sport: components["schemas"]["Sport"];
+            role: components["schemas"]["SportRole"];
+            level: components["schemas"]["SportLevel"] | null;
+        };
+        /**
+         * SportRole
+         * @description What a sport is in the athlete's season.
+         * @enum {string}
+         */
+        SportRole: "goal" | "cross_training" | "fixed_commitment" | "social" | "not_practised";
+        /**
+         * SportsEdit
+         * @description The sports of the Profile section, as the athlete saves them.
+         *
+         *     Attributes:
+         *         sports: Each sport said, once.
+         */
+        SportsEdit: {
+            /** Sports */
+            sports: components["schemas"]["SportProfile"][];
+        };
         /**
          * Status
          * @description State of the server.
@@ -5210,6 +5298,66 @@ export interface operations {
                 };
             };
             /** @description A commitment, a day's availability, a facility or a preferred day is missing, cannot be true, or contradicts another */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The server cannot read or write its files, or failed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Another write held the lock too long: try again */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    save_sports_section: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SportsEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AthleteProfile"];
+                };
+            };
+            /** @description A file of the section cannot be read */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A sport is listed twice, or its level does not match its role */
             422: {
                 headers: {
                     [name: string]: unknown;

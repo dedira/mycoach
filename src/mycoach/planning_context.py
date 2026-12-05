@@ -6,8 +6,9 @@ commitments or races.
 
 import datetime as dt
 
-from pydantic import BaseModel, ConfigDict, JsonValue
+from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
+from mycoach.athlete_sports import SportProfile
 from mycoach.constraints import CommitmentKind, Slot
 from mycoach.days import Weekday
 from mycoach.facts import Intensity, Sport
@@ -184,6 +185,18 @@ class HeartRateContext(BaseModel):
     lactate_threshold_bpm: int | None
 
 
+def _is_not_said(value: object) -> bool:
+    """Tell whether a value of the context was not said, and is left out of what the model reads.
+
+    Args:
+        value: The value.
+
+    Returns:
+        True when it is None.
+    """
+    return value is None
+
+
 class PlanningContext(BaseModel):
     """Everything the model may use to plan the week.
 
@@ -197,6 +210,8 @@ class PlanningContext(BaseModel):
         heart_rate: The athlete's heart rate references, None when not recorded.
         rules: The rules the proposal is checked against.
         knowledge: Decision rules of the knowledge cards.
+        sports: Each sport the athlete said, with its role in the season and the level
+            in a goal sport; None, and left out of what the model reads, when not said.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -209,3 +224,6 @@ class PlanningContext(BaseModel):
     heart_rate: HeartRateContext | None
     rules: RulesContext
     knowledge: list[CardRules]
+    sports: list[SportProfile] | None = Field(
+        default=None, exclude_if=lambda sports: sports is None
+    )

@@ -18,6 +18,8 @@ import {
   INTENSITY_NAMES,
   PEAK_PRIORITY,
   SLOT_NAMES,
+  SPORT_LEVEL_NAMES,
+  SPORT_ROLE_NAMES,
   VALUE_NAMES,
 } from "./labels";
 
@@ -26,6 +28,7 @@ type SectionReading = Pick<
   components["schemas"]["MorphologySection"],
   "missing" | "unreadable_values" | "unreadable_files"
 >;
+type AthleteSection = components["schemas"]["ProfileSection"];
 type MorphologySection = components["schemas"]["MorphologySection"];
 type PerformanceSection = components["schemas"]["PerformanceSection"];
 type GoalsSection = components["schemas"]["GoalsSection"];
@@ -174,6 +177,43 @@ export function Morphology({ section }: { readonly section: MorphologySection })
           {
             label: "Set on",
             value: section.weight_set_on === null ? null : formatDay(section.weight_set_on),
+          },
+        ]}
+      />
+      <Shortfalls reading={section} />
+    </>
+  );
+}
+
+/**
+ * Show the Profile section: each sport with its role, and the usual running volume.
+ *
+ * @param props - The section.
+ * @param props.section - As the API gives it.
+ * @returns The content.
+ */
+export function AthleteSports({ section }: { readonly section: AthleteSection }) {
+  return (
+    <>
+      {section.sports.length > 0 && (
+        <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-sm">
+          {section.sports.map((entry) => (
+            <li key={entry.sport}>
+              <span className="font-medium">{SPORT_NAMES[entry.sport]}</span>
+              {`: ${SPORT_ROLE_NAMES[entry.role]}`}
+              {entry.level === null ? "" : `, ${SPORT_LEVEL_NAMES[entry.level]}`}
+            </li>
+          ))}
+        </ul>
+      )}
+      <Fields
+        fields={[
+          {
+            label: "Usual running volume",
+            value:
+              section.running_volume_km === null
+                ? null
+                : `${formatKilometres(section.running_volume_km)} a week, computed from the recorded runs`,
           },
         ]}
       />

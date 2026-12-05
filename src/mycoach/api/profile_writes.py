@@ -5,6 +5,7 @@ coach now reads. Saving the Morphology section asks for no replanning: no comput
 the plan reads the weight. Saving the Performance section asks for one of the rest of
 the week when it has a plan: the efforts and the references the plan is built on changed.
 Saving the Goals section asks for one too: the season the week belongs to changed.
+Saving the sports of the Profile section asks for one: what the week aims at changed.
 Saving the Constraints and availability section does as well: the days and the time
 the week is planned in changed.
 """
@@ -24,7 +25,9 @@ from mycoach.application.profile_writes import (
     save_performance,
 )
 from mycoach.application.replan_on_save import replan_when_planned
+from mycoach.application.sports_writes import save_sports
 from mycoach.athlete_profile import AthleteProfile
+from mycoach.athlete_sports import SportsEdit
 from mycoach.constraints_edit import ConstraintsEdit
 from mycoach.goals_edit import GoalsEdit
 from mycoach.profile_edits import MorphologyEdit, PerformanceEdit
@@ -75,6 +78,17 @@ CONSTRAINTS_ERRORS = problems(
 )
 """Error answers of saving the Constraints and availability section."""
 
+SPORTS_ERRORS = problems(
+    UNREADABLE_FILE,
+    (
+        HTTPStatus.UNPROCESSABLE_ENTITY,
+        "A sport is listed twice, or its level does not match its role",
+    ),
+    BUSY,
+    FAILED,
+)
+"""Error answers of saving the sports of the Profile section."""
+
 
 def profile_write_routes() -> APIRouter:
     """Build the routes saving a section of the profile.
@@ -110,6 +124,13 @@ def profile_write_routes() -> APIRouter:
         methods=["PUT"],
         response_model=AthleteProfile,
         responses=CONSTRAINTS_ERRORS,
+    )
+    router.add_api_route(
+        "/profile/sports",
+        save_sports_section,
+        methods=["PUT"],
+        response_model=AthleteProfile,
+        responses=SPORTS_ERRORS,
     )
     return router
 
@@ -168,4 +189,19 @@ def save_constraints_section(edit: ConstraintsEdit, request: Request) -> Athlete
     """
     return replan_when_planned(
         partial(save_constraints, edit), partial(start_follow_up_replan, runner_of(request))
+    )
+
+
+def save_sports_section(edit: SportsEdit, request: Request) -> AthleteProfile:
+    """Save the athlete's sports, each with its role and level, then replan the week.
+
+    Args:
+        edit: The sports of the Profile section as the athlete saves them.
+        request: The request, for the application's jobs.
+
+    Returns:
+        The profile, read again.
+    """
+    return replan_when_planned(
+        partial(save_sports, edit), partial(start_follow_up_replan, runner_of(request))
     )

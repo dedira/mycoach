@@ -136,6 +136,7 @@ def _whole() -> PlanningContext:
         SPIKE,
         HISTORY,
         [],
+        None,
     )
 
 

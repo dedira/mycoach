@@ -135,6 +135,7 @@ def _context() -> PlanningContext:
         SPIKE,
         HISTORY,
         planning_knowledge(ROOT / "knowledge"),
+        None,
     )
 
 
@@ -314,6 +315,7 @@ def test_the_model_is_told_whether_a_recent_effort_was_given_or_estimated() -> N
         SPIKE,
         HISTORY,
         planning_knowledge(ROOT / "knowledge"),
+        None,
     )
 
     assert [(s.effort, s.effort_source) for s in context.recent_sessions] == [

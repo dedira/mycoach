@@ -24,6 +24,7 @@ from mycoach.profile_reading import (
     not_written,
     unreadable_names,
 )
+from mycoach.profile_sports import ProfileSection
 from mycoach.profile_value import ProfileValue
 from mycoach.races import TargetRace, TargetRaces
 from mycoach.training_zones import TrainingZonesSection
@@ -72,12 +73,13 @@ class ConstraintsSection(SectionReading):
 
 
 class AthleteProfile(BaseModel):
-    """The five sections of the profile that hold values the coach reads or computes.
+    """The six sections of the profile that hold values the coach reads or computes.
 
-    The web app shows the other three itself: Profile, Health and Interaction
-    preferences hold nothing the coach reads yet.
+    The web app shows the other two itself: Health and Interaction preferences hold
+    nothing the coach reads yet.
 
     Attributes:
+        profile: The sports practised and the usual running volume.
         morphology: Body measurements.
         performance: Performance references.
         training_zones: Training zones computed from the performance references.
@@ -87,6 +89,7 @@ class AthleteProfile(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
+    profile: ProfileSection
     morphology: MorphologySection
     performance: PerformanceSection
     training_zones: TrainingZonesSection

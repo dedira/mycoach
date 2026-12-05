@@ -20,6 +20,7 @@ from pydantic import (
     ValidationError,
 )
 
+from mycoach.athlete_sports import AthleteSports
 from mycoach.constraints import AthleteConstraints, Slot
 from mycoach.days import WEEKDAY_ORDER, Weekday
 from mycoach.facts import Intensity, Sport
@@ -210,6 +211,7 @@ def build_context(
     spike: RunningSessionSpike,
     history: History,
     knowledge: Sequence[CardRules],
+    sports: AthleteSports | None,
 ) -> PlanningContext:
     """Gather what the model may use, computed by code.
 
@@ -226,6 +228,7 @@ def build_context(
         spike: The run spike rule.
         history: Hard sessions, runs and history coverage before the week.
         knowledge: Decision rules of the knowledge cards.
+        sports: The sports the athlete said, None when not saved.
 
     Returns:
         The context.
@@ -309,6 +312,7 @@ def build_context(
             aerobic_axis_top_zone=rules.axis.aerobic_top_zone,
         ),
         knowledge=list(knowledge),
+        sports=None if sports is None else sports.sports,
     )
 
 

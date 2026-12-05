@@ -16,5 +16,7 @@ class ProfileValue(StrEnum):
     MAXIMAL_AEROBIC_SPEED = "maximal_aerobic_speed"
     THRESHOLD_POWER_TESTED_ON = "threshold_power_tested_on"
     MAXIMAL_AEROBIC_SPEED_TESTED_ON = "maximal_aerobic_speed_tested_on"
+    SPORTS = "sports"
+    RUNNING_VOLUME = "running_volume"
     RACES = "races"
     CONSTRAINTS = "constraints"

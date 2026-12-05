@@ -48,6 +48,14 @@ VALUE_USES: Mapping[ProfileValue, str] = {
     ),
     ProfileValue.THRESHOLD_POWER_TESTED_ON: "Says how recent the threshold power is.",
     ProfileValue.MAXIMAL_AEROBIC_SPEED_TESTED_ON: "Says how recent the maximal aerobic speed is.",
+    ProfileValue.SPORTS: (
+        "Tells the coach which sports the season aims at, which complete them and which "
+        "are left out, and the athlete's level in each goal sport."
+    ),
+    ProfileValue.RUNNING_VOLUME: (
+        "Caps the running distance of each week. It is computed from the runs recorded "
+        "over the last four weeks, once a week of runs is recorded."
+    ),
     ProfileValue.RACES: "The phases of the season and each week are planned around the A races.",
     ProfileValue.CONSTRAINTS: (
         "Each week is planned around the commitments and the time available each day."

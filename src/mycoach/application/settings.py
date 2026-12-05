@@ -48,6 +48,12 @@ CONSTRAINTS_ENV = "MYCOACH_CONSTRAINTS"
 DEFAULT_CONSTRAINTS = Path("private/constraints.json")
 """Constraints file used when the environment variable is not set."""
 
+SPORTS_ENV = "MYCOACH_SPORTS"
+"""Environment variable overriding the athlete's sports file."""
+
+DEFAULT_SPORTS = Path("private/sports.json")
+"""Sports file used when the environment variable is not set."""
+
 API_HOST_ENV = "MYCOACH_API_HOST"
 """Environment variable overriding the interface the API server binds."""
 
@@ -234,3 +240,12 @@ def web_directory() -> Path:
             f"{directory} holds no {WEB_ENTRY_PAGE}: build the web app with mise run web:build"
         )
     return directory
+
+
+def sports_path() -> Path:
+    """Locate the athlete's sports file.
+
+    Returns:
+        The file named by `SPORTS_ENV`, or `DEFAULT_SPORTS`.
+    """
+    return _path(SPORTS_ENV, DEFAULT_SPORTS)
