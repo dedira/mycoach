@@ -39,12 +39,6 @@ const DONE: BriefSession["state"] = "done";
 const SKIPPED: BriefSession["state"] = "skipped";
 
 /**
- * The words the chat starts with when the athlete does something else today, in English,
- * the language of the tests.
- */
-export const INSTEAD_WORDS = TODAY_MESSAGES.en.insteadWords;
-
-/**
  * Show the brief of the day.
  *
  * @returns The card.
