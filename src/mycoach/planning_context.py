@@ -9,6 +9,7 @@ import datetime as dt
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
 from mycoach.athlete_health import RiskArea
+from mycoach.athlete_interaction import InteractionEdit
 from mycoach.athlete_sports import SportProfile
 from mycoach.constraints import CommitmentKind, Slot
 from mycoach.days import Weekday
@@ -216,6 +217,8 @@ class PlanningContext(BaseModel):
         risk_areas: Each body area at risk the athlete recorded, with its history, its
             status and its last episode; None, and left out of what the model reads,
             when not said.
+        interaction: How the athlete likes the coach to talk to them, also said in the
+            system message; None, and left out of what the model reads, when not said.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -230,3 +233,4 @@ class PlanningContext(BaseModel):
     knowledge: list[CardRules]
     sports: list[SportProfile] | None = Field(default=None, exclude_if=_is_not_said)
     risk_areas: list[RiskArea] | None = Field(default=None, exclude_if=_is_not_said)
+    interaction: InteractionEdit | None = Field(default=None, exclude_if=_is_not_said)

@@ -56,7 +56,7 @@ describe("ProfileScreen", () => {
     ).toBeVisible();
     expect(
       within(screen.getByRole("region", { name: "Interaction preferences" })).getByText(
-        "Nothing the coach reads is recorded here yet.",
+        "always given",
       ),
     ).toBeVisible();
   });

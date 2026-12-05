@@ -96,6 +96,9 @@ export const PROFILE_SPORTS_PATH = "/api/v1/profile/sports";
 /** Saves the Health section of the profile. */
 export const PROFILE_HEALTH_PATH = "/api/v1/profile/health";
 
+/** Saves the Interaction preferences section of the profile. */
+export const PROFILE_INTERACTION_PATH = "/api/v1/profile/interaction";
+
 /** Saves the Constraints and availability section of the profile. */
 export const PROFILE_CONSTRAINTS_PATH = "/api/v1/profile/constraints";
 

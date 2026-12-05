@@ -15,6 +15,7 @@ from mycoach.application.settings import (
     constraints_path,
     health_path,
     heart_rate_path,
+    interaction_path,
     races_path,
     references_path,
     rules_directory,
@@ -22,6 +23,7 @@ from mycoach.application.settings import (
 )
 from mycoach.application.training import recorded_activities
 from mycoach.athlete_health import AthleteHealth
+from mycoach.athlete_interaction import AthleteInteraction
 from mycoach.athlete_profile import (
     AthleteProfile,
     constraints_section,
@@ -34,6 +36,7 @@ from mycoach.errors import MyCoachError
 from mycoach.heart_rate import HeartRateProfile
 from mycoach.planning_rules import PlanningRules
 from mycoach.profile_health import health_section
+from mycoach.profile_interaction import interaction_section
 from mycoach.profile_performance import performance_section
 from mycoach.profile_reading import JsonObject, StoredFile
 from mycoach.profile_sports import ProfileSection, profile_section, usual_running_km
@@ -72,6 +75,7 @@ def athlete_profile() -> AthleteProfile:
         goals=goals_section(_stored(races_path(), TargetRaces)),
         constraints=constraints_section(_stored(constraints_path(), AthleteConstraints)),
         health=health_section(_stored(health_path(), AthleteHealth)),
+        interaction=interaction_section(_stored(interaction_path(), AthleteInteraction)),
     )
 
 

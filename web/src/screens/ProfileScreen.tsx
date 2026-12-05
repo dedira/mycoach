@@ -9,7 +9,6 @@ import {
   Constraints,
   Goals,
   Morphology,
-  NothingRecorded,
   Performance,
   ProfileSection,
 } from "@/profile/ProfileSections";
@@ -20,6 +19,8 @@ import { ConstraintsForm } from "@/profile/ConstraintsForm";
 import { GoalsForm } from "@/profile/GoalsForm";
 import { Health } from "@/profile/Health";
 import { HealthForm } from "@/profile/HealthForm";
+import { Interaction } from "@/profile/Interaction";
+import { InteractionForm } from "@/profile/InteractionForm";
 import { PerformanceForm } from "@/profile/PerformanceForm";
 import { SportsForm } from "@/profile/SportsForm";
 
@@ -76,9 +77,11 @@ export function ProfileScreen() {
             view={<Health section={data.health} />}
             form={(close) => <HealthForm section={data.health} onClose={close} />}
           />
-          <ProfileSection title="Interaction preferences">
-            <NothingRecorded />
-          </ProfileSection>
+          <EditableSection
+            title="Interaction preferences"
+            view={<Interaction section={data.interaction} />}
+            form={(close) => <InteractionForm section={data.interaction} onClose={close} />}
+          />
         </>
       )}
     </div>

@@ -96,6 +96,12 @@ SAVED_HEALTH: dict[str, Any] = {
 }
 """The Health section as the invented athlete saves it on Wednesday."""
 
+AFTER_INTERACTION_RECORDINGS_FILE = FIXTURES_DIR / "mistral" / "replanning_after_interaction.json"
+"""Recorded pairs of the replanning asked after the Interaction preferences are saved."""
+
+SAVED_INTERACTION: dict[str, Any] = {"answer_length": "detailed", "rationale": "always"}
+"""The Interaction preferences section as the invented athlete saves it on Wednesday."""
+
 SATURDAY_OFF_MESSAGE = "slept badly, RPE 7 on yesterday's intervals, and I can't train on Saturday"
 """Message saying Saturday is unavailable, whose extraction is recorded."""
 
@@ -307,6 +313,7 @@ def load_replanning_recordings() -> list[dict[str, Any]]:
         AFTER_SATURDAY_SHORTENED_RECORDINGS_FILE,
         AFTER_SPORTS_RECORDINGS_FILE,
         AFTER_HEALTH_RECORDINGS_FILE,
+        AFTER_INTERACTION_RECORDINGS_FILE,
     ):
         recordings += json.loads(path.read_text(encoding="utf-8"))
     return recordings

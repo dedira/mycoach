@@ -21,3 +21,4 @@ class ProfileValue(StrEnum):
     RACES = "races"
     CONSTRAINTS = "constraints"
     HEALTH = "health"
+    INTERACTION = "interaction"

@@ -877,6 +877,12 @@ export function athleteProfile(changes: Partial<AthleteProfile> = {}): AthletePr
       unreadable_values: [],
       unreadable_files: [],
     },
+    interaction: {
+      preferences: { answer_length: "short", rationale: "always" },
+      missing: [],
+      unreadable_values: [],
+      unreadable_files: [],
+    },
     ...changes,
   };
 }

@@ -60,6 +60,12 @@ HEALTH_ENV = "MYCOACH_HEALTH"
 DEFAULT_HEALTH = Path("private/health.json")
 """Health file used when the environment variable is not set."""
 
+INTERACTION_ENV = "MYCOACH_INTERACTION"
+"""Environment variable overriding the athlete's interaction file."""
+
+DEFAULT_INTERACTION = Path("private/interaction.json")
+"""Interaction file used when the environment variable is not set."""
+
 API_HOST_ENV = "MYCOACH_API_HOST"
 """Environment variable overriding the interface the API server binds."""
 
@@ -264,3 +270,12 @@ def health_path() -> Path:
         The file named by `HEALTH_ENV`, or `DEFAULT_HEALTH`.
     """
     return _path(HEALTH_ENV, DEFAULT_HEALTH)
+
+
+def interaction_path() -> Path:
+    """Locate the athlete's interaction file.
+
+    Returns:
+        The file named by `INTERACTION_ENV`, or `DEFAULT_INTERACTION`.
+    """
+    return _path(INTERACTION_ENV, DEFAULT_INTERACTION)

@@ -237,7 +237,8 @@ def sections_in_order(page: Page) -> None:
 def sections_show_values(page: Page) -> None:
     """The stored values show in their sections, and the sections without any say so.
 
-    The invented athlete recorded no body area at risk, so Health says it is missing.
+    The invented athlete recorded no body area at risk and no interaction preference, so
+    Health and Interaction preferences say they are missing.
 
     Args:
         page: The athlete's browser tab.
@@ -253,11 +254,10 @@ def sections_show_values(page: Page) -> None:
     expect(main.get_by_role("region", name="Goals").get_by_text(RACE_NAME)).to_be_visible()
     constraints = main.get_by_role("region", name="Constraints and availability")
     expect(constraints.get_by_role("heading", name="Availability", exact=True)).to_be_visible()
-    nothing = re.compile("^Nothing the coach reads is recorded here yet\\.$")
     health = main.get_by_role("region", name="Health")
     expect(health.get_by_text("Body areas at risk: missing.")).to_be_visible()
     preferences = main.get_by_role("region", name="Interaction preferences")
-    expect(preferences.get_by_text(nothing)).to_be_visible()
+    expect(preferences.get_by_text("Answer length and reasons: missing.")).to_be_visible()
 
 
 @then("the Performance section says the resting heart rate is missing and what it is used for")
