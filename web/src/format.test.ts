@@ -27,8 +27,12 @@ describe("formatShortDay", () => {
 
 describe("formatDay", () => {
   it("writes the weekday and the date, in the athlete's calendar", () => {
-    expect(formatDay("2026-11-26")).toBe("Thursday 26 November");
-    expect(formatDay("0050-01-01")).toContain("1 January");
+    expect(formatDay("2026-11-26", new Date(2026, 11, 4))).toBe("Thursday 26 November");
+  });
+
+  it("writes the year of a day of another year", () => {
+    expect(formatDay("2025-11-26", new Date(2026, 0, 2))).toBe("Wednesday, 26 November 2025");
+    expect(formatDay("0050-01-01")).toContain("1 January 50");
   });
 
   it("refuses what is not a day", () => {

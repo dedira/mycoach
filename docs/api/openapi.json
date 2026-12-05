@@ -5405,18 +5405,6 @@
             "type": "array",
             "title": "Unreadable Files"
           },
-          "tested_on": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Tested On"
-          },
           "max_heart_rate_bpm": {
             "anyOf": [
               {
@@ -5548,7 +5536,6 @@
           "missing",
           "unreadable_values",
           "unreadable_files",
-          "tested_on",
           "max_heart_rate_bpm",
           "max_heart_rate_tested_on",
           "resting_heart_rate_bpm",
@@ -5562,7 +5549,7 @@
           "maximal_aerobic_speed_tested_on"
         ],
         "title": "PerformanceSection",
-        "description": "The athlete's performance references.\n\nAttributes:\n    tested_on: One date for all the tests, from training references not yet saved\n        from the section; None when not written or not readable.\n    max_heart_rate_bpm: Maximal heart rate.\n    max_heart_rate_tested_on: The day it was tested.\n    resting_heart_rate_bpm: Resting heart rate.\n    resting_heart_rate_tested_on: The day it was measured.\n    lactate_threshold_bpm: Heart rate at the lactate threshold.\n    lactate_threshold_tested_on: The day it was tested.\n    coefficient_set: Banister coefficient set of the heart rate impulse.\n    threshold_power_w: Functional threshold power, in watts.\n    threshold_power_tested_on: The day it was tested.\n    maximal_aerobic_speed_kmh: Maximal aerobic speed, in kilometres per hour.\n    maximal_aerobic_speed_tested_on: The day it was tested."
+        "description": "The athlete's performance references.\n\nAttributes:\n    max_heart_rate_bpm: Maximal heart rate.\n    max_heart_rate_tested_on: The day it was tested.\n    resting_heart_rate_bpm: Resting heart rate.\n    resting_heart_rate_tested_on: The day it was measured.\n    lactate_threshold_bpm: Heart rate at the lactate threshold.\n    lactate_threshold_tested_on: The day it was tested.\n    coefficient_set: Banister coefficient set of the heart rate impulse.\n    threshold_power_w: Functional threshold power, in watts.\n    threshold_power_tested_on: The day it was tested; the one date of all the tests\n        when it has no day of its own.\n    maximal_aerobic_speed_kmh: Maximal aerobic speed, in kilometres per hour.\n    maximal_aerobic_speed_tested_on: The day it was tested; the one date of all the\n        tests when it has no day of its own."
       },
       "PhaseKind": {
         "type": "string",

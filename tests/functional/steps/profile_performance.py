@@ -7,6 +7,7 @@ form sends it, over their own invented athletes.
 
 import datetime as dt
 import re
+from dataclasses import dataclass, field
 from http import HTTPStatus
 from pathlib import Path
 from typing import Any
@@ -26,7 +27,9 @@ from tests.functional.steps.profile import (
     store_profile,
 )
 
-BUILT_SCENARIOS = frozenset({"AC-1107", "AC-1108", "AC-1109", "AC-1121", "AC-125"})
+BUILT_SCENARIOS = frozenset(
+    {"AC-1107", "AC-1108", "AC-1109", "AC-1121", "AC-1127", "AC-1128", "AC-125"}
+)
 """Scenarios whose behaviour is fully built and verified here."""
 
 PERFORMANCE_PATH = "/profile/performance"
@@ -55,13 +58,23 @@ PAST_REFERENCES = {**ZONE_REFERENCES, "tested_on": "2025-12-01"}
 day the scenario runs, as the form never saves a test day after today."""
 
 TESTED_DAYS = {
-    "190 bpm": "Sunday 12 October",
-    "50 bpm": "Saturday 1 November",
-    "170 bpm": "Monday 13 October",
-    "230 W": "Sunday 2 November",
-    "16.0 km/h": "Saturday 20 September",
+    "190 bpm": "Sunday, 12 October 2025",
+    "50 bpm": "Saturday, 1 November 2025",
+    "170 bpm": "Monday, 13 October 2025",
+    "230 W": "Sunday, 2 November 2025",
+    "16.0 km/h": "Saturday, 20 September 2025",
 }
-"""Each reference the page shows, with how it writes the day it was tested."""
+"""Each reference the page shows, with how it writes the day it was tested, a day of a year
+before the one the scenario runs in."""
+
+RECORDED_POWER = "230 W"
+"""How the page writes the recorded threshold power."""
+
+SAVED_POWER = "250 W"
+"""How the page writes the threshold power the athlete saves, tested the same day."""
+
+SECTION_FILES = ("heart_rate.json", "training-references.json")
+"""The files the Performance section writes, in the test's folder."""
 
 POWER_ZONES_AT_250_W = {
     "1 Recovery": "up to 138 W",
@@ -69,6 +82,29 @@ POWER_ZONES_AT_250_W = {
     "6 Anaerobic": "above 300 W",
 }
 """Power ranges of some zones from a threshold power of 250 watts, worked out by hand."""
+
+
+@dataclass
+class RefusedSave:
+    """A save sent to the API, with the files of the section before it.
+
+    Attributes:
+        before: Each file of the section, by name, as it was before the save.
+        answer: The status and the body the API answered.
+    """
+
+    before: dict[str, bytes] = field(default_factory=dict)
+    answer: Any = None
+
+
+@pytest.fixture
+def refused_save() -> RefusedSave:
+    """Share one save between the steps of a scenario.
+
+    Returns:
+        An empty save.
+    """
+    return RefusedSave()
 
 
 def _performance(page: Page) -> Any:
@@ -81,6 +117,19 @@ def _performance(page: Page) -> Any:
         The section.
     """
     return page.get_by_role("region", name="Performance")
+
+
+def _dated_as_recorded(page: Page, days: dict[str, str]) -> None:
+    """Each reference shows beside the day it was tested, on its own line.
+
+    Args:
+        page: The athlete's browser tab.
+        days: Each reference as the page writes it, with the day it was tested.
+    """
+    section = _performance(page)
+    for value, day in days.items():
+        line = section.get_by_role("definition").filter(has_text=re.compile(f"^{value}, "))
+        expect(line).to_have_text(f"{value}, tested {day}")
 
 
 def _sets(page: Page, profile_view: str, label: str, value: int) -> None:
@@ -182,7 +231,9 @@ def sets_resting_heart_rate(page: Page, profile_view: str, bpm: int) -> None:
     )
 )
 def saves_threshold_power(load_dir: Path, load_run: LoadRun, product: Product, watts: int) -> None:
-    """Save the section as the form sends it: what the page shows, the power changed today.
+    """Save the section as the form sends it: what the page shows, the power tested today.
+
+    A heart rate recorded without its day is dated today, as the athlete would type it.
 
     Then the load is read again.
 
@@ -195,8 +246,14 @@ def saves_threshold_power(load_dir: Path, load_run: LoadRun, product: Product, w
     shown = product.get("/profile")["performance"]
     today = f"{dt.datetime.now().astimezone().date():%Y-%m-%d}"
     body = {
-        "max_heart_rate": {"bpm": shown["max_heart_rate_bpm"], "tested_on": today},
-        "resting_heart_rate": {"bpm": shown["resting_heart_rate_bpm"], "tested_on": today},
+        "max_heart_rate": {
+            "bpm": shown["max_heart_rate_bpm"],
+            "tested_on": shown["max_heart_rate_tested_on"] or today,
+        },
+        "resting_heart_rate": {
+            "bpm": shown["resting_heart_rate_bpm"],
+            "tested_on": shown["resting_heart_rate_tested_on"] or today,
+        },
         "lactate_threshold_heart_rate": None,
         "coefficient_set": shown["coefficient_set"],
         "threshold_power": {"watts": watts, "tested_on": today},
@@ -206,6 +263,41 @@ def saves_threshold_power(load_dir: Path, load_run: LoadRun, product: Product, w
     assert saved.status_code == HTTPStatus.OK, saved.text
     assert saved.json()["performance"]["threshold_power_w"] == watts
     compute(load_dir, load_run, product)
+
+
+@when("the Performance section is saved with the threshold power tested tomorrow")
+def saves_tested_tomorrow(tmp_path: Path, product: Product, refused_save: RefusedSave) -> None:
+    """Send the section as recorded, the threshold power dated the day after today.
+
+    The browser's date field stops such a day, so it is sent to the API, as any client
+    could send it.
+
+    Args:
+        tmp_path: Temporary directory of the test.
+        product: The product's API.
+        refused_save: Holds the files before the save and the answer.
+    """
+    tomorrow = dt.datetime.now().astimezone().date() + dt.timedelta(days=1)
+    beats = DATED_HEART_RATE
+    body = {
+        "max_heart_rate": {"bpm": beats["max_bpm"], "tested_on": beats["max_bpm_tested_on"]},
+        "resting_heart_rate": {
+            "bpm": beats["resting_bpm"],
+            "tested_on": beats["resting_bpm_tested_on"],
+        },
+        "lactate_threshold_heart_rate": {
+            "bpm": beats["lactate_threshold_bpm"],
+            "tested_on": beats["lactate_threshold_bpm_tested_on"],
+        },
+        "coefficient_set": beats["coefficient_set"],
+        "threshold_power": {"watts": 250, "tested_on": f"{tomorrow:%Y-%m-%d}"},
+        "maximal_aerobic_speed": {
+            "kmh": DATED_REFERENCES["vma_kmh"],
+            "tested_on": DATED_REFERENCES["vma_tested_on"],
+        },
+    }
+    refused_save.before = {name: (tmp_path / name).read_bytes() for name in SECTION_FILES}
+    refused_save.answer = product.client.put(f"{API_PREFIX}{PERFORMANCE_PATH}", json=body)
 
 
 @when("the athlete saves a new threshold power from the Performance section")
@@ -264,7 +356,30 @@ def each_reference_dated(page: Page) -> None:
     Args:
         page: The athlete's browser tab.
     """
-    section = _performance(page)
-    for value, day in TESTED_DAYS.items():
-        line = section.get_by_role("definition").filter(has_text=re.compile(f"^{value}, "))
-        expect(line).to_have_text(f"{value}, tested {day}")
+    _dated_as_recorded(page, TESTED_DAYS)
+
+
+@then("each reference of the Performance section keeps the day it was tested")
+def each_day_kept(page: Page) -> None:
+    """The page read again dates every reference as before the save.
+
+    Args:
+        page: The athlete's browser tab.
+    """
+    kept = {value: day for value, day in TESTED_DAYS.items() if value != RECORDED_POWER}
+    _dated_as_recorded(page, {**kept, SAVED_POWER: TESTED_DAYS[RECORDED_POWER]})
+
+
+@then("the save is refused naming the threshold power, and no file of the section changes")
+def tested_tomorrow_refused(tmp_path: Path, refused_save: RefusedSave) -> None:
+    """The API answers 422 naming the reference; both files hold what they held.
+
+    Args:
+        tmp_path: Temporary directory of the test.
+        refused_save: Holds the files before the save and the answer.
+    """
+    answer = refused_save.answer
+    assert answer.status_code == HTTPStatus.UNPROCESSABLE_ENTITY, answer.text
+    assert "threshold_power" in answer.json()["detail"]
+    after = {name: (tmp_path / name).read_bytes() for name in SECTION_FILES}
+    assert after == refused_save.before

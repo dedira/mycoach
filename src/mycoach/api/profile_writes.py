@@ -23,11 +23,8 @@ from mycoach.application.constraints_writes import save_constraints
 from mycoach.application.health_writes import save_health
 from mycoach.application.interaction_writes import save_interaction
 from mycoach.application.jobs import start_follow_up_replan
-from mycoach.application.profile_writes import (
-    save_goals,
-    save_morphology,
-    save_performance,
-)
+from mycoach.application.performance_writes import save_performance
+from mycoach.application.profile_writes import save_goals, save_morphology
 from mycoach.application.replan_on_save import replan_when_planned
 from mycoach.application.sports_writes import save_sports
 from mycoach.athlete_health import HealthEdit

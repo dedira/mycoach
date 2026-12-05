@@ -31,7 +31,7 @@ SHADOW = "element => getComputedStyle(element).boxShadow"
 NO_SHADOW = "none"
 """The computed shadow of an element without outline."""
 
-RIDE_EFFORT = re.compile(r", Friday .*(Rate|Change) it$")
+RIDE_EFFORT = re.compile(r", Friday,? .*(Rate|Change) it$")
 """Name of the ride's effort button, which finds its row in the activities table."""
 
 

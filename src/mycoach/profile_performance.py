@@ -61,8 +61,6 @@ class PerformanceSection(SectionReading):
     """The athlete's performance references.
 
     Attributes:
-        tested_on: One date for all the tests, from training references not yet saved
-            from the section; None when not written or not readable.
         max_heart_rate_bpm: Maximal heart rate.
         max_heart_rate_tested_on: The day it was tested.
         resting_heart_rate_bpm: Resting heart rate.
@@ -71,12 +69,13 @@ class PerformanceSection(SectionReading):
         lactate_threshold_tested_on: The day it was tested.
         coefficient_set: Banister coefficient set of the heart rate impulse.
         threshold_power_w: Functional threshold power, in watts.
-        threshold_power_tested_on: The day it was tested.
+        threshold_power_tested_on: The day it was tested; the one date of all the tests
+            when it has no day of its own.
         maximal_aerobic_speed_kmh: Maximal aerobic speed, in kilometres per hour.
-        maximal_aerobic_speed_tested_on: The day it was tested.
+        maximal_aerobic_speed_tested_on: The day it was tested; the one date of all the
+            tests when it has no day of its own.
     """
 
-    tested_on: dt.date | None
     max_heart_rate_bpm: int | None
     max_heart_rate_tested_on: dt.date | None
     resting_heart_rate_bpm: int | None
@@ -121,7 +120,6 @@ def performance_section(
         ProfileValue.TESTED_ON: tested_on.is_unreadable,
     }
     return PerformanceSection(
-        tested_on=tested_on.value,
         max_heart_rate_bpm=None if beats is None else beats.max_bpm,
         max_heart_rate_tested_on=None if beats is None else beats.max_bpm_tested_on,
         resting_heart_rate_bpm=None if beats is None else beats.resting_bpm,
@@ -132,9 +130,9 @@ def performance_section(
         ),
         coefficient_set=None if beats is None else beats.coefficient_set,
         threshold_power_w=ftp.value,
-        threshold_power_tested_on=ftp_tested_on.value,
+        threshold_power_tested_on=_own_day_or_all_tests(ftp, ftp_tested_on, tested_on),
         maximal_aerobic_speed_kmh=vma.value,
-        maximal_aerobic_speed_tested_on=vma_tested_on.value,
+        maximal_aerobic_speed_tested_on=_own_day_or_all_tests(vma, vma_tested_on, tested_on),
         missing=[
             *_heart_rate_missing(heart_rate),
             *([] if references.is_unreadable else not_written_values(written)),
@@ -142,6 +140,31 @@ def performance_section(
         unreadable_values=[value for value, is_bad in unreadable.items() if is_bad],
         unreadable_files=[*unreadable_names(heart_rate), *unreadable_names(references)],
     )
+
+
+def _own_day_or_all_tests(
+    reference: KeyReading[float], own: KeyReading[dt.date], all_tests: KeyReading[dt.date]
+) -> dt.date | None:
+    """Give the day a reference was tested, from training references maybe not yet saved.
+
+    A reference saved from the section has a day of its own. One written by hand before
+    may only have the one date of all the tests, which then is its day. A day of its own
+    that cannot be read is never replaced by that date: it is said not readable instead.
+
+    Args:
+        reference: The reference itself.
+        own: The reference's own day.
+        all_tests: The one date of all the tests.
+
+    Returns:
+        The day, None when the reference is not written, or neither day is written and
+        readable.
+    """
+    if not reference.is_written:
+        return None
+    if own.is_written:
+        return own.value
+    return all_tests.value
 
 
 def _heart_rate_missing(heart_rate: StoredFile[HeartRateProfile]) -> list[MissingValue]:

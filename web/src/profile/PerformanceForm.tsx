@@ -154,8 +154,7 @@ function edit(
 }
 
 /**
- * Edit the performance references. The threshold power and the aerobic speed recorded
- * without a day of their own start from the one day the athlete wrote for all the tests.
+ * Edit the performance references, each starting from the day the API gives it.
  *
  * @param props - What the form starts from.
  * @param props.section - The section as the API gives it.
@@ -177,13 +176,10 @@ export function PerformanceForm({
       section.lactate_threshold_bpm,
       section.lactate_threshold_tested_on,
     ),
-    threshold_power: typed(
-      section.threshold_power_w,
-      section.threshold_power_tested_on ?? section.tested_on,
-    ),
+    threshold_power: typed(section.threshold_power_w, section.threshold_power_tested_on),
     maximal_aerobic_speed: typed(
       section.maximal_aerobic_speed_kmh,
-      section.maximal_aerobic_speed_tested_on ?? section.tested_on,
+      section.maximal_aerobic_speed_tested_on,
     ),
   });
   const [coefficientSet, setCoefficientSet] = useState<CoefficientSet | typeof NO_SET>(

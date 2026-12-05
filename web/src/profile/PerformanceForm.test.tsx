@@ -148,9 +148,8 @@ describe("PerformanceForm", () => {
           athleteProfile({
             performance: {
               ...profile.performance,
-              tested_on: "2026-11-02",
               max_heart_rate_tested_on: null,
-              threshold_power_tested_on: null,
+              threshold_power_tested_on: "2026-11-02",
             },
           }),
         ),

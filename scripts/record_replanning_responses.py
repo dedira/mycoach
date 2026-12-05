@@ -38,7 +38,8 @@ from mycoach.application.constraints_writes import save_constraints
 from mycoach.application.health_writes import save_health
 from mycoach.application.interaction_writes import save_interaction
 from mycoach.application.messages import process_message, receive_message
-from mycoach.application.profile_writes import save_goals, save_performance
+from mycoach.application.performance_writes import save_performance
+from mycoach.application.profile_writes import save_goals
 from mycoach.application.replanning import replan_this_week
 from mycoach.application.restore import restore_previous_version
 from mycoach.application.sports_writes import save_sports

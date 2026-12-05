@@ -18,6 +18,14 @@ const DAY_FORMAT = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
   month: "long",
 });
 
+/** How a day of another year is written, such as "Wednesday, 26 November 2025". */
+const DAY_WITH_YEAR_FORMAT = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+});
+
 /** How a day is written in a list, such as "Thu 26 Nov". */
 const SHORT_DAY_FORMAT = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
   weekday: "short",
@@ -49,14 +57,18 @@ export function parseDay(isoDay: string): Date {
 }
 
 /**
- * Write a day the API gives as `YYYY-MM-DD`, in the athlete's calendar.
+ * Write a day the API gives as `YYYY-MM-DD`, in the athlete's calendar, with its year
+ * when it is not the current one, so a day of last year never reads as one of this year.
  *
  * @param isoDay - The day.
+ * @param today - The athlete's today, now by default.
  * @returns The day in words.
  * @throws {UnreadableRecord} When it is not a day of the calendar.
  */
-export function formatDay(isoDay: string): string {
-  return DAY_FORMAT.format(parseDay(isoDay));
+export function formatDay(isoDay: string, today: Date = new Date()): string {
+  const day = parseDay(isoDay);
+  const isThisYear = day.getFullYear() === today.getFullYear();
+  return (isThisYear ? DAY_FORMAT : DAY_WITH_YEAR_FORMAT).format(day);
 }
 
 /**
