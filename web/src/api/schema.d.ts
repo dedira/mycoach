@@ -1769,8 +1769,8 @@ export interface components {
          * @description The races the season is planned for.
          *
          *     Attributes:
-         *         races: The races, in the order the athlete wrote them; none when missing or
-         *             unreadable.
+         *         races: The races, in the order of the file, soonest first once saved from the
+         *             page; none when missing or unreadable.
          */
         GoalsSection: {
             /** Missing */

@@ -76,3 +76,28 @@ Feature: The athlete's profile
     Given the athlete's performance references are recorded, each with the day it was tested
     When the athlete opens the profile page
     Then the Performance section shows each reference with the day it was tested
+
+  @AC-1110 @N-01 @poc @deterministic
+  Scenario: A race date changed in the Goals section moves the season plan
+    Given the week's plan is stored and today is its Wednesday
+    When the athlete moves the A race from 7 April 2030 to 14 April 2030 and saves the Goals section
+    Then the header counts the weeks left before 14 April 2030
+    And the season's taper ends on 14 April 2030
+    And the coach plans the rest of the week again by itself
+
+  @AC-1111 @N-01 @poc @deterministic
+  Scenario: A race added as B joins the goals
+    Given the athlete's races are recorded for 20 January 2030 and 7 April 2030
+    When the athlete adds a B race of 25 km and 800 m of climbing on 10 March 2030 and saves the Goals section
+    Then the Goals section lists it with priority B, between the recorded races by date
+
+  @AC-1112 @N-01 @poc @deterministic
+  Scenario Outline: A race in the past or without a distance is refused
+    Given the athlete's races are recorded for 20 January 2030 and 7 April 2030
+    When the athlete adds a race <flaw> and saves the Goals section
+    Then the Goals section is refused naming its <field>, and nothing is saved
+
+    Examples:
+      | flaw              | field    |
+      | dated yesterday   | date     |
+      | with no distance  | distance |
