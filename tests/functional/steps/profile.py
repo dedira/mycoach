@@ -55,8 +55,9 @@ SECTIONS = [
 PROFILE_REFERENCES = {**REFERENCES, "weight_kg": 68.5}
 """The invented training references, with a weight for the Morphology section."""
 
-TEST_DAY = re.compile("1 December")
-"""How the page writes the invented day of the tests."""
+TEST_DAY = re.compile("tested .*1 December")
+"""How the page writes the invented one date of all the tests, beside the aerobic speed,
+which has no day of its own."""
 
 RACES_UNREADABLE = "Could not read races.json: check the file."
 """What the Goals section says when the races file cannot be read."""
@@ -247,7 +248,6 @@ def sections_show_values(page: Page) -> None:
     morphology = main.get_by_role("region", name="Morphology")
     expect(morphology.get_by_text(f"{PROFILE_REFERENCES['weight_kg']:.1f} kg")).to_be_visible()
     performance = main.get_by_role("region", name="Performance")
-    expect(performance.get_by_text("Tested on")).to_be_visible()
     expect(performance.get_by_text(TEST_DAY)).to_be_visible()
     expect(performance.get_by_text(f"{HEART_RATE['max_bpm']} bpm")).to_be_visible()
     expect(performance.get_by_text(f"{REFERENCES['vma_kmh']:.1f} km/h")).to_be_visible()

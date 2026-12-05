@@ -47,7 +47,7 @@ def write_whole(path: Path, text: str) -> None:
 
     Args:
         path: The file, whose folder exists.
-        text: Its new content.
+        text: Its new content, written with its line endings as they are.
 
     Raises:
         ConfigurationError: The file cannot be written; it is left as it was, and the
@@ -94,7 +94,7 @@ def replace_private(path: Path, text: str) -> None:
         raise ConfigurationError(f"Cannot write {path}: {error}") from error
     copy = Path(name)
     try:
-        with os.fdopen(descriptor, "w", encoding="utf-8") as written:
+        with os.fdopen(descriptor, "w", encoding="utf-8", newline="") as written:
             os.fchmod(written.fileno(), mode)
             written.write(text)
             to_disk(written)

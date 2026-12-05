@@ -15,7 +15,7 @@ flowchart TB
     application["Application layer<br/>mycoach.application"]
     subgraph domain["Domain: no store, adapter or network client"]
         understanding["understanding"]
-        planning["planning, replanning, planning_history,<br/>guardrails, running_guardrails,<br/>axis_guardrails, guardrail_report, week_plan,<br/>plan_deviations, season"]
+        planning["planning, planning_context, replanning,<br/>planning_history, guardrails, running_guardrails,<br/>axis_guardrails, guardrail_report, week_plan,<br/>plan_deviations, season"]
         load["load, run_spikes,<br/>debrief, heart_rate,<br/>heart_rate_effort"]
         memory["memory, constraints,<br/>races, clock, days"]
         facts["facts, fact_references"]

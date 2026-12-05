@@ -2489,8 +2489,6 @@ export interface components {
          * @description The athlete's performance references.
          *
          *     Attributes:
-         *         tested_on: One date for all the tests, from training references not yet saved
-         *             from the section; None when not written or not readable.
          *         max_heart_rate_bpm: Maximal heart rate.
          *         max_heart_rate_tested_on: The day it was tested.
          *         resting_heart_rate_bpm: Resting heart rate.
@@ -2499,9 +2497,11 @@ export interface components {
          *         lactate_threshold_tested_on: The day it was tested.
          *         coefficient_set: Banister coefficient set of the heart rate impulse.
          *         threshold_power_w: Functional threshold power, in watts.
-         *         threshold_power_tested_on: The day it was tested.
+         *         threshold_power_tested_on: The day it was tested; the one date of all the tests
+         *             when it has no day of its own.
          *         maximal_aerobic_speed_kmh: Maximal aerobic speed, in kilometres per hour.
-         *         maximal_aerobic_speed_tested_on: The day it was tested.
+         *         maximal_aerobic_speed_tested_on: The day it was tested; the one date of all the
+         *             tests when it has no day of its own.
          */
         PerformanceSection: {
             /** Missing */
@@ -2510,8 +2510,6 @@ export interface components {
             unreadable_values: components["schemas"]["ProfileValue"][];
             /** Unreadable Files */
             unreadable_files: string[];
-            /** Tested On */
-            tested_on: string | null;
             /** Max Heart Rate Bpm */
             max_heart_rate_bpm: number | null;
             /** Max Heart Rate Tested On */

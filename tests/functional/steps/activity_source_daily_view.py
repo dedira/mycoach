@@ -95,14 +95,18 @@ distance, before the trash button."""
 
 @pytest.fixture
 def daily_view(
-    data_dir: Path, garmin: respx.MockRouter, monkeypatch: pytest.MonkeyPatch
+    data_dir: Path, garmin: respx.MockRouter, monkeypatch: pytest.MonkeyPatch, page: Page
 ) -> Iterator[str]:
     """Serve the daily view on the scenario's day, over the simulated Garmin.
+
+    The browser's clock is set to the same day, so the page writes the days of the
+    scenario's year as days of its current year.
 
     Args:
         data_dir: Data directory of the product.
         garmin: Router replacing Garmin.
         monkeypatch: Pytest helper to change the environment.
+        page: The athlete's browser tab.
 
     Yields:
         The address of the daily view, served from the app `mise run test:functional`
@@ -113,6 +117,7 @@ def daily_view(
     monkeypatch.setenv(WEB_DIR_ENV, str(DEFAULT_WEB_DIR.resolve()))
     monkeypatch.setenv("TZ", SERVER_TIME_ZONE)
     time.tzset()
+    page.clock.set_system_time(TODAY)
     try:
         with time_machine.travel(TODAY, tick=True), served_daily_view() as address:
             yield address

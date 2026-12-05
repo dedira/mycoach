@@ -6,7 +6,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
-import { afterAll, afterEach, beforeAll } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, vi } from "vitest";
 
 import {
   activityPage,
@@ -16,6 +16,12 @@ import {
   recordedFacts,
   seasonOutline,
 } from "./records";
+
+/**
+ * The athlete's now in every test: a day of the year of the records, so a day they hold
+ * is written without its year whatever the day the tests run.
+ */
+export const TEST_NOW = new Date(2026, 11, 4, 12);
 
 /** The answer when no message was ever sent. */
 const NEVER_SENT = { kind: "not_found", detail: "No message was sent yet." };
@@ -52,7 +58,12 @@ beforeAll(() => {
   apiServer.listen({ onUnhandledFrame: "error" });
 });
 
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: TEST_NOW, shouldAdvanceTime: true });
+});
+
 afterEach(() => {
+  vi.useRealTimers();
   apiServer.resetHandlers();
   apiServer.events.removeAllListeners();
   sessionStorage.clear();

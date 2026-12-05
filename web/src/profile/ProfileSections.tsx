@@ -254,10 +254,6 @@ export function Performance({ section }: { readonly section: PerformanceSection 
             value: measure(section.maximal_aerobic_speed_kmh, "km/h", 1),
             testedOn: section.maximal_aerobic_speed_tested_on,
           },
-          {
-            label: "Tested on",
-            value: section.tested_on === null ? null : formatDay(section.tested_on),
-          },
         ]}
       />
       <Shortfalls reading={section} />
@@ -303,7 +299,7 @@ export function Goals({ section }: { readonly section: GoalsSection }) {
  * @returns The dates in words after a comma, empty when there are none.
  */
 function skipped(days: readonly string[]): string {
-  return days.length === 0 ? "" : `, skipped on ${days.map(formatDay).join(", ")}`;
+  return days.length === 0 ? "" : `, skipped on ${days.map((day) => formatDay(day)).join(", ")}`;
 }
 
 /**

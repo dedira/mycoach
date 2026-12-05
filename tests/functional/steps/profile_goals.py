@@ -56,12 +56,16 @@ RECORDED_RACES = [
 ADDED_RACE = "Invented test trail"
 """Name of the race the athlete adds."""
 
-LISTED_IN_ORDER = [
+LISTED_IN_ORDER: list[str | re.Pattern[str]] = [
     "Invented winter trail, C race",
-    f"{ADDED_RACE}, B race: Trail running, Sunday 10 March, 25.0 km, 800 m of climbing",
+    re.compile(
+        f"{ADDED_RACE}, B race: Trail running, Sunday,? 10 March( 2030)?, 25.0 km, "
+        "800 m of climbing"
+    ),
     "Invented spring trail, A race",
 ]
-"""How the Goals section lists the races once the B race is added, by date."""
+"""How the Goals section lists the races once the B race is added, by date; the added
+race's year is written while the scenario runs in another year."""
 
 DISTANCE_FIELD = "distance"
 """The field of a race the form refuses before sending it, when it is left empty."""

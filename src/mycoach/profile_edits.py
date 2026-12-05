@@ -132,6 +132,10 @@ class TestedSpeed(BaseModel):
     tested_on: dt.date
 
 
+TESTED_REFERENCES = (TestedHeartRate, TestedPower, TestedSpeed)
+"""Every kind of reference saved with the day it was tested."""
+
+
 class PerformanceEdit(BaseModel):
     """The Performance section as the athlete saves it; a reference left out is removed.
 
@@ -199,17 +203,11 @@ class PerformanceEdit(BaseModel):
         Returns:
             Their names, in the order of the section.
         """
-        dated = {
-            "max_heart_rate": self.max_heart_rate,
-            "resting_heart_rate": self.resting_heart_rate,
-            "lactate_threshold_heart_rate": self.lactate_threshold_heart_rate,
-            "threshold_power": self.threshold_power,
-            "maximal_aerobic_speed": self.maximal_aerobic_speed,
-        }
         return [
             name
-            for name, reference in dated.items()
-            if reference is not None and reference.tested_on > today
+            for name in type(self).model_fields
+            if isinstance(reference := getattr(self, name), TESTED_REFERENCES)
+            and reference.tested_on > today
         ]
 
 

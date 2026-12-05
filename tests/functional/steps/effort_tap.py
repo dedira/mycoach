@@ -45,7 +45,7 @@ SCALE = range(1, 11)
 RIDE_ID = parse_activity(load_garmin_payload(VIRTUAL_RIDE)).source_id
 """Identifier of the recorded indoor ride, as the app lists it."""
 
-RIDE_BADGE = re.compile(r"^.*, Friday .*: .*(Rate|Change) it$")
+RIDE_BADGE = re.compile(r"^.*, Friday,? .*: .*(Rate|Change) it$")
 """Accessible name of the ride's effort badge in the activities table."""
 
 UNDO_ENDINGS = ("/restore", "/water-polo/restores")
@@ -262,7 +262,7 @@ def shows_estimated(page: Page) -> None:
     expect(table.get_by_role("button", name="Effort 7 of 10,")).to_be_enabled()
 
 
-RIDE_REMOVE = re.compile(r"^Remove .*, Friday ")
+RIDE_REMOVE = re.compile(r"^Remove .*, Friday,? ")
 """Accessible name of the ride's trash button in the activities table."""
 
 REMOVAL = f"/activities/{RIDE_ID}/removal"

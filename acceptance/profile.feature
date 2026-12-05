@@ -77,6 +77,18 @@ Feature: The athlete's profile
     When the athlete opens the profile page
     Then the Performance section shows each reference with the day it was tested
 
+  @AC-1127 @N-06 @N-12 @poc @deterministic
+  Scenario: A save keeps the day each reference was tested
+    Given the athlete's performance references are recorded, each with the day it was tested
+    When the athlete sets the threshold power to 250 watts and saves the Performance section
+    Then each reference of the Performance section keeps the day it was tested
+
+  @AC-1128 @N-06 @poc @deterministic
+  Scenario: A test day after today is refused
+    Given the athlete's performance references are recorded, each with the day it was tested
+    When the Performance section is saved with the threshold power tested tomorrow
+    Then the save is refused naming the threshold power, and no file of the section changes
+
   @AC-1110 @N-01 @poc @deterministic
   Scenario: A race date changed in the Goals section moves the season plan
     Given the week's plan is stored and today is its Wednesday

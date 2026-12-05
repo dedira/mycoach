@@ -825,7 +825,6 @@ export function athleteProfile(changes: Partial<AthleteProfile> = {}): AthletePr
       unreadable_files: [],
     },
     performance: {
-      tested_on: null,
       max_heart_rate_bpm: 190,
       max_heart_rate_tested_on: "2026-10-12",
       resting_heart_rate_bpm: 50,

@@ -8,6 +8,7 @@ athlete fixes it first, as the page says.
 
 import datetime as dt
 import json
+import logging
 from pathlib import Path
 
 from pydantic import BaseModel, ValidationError
@@ -39,6 +40,8 @@ from mycoach.profile_edits import (
 from mycoach.profile_reading import JsonObject
 from mycoach.races import TargetRace, TargetRaces
 
+LOGGER = logging.getLogger(__name__)
+
 JSON_INDENT = 2
 """Indentation of a private file the profile page writes, for a reader opening it."""
 
@@ -69,9 +72,10 @@ def save_performance(edit: PerformanceEdit) -> AthleteProfile:
 
     Both files are read before either is written, so a file that cannot be read leaves
     both as they were; when the training references cannot be written, the heart rate
-    file is put back as it was. The heart rate file is removed when the section gives no
-    heart rate; the copy of the heart rate in the training references is removed in any
-    case.
+    file is put back as it was, byte for byte, and the error of the training references
+    is the one raised, a failure to put the file back being logged. The heart rate file is
+    removed when the section gives no heart rate; the copy of the heart rate in the
+    training references is removed in any case.
 
     Args:
         edit: The section as the athlete saves it.
@@ -102,9 +106,25 @@ def save_performance(edit: PerformanceEdit) -> AthleteProfile:
         try:
             _write_object(references_path(), with_performance(references, edit))
         except ConfigurationError:
-            _write_heart_rate(beats_path, before)
+            _put_heart_rate_back(beats_path, before)
             raise
     return athlete_profile()
+
+
+def _put_heart_rate_back(path: Path, before: str | None) -> None:
+    """Put the heart rate file back as it was before a save that failed halfway.
+
+    A failure here is logged, never raised: the caller raises the error that stopped the
+    save, which says what the athlete has to fix.
+
+    Args:
+        path: The heart rate file.
+        before: What it held, None when it did not exist.
+    """
+    try:
+        _write_heart_rate(path, before)
+    except ConfigurationError:
+        LOGGER.exception("%s could not be put back after a failed save", path.name)
 
 
 def save_goals(edit: GoalsEdit) -> AthleteProfile:
@@ -206,6 +226,8 @@ def _read_object(path: Path) -> JsonObject:
 def _heart_rate_text(path: Path) -> str | None:
     """Read the heart rate file as it is, to put it back if the save fails halfway.
 
+    Its line endings are kept, so a file put back is the same byte for byte.
+
     A file the coach cannot read is refused, as every section refuses one: it may hold
     what the athlete wrote by hand and has yet to fix, which a save would erase unseen.
 
@@ -221,7 +243,7 @@ def _heart_rate_text(path: Path) -> str | None:
     if not path.exists():
         return None
     try:
-        text = path.read_text(encoding="utf-8")
+        text = path.read_bytes().decode("utf-8")
         HeartRateProfile.model_validate_json(text)
     except (OSError, ValueError) as error:
         raise unreadable_file_error(path) from error

@@ -77,7 +77,7 @@ def test_every_value_written_shows_and_none_is_missing() -> None:
 
     assert (section.max_heart_rate_bpm, section.resting_heart_rate_bpm) == (190, 50)
     assert (section.threshold_power_w, section.maximal_aerobic_speed_kmh) == (230.0, 16.0)
-    assert section.tested_on == dt.date(2030, 1, 2)
+    assert section.threshold_power_tested_on == dt.date(2030, 1, 2)
     assert (section.missing, section.unreadable_values, section.unreadable_files) == ([], [], [])
 
 
@@ -119,9 +119,29 @@ def test_a_value_written_in_a_form_the_coach_cannot_use_is_said_on_its_own() -> 
     morphology = morphology_section(_references(written))
 
     assert performance.unreadable_values == [ProfileValue.TESTED_ON]
-    assert (performance.tested_on, performance.threshold_power_w) == (None, 230.0)
+    assert (performance.threshold_power_tested_on, performance.threshold_power_w) == (None, 230.0)
     assert morphology.unreadable_values == [ProfileValue.WEIGHT]
     assert (morphology.weight_kg, morphology.missing) == (None, [])
+
+
+def test_a_reference_day_of_its_own_wins_over_the_date_of_all_the_tests() -> None:
+    """The one date of all the tests dates only a reference without a day of its own."""
+    written: dict[str, JsonValue] = {**REFERENCES, "ftp_tested_on": "2030-01-01"}
+
+    section = performance_section(_heart_rate(HEART_RATE), _references(written))
+
+    assert section.threshold_power_tested_on == dt.date(2030, 1, 1)
+    assert section.maximal_aerobic_speed_tested_on == dt.date(2030, 1, 2)
+
+
+def test_a_reference_day_that_cannot_be_read_is_not_replaced() -> None:
+    """The date of all the tests never stands in for a day of its own written wrong."""
+    written: dict[str, JsonValue] = {**REFERENCES, "ftp_tested_on": "March 2030"}
+
+    section = performance_section(_heart_rate(HEART_RATE), _references(written))
+
+    assert section.threshold_power_tested_on is None
+    assert section.unreadable_values == [ProfileValue.THRESHOLD_POWER_TESTED_ON]
 
 
 def test_an_invalid_threshold_power_makes_both_effort_values_not_readable() -> None:

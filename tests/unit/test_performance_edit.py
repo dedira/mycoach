@@ -133,3 +133,14 @@ def test_a_reference_tested_after_today_is_named() -> None:
         "threshold_power",
         "maximal_aerobic_speed",
     ]
+
+
+def test_a_reference_tested_today_is_accepted() -> None:
+    """A test made today is not after today."""
+    edit = _edit(
+        resting_heart_rate={"bpm": 50, "tested_on": "2030-03-04"},
+        threshold_power={"watts": 250, "tested_on": "2030-03-04"},
+        maximal_aerobic_speed={"kmh": 16.0, "tested_on": "2030-03-04"},
+    )
+
+    assert edit.tested_after(TESTED) == []
