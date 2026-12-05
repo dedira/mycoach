@@ -3,7 +3,7 @@
  * input holds it, turned into the section the API reads once the athlete saves.
  */
 import type { components } from "@/api/schema";
-import { formatClock } from "@/format";
+import { formatClock, parseDay } from "@/format";
 
 type AthleteConstraints = components["schemas"]["AthleteConstraints"];
 type ConstraintsEdit = components["schemas"]["ConstraintsEdit"];
@@ -102,6 +102,28 @@ export const COMMITMENT_INCOMPLETE =
 /** Said when a number of minutes or metres is not a whole number of zero or more. */
 export const NOT_A_COUNT =
   "Available minutes and climb per session are whole numbers of zero or more.";
+
+/** Said when a day's minutes and parts of the day disagree. */
+export const TIME_WITHOUT_PARTS =
+  "A day with minutes above zero needs a part of the day, and a day with zero minutes none.";
+
+/** Said when a weekly commitment is skipped on a date that is not one of its weekdays. */
+export const SKIPPED_OFF_ITS_DAYS =
+  "Each date a weekly commitment is skipped falls on one of its weekdays.";
+
+/** Said when a day is chosen both for the long run and for rest. */
+export const LONG_RUN_AND_REST = "A day cannot be both a long-run day and a rest day.";
+
+/** The weekdays in the order a date gives them, Sunday first. */
+const WEEKDAY_OF_DATE: readonly Weekday[] = [
+  "sunday",
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+  "saturday",
+];
 
 /**
  * Write a number the API gives as its input holds it.
@@ -248,6 +270,52 @@ export function areCountsValid(draft: ConstraintsDraft): boolean {
     WEEK.every((day) => isCountOrEmpty(draft.availability[day].minutes, 0)) &&
     isCountOrEmpty(draft.climbPerSession, 0)
   );
+}
+
+/**
+ * Tell whether a day's minutes and parts of the day agree, as the API requires: parts of
+ * the day exactly when minutes above zero are given; minutes left unsaid take any.
+ *
+ * @param day - The day as typed.
+ * @returns True when they agree.
+ */
+function isDayConsistent(day: DayDraft): boolean {
+  const minutes = counted(day.minutes);
+  const hasParts = day.slots.length > 0;
+  const isNoTimeWithParts = minutes === 0 && hasParts;
+  const isTimeWithoutParts = minutes !== null && minutes > 0 && !hasParts;
+  return !isNoTimeWithParts && !isTimeWithoutParts;
+}
+
+/**
+ * Tell whether every date a weekly commitment is skipped falls on one of its weekdays.
+ *
+ * @param commitment - The commitment as typed.
+ * @returns True when they do; a date not typed yet is left to the completeness check.
+ */
+function isSkippedOnItsDays(commitment: WeeklyDraft): boolean {
+  return commitment.skippedDates.every((day) => {
+    if (day === "") {
+      return true;
+    }
+    const weekday = WEEKDAY_OF_DATE[parseDay(day).getDay()];
+    return weekday !== undefined && commitment.weekdays.includes(weekday);
+  });
+}
+
+/**
+ * Say what in the section disagrees with itself, before the API would refuse it.
+ *
+ * @param draft - The section as typed.
+ * @returns A sentence for each kind of disagreement found, none when it may be saved.
+ */
+export function disagreementsOf(draft: ConstraintsDraft): readonly string[] {
+  const found: readonly (readonly [boolean, string])[] = [
+    [WEEK.every((day) => isDayConsistent(draft.availability[day])), TIME_WITHOUT_PARTS],
+    [draft.weekly.every(isSkippedOnItsDays), SKIPPED_OFF_ITS_DAYS],
+    [!draft.longRunWeekdays.some((day) => draft.restWeekdays.includes(day)), LONG_RUN_AND_REST],
+  ];
+  return found.filter(([isFine]) => !isFine).map(([, sentence]) => sentence);
 }
 
 /**

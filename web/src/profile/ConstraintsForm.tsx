@@ -16,6 +16,7 @@ import {
   areCountsValid,
   COMMITMENT_INCOMPLETE,
   type ConstraintsDraft,
+  disagreementsOf,
   draftOf,
   editOf,
   NOT_A_COUNT,
@@ -23,7 +24,7 @@ import {
   WEEK,
 } from "./constraintsDraft";
 import { SaveOrCancel } from "./EditableSection";
-import { HILL_ACCESS_NAMES, SLOT_NAMES } from "./labels";
+import { HILL_ACCESS_NAMES, POOL_LENGTH_NAMES, SLOT_NAMES } from "./labels";
 import { WeekdayChoice } from "./WeekdayChoice";
 
 type ConstraintsSection = components["schemas"]["ConstraintsSection"];
@@ -35,9 +36,6 @@ const NOT_SAID = "";
 
 /** The answers to a yes or no question, by the value of their option. */
 const YES_NO: Readonly<Record<string, boolean>> = { yes: true, no: false };
-
-/** The pool lengths offered, in metres. */
-const POOL_LENGTHS: readonly PoolLength[] = ["25", "50"];
 
 /** Classes of an input of the form. */
 const INPUT_CLASS = "h-8 rounded-md border border-border bg-card px-2 text-sm";
@@ -59,7 +57,7 @@ function isHillAccess(value: string): value is HillAccess {
  * @returns True for a pool length.
  */
 function isPoolLength(value: string): value is PoolLength {
-  return (POOL_LENGTHS as readonly string[]).includes(value);
+  return Object.hasOwn(POOL_LENGTH_NAMES, value);
 }
 
 /**
@@ -147,6 +145,7 @@ export function ConstraintsForm({
   };
   const isComplete = areCommitmentsComplete(draft);
   const isCounted = areCountsValid(draft);
+  const disagreements = disagreementsOf(draft);
   return (
     <form
       aria-label="Constraints and availability"
@@ -257,9 +256,9 @@ export function ConstraintsForm({
                 className={INPUT_CLASS}
               >
                 <option value={NOT_SAID}>not said</option>
-                {POOL_LENGTHS.map((length) => (
+                {Object.entries(POOL_LENGTH_NAMES).map(([length, name]) => (
                   <option key={length} value={length}>
-                    {`${length} m`}
+                    {name}
                   </option>
                 ))}
               </select>
@@ -314,8 +313,13 @@ export function ConstraintsForm({
       </fieldset>
       {!isComplete && <p className="m-0 text-sm text-muted-foreground">{COMMITMENT_INCOMPLETE}</p>}
       {!isCounted && <p className="m-0 text-sm text-muted-foreground">{NOT_A_COUNT}</p>}
+      {disagreements.map((disagreement) => (
+        <p key={disagreement} className="m-0 text-sm text-muted-foreground">
+          {disagreement}
+        </p>
+      ))}
       <SaveOrCancel
-        canSave={isComplete && isCounted}
+        canSave={isComplete && isCounted && disagreements.length === 0}
         isSaving={save.isPending}
         onCancel={onClose}
       />
