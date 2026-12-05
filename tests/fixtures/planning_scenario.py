@@ -15,6 +15,7 @@ from typing import Any
 from mycoach.application.settings import (
     CONSTRAINTS_ENV,
     DATA_DIR_ENV,
+    HEALTH_ENV,
     HEART_RATE_ENV,
     IDENTIFIERS_ENV,
     KNOWLEDGE_DIR_ENV,
@@ -114,6 +115,7 @@ def prepare(root: Path) -> dict[str, str]:
         IDENTIFIERS_ENV: str(root / "identifiers.json"),
         HEART_RATE_ENV: str(root / "no_heart_rate.json"),
         SPORTS_ENV: str(root / "sports.json"),
+        HEALTH_ENV: str(root / "health.json"),
     }
 
 

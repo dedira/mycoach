@@ -54,6 +54,12 @@ SPORTS_ENV = "MYCOACH_SPORTS"
 DEFAULT_SPORTS = Path("private/sports.json")
 """Sports file used when the environment variable is not set."""
 
+HEALTH_ENV = "MYCOACH_HEALTH"
+"""Environment variable overriding the athlete's health file."""
+
+DEFAULT_HEALTH = Path("private/health.json")
+"""Health file used when the environment variable is not set."""
+
 API_HOST_ENV = "MYCOACH_API_HOST"
 """Environment variable overriding the interface the API server binds."""
 
@@ -249,3 +255,12 @@ def sports_path() -> Path:
         The file named by `SPORTS_ENV`, or `DEFAULT_SPORTS`.
     """
     return _path(SPORTS_ENV, DEFAULT_SPORTS)
+
+
+def health_path() -> Path:
+    """Locate the athlete's health file.
+
+    Returns:
+        The file named by `HEALTH_ENV`, or `DEFAULT_HEALTH`.
+    """
+    return _path(HEALTH_ENV, DEFAULT_HEALTH)

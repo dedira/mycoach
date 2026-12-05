@@ -13,6 +13,7 @@ import datetime as dt
 from pydantic import BaseModel, ConfigDict, PositiveFloat, TypeAdapter
 
 from mycoach.constraints import AthleteConstraints
+from mycoach.profile_health import HealthSection
 from mycoach.profile_performance import PerformanceSection
 from mycoach.profile_reading import (
     DAY,
@@ -73,10 +74,10 @@ class ConstraintsSection(SectionReading):
 
 
 class AthleteProfile(BaseModel):
-    """The six sections of the profile that hold values the coach reads or computes.
+    """The seven sections of the profile that hold values the coach reads or computes.
 
-    The web app shows the other two itself: Health and Interaction preferences hold
-    nothing the coach reads yet.
+    The web app shows the other one itself: Interaction preferences hold nothing the
+    coach reads yet.
 
     Attributes:
         profile: The sports practised and the usual running volume.
@@ -85,6 +86,7 @@ class AthleteProfile(BaseModel):
         training_zones: Training zones computed from the performance references.
         goals: Target races.
         constraints: Constraints and availability.
+        health: Body areas at risk.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -95,6 +97,7 @@ class AthleteProfile(BaseModel):
     training_zones: TrainingZonesSection
     goals: GoalsSection
     constraints: ConstraintsSection
+    health: HealthSection
 
 
 def morphology_section(references: StoredFile[JsonObject]) -> MorphologySection:

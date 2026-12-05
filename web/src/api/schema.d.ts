@@ -721,6 +721,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/profile/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Health Section
+         * @description Save the athlete's body areas at risk, then replan the week.
+         *
+         *     Args:
+         *         edit: The Health section as the athlete saves it.
+         *         request: The request, for the application's jobs.
+         *
+         *     Returns:
+         *         The profile, read again.
+         */
+        put: operations["save_health_section"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/week-proposals": {
         parameters: {
             query?: never;
@@ -1234,10 +1261,10 @@ export interface components {
         };
         /**
          * AthleteProfile
-         * @description The six sections of the profile that hold values the coach reads or computes.
+         * @description The seven sections of the profile that hold values the coach reads or computes.
          *
-         *     The web app shows the other two itself: Health and Interaction preferences hold
-         *     nothing the coach reads yet.
+         *     The web app shows the other one itself: Interaction preferences hold nothing the
+         *     coach reads yet.
          *
          *     Attributes:
          *         profile: The sports practised and the usual running volume.
@@ -1246,6 +1273,7 @@ export interface components {
          *         training_zones: Training zones computed from the performance references.
          *         goals: Target races.
          *         constraints: Constraints and availability.
+         *         health: Body areas at risk.
          */
         AthleteProfile: {
             profile: components["schemas"]["ProfileSection"];
@@ -1254,6 +1282,7 @@ export interface components {
             training_zones: components["schemas"]["TrainingZonesSection"];
             goals: components["schemas"]["GoalsSection"];
             constraints: components["schemas"]["ConstraintsSection"];
+            health: components["schemas"]["HealthSection"];
         };
         /**
          * Attempt
@@ -1301,6 +1330,12 @@ export interface components {
             /** Slots */
             slots: components["schemas"]["Slot"][];
         };
+        /**
+         * BodyArea
+         * @description A body area the athlete may record as at risk.
+         * @enum {string}
+         */
+        BodyArea: "foot" | "ankle" | "achilles_tendon" | "calf" | "shin" | "knee" | "hamstring" | "quadriceps" | "hip" | "lower_back" | "shoulder" | "elbow" | "wrist" | "neck";
         /**
          * BriefAnswer
          * @description What a tap on the brief recorded.
@@ -1916,6 +1951,40 @@ export interface components {
         Health: {
             status: components["schemas"]["Status"];
         };
+        /**
+         * HealthEdit
+         * @description The Health section as the athlete saves it.
+         *
+         *     Attributes:
+         *         areas: Each body area at risk, once.
+         */
+        HealthEdit: {
+            /** Areas */
+            areas: components["schemas"]["RiskArea"][];
+        };
+        /**
+         * HealthSection
+         * @description The body areas the coach keeps its prevention and caution on.
+         *
+         *     Attributes:
+         *         areas: Each body area at risk; none when not saved or unreadable.
+         */
+        HealthSection: {
+            /** Missing */
+            missing: components["schemas"]["MissingValue"][];
+            /** Unreadable Values */
+            unreadable_values: components["schemas"]["ProfileValue"][];
+            /** Unreadable Files */
+            unreadable_files: string[];
+            /** Areas */
+            areas: components["schemas"]["RiskArea"][];
+        };
+        /**
+         * HealthStatus
+         * @description How a body area at risk is now.
+         * @enum {string}
+         */
+        HealthStatus: "fine" | "to_watch" | "painful";
         /**
          * HeartRateEffort
          * @description The effort a session's average heart rate gives, shown beside the one that counts.
@@ -2609,7 +2678,7 @@ export interface components {
          * @description A value of the profile the coach reads, which may be missing.
          * @enum {string}
          */
-        ProfileValue: "weight" | "weight_set_on" | "tested_on" | "max_heart_rate" | "resting_heart_rate" | "lactate_threshold_heart_rate" | "threshold_power" | "maximal_aerobic_speed" | "threshold_power_tested_on" | "maximal_aerobic_speed_tested_on" | "sports" | "running_volume" | "races" | "constraints";
+        ProfileValue: "weight" | "weight_set_on" | "tested_on" | "max_heart_rate" | "resting_heart_rate" | "lactate_threshold_heart_rate" | "threshold_power" | "maximal_aerobic_speed" | "threshold_power_tested_on" | "maximal_aerobic_speed_tested_on" | "sports" | "running_volume" | "races" | "constraints" | "health";
         /**
          * Proposal
          * @description The outcome of proposing a week.
@@ -2842,6 +2911,24 @@ export interface components {
             /** Changed Days */
             changed_days: string[];
             refused: components["schemas"]["GuardrailReport"] | null;
+        };
+        /**
+         * RiskArea
+         * @description One body area at risk.
+         *
+         *     Attributes:
+         *         area: The body area.
+         *         history: What happened to it, in the athlete's words, such as "recurrent sprains".
+         *         status: How it is now.
+         *         last_episode: The day it last flared up, None when not said.
+         */
+        RiskArea: {
+            area: components["schemas"]["BodyArea"];
+            /** History */
+            history: string;
+            status: components["schemas"]["HealthStatus"];
+            /** Last Episode */
+            last_episode: string | null;
         };
         /**
          * SeasonOutline
@@ -5359,6 +5446,66 @@ export interface operations {
                 };
             };
             /** @description A sport is listed twice, or its level does not match its role */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The server cannot read or write its files, or failed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Another write held the lock too long: try again */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    save_health_section: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AthleteProfile"];
+                };
+            };
+            /** @description A file of the section cannot be read */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A body area is listed twice, lacks its history, or its last episode is after today */
             422: {
                 headers: {
                     [name: string]: unknown;

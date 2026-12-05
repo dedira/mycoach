@@ -20,3 +20,4 @@ class ProfileValue(StrEnum):
     RUNNING_VOLUME = "running_volume"
     RACES = "races"
     CONSTRAINTS = "constraints"
+    HEALTH = "health"

@@ -20,6 +20,7 @@ from pydantic import (
     ValidationError,
 )
 
+from mycoach.athlete_health import AthleteHealth
 from mycoach.athlete_sports import AthleteSports
 from mycoach.constraints import AthleteConstraints, Slot
 from mycoach.days import WEEKDAY_ORDER, Weekday
@@ -212,6 +213,7 @@ def build_context(
     history: History,
     knowledge: Sequence[CardRules],
     sports: AthleteSports | None,
+    health: AthleteHealth | None,
 ) -> PlanningContext:
     """Gather what the model may use, computed by code.
 
@@ -230,6 +232,8 @@ def build_context(
         knowledge: Decision rules of the knowledge cards.
         sports: The sports the athlete said, None when not saved; a file listing none
             is given as not said, as the profile page says it.
+        health: The body areas at risk the athlete recorded, None when not saved; a file
+            listing none is given as not said.
 
     Returns:
         The context.
@@ -314,6 +318,7 @@ def build_context(
         ),
         knowledge=list(knowledge),
         sports=None if sports is None or not sports.sports else sports.sports,
+        risk_areas=None if health is None or not health.areas else health.areas,
     )
 
 

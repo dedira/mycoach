@@ -7,7 +7,8 @@ the week when it has a plan: the efforts and the references the plan is built on
 Saving the Goals section asks for one too: the season the week belongs to changed.
 Saving the sports of the Profile section asks for one: what the week aims at changed.
 Saving the Constraints and availability section does as well: the days and the time
-the week is planned in changed.
+the week is planned in changed. Saving the Health section does too: the body areas the
+week's prevention and caution aim at changed.
 """
 
 from functools import partial
@@ -18,6 +19,7 @@ from fastapi import APIRouter, Request
 from mycoach.api.jobs import runner_of
 from mycoach.api.writes import BUSY, FAILED, problems
 from mycoach.application.constraints_writes import save_constraints
+from mycoach.application.health_writes import save_health
 from mycoach.application.jobs import start_follow_up_replan
 from mycoach.application.profile_writes import (
     save_goals,
@@ -26,6 +28,7 @@ from mycoach.application.profile_writes import (
 )
 from mycoach.application.replan_on_save import replan_when_planned
 from mycoach.application.sports_writes import save_sports
+from mycoach.athlete_health import HealthEdit
 from mycoach.athlete_profile import AthleteProfile
 from mycoach.athlete_sports import SportsEdit
 from mycoach.constraints_edit import ConstraintsEdit
@@ -89,6 +92,17 @@ SPORTS_ERRORS = problems(
 )
 """Error answers of saving the sports of the Profile section."""
 
+HEALTH_ERRORS = problems(
+    UNREADABLE_FILE,
+    (
+        HTTPStatus.UNPROCESSABLE_ENTITY,
+        "A body area is listed twice, lacks its history, or its last episode is after today",
+    ),
+    BUSY,
+    FAILED,
+)
+"""Error answers of saving the Health section."""
+
 
 def profile_write_routes() -> APIRouter:
     """Build the routes saving a section of the profile.
@@ -131,6 +145,13 @@ def profile_write_routes() -> APIRouter:
         methods=["PUT"],
         response_model=AthleteProfile,
         responses=SPORTS_ERRORS,
+    )
+    router.add_api_route(
+        "/profile/health",
+        save_health_section,
+        methods=["PUT"],
+        response_model=AthleteProfile,
+        responses=HEALTH_ERRORS,
     )
     return router
 
@@ -204,4 +225,19 @@ def save_sports_section(edit: SportsEdit, request: Request) -> AthleteProfile:
     """
     return replan_when_planned(
         partial(save_sports, edit), partial(start_follow_up_replan, runner_of(request))
+    )
+
+
+def save_health_section(edit: HealthEdit, request: Request) -> AthleteProfile:
+    """Save the athlete's body areas at risk, then replan the week.
+
+    Args:
+        edit: The Health section as the athlete saves it.
+        request: The request, for the application's jobs.
+
+    Returns:
+        The profile, read again.
+    """
+    return replan_when_planned(
+        partial(save_health, edit), partial(start_follow_up_replan, runner_of(request))
     )
