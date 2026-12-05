@@ -90,6 +90,9 @@ export const PROFILE_PERFORMANCE_PATH = "/api/v1/profile/performance";
 /** Saves the Goals section of the profile. */
 export const PROFILE_GOALS_PATH = "/api/v1/profile/goals";
 
+/** Saves the Constraints and availability section of the profile. */
+export const PROFILE_CONSTRAINTS_PATH = "/api/v1/profile/constraints";
+
 /** Address of the recorded facts, read again once a message or a removal changed them. */
 export const FACTS_PATH = "/api/v1/facts";
 

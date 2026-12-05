@@ -7,10 +7,8 @@ the model proposed; the model's answer to the replanning was recorded once.
 import datetime as dt
 import re
 from collections.abc import Callable
-from dataclasses import dataclass
 from http import HTTPStatus
 from pathlib import Path
-from typing import Any
 
 import httpx
 import pytest
@@ -48,36 +46,13 @@ from tests.fixtures.say_run import SayRun
 from tests.fixtures.simulated_mistral import SimulatedMistral
 from tests.functional.daily_view import served_daily_view
 from tests.functional.product import CURRENT_WEEK, FETCHES, WEEK_REPLANS, Product
+from tests.functional.replan_run import ReplanRun
 
 BUILT_SCENARIOS = frozenset({"AC-116", "AC-117", "AC-121", "AC-122", "AC-123", "AC-124"})
 """Scenarios fully built and verified here."""
 
 PAST_DAYS = (WEEK_START, WEEK_START + dt.timedelta(days=1))
 """Monday and Tuesday, past on the Wednesday the week is planned again."""
-
-
-@dataclass
-class ReplanRun:
-    """What the API answered while the week was planned again.
-
-    Attributes:
-        job: The replanning job, once it ended.
-        fetch: The fetch job, once it ended.
-    """
-
-    job: dict[str, Any] | None = None
-    fetch: dict[str, Any] | None = None
-
-    def result(self) -> dict[str, Any]:
-        """Return the outcome of a replanning that ran to its end.
-
-        Returns:
-            The result of the job.
-        """
-        assert self.job is not None
-        assert self.job["status"] == JobStatus.SUCCEEDED, self.job["failure"]
-        result: dict[str, Any] = self.job["result"]
-        return result
 
 
 @pytest.fixture
