@@ -51,6 +51,15 @@ class TargetRace(BaseModel):
     climb_m: NonNegativeInt | None
     priority: RacePriority
 
+    @property
+    def is_peak(self) -> bool:
+        """Tell whether the season peaks for this race.
+
+        Returns:
+            True for an A race.
+        """
+        return self.priority is RacePriority.A
+
     def days_until(self, today: dt.date) -> int:
         """Count the days from today to race day.
 

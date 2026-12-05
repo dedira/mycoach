@@ -59,9 +59,12 @@ class GoalsSection(SectionReading):
     Attributes:
         races: The races, in the order of the file, soonest first once saved from the
             page; none when missing or unreadable.
+        has_a_race: True when a race is an A race, around which the season's phases are
+            laid out.
     """
 
     races: list[TargetRace]
+    has_a_race: bool
 
 
 class ConstraintsSection(SectionReading):
@@ -136,6 +139,7 @@ def goals_section(races: StoredFile[TargetRaces]) -> GoalsSection:
     listed = [] if races.content is None else races.content.races
     return GoalsSection(
         races=listed,
+        has_a_race=any(race.is_peak for race in listed),
         missing=[] if races.is_unreadable else missing_values({ProfileValue.RACES: listed or None}),
         unreadable_values=[],
         unreadable_files=unreadable_names(races),

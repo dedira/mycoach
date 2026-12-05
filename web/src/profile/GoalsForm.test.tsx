@@ -82,7 +82,7 @@ describe("GoalsForm", () => {
       http.get("/api/v1/profile", () => HttpResponse.json(profile)),
       http.put("/api/v1/profile/goals", async ({ request }) => {
         saved = await request.json();
-        profile = athleteProfile({ goals: { ...profile.goals, races: [] } });
+        profile = athleteProfile({ goals: { ...profile.goals, races: [], has_a_race: false } });
         return HttpResponse.json(profile);
       }),
     );

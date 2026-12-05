@@ -16,7 +16,6 @@ import {
   COMMITMENT_KIND_NAMES,
   HILL_ACCESS_NAMES,
   INTENSITY_NAMES,
-  PEAK_PRIORITY,
   SLOT_NAMES,
   SPORT_LEVEL_NAMES,
   SPORT_ROLE_NAMES,
@@ -270,7 +269,6 @@ export function Performance({ section }: { readonly section: PerformanceSection 
  */
 export function Goals({ section }: { readonly section: GoalsSection }) {
   const isReadable = section.unreadable_files.length === 0;
-  const hasARace = section.races.some((race) => race.priority === PEAK_PRIORITY);
   return (
     <>
       {section.races.length > 0 && (
@@ -286,7 +284,9 @@ export function Goals({ section }: { readonly section: GoalsSection }) {
           ))}
         </ul>
       )}
-      {isReadable && !hasARace && <p className="m-0 text-sm text-muted-foreground">{NO_A_RACE}</p>}
+      {isReadable && !section.has_a_race && (
+        <p className="m-0 text-sm text-muted-foreground">{NO_A_RACE}</p>
+      )}
       <Shortfalls reading={section} />
     </>
   );

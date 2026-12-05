@@ -22,9 +22,9 @@ from mycoach.season import PhaseKind
 from tests.fixtures.planning_scenario import RACES
 from tests.fixtures.replanning_scenario import MOVED_RACE_DAY, REPLAN_NOON, SAVED_GOALS
 from tests.functional.product import WEEK_REPLANS, Product
-from tests.functional.steps.profile import HEART_RATE, PROFILE_PAGE, store_profile
+from tests.functional.steps.profile import HEART_RATE, PROFILE_PAGE, RefusedSave, store_profile
 
-BUILT_SCENARIOS = frozenset({"AC-1110", "AC-1111", "AC-1112"})
+BUILT_SCENARIOS = frozenset({"AC-1110", "AC-1111", "AC-1112", "AC-1129"})
 """Scenarios whose behaviour is fully built and verified here."""
 
 GOALS_PATH = "/profile/goals"
@@ -52,6 +52,12 @@ RECORDED_RACES = [
     *(race.model_dump(mode="json") for race in TargetRaces.model_validate(RACES).races),
 ]
 """Invented races of the profile scenarios, soonest first: a C race, then the A race."""
+
+RACES_FILE = "races.json"
+"""The file the Goals section writes, in the test's folder."""
+
+PAST_RACE_DAY = "2020-03-10"
+"""A day before any day the scenario runs on, and on which no race is recorded."""
 
 ADDED_RACE = "Invented test trail"
 """Name of the race the athlete adds."""
@@ -125,7 +131,7 @@ def races_recorded(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """
     store_profile(tmp_path, monkeypatch, HEART_RATE)
     races = {"schema_version": 1, "races": RECORDED_RACES}
-    (tmp_path / "races.json").write_text(json.dumps(races), encoding="utf-8")
+    (tmp_path / RACES_FILE).write_text(json.dumps(races), encoding="utf-8")
 
 
 @when("the athlete moves the A race from 7 April 2030 to 14 April 2030 and saves the Goals section")
@@ -162,20 +168,52 @@ def adds_b_race(page: Page, profile_view: str) -> None:
 
 @when(parsers.parse("the athlete adds a race {flaw} and saves the Goals section"))
 def adds_flawed_race(page: Page, profile_view: str, flaw: str) -> None:
-    """Add a race dated yesterday, or one without a distance, and try to save.
+    """Add a race dated on a fixed past day, or one without a distance, and try to save.
+
+    The past day is fixed, so a run crossing midnight never dates the race today.
 
     Args:
         page: The athlete's browser tab.
         profile_view: Address of the daily view.
         flaw: What is wrong with it.
     """
-    yesterday = dt.datetime.now().astimezone().date() - dt.timedelta(days=1)
     races: dict[str, tuple[str, str]] = {
-        "dated yesterday": (f"{yesterday:%Y-%m-%d}", "25"),
+        "dated in the past": (PAST_RACE_DAY, "25"),
         "with no distance": ("2030-03-10", ""),
     }
     day, distance_km = races[flaw]
     _adds_race(page, profile_view, day, distance_km, "B")
+
+
+@when("the Goals section is saved with the A race listed twice")
+def saves_a_race_twice(tmp_path: Path, product: Product, refused_save: RefusedSave) -> None:
+    """Send the recorded races with the A race listed again at the end.
+
+    The form never sends a race twice by itself, so the section is sent to the API, as
+    any client could send it.
+
+    Args:
+        tmp_path: Temporary directory of the test.
+        product: The product's API.
+        refused_save: Holds the races file before the save and the answer.
+    """
+    races = [*RECORDED_RACES, RECORDED_RACES[-1]]
+    refused_save.before = {RACES_FILE: (tmp_path / RACES_FILE).read_bytes()}
+    refused_save.answer = product.client.put(f"{API_PREFIX}{GOALS_PATH}", json={"races": races})
+
+
+@then("the save is refused naming the second listing, and the races file is left as it was")
+def twice_refused(tmp_path: Path, refused_save: RefusedSave) -> None:
+    """The API answers 422 naming the second listing; the races file holds what it held.
+
+    Args:
+        tmp_path: Temporary directory of the test.
+        refused_save: Holds the races file before the save and the answer.
+    """
+    answer = refused_save.answer
+    assert answer.status_code == HTTPStatus.UNPROCESSABLE_ENTITY, answer.text
+    assert f"races.{len(RECORDED_RACES)}: the same race is listed twice" in answer.json()["detail"]
+    assert {RACES_FILE: (tmp_path / RACES_FILE).read_bytes()} == refused_save.before
 
 
 @then("the header counts the weeks left before 14 April 2030")

@@ -2,6 +2,7 @@
 
 import datetime as dt
 
+import pytest
 from pydantic import JsonValue
 
 from mycoach.athlete_profile import constraints_section, goals_section, morphology_section
@@ -215,6 +216,34 @@ def test_goals_and_constraints_never_written_are_said_missing() -> None:
 
     assert (goals.races, goals.missing) == ([], [_missing(ProfileValue.RACES)])
     assert constraints.missing == [_missing(ProfileValue.CONSTRAINTS)]
+
+
+@pytest.mark.parametrize(("priorities", "has_a_race"), [(["B", "A"], True), (["B", "C"], False)])
+def test_the_goals_say_whether_the_season_has_an_a_race(
+    priorities: list[str], has_a_race: bool
+) -> None:
+    """The section says whether a race is an A race, around which the season is laid out."""
+    race = {"sport": "trail_running", "start": None, "distance_km": 25, "climb_m": None}
+    races = TargetRaces.model_validate(
+        {
+            "schema_version": 1,
+            "races": [
+                {
+                    **race,
+                    "name": f"Invented race {index}",
+                    "date": f"2030-0{index + 3}-01",
+                    "priority": p,
+                }
+                for index, p in enumerate(priorities)
+            ],
+        }
+    )
+
+    goals = goals_section(
+        StoredFile[TargetRaces](name="races.json", content=races, is_unreadable=False)
+    )
+
+    assert goals.has_a_race is has_a_race
 
 
 def test_every_value_says_what_it_is_used_for() -> None:

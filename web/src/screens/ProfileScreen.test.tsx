@@ -92,6 +92,7 @@ describe("ProfileScreen", () => {
           athleteProfile({
             goals: {
               races: [],
+              has_a_race: false,
               missing: [],
               unreadable_values: [],
               unreadable_files: ["races.json"],

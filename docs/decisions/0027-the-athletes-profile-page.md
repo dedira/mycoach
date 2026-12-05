@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-04
 - **Related needs:** N-06, N-08, N-12, N-14
-- **Related:** AC-1100 to AC-1102, AC-1103, AC-1104 (deprecated), AC-1105 to AC-1115, AC-1116, AC-1117 (waiting on the pain rules), AC-1118 to AC-1119, AC-1123 to AC-1128, AC-1120 to AC-1122, AC-125; issues #158 (this page), #162 (training zones), #159 to #166 (one edit per section), #174 (the effort bands of power and speed follow the zones); ADR 0002 (data storage location), ADR 0022 (the coach replans by itself)
+- **Related:** AC-1100 to AC-1102, AC-1103, AC-1104 (deprecated), AC-1105 to AC-1115, AC-1116, AC-1117 (waiting on the pain rules), AC-1118 to AC-1119, AC-1123 to AC-1129, AC-1120 to AC-1122, AC-125; issues #158 (this page), #162 (training zones), #159 to #166 (one edit per section), #174 (the effort bands of power and speed follow the zones); ADR 0002 (data storage location), ADR 0022 (the coach replans by itself)
 
 > **TL;DR**
 > - A Profile link in the header opens `/profile`: what the coach reads about the athlete, in eight sections; each section is edited in place, one section per issue.

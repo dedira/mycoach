@@ -73,3 +73,22 @@ def test_a_race_without_a_distance_is_refused_naming_it() -> None:
     """The distance is required: the section is refused naming it."""
     with pytest.raises(ValidationError, match="distance_km"):
         GoalsEdit.model_validate({"races": [_race("2030-03-10", "test", distance_km=None)]})
+
+
+def test_a_race_listed_twice_is_refused_naming_the_second() -> None:
+    """The same name on the same day twice is refused, naming the second listing."""
+    races = [
+        _race("2030-03-10", "Invented trail"),
+        _race("2030-04-07", "Invented trail"),
+        _race("2030-03-10", "Invented trail", priority="B"),
+    ]
+
+    with pytest.raises(ValidationError, match=r"races\.2: the same race is listed twice"):
+        GoalsEdit.model_validate({"races": races})
+
+
+def test_two_races_on_one_day_with_other_names_are_kept() -> None:
+    """Two races on one day are two races when their names differ."""
+    races = [_race("2030-03-10", "Invented trail"), _race("2030-03-10", "Invented night trail")]
+
+    assert len(GoalsEdit.model_validate({"races": races}).races) == 2
