@@ -131,7 +131,7 @@ Feature: The athlete's profile
   @AC-1114 @N-03 @poc @deterministic
   Scenario: Less time on a weekday is respected by the next plan
     Given the week's plan is stored and today is its Wednesday
-    And a 25-minute session is planned on Saturday
+    And a session longer than 20 minutes is planned on Saturday
     When the athlete sets Saturday to 20 minutes and saves the Constraints and availability section
     Then the coach plans the rest of the week again by itself
     And no session of the new version lasts more than 20 minutes on Saturday

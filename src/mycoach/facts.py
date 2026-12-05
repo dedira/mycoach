@@ -35,6 +35,11 @@ class Sport(StrEnum):
     STRENGTH = "strength"
     OTHER = "other"
 
+    @property
+    def label(self) -> str:
+        """Name the sport in words, such as "water polo"."""
+        return self.value.replace("_", " ")
+
 
 class WaterPoloKind(StrEnum):
     """Whether a water-polo session is a practice or a match."""

@@ -613,5 +613,5 @@ def test_a_commitment_in_a_sport_not_practised_stays_as_declared() -> None:
 
     report = check_week(plan, constraints, RULES, SPIKE, QUIET_HISTORY, [Sport.WATER_POLO])
 
-    assert plan.commitments
+    assert {c.sport for c in plan.commitments} == {Sport.WATER_POLO}
     assert Check.SPORTS not in _violations(report)

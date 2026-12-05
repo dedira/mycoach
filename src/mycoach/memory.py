@@ -149,7 +149,7 @@ def _title(sport: Sport, kind: CommitmentKind) -> str:
     Returns:
         A name such as "Water polo practice".
     """
-    return f"{sport.value.replace('_', ' ').capitalize()} {kind}"
+    return f"{sport.label.capitalize()} {kind}"
 
 
 def _days(days: list[Weekday]) -> str:

@@ -94,4 +94,4 @@ def preferences_of(interaction: AthleteInteraction | None) -> InteractionEdit | 
     """
     if interaction is None:
         return None
-    return InteractionEdit.model_validate(interaction.model_dump(exclude={"schema_version"}))
+    return InteractionEdit.model_validate(interaction, from_attributes=True)
