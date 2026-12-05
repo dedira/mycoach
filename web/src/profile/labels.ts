@@ -14,6 +14,8 @@ type SportRole = components["schemas"]["SportRole"];
 type SportLevel = components["schemas"]["SportLevel"];
 type BodyArea = components["schemas"]["BodyArea"];
 type HealthStatus = components["schemas"]["HealthStatus"];
+type AnswerLength = components["schemas"]["AnswerLength"];
+type RationaleMode = components["schemas"]["RationaleMode"];
 
 /** The name of each value of the profile, said when it is missing. */
 export const VALUE_NAMES: Readonly<Record<ProfileValue, string>> = {
@@ -32,6 +34,7 @@ export const VALUE_NAMES: Readonly<Record<ProfileValue, string>> = {
   races: "Target races",
   constraints: "Constraints and availability",
   health: "Body areas at risk",
+  interaction: "Answer length and reasons",
 };
 
 /** The name of each kind of commitment. */
@@ -118,4 +121,16 @@ export const HEALTH_STATUS_NAMES: Readonly<Record<HealthStatus, string>> = {
   fine: "fine",
   to_watch: "to watch",
   painful: "painful",
+};
+
+/** The athlete's words for each length of the coach's text. */
+export const ANSWER_LENGTH_NAMES: Readonly<Record<AnswerLength, string>> = {
+  short: "short",
+  detailed: "detailed",
+};
+
+/** The athlete's words for when the coach gives its reasons at length. */
+export const RATIONALE_NAMES: Readonly<Record<RationaleMode, string>> = {
+  always: "always given",
+  on_demand: "on demand",
 };

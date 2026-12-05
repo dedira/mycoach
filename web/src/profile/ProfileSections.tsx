@@ -35,9 +35,6 @@ type GoalsSection = components["schemas"]["GoalsSection"];
 type ConstraintsSection = components["schemas"]["ConstraintsSection"];
 type AthleteConstraints = components["schemas"]["AthleteConstraints"];
 
-/** Said by a section whose content is only free text the coach does not read yet. */
-const NOTHING_RECORDED = "Nothing the coach reads is recorded here yet.";
-
 /** Said by the Goals section when no race is a peak of the season. */
 const NO_A_RACE = "No A race: the season has no phases until one is added.";
 
@@ -79,15 +76,6 @@ export function ProfileSection({
       {children}
     </Card>
   );
-}
-
-/**
- * Say a section holds nothing the coach reads yet.
- *
- * @returns The line.
- */
-export function NothingRecorded() {
-  return <p className="m-0 text-sm text-muted-foreground">{NOTHING_RECORDED}</p>;
 }
 
 /**

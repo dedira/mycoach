@@ -18,6 +18,7 @@ from mycoach.application.settings import (
     HEALTH_ENV,
     HEART_RATE_ENV,
     IDENTIFIERS_ENV,
+    INTERACTION_ENV,
     KNOWLEDGE_DIR_ENV,
     RACES_ENV,
     REFERENCES_ENV,
@@ -116,6 +117,7 @@ def prepare(root: Path) -> dict[str, str]:
         HEART_RATE_ENV: str(root / "no_heart_rate.json"),
         SPORTS_ENV: str(root / "sports.json"),
         HEALTH_ENV: str(root / "health.json"),
+        INTERACTION_ENV: str(root / "interaction.json"),
     }
 
 

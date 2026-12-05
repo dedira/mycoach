@@ -163,3 +163,24 @@ Feature: The athlete's profile
     Given the athlete's profile, performance references, races and constraints are stored
     When the athlete adds the knee without its history and saves the Health section
     Then the Health section is refused for its history, and nothing is saved
+
+  @AC-1118 @N-08 @NFR-U2 @poc @evaluated
+  Scenario: Short answers are preferred
+    Given the athlete set the answer length to short in the Interaction preferences section
+    When the coach plans the rest of the week again
+    Then the week's texts are short, with the reason first
+
+  @AC-1119 @N-08 @poc @deterministic
+  Scenario: The preferences saved are those the coach is given
+    Given the week's plan is stored and today is its Wednesday
+    When the athlete sets the answer length to detailed and saves the Interaction preferences section
+    Then the profile holds the answer length detailed and the reasons always given
+    And no replanning is asked for
+    When the athlete asks the coach to replan this week
+    Then the coach is asked for detailed answers, and its new version is the plan
+
+  @AC-1126 @N-08 @poc @deterministic
+  Scenario: The athlete chooses short answers in the Interaction preferences section
+    Given the athlete's profile, performance references, races and constraints are stored
+    When the athlete chooses short answers with the reasons on demand and saves the Interaction preferences section
+    Then the Interaction preferences section shows short answers, reasons on demand

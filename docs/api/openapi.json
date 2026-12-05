@@ -1735,6 +1735,75 @@
         }
       }
     },
+    "/api/v1/profile/interaction": {
+      "put": {
+        "summary": "Save Interaction Section",
+        "description": "Save how the athlete likes the coach to talk to them; nothing is planned again.\n\nArgs:\n    edit: The Interaction preferences section as the athlete saves it.\n\nReturns:\n    The profile, read again.",
+        "operationId": "save_interaction_section",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InteractionEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AthleteProfile"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A file of the section cannot be read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "An answer length or a rationale mode is not one offered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Another write held the lock too long: try again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server cannot read or write its files, or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/week-proposals": {
       "post": {
         "summary": "Start Next Week Proposal",
@@ -2756,6 +2825,15 @@
         "title": "AnnouncedToday",
         "description": "A session the athlete announced for today, without their words for it.\n\nAttributes:\n    sport: Its sport, None when not said.\n    duration_minutes: Its duration, None when not said.\n    intensity: Its intensity, None when not said."
       },
+      "AnswerLength": {
+        "type": "string",
+        "enum": [
+          "short",
+          "detailed"
+        ],
+        "title": "AnswerLength",
+        "description": "How long the coach's text is."
+      },
       "AthleteConstraints": {
         "properties": {
           "schema_version": {
@@ -2847,6 +2925,9 @@
           },
           "health": {
             "$ref": "#/components/schemas/HealthSection"
+          },
+          "interaction": {
+            "$ref": "#/components/schemas/InteractionSection"
           }
         },
         "type": "object",
@@ -2857,10 +2938,11 @@
           "training_zones",
           "goals",
           "constraints",
-          "health"
+          "health",
+          "interaction"
         ],
         "title": "AthleteProfile",
-        "description": "The seven sections of the profile that hold values the coach reads or computes.\n\nThe web app shows the other one itself: Interaction preferences hold nothing the\ncoach reads yet.\n\nAttributes:\n    profile: The sports practised and the usual running volume.\n    morphology: Body measurements.\n    performance: Performance references.\n    training_zones: Training zones computed from the performance references.\n    goals: Target races.\n    constraints: Constraints and availability.\n    health: Body areas at risk."
+        "description": "The eight sections of the profile, each holding values the coach reads or computes.\n\nAttributes:\n    profile: The sports practised and the usual running volume.\n    morphology: Body measurements.\n    performance: Performance references.\n    training_zones: Training zones computed from the performance references.\n    goals: Target races.\n    constraints: Constraints and availability.\n    health: Body areas at risk.\n    interaction: Interaction preferences."
       },
       "Attempt": {
         "properties": {
@@ -4352,6 +4434,68 @@
         "title": "Intensity",
         "description": "Intensity of a session, in the athlete's terms."
       },
+      "InteractionEdit": {
+        "properties": {
+          "answer_length": {
+            "$ref": "#/components/schemas/AnswerLength"
+          },
+          "rationale": {
+            "$ref": "#/components/schemas/RationaleMode"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "answer_length",
+          "rationale"
+        ],
+        "title": "InteractionEdit",
+        "description": "The Interaction preferences section as the athlete saves it.\n\nAttributes:\n    answer_length: How long the coach's text is.\n    rationale: When the coach explains its choices at length."
+      },
+      "InteractionSection": {
+        "properties": {
+          "missing": {
+            "items": {
+              "$ref": "#/components/schemas/MissingValue"
+            },
+            "type": "array",
+            "title": "Missing"
+          },
+          "unreadable_values": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileValue"
+            },
+            "type": "array",
+            "title": "Unreadable Values"
+          },
+          "unreadable_files": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unreadable Files"
+          },
+          "preferences": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InteractionEdit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "missing",
+          "unreadable_values",
+          "unreadable_files",
+          "preferences"
+        ],
+        "title": "InteractionSection",
+        "description": "How the athlete likes the coach to talk to them.\n\nAttributes:\n    preferences: The answer length and rationale mode; None when not saved or unreadable."
+      },
       "JobStatus": {
         "type": "string",
         "enum": [
@@ -5830,7 +5974,8 @@
           "running_volume",
           "races",
           "constraints",
-          "health"
+          "health",
+          "interaction"
         ],
         "title": "ProfileValue",
         "description": "A value of the profile the coach reads, which may be missing."
@@ -5981,6 +6126,15 @@
         ],
         "title": "RatedEffort",
         "description": "An effort recorded from a tap.\n\nAttributes:\n    fact: The reported session recorded for the activity.\n    recorded: False when the same tap had already recorded it."
+      },
+      "RationaleMode": {
+        "type": "string",
+        "enum": [
+          "always",
+          "on_demand"
+        ],
+        "title": "RationaleMode",
+        "description": "When the coach explains its choices at length."
       },
       "RecordedFacts": {
         "properties": {

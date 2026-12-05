@@ -21,12 +21,14 @@ from pydantic import (
 )
 
 from mycoach.athlete_health import AthleteHealth
+from mycoach.athlete_interaction import AthleteInteraction, preferences_of
 from mycoach.athlete_sports import AthleteSports
 from mycoach.constraints import AthleteConstraints, Slot
 from mycoach.days import WEEKDAY_ORDER, Weekday
 from mycoach.facts import Intensity, Sport
 from mycoach.guardrail_report import Check, Finding, GuardrailReport, History, when
 from mycoach.heart_rate import HeartRateProfile
+from mycoach.interaction_instructions import with_preferences
 from mycoach.knowledge import CardRules
 from mycoach.language_model import ChatMessage, MessageRole, ModelRole, TokenUsage
 from mycoach.load import SessionLoad
@@ -214,6 +216,7 @@ def build_context(
     knowledge: Sequence[CardRules],
     sports: AthleteSports | None,
     health: AthleteHealth | None,
+    interaction: AthleteInteraction | None,
 ) -> PlanningContext:
     """Gather what the model may use, computed by code.
 
@@ -234,6 +237,7 @@ def build_context(
             is given as not said, as the profile page says it.
         health: The body areas at risk the athlete recorded, None when not saved; a file
             listing none is given as not said.
+        interaction: How the athlete likes the coach to talk to them, None when not saved.
 
     Returns:
         The context.
@@ -319,6 +323,7 @@ def build_context(
         knowledge=list(knowledge),
         sports=None if sports is None or not sports.sports else sports.sports,
         risk_areas=None if health is None or not health.areas else health.areas,
+        interaction=preferences_of(interaction),
     )
 
 
@@ -433,7 +438,9 @@ def ask_for_week(
         PersonalDataLeakError: A message carries an identifier.
     """
     conversation = [
-        ChatMessage(role=MessageRole.SYSTEM, content=instructions),
+        ChatMessage(
+            role=MessageRole.SYSTEM, content=with_preferences(instructions, context.interaction)
+        ),
         ChatMessage(role=MessageRole.USER, content=context.model_dump_json()),
     ]
     attempts: list[Attempt] = []

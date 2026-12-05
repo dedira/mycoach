@@ -137,6 +137,7 @@ def _context() -> PlanningContext:
         planning_knowledge(ROOT / "knowledge"),
         None,
         None,
+        None,
     )
 
 
@@ -316,6 +317,7 @@ def test_the_model_is_told_whether_a_recent_effort_was_given_or_estimated() -> N
         SPIKE,
         HISTORY,
         planning_knowledge(ROOT / "knowledge"),
+        None,
         None,
         None,
     )

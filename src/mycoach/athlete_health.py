@@ -10,9 +10,9 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Annotated, Final, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, StringConstraints, ValidationError, model_validator
+from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator
 
-from mycoach.errors import ConfigurationError
+from mycoach.private_record import load_optional
 
 HEALTH_VERSION: Final[Literal[1]] = 1
 """Version of the health file."""
@@ -133,12 +133,7 @@ class AthleteHealth(HealthEdit):
         Raises:
             ConfigurationError: The file exists but cannot be read or is invalid.
         """
-        if not path.is_file():
-            return None
-        try:
-            return cls.model_validate_json(path.read_bytes())
-        except (OSError, ValidationError) as error:
-            raise ConfigurationError(f"Unreadable health file {path.name}") from error
+        return load_optional(cls, path, "health")
 
 
 def health_of(edit: HealthEdit) -> AthleteHealth:
