@@ -73,9 +73,6 @@ export const COEFFICIENT_SET_NAMES: Readonly<Record<CoefficientSet, string>> = {
   female: "female",
 };
 
-/** The priority of the races the season peaks for, around which its phases are laid out. */
-export const PEAK_PRIORITY: RacePriority = "A";
-
 /** The priorities a race may have, the season's peaks first. */
 export const RACE_PRIORITIES: readonly RacePriority[] = ["A", "B", "C"];
 

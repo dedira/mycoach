@@ -7,7 +7,6 @@ form sends it, over their own invented athletes.
 
 import datetime as dt
 import re
-from dataclasses import dataclass, field
 from http import HTTPStatus
 from pathlib import Path
 from typing import Any
@@ -24,6 +23,7 @@ from tests.functional.steps.profile import (
     HEART_RATE,
     PROFILE_PAGE,
     ZONE_REFERENCES,
+    RefusedSave,
     store_profile,
 )
 
@@ -82,29 +82,6 @@ POWER_ZONES_AT_250_W = {
     "6 Anaerobic": "above 300 W",
 }
 """Power ranges of some zones from a threshold power of 250 watts, worked out by hand."""
-
-
-@dataclass
-class RefusedSave:
-    """A save sent to the API, with the files of the section before it.
-
-    Attributes:
-        before: Each file of the section, by name, as it was before the save.
-        answer: The status and the body the API answered.
-    """
-
-    before: dict[str, bytes] = field(default_factory=dict)
-    answer: Any = None
-
-
-@pytest.fixture
-def refused_save() -> RefusedSave:
-    """Share one save between the steps of a scenario.
-
-    Returns:
-        An empty save.
-    """
-    return RefusedSave()
 
 
 def _performance(page: Page) -> Any:

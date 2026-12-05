@@ -10,6 +10,7 @@ import json
 import re
 from collections import Counter
 from collections.abc import Iterator
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -119,6 +120,29 @@ def store_profile(
     heart_rate_file = tmp_path / "heart_rate.json"
     heart_rate_file.write_text(json.dumps(heart_rate), encoding="utf-8")
     monkeypatch.setenv(HEART_RATE_ENV, str(heart_rate_file))
+
+
+@dataclass
+class RefusedSave:
+    """A save sent to the API, with the files of the section before it.
+
+    Attributes:
+        before: Each file of the section, by name, as it was before the save.
+        answer: The status and the body the API answered.
+    """
+
+    before: dict[str, bytes] = field(default_factory=dict)
+    answer: Any = None
+
+
+@pytest.fixture
+def refused_save() -> RefusedSave:
+    """Share one save between the steps of a scenario.
+
+    Returns:
+        An empty save.
+    """
+    return RefusedSave()
 
 
 @given("the athlete's profile, performance references, races and constraints are stored")

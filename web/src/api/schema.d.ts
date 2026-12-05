@@ -1942,6 +1942,8 @@ export interface components {
          *     Attributes:
          *         races: The races, in the order of the file, soonest first once saved from the
          *             page; none when missing or unreadable.
+         *         has_a_race: True when a race is an A race, around which the season's phases are
+         *             laid out.
          */
         GoalsSection: {
             /** Missing */
@@ -1952,6 +1954,8 @@ export interface components {
             unreadable_files: string[];
             /** Races */
             races: components["schemas"]["TargetRace-Output"][];
+            /** Has A Race */
+            has_a_race: boolean;
         };
         /**
          * GuardrailReport
@@ -5388,7 +5392,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description A race lacks a field, holds one that cannot be true, or is added or moved before today */
+            /** @description A race lacks a field, holds one that cannot be true, is added or moved before today, or is listed twice */
             422: {
                 headers: {
                     [name: string]: unknown;

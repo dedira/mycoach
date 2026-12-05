@@ -16,7 +16,7 @@ from enum import StrEnum
 from pydantic import BaseModel, ConfigDict, NonNegativeInt, PositiveInt
 
 from mycoach.days import DAYS_IN_WEEK
-from mycoach.races import RacePriority, TargetRace
+from mycoach.races import TargetRace
 from mycoach.rules import Rule
 
 ONE_DAY = dt.timedelta(days=1)
@@ -171,7 +171,7 @@ def season_outline(
     Returns:
         The phases from today on, the current one and the next A race.
     """
-    peaks = sorted((r for r in races if r.priority is RacePriority.A), key=lambda r: r.date)
+    peaks = sorted((r for r in races if r.is_peak), key=lambda r: r.date)
     phases: list[SeasonPhase] = []
     first_build = [_taper_start(r.date, rules) - _weeks(rules.build_weeks) for r in peaks[:1]]
     free_from = min([today, *first_build])

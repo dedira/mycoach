@@ -1496,7 +1496,7 @@
             }
           },
           "422": {
-            "description": "A race lacks a field, holds one that cannot be true, or is added or moved before today",
+            "description": "A race lacks a field, holds one that cannot be true, is added or moved before today, or is listed twice",
             "content": {
               "application/json": {
                 "schema": {
@@ -4219,6 +4219,10 @@
             },
             "type": "array",
             "title": "Races"
+          },
+          "has_a_race": {
+            "type": "boolean",
+            "title": "Has A Race"
           }
         },
         "type": "object",
@@ -4226,10 +4230,11 @@
           "missing",
           "unreadable_values",
           "unreadable_files",
-          "races"
+          "races",
+          "has_a_race"
         ],
         "title": "GoalsSection",
-        "description": "The races the season is planned for.\n\nAttributes:\n    races: The races, in the order of the file, soonest first once saved from the\n        page; none when missing or unreadable."
+        "description": "The races the season is planned for.\n\nAttributes:\n    races: The races, in the order of the file, soonest first once saved from the\n        page; none when missing or unreadable.\n    has_a_race: True when a race is an A race, around which the season's phases are\n        laid out."
       },
       "GuardrailReport": {
         "properties": {

@@ -853,6 +853,7 @@ export function athleteProfile(changes: Partial<AthleteProfile> = {}): AthletePr
           priority: "A",
         },
       ],
+      has_a_race: true,
       missing: [],
       unreadable_values: [],
       unreadable_files: [],

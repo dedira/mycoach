@@ -8,9 +8,9 @@ it.
 """
 
 import datetime as dt
-from typing import Final, Literal
+from typing import Final, Literal, Self
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, model_validator
 
 from mycoach.races import TargetRace, TargetRaces
 
@@ -28,6 +28,24 @@ class GoalsEdit(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     races: list[TargetRace]
+
+    @model_validator(mode="after")
+    def _each_once(self) -> Self:
+        """Refuse a race listed twice: the same name on the same day.
+
+        Returns:
+            The section, unchanged.
+
+        Raises:
+            ValueError: A race is listed twice; the second listing is named.
+        """
+        seen: set[tuple[str, dt.date]] = set()
+        for index, race in enumerate(self.races):
+            key = (race.name, race.date)
+            if key in seen:
+                raise ValueError(f"races.{index}: the same race is listed twice")
+            seen.add(key)
+        return self
 
     def new_races_before(self, today: dt.date, recorded: list[TargetRace]) -> list[str]:
         """Name the races added or moved to a day before today, which cannot be goals.

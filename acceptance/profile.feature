@@ -111,8 +111,14 @@ Feature: The athlete's profile
 
     Examples:
       | flaw              | field    |
-      | dated yesterday   | date     |
+      | dated in the past | date     |
       | with no distance  | distance |
+
+  @AC-1129 @N-01 @poc @deterministic
+  Scenario: A race listed twice is refused
+    Given the athlete's races are recorded for 20 January 2030 and 7 April 2030
+    When the Goals section is saved with the A race listed twice
+    Then the save is refused naming the second listing, and the races file is left as it was
 
   @AC-1113 @N-03 @N-04 @poc @deterministic
   Scenario: A water-polo practice moved to another weekday moves the plan
