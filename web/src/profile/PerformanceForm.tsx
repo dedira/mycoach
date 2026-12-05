@@ -9,9 +9,11 @@ import { api, PROFILE_PATH, PROFILE_PERFORMANCE_PATH } from "@/api/client";
 import type { components } from "@/api/schema";
 import { ProblemMessage } from "@/components/ProblemMessage";
 import { isoDay } from "@/daily/days";
+import { useMessages } from "@/i18n/LanguageProvider";
 
 import { SaveOrCancel } from "./EditableSection";
 import { COEFFICIENT_SET_NAMES } from "./labels";
+import { PERFORMANCE_FORM_MESSAGES, SECTION_MESSAGES } from "./messages";
 
 type PerformanceSection = components["schemas"]["PerformanceSection"];
 type PerformanceEdit = components["schemas"]["PerformanceEdit"];
@@ -36,34 +38,48 @@ interface Typed {
 /** How each reference is typed, in the order the form shows them. */
 const REFERENCES: readonly {
   readonly key: Reference;
-  readonly name: string;
   readonly unit: string;
   readonly step: number;
 }[] = [
-  { key: "max_heart_rate", name: "Maximal heart rate", unit: "bpm", step: 1 },
-  { key: "resting_heart_rate", name: "Resting heart rate", unit: "bpm", step: 1 },
-  {
-    key: "lactate_threshold_heart_rate",
-    name: "Lactate threshold heart rate",
-    unit: "bpm",
-    step: 1,
-  },
-  { key: "threshold_power", name: "Threshold power", unit: "W", step: 1 },
-  { key: "maximal_aerobic_speed", name: "Maximal aerobic speed", unit: "km/h", step: 0.1 },
+  { key: "max_heart_rate", unit: "bpm", step: 1 },
+  { key: "resting_heart_rate", unit: "bpm", step: 1 },
+  { key: "lactate_threshold_heart_rate", unit: "bpm", step: 1 },
+  { key: "threshold_power", unit: "W", step: 1 },
+  { key: "maximal_aerobic_speed", unit: "km/h", step: 0.1 },
 ];
 
-/** Said when the heart rates and the coefficient set are not given together. */
-const HEART_RATES_TOGETHER =
-  "The maximal and resting heart rates and the coefficient set are saved together, and a lactate threshold needs them.";
+/**
+ * Name each reference in the language of the app.
+ *
+ * @param sectionMessages - The texts of the sections, in the app's language.
+ * @param formMessages - The texts of the Performance form, in the app's language.
+ * @returns The name of each reference.
+ */
+function referenceNames(
+  sectionMessages: (typeof SECTION_MESSAGES)["en"],
+  formMessages: (typeof PERFORMANCE_FORM_MESSAGES)["en"],
+): Readonly<Record<Reference, string>> {
+  return {
+    max_heart_rate: sectionMessages.maxHeartRate,
+    resting_heart_rate: sectionMessages.restingHeartRate,
+    lactate_threshold_heart_rate: sectionMessages.lactateThresholdHeartRate,
+    threshold_power: formMessages.thresholdPower,
+    maximal_aerobic_speed: formMessages.maximalAerobicSpeed,
+  };
+}
 
 /**
  * Tell whether a value of the select names a coefficient set.
  *
  * @param value - The value chosen.
+ * @param names - The name of each coefficient set, in the language of the app.
  * @returns True for a coefficient set, false for none.
  */
-function isCoefficientSet(value: string): value is CoefficientSet {
-  return Object.hasOwn(COEFFICIENT_SET_NAMES, value);
+function isCoefficientSet(
+  value: string,
+  names: Readonly<Record<CoefficientSet, string>>,
+): value is CoefficientSet {
+  return Object.hasOwn(names, value);
 }
 
 /**
@@ -168,6 +184,10 @@ export function PerformanceForm({
   readonly section: PerformanceSection;
   readonly onClose: () => void;
 }) {
+  const messages = useMessages(PERFORMANCE_FORM_MESSAGES);
+  const sectionMessages = useMessages(SECTION_MESSAGES);
+  const setNames = useMessages(COEFFICIENT_SET_NAMES);
+  const names = referenceNames(sectionMessages, messages);
   const queryClient = useQueryClient();
   const [references, setReferences] = useState<Readonly<Record<Reference, Typed>>>({
     max_heart_rate: typed(section.max_heart_rate_bpm, section.max_heart_rate_tested_on),
@@ -213,7 +233,7 @@ export function PerformanceForm({
   const canSave = Object.values(references).every(isComplete) && isHeartRateTogether;
   return (
     <form
-      aria-label="Performance"
+      aria-label={messages.form}
       className="flex flex-col gap-3"
       onSubmit={(event) => {
         event.preventDefault();
@@ -221,9 +241,9 @@ export function PerformanceForm({
       }}
     >
       <div className="grid grid-cols-[max-content_max-content_max-content] items-center gap-x-3 gap-y-2 text-sm">
-        {REFERENCES.map(({ key, name, unit, step }) => (
+        {REFERENCES.map(({ key, unit, step }) => (
           <div key={key} className="contents">
-            <label htmlFor={`performance-${key}`}>{`${name} (${unit})`}</label>
+            <label htmlFor={`performance-${key}`}>{`${names[key]} (${unit})`}</label>
             <input
               id={`performance-${key}`}
               type="number"
@@ -238,7 +258,7 @@ export function PerformanceForm({
             />
             <input
               type="date"
-              aria-label={`${name} tested on`}
+              aria-label={messages.testedOn(names[key])}
               value={references[key].testedOn}
               max={isoDay(new Date())}
               disabled={save.isPending}
@@ -251,18 +271,18 @@ export function PerformanceForm({
         ))}
       </div>
       <label className="flex items-center gap-2 text-sm">
-        Heart rate impulse coefficients
+        {sectionMessages.coefficients}
         <select
           value={coefficientSet}
           disabled={save.isPending}
           onChange={(event) => {
             const chosen = event.target.value;
-            setCoefficientSet(isCoefficientSet(chosen) ? chosen : NO_SET);
+            setCoefficientSet(isCoefficientSet(chosen, setNames) ? chosen : NO_SET);
           }}
           className="h-8 rounded-md border border-border bg-card px-2 text-sm"
         >
-          <option value={NO_SET}>none</option>
-          {Object.entries(COEFFICIENT_SET_NAMES).map(([set, name]) => (
+          <option value={NO_SET}>{messages.noSet}</option>
+          {Object.entries(setNames).map(([set, name]) => (
             <option key={set} value={set}>
               {name}
             </option>
@@ -270,7 +290,7 @@ export function PerformanceForm({
         </select>
       </label>
       {!isHeartRateTogether && (
-        <p className="m-0 text-sm text-muted-foreground">{HEART_RATES_TOGETHER}</p>
+        <p className="m-0 text-sm text-muted-foreground">{messages.heartRatesTogether}</p>
       )}
       <SaveOrCancel canSave={canSave} isSaving={save.isPending} onCancel={onClose} />
       {save.isError && <ProblemMessage error={save.error} />}

@@ -7,7 +7,7 @@ import { Link } from "react-router";
 import type { components } from "@/api/schema";
 import { useFormat } from "@/format";
 import { useMessages } from "@/i18n/LanguageProvider";
-import { BODY_AREA_NAMES } from "@/profile/labels";
+import { useBodyAreaNames } from "@/profile/labels";
 
 import { PAIN_CHECK_IN_MESSAGES } from "./messages/today";
 
@@ -23,6 +23,7 @@ type PainCheckIn = components["schemas"]["PainCheckIn"];
 export function PainCheckIns({ checkIns }: { checkIns: readonly PainCheckIn[] }) {
   const { formatDay } = useFormat();
   const messages = useMessages(PAIN_CHECK_IN_MESSAGES);
+  const areaNames = useBodyAreaNames();
   if (checkIns.length === 0) {
     return null;
   }
@@ -31,7 +32,7 @@ export function PainCheckIns({ checkIns }: { checkIns: readonly PainCheckIn[] })
       {checkIns.map((checkIn) => (
         <p key={checkIn.area} role="status" className="m-0 text-sm">
           {messages.checkIn(
-            BODY_AREA_NAMES[checkIn.area],
+            areaNames[checkIn.area],
             checkIn.since === null ? null : formatDay(checkIn.since),
           )}
           <Link to="/profile">{messages.healthSection}</Link>

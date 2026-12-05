@@ -6,6 +6,8 @@ import type { components } from "@/api/schema";
 import { UnreadableRecord } from "@/api/errors";
 import { formatClock, parseDay, WEEKDAYS } from "@/format";
 
+import { CONSTRAINTS_FORM_MESSAGES } from "./messages";
+
 type AthleteConstraints = components["schemas"]["AthleteConstraints"];
 type ConstraintsEdit = components["schemas"]["ConstraintsEdit"];
 type CommitmentKind = components["schemas"]["CommitmentKind"];
@@ -88,24 +90,23 @@ export interface ConstraintsDraft {
   readonly restWeekdays: readonly Weekday[];
 }
 
-/** Said when a commitment lacks what every commitment needs. */
-export const COMMITMENT_INCOMPLETE =
-  "Each commitment needs a name and a duration above zero when one is given; a weekly one needs a weekday and a date for each day skipped, a dated one its date.";
+/** How the form says each kind of disagreement, in one language. */
+export type DisagreementSentences = Pick<
+  (typeof CONSTRAINTS_FORM_MESSAGES)["en"],
+  "timeWithoutParts" | "skippedOffItsDays" | "longRunAndRest"
+>;
 
-/** Said when a number of minutes or metres is not a whole number of zero or more. */
-export const NOT_A_COUNT =
-  "Available minutes and climb per session are whole numbers of zero or more.";
+/** Said in English, the language of the tests, when a day's minutes and parts of the day disagree. */
+export const TIME_WITHOUT_PARTS = CONSTRAINTS_FORM_MESSAGES.en.timeWithoutParts;
 
-/** Said when a day's minutes and parts of the day disagree. */
-export const TIME_WITHOUT_PARTS =
-  "A day with minutes above zero needs a part of the day, and a day with zero minutes none.";
+/**
+ * Said in English, the language of the tests, when a weekly commitment is skipped on a
+ * date off its weekdays, or on one twice.
+ */
+export const SKIPPED_OFF_ITS_DAYS = CONSTRAINTS_FORM_MESSAGES.en.skippedOffItsDays;
 
-/** Said when a weekly commitment is skipped on a date off its weekdays, or on one twice. */
-export const SKIPPED_OFF_ITS_DAYS =
-  "Each date a weekly commitment is skipped falls on one of its weekdays, and is listed once.";
-
-/** Said when a day is chosen both for the long run and for rest. */
-export const LONG_RUN_AND_REST = "A day cannot be both a long-run day and a rest day.";
+/** Said in English, the language of the tests, when a day is both a long-run and a rest day. */
+export const LONG_RUN_AND_REST = CONSTRAINTS_FORM_MESSAGES.en.longRunAndRest;
 
 /** Days from Monday of a date's weekday as `Date.getDay` counts it, Sunday first. */
 const DAYS_FROM_MONDAY = 6;
@@ -325,18 +326,23 @@ interface Disagreement {
  * Say what in the section disagrees with itself, before the API would refuse it.
  *
  * @param draft - The section as typed.
+ * @param sentences - How the form says each kind, in the app's language; English, the
+ *   language of the tests, when not given.
  * @returns A sentence for each kind of disagreement found, none when it may be saved.
  */
-export function disagreementsOf(draft: ConstraintsDraft): readonly string[] {
+export function disagreementsOf(
+  draft: ConstraintsDraft,
+  sentences: DisagreementSentences = CONSTRAINTS_FORM_MESSAGES.en,
+): readonly string[] {
   const kinds: readonly Disagreement[] = [
     {
       isFine: WEEK.every((day) => isDayConsistent(draft.availability[day])),
-      sentence: TIME_WITHOUT_PARTS,
+      sentence: sentences.timeWithoutParts,
     },
-    { isFine: draft.weekly.every(isSkippedOnItsDays), sentence: SKIPPED_OFF_ITS_DAYS },
+    { isFine: draft.weekly.every(isSkippedOnItsDays), sentence: sentences.skippedOffItsDays },
     {
       isFine: !draft.longRunWeekdays.some((day) => draft.restWeekdays.includes(day)),
-      sentence: LONG_RUN_AND_REST,
+      sentence: sentences.longRunAndRest,
     },
   ];
   return kinds.filter((kind) => !kind.isFine).map((kind) => kind.sentence);

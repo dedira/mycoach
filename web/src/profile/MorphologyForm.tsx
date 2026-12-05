@@ -7,8 +7,10 @@ import { useState } from "react";
 import { api, PROFILE_MORPHOLOGY_PATH, PROFILE_PATH } from "@/api/client";
 import type { components } from "@/api/schema";
 import { ProblemMessage } from "@/components/ProblemMessage";
+import { useMessages } from "@/i18n/LanguageProvider";
 
 import { SaveOrCancel } from "./EditableSection";
+import { MORPHOLOGY_FORM_MESSAGES } from "./messages";
 
 type MorphologySection = components["schemas"]["MorphologySection"];
 
@@ -30,6 +32,7 @@ export function MorphologyForm({
   readonly section: MorphologySection;
   readonly onClose: () => void;
 }) {
+  const messages = useMessages(MORPHOLOGY_FORM_MESSAGES);
   const queryClient = useQueryClient();
   const [weight, setWeight] = useState(section.weight_kg === null ? "" : String(section.weight_kg));
   const save = api.useMutation("put", PROFILE_MORPHOLOGY_PATH, {
@@ -46,7 +49,7 @@ export function MorphologyForm({
   const isNumber = weight.trim() !== "" && Number.isFinite(Number(weight));
   return (
     <form
-      aria-label="Morphology"
+      aria-label={messages.form}
       className="flex flex-col gap-3"
       onSubmit={(event) => {
         event.preventDefault();
@@ -54,7 +57,7 @@ export function MorphologyForm({
       }}
     >
       <label className="flex items-center gap-2 text-sm">
-        Weight (kg)
+        {messages.weight}
         <input
           type="number"
           inputMode="decimal"
