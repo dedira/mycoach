@@ -5,6 +5,7 @@
 import { api, PROFILE_PATH } from "@/api/client";
 import { ReadProblem } from "@/components/ReadProblem";
 import {
+  AthleteSports,
   Constraints,
   Goals,
   Morphology,
@@ -18,6 +19,7 @@ import { MorphologyForm } from "@/profile/MorphologyForm";
 import { ConstraintsForm } from "@/profile/ConstraintsForm";
 import { GoalsForm } from "@/profile/GoalsForm";
 import { PerformanceForm } from "@/profile/PerformanceForm";
+import { SportsForm } from "@/profile/SportsForm";
 
 /**
  * Show every section of the profile, in order.
@@ -39,9 +41,11 @@ export function ProfileScreen() {
       <ReadProblem read={profile} />
       {data !== undefined && (
         <>
-          <ProfileSection title="Profile">
-            <NothingRecorded />
-          </ProfileSection>
+          <EditableSection
+            title="Profile"
+            view={<AthleteSports section={data.profile} />}
+            form={(close) => <SportsForm section={data.profile} onClose={close} />}
+          />
           <EditableSection
             title="Morphology"
             view={<Morphology section={data.morphology} />}

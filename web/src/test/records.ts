@@ -806,6 +806,17 @@ export function trainingZones(): AthleteProfile["training_zones"] {
  */
 export function athleteProfile(changes: Partial<AthleteProfile> = {}): AthleteProfile {
   return {
+    profile: {
+      sports: [
+        { sport: "trail_running", role: "goal", level: "intermediate" },
+        { sport: "road_cycling", role: "cross_training", level: null },
+        { sport: "water_polo", role: "fixed_commitment", level: null },
+      ],
+      running_volume_km: 24.5,
+      missing: [],
+      unreadable_values: [],
+      unreadable_files: [],
+    },
     morphology: {
       weight_kg: 70,
       weight_set_on: "2026-11-02",

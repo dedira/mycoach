@@ -90,6 +90,9 @@ export const PROFILE_PERFORMANCE_PATH = "/api/v1/profile/performance";
 /** Saves the Goals section of the profile. */
 export const PROFILE_GOALS_PATH = "/api/v1/profile/goals";
 
+/** Saves the sports of the Profile section. */
+export const PROFILE_SPORTS_PATH = "/api/v1/profile/sports";
+
 /** Saves the Constraints and availability section of the profile. */
 export const PROFILE_CONSTRAINTS_PATH = "/api/v1/profile/constraints";
 

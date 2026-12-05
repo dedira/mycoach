@@ -15,6 +15,7 @@ from mycoach.application.settings import (
     heart_rate_path,
     knowledge_directory,
     races_path,
+    sports_path,
     write_lock,
 )
 from mycoach.application.training import training_references
@@ -25,6 +26,7 @@ from mycoach.application.week_inputs import (
     WeekInputs,
     store_if_still_passing,
 )
+from mycoach.athlete_sports import AthleteSports
 from mycoach.errors import WeekOverError
 from mycoach.guardrail_report import GuardrailReport
 from mycoach.heart_rate import HeartRateProfile
@@ -93,6 +95,7 @@ def replan_this_week() -> WeekReplan:
         inputs.spike,
         inputs.history,
         planning_knowledge(knowledge_directory()),
+        AthleteSports.load(sports_path()),
     )
     replanning = build_replanning_context(
         context, inputs.plans_from, inputs.history.week_so_far, inputs.facts, previous

@@ -39,7 +39,9 @@ from mycoach.application.messages import process_message, receive_message
 from mycoach.application.profile_writes import save_goals, save_performance
 from mycoach.application.replanning import replan_this_week
 from mycoach.application.restore import restore_previous_version
+from mycoach.application.sports_writes import save_sports
 from mycoach.application.week_inputs import Week
+from mycoach.athlete_sports import SportsEdit
 from mycoach.constraints_edit import ConstraintsEdit
 from mycoach.errors import MyCoachError
 from mycoach.goals_edit import GoalsEdit
@@ -58,6 +60,7 @@ from tests.fixtures.replanning_scenario import (
     AFTER_PRACTICE_MOVED_RECORDINGS_FILE,
     AFTER_SATURDAY_SHORTENED_RECORDINGS_FILE,
     AFTER_SKIP_RECORDINGS_FILE,
+    AFTER_SPORTS_RECORDINGS_FILE,
     DURING_RESTORE_RECORDINGS_FILE,
     PRACTICE_DAY,
     REPLAN_NOON,
@@ -66,6 +69,7 @@ from tests.fixtures.replanning_scenario import (
     SATURDAY_OFF_MESSAGE,
     SAVED_GOALS,
     SAVED_PERFORMANCE,
+    SAVED_SPORTS,
     record_facts,
     saved_constraints,
     skip_wednesday_session,
@@ -88,6 +92,9 @@ AFTER_GOALS = "after-goals"
 
 AFTER_PRACTICE_MOVED = "after-practice-moved"
 """Argument that records the replanning after the practice is moved to Thursday."""
+
+AFTER_SPORTS = "after-sports"
+"""Argument that records the replanning after the sports of the Profile section are saved."""
 
 AFTER_SATURDAY_SHORTENED = "after-saturday-shortened"
 """Argument that records the replanning after Saturday's available time is shortened."""
@@ -124,6 +131,10 @@ PROFILE_SAVES: dict[str, ProfileSave] = {
     AFTER_SATURDAY_SHORTENED: ProfileSave(
         lambda: save_constraints(ConstraintsEdit.model_validate(saved_constraints())),
         AFTER_SATURDAY_SHORTENED_RECORDINGS_FILE,
+    ),
+    AFTER_SPORTS: ProfileSave(
+        lambda: save_sports(SportsEdit.model_validate(SAVED_SPORTS)),
+        AFTER_SPORTS_RECORDINGS_FILE,
     ),
 }
 """Each profile save recorded, run on Wednesday, with the file its replanning goes to."""

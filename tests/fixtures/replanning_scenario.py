@@ -68,6 +68,19 @@ AFTER_SATURDAY_SHORTENED_RECORDINGS_FILE = (
 )
 """Recorded pairs of the replanning asked after Saturday's available time is shortened."""
 
+AFTER_SPORTS_RECORDINGS_FILE = FIXTURES_DIR / "mistral" / "replanning_after_sports.json"
+"""Recorded pairs of the replanning asked after the sports of the Profile section are saved."""
+
+SAVED_SPORTS: dict[str, Any] = {
+    "sports": [
+        {"sport": "trail_running", "role": "goal", "level": "intermediate"},
+        {"sport": "road_cycling", "role": "cross_training", "level": None},
+        {"sport": "water_polo", "role": "fixed_commitment", "level": None},
+        {"sport": "strength", "role": "cross_training", "level": None},
+    ]
+}
+"""The sports of the Profile section as the invented athlete saves them on Wednesday."""
+
 SATURDAY_OFF_MESSAGE = "slept badly, RPE 7 on yesterday's intervals, and I can't train on Saturday"
 """Message saying Saturday is unavailable, whose extraction is recorded."""
 
@@ -277,6 +290,7 @@ def load_replanning_recordings() -> list[dict[str, Any]]:
         AFTER_GOALS_RECORDINGS_FILE,
         AFTER_PRACTICE_MOVED_RECORDINGS_FILE,
         AFTER_SATURDAY_SHORTENED_RECORDINGS_FILE,
+        AFTER_SPORTS_RECORDINGS_FILE,
     ):
         recordings += json.loads(path.read_text(encoding="utf-8"))
     return recordings
