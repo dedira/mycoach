@@ -96,6 +96,36 @@ describe("GoalsForm", () => {
     expect(saved).toEqual({ races: [] });
   });
 
+  it("says the season has no A race when the API says so, whatever the priorities", async () => {
+    const profile = athleteProfile();
+    apiServer.use(
+      http.get("/api/v1/profile", () =>
+        HttpResponse.json(athleteProfile({ goals: { ...profile.goals, has_a_race: false } })),
+      ),
+    );
+    window.history.pushState({}, "", "/profile");
+    render(<App retryDelayMs={0} />);
+
+    const goals = await screen.findByRole("region", { name: "Goals" });
+    expect(await within(goals).findByText(/No A race/)).toBeVisible();
+  });
+
+  it("says nothing of the A race when the API says the season has one", async () => {
+    const profile = athleteProfile();
+    const races = profile.goals.races.map((race) => ({ ...race, priority: "B" as const }));
+    apiServer.use(
+      http.get("/api/v1/profile", () =>
+        HttpResponse.json(athleteProfile({ goals: { ...profile.goals, races, has_a_race: true } })),
+      ),
+    );
+    window.history.pushState({}, "", "/profile");
+    render(<App retryDelayMs={0} />);
+
+    const goals = await screen.findByRole("region", { name: "Goals" });
+    expect(await within(goals).findByText(races[0]?.name ?? "")).toBeVisible();
+    expect(within(goals).queryByText(/No A race/)).toBeNull();
+  });
+
   it("cannot save a race without its distance, and says what it needs", async () => {
     apiServer.use(http.get("/api/v1/profile", () => HttpResponse.json(athleteProfile())));
     const form = await openGoalsForm();

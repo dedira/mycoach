@@ -5392,7 +5392,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description A race lacks a field, holds one that cannot be true, or is added or moved before today */
+            /** @description A race lacks a field, holds one that cannot be true, is added or moved before today, or is listed twice */
             422: {
                 headers: {
                     [name: string]: unknown;

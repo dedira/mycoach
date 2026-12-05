@@ -189,8 +189,7 @@ def adds_flawed_race(page: Page, profile_view: str, flaw: str) -> None:
 def saves_a_race_twice(tmp_path: Path, product: Product, refused_save: RefusedSave) -> None:
     """Send the recorded races with the A race listed again at the end.
 
-    The form never sends a race twice by itself, so the section is sent to the API, as
-    any client could send it.
+    The scenario sends the section straight to the API.
 
     Args:
         tmp_path: Temporary directory of the test.

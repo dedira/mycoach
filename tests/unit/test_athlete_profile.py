@@ -231,10 +231,10 @@ def test_the_goals_say_whether_the_season_has_an_a_race(
                 {
                     **race,
                     "name": f"Invented race {index}",
-                    "date": f"2030-0{index + 3}-01",
-                    "priority": p,
+                    "date": dt.date(2030, index + 3, 1).isoformat(),
+                    "priority": priority,
                 }
-                for index, p in enumerate(priorities)
+                for index, priority in enumerate(priorities)
             ],
         }
     )

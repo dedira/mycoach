@@ -1496,7 +1496,7 @@
             }
           },
           "422": {
-            "description": "A race lacks a field, holds one that cannot be true, or is added or moved before today",
+            "description": "A race lacks a field, holds one that cannot be true, is added or moved before today, or is listed twice",
             "content": {
               "application/json": {
                 "schema": {
