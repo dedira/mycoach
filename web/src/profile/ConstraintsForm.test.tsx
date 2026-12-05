@@ -1,7 +1,8 @@
 /**
  * Tests of the Constraints and availability section against a simulated API answering
  * with the contract's records: the section saved whole after a practice is moved and a
- * day shortened, a skipped date added, a dated commitment added, and a commitment refused.
+ * day shortened, a skipped date added, a dated commitment added, a commitment refused, and
+ * the section's contradictions said before saving.
  */
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
@@ -10,6 +11,7 @@ import { describe, expect, it } from "vitest";
 import { App } from "../App";
 import { athleteConstraints, athleteProfile } from "../test/records";
 import { apiServer } from "../test/setup";
+import { LONG_RUN_AND_REST, SKIPPED_OFF_ITS_DAYS, TIME_WITHOUT_PARTS } from "./constraintsDraft";
 
 /**
  * Open the profile page, then the form of the Constraints and availability section.
@@ -121,6 +123,51 @@ describe("ConstraintsForm", () => {
 
     expect(within(form).getByRole("button", { name: "Save" })).toBeDisabled();
     expect(within(form).getByText(/a duration above zero/)).toBeVisible();
+  });
+
+  it("cannot save a day with zero minutes and a part of the day, and says why", async () => {
+    savedSection();
+    const form = await openConstraintsForm();
+
+    fireEvent.change(within(form).getByLabelText("Sunday (min)"), { target: { value: "0" } });
+
+    expect(within(form).getByRole("button", { name: "Save" })).toBeDisabled();
+    expect(within(form).getByText(TIME_WITHOUT_PARTS)).toBeVisible();
+  });
+
+  it("cannot save a day with minutes and no part of the day, and says why", async () => {
+    savedSection();
+    const form = await openConstraintsForm();
+
+    fireEvent.change(within(form).getByLabelText("Saturday (min)"), { target: { value: "30" } });
+
+    expect(within(form).getByRole("button", { name: "Save" })).toBeDisabled();
+    expect(within(form).getByText(TIME_WITHOUT_PARTS)).toBeVisible();
+  });
+
+  it("cannot save a skipped date off the commitment's weekdays, and says why", async () => {
+    savedSection();
+    const form = await openConstraintsForm();
+
+    const practice = within(form).getByRole("group", { name: "Weekly commitment 1" });
+    fireEvent.click(within(practice).getByRole("button", { name: "Add a skipped date" }));
+    fireEvent.change(within(practice).getByLabelText("Skipped date 1"), {
+      target: { value: "2027-02-17" },
+    });
+
+    expect(within(form).getByRole("button", { name: "Save" })).toBeDisabled();
+    expect(within(form).getByText(SKIPPED_OFF_ITS_DAYS)).toBeVisible();
+  });
+
+  it("cannot save a day both for the long run and for rest, and says why", async () => {
+    savedSection();
+    const form = await openConstraintsForm();
+
+    const rest = within(form).getByRole("group", { name: "Rest on" });
+    fireEvent.click(within(rest).getByLabelText("Sunday"));
+
+    expect(within(form).getByRole("button", { name: "Save" })).toBeDisabled();
+    expect(within(form).getByText(LONG_RUN_AND_REST)).toBeVisible();
   });
 
   it("keeps the form open and says why the section is refused", async () => {

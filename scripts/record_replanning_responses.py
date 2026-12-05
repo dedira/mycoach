@@ -69,7 +69,6 @@ from tests.fixtures.replanning_scenario import (
     AFTER_SKIP_RECORDINGS_FILE,
     AFTER_SPORTS_RECORDINGS_FILE,
     DURING_RESTORE_RECORDINGS_FILE,
-    PRACTICE_DAY,
     REPLAN_NOON,
     REPLANNING_RECORDINGS_FILE,
     SATURDAY,
@@ -79,8 +78,9 @@ from tests.fixtures.replanning_scenario import (
     SAVED_INTERACTION,
     SAVED_PERFORMANCE,
     SAVED_SPORTS,
+    constraints_with_practice_moved,
+    constraints_with_short_day,
     record_facts,
-    saved_constraints,
     skip_wednesday_session,
     store_proposed_plan,
     store_saturday_moved_out,
@@ -138,13 +138,11 @@ PROFILE_SAVES: dict[str, ProfileSave] = {
         AFTER_GOALS_RECORDINGS_FILE,
     ),
     AFTER_PRACTICE_MOVED: ProfileSave(
-        lambda: save_constraints(
-            ConstraintsEdit.model_validate(saved_constraints(practice_day=PRACTICE_DAY))
-        ),
+        lambda: save_constraints(ConstraintsEdit.model_validate(constraints_with_practice_moved())),
         AFTER_PRACTICE_MOVED_RECORDINGS_FILE,
     ),
     AFTER_SATURDAY_SHORTENED: ProfileSave(
-        lambda: save_constraints(ConstraintsEdit.model_validate(saved_constraints())),
+        lambda: save_constraints(ConstraintsEdit.model_validate(constraints_with_short_day())),
         AFTER_SATURDAY_SHORTENED_RECORDINGS_FILE,
     ),
     AFTER_SPORTS: ProfileSave(

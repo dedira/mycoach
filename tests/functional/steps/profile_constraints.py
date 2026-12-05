@@ -19,7 +19,8 @@ from tests.fixtures.replanning_scenario import (
     PRACTICE_DAY,
     SATURDAY,
     SHORT_DAY_MINUTES,
-    saved_constraints,
+    constraints_with_practice_moved,
+    constraints_with_short_day,
 )
 from tests.functional.product import CURRENT_WEEK, WEEK_REPLANS, Product
 from tests.functional.replan_run import ReplanRun
@@ -89,7 +90,7 @@ def moves_practice(product: Product) -> None:
     Args:
         product: The product's API.
     """
-    _saves(product, saved_constraints(practice_day=PRACTICE_DAY))
+    _saves(product, constraints_with_practice_moved())
 
 
 @when("the athlete sets Saturday to 20 minutes and saves the Constraints and availability section")
@@ -99,7 +100,7 @@ def shortens_saturday(product: Product) -> None:
     Args:
         product: The product's API.
     """
-    _saves(product, saved_constraints())
+    _saves(product, constraints_with_short_day())
 
 
 @when(

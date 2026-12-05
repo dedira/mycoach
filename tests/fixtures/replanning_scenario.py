@@ -150,21 +150,36 @@ SHORT_DAY_MINUTES = 20
 """Minutes the athlete leaves available on that weekday, less than its 25-minute session."""
 
 
-def saved_constraints(*, practice_day: Weekday | None = None) -> dict[str, Any]:
-    """Write the Constraints and availability section as the athlete saves it on Wednesday.
-
-    Args:
-        practice_day: The weekday the practice is moved to; None to shorten Saturday instead.
+def _constraints_section() -> dict[str, Any]:
+    """Write the invented constraints as the Constraints and availability section sends them.
 
     Returns:
-        The section: the invented constraints with the one change.
+        The section, without the file's version.
     """
     section = constraints_document(match_offset=MATCH_OFFSET)
     del section["schema_version"]
-    if practice_day is None:
-        section["availability"][SHORT_DAY.value]["minutes"] = SHORT_DAY_MINUTES
-    else:
-        section["weekly_commitments"][0]["weekdays"] = [practice_day.value]
+    return section
+
+
+def constraints_with_practice_moved() -> dict[str, Any]:
+    """Write the section as the athlete saves it on Wednesday, the practice moved.
+
+    Returns:
+        The invented constraints, the weekly practice moved to its new weekday.
+    """
+    section = _constraints_section()
+    section["weekly_commitments"][0]["weekdays"] = [PRACTICE_DAY.value]
+    return section
+
+
+def constraints_with_short_day() -> dict[str, Any]:
+    """Write the section as the athlete saves it on Wednesday, one day's time shortened.
+
+    Returns:
+        The invented constraints, the short day given fewer minutes.
+    """
+    section = _constraints_section()
+    section["availability"][SHORT_DAY.value]["minutes"] = SHORT_DAY_MINUTES
     return section
 
 

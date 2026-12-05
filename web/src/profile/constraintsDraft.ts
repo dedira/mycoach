@@ -3,7 +3,8 @@
  * input holds it, turned into the section the API reads once the athlete saves.
  */
 import type { components } from "@/api/schema";
-import { formatClock } from "@/format";
+import { UnreadableRecord } from "@/api/errors";
+import { formatClock, parseDay } from "@/format";
 
 type AthleteConstraints = components["schemas"]["AthleteConstraints"];
 type ConstraintsEdit = components["schemas"]["ConstraintsEdit"];
@@ -102,6 +103,23 @@ export const COMMITMENT_INCOMPLETE =
 /** Said when a number of minutes or metres is not a whole number of zero or more. */
 export const NOT_A_COUNT =
   "Available minutes and climb per session are whole numbers of zero or more.";
+
+/** Said when a day's minutes and parts of the day disagree. */
+export const TIME_WITHOUT_PARTS =
+  "A day with minutes above zero needs a part of the day, and a day with zero minutes none.";
+
+/** Said when a weekly commitment is skipped on a date off its weekdays, or on one twice. */
+export const SKIPPED_OFF_ITS_DAYS =
+  "Each date a weekly commitment is skipped falls on one of its weekdays, and is listed once.";
+
+/** Said when a day is chosen both for the long run and for rest. */
+export const LONG_RUN_AND_REST = "A day cannot be both a long-run day and a rest day.";
+
+/** Days from Monday of a date's weekday as `Date.getDay` counts it, Sunday first. */
+const DAYS_FROM_MONDAY = 6;
+
+/** Days in a week. */
+const DAYS_IN_WEEK = 7;
 
 /**
  * Write a number the API gives as its input holds it.
@@ -248,6 +266,88 @@ export function areCountsValid(draft: ConstraintsDraft): boolean {
     WEEK.every((day) => isCountOrEmpty(draft.availability[day].minutes, 0)) &&
     isCountOrEmpty(draft.climbPerSession, 0)
   );
+}
+
+/**
+ * Tell whether a day's minutes and parts of the day agree, as the API requires: parts of
+ * the day exactly when minutes above zero are given; minutes left unsaid take any.
+ *
+ * @param day - The day as typed.
+ * @returns True when they agree.
+ */
+function isDayConsistent(day: DayDraft): boolean {
+  const minutes = counted(day.minutes);
+  const hasParts = day.slots.length > 0;
+  const isNoTimeWithParts = minutes === 0 && hasParts;
+  const isTimeWithoutParts = minutes !== null && minutes > 0 && !hasParts;
+  return !isNoTimeWithParts && !isTimeWithoutParts;
+}
+
+/**
+ * Give the weekday of a date typed, or null when it is not a day the app can read, such
+ * as one whose year has five digits, which the API then judges.
+ *
+ * @param day - The date, `YYYY-MM-DD`.
+ * @returns The weekday, or null.
+ */
+function weekdayOf(day: string): Weekday | null {
+  try {
+    return WEEK[(parseDay(day).getDay() + DAYS_FROM_MONDAY) % DAYS_IN_WEEK] ?? null;
+  } catch (error) {
+    if (error instanceof UnreadableRecord) {
+      return null;
+    }
+    throw error;
+  }
+}
+
+/**
+ * Tell whether every date a weekly commitment is skipped falls on one of its weekdays,
+ * and is listed once.
+ *
+ * @param commitment - The commitment as typed.
+ * @returns True when they do; a date not typed yet, or one the app cannot read, is left
+ *   to the completeness check and to the API.
+ */
+function isSkippedOnItsDays(commitment: WeeklyDraft): boolean {
+  const typedDays = commitment.skippedDates.filter((day) => day !== "");
+  const isListedOnce = new Set(typedDays).size === typedDays.length;
+  return (
+    isListedOnce &&
+    typedDays.every((day) => {
+      const weekday = weekdayOf(day);
+      return weekday === null || commitment.weekdays.includes(weekday);
+    })
+  );
+}
+
+/** One kind of disagreement the form says before saving. */
+interface Disagreement {
+  /** True when the section is free of it. */
+  readonly isFine: boolean;
+  /** What the form says when it is not. */
+  readonly sentence: string;
+}
+
+/**
+ * Say what in the section disagrees with itself, before the API would refuse it.
+ *
+ * @param draft - The section as typed.
+ * @returns A sentence for each kind of disagreement found, none when it may be saved.
+ */
+export function disagreementsOf(draft: ConstraintsDraft): readonly string[] {
+  const kinds: readonly Disagreement[] = [
+    {
+      isFine: WEEK.every((day) => isDayConsistent(draft.availability[day])),
+      sentence: TIME_WITHOUT_PARTS,
+    },
+    { isFine: draft.weekly.every(isSkippedOnItsDays), sentence: SKIPPED_OFF_ITS_DAYS },
+    {
+      isFine: !draft.longRunWeekdays.some((day) => draft.restWeekdays.includes(day)),
+      sentence: LONG_RUN_AND_REST,
+    },
+  ];
+  return kinds.filter((kind) => !kind.isFine).map((kind) => kind.sentence);
 }
 
 /**

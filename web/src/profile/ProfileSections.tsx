@@ -16,6 +16,7 @@ import {
   COMMITMENT_KIND_NAMES,
   HILL_ACCESS_NAMES,
   INTENSITY_NAMES,
+  POOL_LENGTH_NAMES,
   SLOT_NAMES,
   SPORT_LEVEL_NAMES,
   SPORT_ROLE_NAMES,
@@ -378,7 +379,9 @@ function ConstraintsContent({ constraints }: { readonly constraints: AthleteCons
                 facilities.pool.weekdays.length === 0
                   ? null
                   : `${formatWeekdays(facilities.pool.weekdays)}${
-                      facilities.pool.length_m === null ? "" : `, ${facilities.pool.length_m} m`
+                      facilities.pool.length_m === null
+                        ? ""
+                        : `, ${POOL_LENGTH_NAMES[facilities.pool.length_m]}`
                     }`,
             },
             {

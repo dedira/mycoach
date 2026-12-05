@@ -8,6 +8,7 @@ type CommitmentKind = components["schemas"]["CommitmentKind"];
 type Intensity = components["schemas"]["Intensity"];
 type Slot = components["schemas"]["Slot"];
 type HillAccess = components["schemas"]["HillAccess"];
+type PoolLength = components["schemas"]["PoolLength"];
 type CoefficientSet = components["schemas"]["CoefficientSet"];
 type RacePriority = components["schemas"]["RacePriority"];
 type SportRole = components["schemas"]["SportRole"];
@@ -65,6 +66,12 @@ export const HILL_ACCESS_NAMES: Readonly<Record<HillAccess, string>> = {
   daily: "any day",
   weekend: "at the weekend",
   none: "none",
+};
+
+/** How each pool length is written, in the order offered. */
+export const POOL_LENGTH_NAMES: Readonly<Record<PoolLength, string>> = {
+  "25": "25 m",
+  "50": "50 m",
 };
 
 /** The name of each coefficient set of the heart rate impulse. */
