@@ -134,6 +134,16 @@ def test_a_reference_day_of_its_own_wins_over_the_date_of_all_the_tests() -> Non
     assert section.maximal_aerobic_speed_tested_on == dt.date(2030, 1, 2)
 
 
+def test_a_reference_not_written_has_no_day() -> None:
+    """The date of all the tests dates only a reference that is written."""
+    written: dict[str, JsonValue] = {k: v for k, v in REFERENCES.items() if k != "ftp_w"}
+
+    section = performance_section(_heart_rate(HEART_RATE), _references(written))
+
+    assert section.threshold_power_tested_on is None
+    assert section.maximal_aerobic_speed_tested_on == dt.date(2030, 1, 2)
+
+
 def test_a_reference_day_that_cannot_be_read_is_not_replaced() -> None:
     """The date of all the tests never stands in for a day of its own written wrong."""
     written: dict[str, JsonValue] = {**REFERENCES, "ftp_tested_on": "March 2030"}

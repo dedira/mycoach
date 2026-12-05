@@ -47,7 +47,7 @@ def write_whole(path: Path, text: str) -> None:
 
     Args:
         path: The file, whose folder exists.
-        text: Its new content, written with its line endings as they are.
+        text: Its new content.
 
     Raises:
         ConfigurationError: The file cannot be written; it is left as it was, and the
@@ -78,7 +78,7 @@ def replace_private(path: Path, text: str) -> None:
 
     Args:
         path: The file, or a link to it; its folder exists.
-        text: Its new content.
+        text: Its new content, written with its line endings as they are.
 
     Raises:
         ConfigurationError: The file cannot be written; it is left as it was, and the

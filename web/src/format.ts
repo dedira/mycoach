@@ -18,7 +18,7 @@ const DAY_FORMAT = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
   month: "long",
 });
 
-/** How a day of another year is written, such as "Thursday 26 November 2025". */
+/** How a day of another year is written, such as "Wednesday, 26 November 2025". */
 const DAY_WITH_YEAR_FORMAT = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
   weekday: "long",
   day: "numeric",

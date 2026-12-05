@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from mycoach.application import profile_writes
-from mycoach.application.profile_writes import save_performance
+from mycoach.application import performance_writes
+from mycoach.application.performance_writes import save_performance
 from mycoach.application.settings import HEART_RATE_ENV, REFERENCES_ENV
 from mycoach.errors import ConfigurationError
 from mycoach.profile_edits import PerformanceEdit
@@ -51,8 +51,8 @@ def heart_rate_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     references.write_text('{"ftp_w": 230}\n', encoding="utf-8")
     monkeypatch.setenv(HEART_RATE_ENV, str(beats))
     monkeypatch.setenv(REFERENCES_ENV, str(references))
-    monkeypatch.setattr(profile_writes, "write_lock", lambda: WriteLock(tmp_path / "data"))
-    monkeypatch.setattr(profile_writes, "_write_object", _refuse)
+    monkeypatch.setattr(performance_writes, "write_lock", lambda: WriteLock(tmp_path / "data"))
+    monkeypatch.setattr(performance_writes, "write_object", _refuse)
     return beats
 
 
@@ -114,9 +114,9 @@ def test_a_heart_rate_file_that_cannot_be_put_back_is_logged(
 ) -> None:
     """The error of the training references is the one raised; the second failure is logged."""
     monkeypatch.setattr(
-        profile_writes,
+        performance_writes,
         "_write_heart_rate",
-        _fails_after(1, profile_writes._write_heart_rate),  # noqa: SLF001
+        _fails_after(1, performance_writes._write_heart_rate),  # noqa: SLF001
     )
 
     with (

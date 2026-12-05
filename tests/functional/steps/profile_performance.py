@@ -67,6 +67,12 @@ TESTED_DAYS = {
 """Each reference the page shows, with how it writes the day it was tested, a day of a year
 before the one the scenario runs in."""
 
+RECORDED_POWER = "230 W"
+"""How the page writes the recorded threshold power."""
+
+SAVED_POWER = "250 W"
+"""How the page writes the threshold power the athlete saves, tested the same day."""
+
 SECTION_FILES = ("heart_rate.json", "training-references.json")
 """The files the Performance section writes, in the test's folder."""
 
@@ -111,6 +117,19 @@ def _performance(page: Page) -> Any:
         The section.
     """
     return page.get_by_role("region", name="Performance")
+
+
+def _dated_as_recorded(page: Page, days: dict[str, str]) -> None:
+    """Each reference shows beside the day it was tested, on its own line.
+
+    Args:
+        page: The athlete's browser tab.
+        days: Each reference as the page writes it, with the day it was tested.
+    """
+    section = _performance(page)
+    for value, day in days.items():
+        line = section.get_by_role("definition").filter(has_text=re.compile(f"^{value}, "))
+        expect(line).to_have_text(f"{value}, tested {day}")
 
 
 def _sets(page: Page, profile_view: str, label: str, value: int) -> None:
@@ -259,13 +278,23 @@ def saves_tested_tomorrow(tmp_path: Path, product: Product, refused_save: Refuse
         refused_save: Holds the files before the save and the answer.
     """
     tomorrow = dt.datetime.now().astimezone().date() + dt.timedelta(days=1)
+    beats = DATED_HEART_RATE
     body = {
-        "max_heart_rate": {"bpm": 190, "tested_on": "2025-10-12"},
-        "resting_heart_rate": {"bpm": 50, "tested_on": "2025-11-01"},
-        "lactate_threshold_heart_rate": {"bpm": 170, "tested_on": "2025-10-13"},
-        "coefficient_set": "male",
+        "max_heart_rate": {"bpm": beats["max_bpm"], "tested_on": beats["max_bpm_tested_on"]},
+        "resting_heart_rate": {
+            "bpm": beats["resting_bpm"],
+            "tested_on": beats["resting_bpm_tested_on"],
+        },
+        "lactate_threshold_heart_rate": {
+            "bpm": beats["lactate_threshold_bpm"],
+            "tested_on": beats["lactate_threshold_bpm_tested_on"],
+        },
+        "coefficient_set": beats["coefficient_set"],
         "threshold_power": {"watts": 250, "tested_on": f"{tomorrow:%Y-%m-%d}"},
-        "maximal_aerobic_speed": {"kmh": 16.0, "tested_on": "2025-09-20"},
+        "maximal_aerobic_speed": {
+            "kmh": DATED_REFERENCES["vma_kmh"],
+            "tested_on": DATED_REFERENCES["vma_tested_on"],
+        },
     }
     refused_save.before = {name: (tmp_path / name).read_bytes() for name in SECTION_FILES}
     refused_save.answer = product.client.put(f"{API_PREFIX}{PERFORMANCE_PATH}", json=body)
@@ -327,10 +356,7 @@ def each_reference_dated(page: Page) -> None:
     Args:
         page: The athlete's browser tab.
     """
-    section = _performance(page)
-    for value, day in TESTED_DAYS.items():
-        line = section.get_by_role("definition").filter(has_text=re.compile(f"^{value}, "))
-        expect(line).to_have_text(f"{value}, tested {day}")
+    _dated_as_recorded(page, TESTED_DAYS)
 
 
 @then("each reference of the Performance section keeps the day it was tested")
@@ -340,10 +366,8 @@ def each_day_kept(page: Page) -> None:
     Args:
         page: The athlete's browser tab.
     """
-    section = _performance(page)
-    expect(section.get_by_text("250 W", exact=True)).to_be_visible()
-    for day in TESTED_DAYS.values():
-        expect(section.get_by_text(f", tested {day}").first).to_be_visible()
+    kept = {value: day for value, day in TESTED_DAYS.items() if value != RECORDED_POWER}
+    _dated_as_recorded(page, {**kept, SAVED_POWER: TESTED_DAYS[RECORDED_POWER]})
 
 
 @then("the save is refused naming the threshold power, and no file of the section changes")

@@ -130,9 +130,9 @@ def performance_section(
         ),
         coefficient_set=None if beats is None else beats.coefficient_set,
         threshold_power_w=ftp.value,
-        threshold_power_tested_on=_own_day_or_all_tests(ftp_tested_on, tested_on),
+        threshold_power_tested_on=_own_day_or_all_tests(ftp, ftp_tested_on, tested_on),
         maximal_aerobic_speed_kmh=vma.value,
-        maximal_aerobic_speed_tested_on=_own_day_or_all_tests(vma_tested_on, tested_on),
+        maximal_aerobic_speed_tested_on=_own_day_or_all_tests(vma, vma_tested_on, tested_on),
         missing=[
             *_heart_rate_missing(heart_rate),
             *([] if references.is_unreadable else not_written_values(written)),
@@ -143,7 +143,7 @@ def performance_section(
 
 
 def _own_day_or_all_tests(
-    own: KeyReading[dt.date], all_tests: KeyReading[dt.date]
+    reference: KeyReading[float], own: KeyReading[dt.date], all_tests: KeyReading[dt.date]
 ) -> dt.date | None:
     """Give the day a reference was tested, from training references maybe not yet saved.
 
@@ -152,12 +152,16 @@ def _own_day_or_all_tests(
     that cannot be read is never replaced by that date: it is said not readable instead.
 
     Args:
+        reference: The reference itself.
         own: The reference's own day.
         all_tests: The one date of all the tests.
 
     Returns:
-        The day, None when neither is written and readable.
+        The day, None when the reference is not written, or neither day is written and
+        readable.
     """
+    if not reference.is_written:
+        return None
     if own.is_written:
         return own.value
     return all_tests.value
