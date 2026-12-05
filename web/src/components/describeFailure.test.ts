@@ -3,11 +3,11 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { problem } from "../test/problems";
 import { ERROR_MESSAGES, UNREADABLE_KIND_NAMES } from "../api/messages";
 import { PROBLEM_MESSAGES, SOURCE_STEP_NAMES } from "../api/problems";
 import { formatsOf } from "../format";
 import type { Language } from "../i18n/language";
+import { problem } from "../test/problems";
 import { describeFailure, type FailureWords } from "./ProblemMessage";
 
 /**
@@ -105,6 +105,15 @@ describe("describeFailure", () => {
     );
     expect(describeFailure(unnamed, wordsIn("fr"))).toBe(
       "La source des activités est trop sollicitée : réessayez plus tard.",
+    );
+  });
+
+  it("says what an answer stored without values is about, without them", () => {
+    expect(describeFailure(problem("budget_spent", "model_budget_spent"), wordsIn("en"))).toBe(
+      "The monthly token budget is spent.",
+    );
+    expect(describeFailure(problem("invalid", "future_day"), wordsIn("fr"))).toBe(
+      "Une date ne peut pas être après aujourd'hui.",
     );
   });
 

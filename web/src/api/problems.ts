@@ -98,7 +98,10 @@ export const PROBLEM_MESSAGES = catalogue<ProblemMessages>(
      * @param values - What the problem names, written.
      * @returns The text.
      */
-    future_day: (values) => `${values.names || values.first}: a day cannot be after today.`,
+    future_day: (values) => {
+      const when = values.names || values.first;
+      return when === "" ? "A day cannot be after today." : `${when}: a day cannot be after today.`;
+    },
     internal: "The server failed: see its log.",
     job_identifier_taken: "Another request already has this identifier.",
     job_interrupted: "The server stopped before this request ended: ask again.",
@@ -114,16 +117,14 @@ export const PROBLEM_MESSAGES = catalogue<ProblemMessages>(
      * @returns The text.
      */
     model_budget_spent: (values) =>
-      `The monthly token budget is spent: ${values.count} of ${values.limit} tokens.`,
+      values.count === "" || values.limit === ""
+        ? "The monthly token budget is spent."
+        : `The monthly token budget is spent: ${values.count} of ${values.limit} tokens.`,
     model_failed: "The coach's model failed.",
     model_key_refused: "The coach's model refused its key.",
     model_rate_limited: "The coach's model is asked too often: try again later.",
     model_unavailable: "The coach's model cannot be reached for now: try again later.",
     no_earlier_version: "This week has no earlier version to restore.",
-    /**
-     * @param values - What the problem names, written.
-     * @returns The text.
-     */
     /**
      * @param values - What the problem names, written.
      * @returns The text.
@@ -198,8 +199,12 @@ export const PROBLEM_MESSAGES = catalogue<ProblemMessages>(
      * @param values - What the problem names, written.
      * @returns The text.
      */
-    future_day: (values) =>
-      `${values.names || values.first} : une date ne peut pas être après aujourd'hui.`,
+    future_day: (values) => {
+      const when = values.names || values.first;
+      return when === ""
+        ? "Une date ne peut pas être après aujourd'hui."
+        : `${when} : une date ne peut pas être après aujourd'hui.`;
+    },
     internal: "Le serveur a rencontré une erreur : consultez son journal.",
     job_identifier_taken: "Une autre demande a déjà cet identifiant.",
     job_interrupted: "Le serveur s'est arrêté avant la fin de cette demande : redemandez.",
@@ -217,16 +222,14 @@ export const PROBLEM_MESSAGES = catalogue<ProblemMessages>(
      * @returns The text.
      */
     model_budget_spent: (values) =>
-      `Le budget mensuel de jetons est épuisé : ${values.count} sur ${values.limit} jetons.`,
+      values.count === "" || values.limit === ""
+        ? "Le budget mensuel de jetons est épuisé."
+        : `Le budget mensuel de jetons est épuisé : ${values.count} sur ${values.limit} jetons.`,
     model_failed: "Le modèle du coach a échoué.",
     model_key_refused: "Le modèle du coach a refusé sa clé.",
     model_rate_limited: "Le modèle du coach est trop sollicité : réessayez plus tard.",
     model_unavailable: "Le modèle du coach est injoignable pour l'instant : réessayez plus tard.",
     no_earlier_version: "Cette semaine n'a pas de version antérieure à restaurer.",
-    /**
-     * @param values - What the problem names, written.
-     * @returns The text.
-     */
     /**
      * @param values - What the problem names, written.
      * @returns The text.
