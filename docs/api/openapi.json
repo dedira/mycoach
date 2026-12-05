@@ -1459,6 +1459,75 @@
         }
       }
     },
+    "/api/v1/profile/goals": {
+      "put": {
+        "summary": "Save Goals Section",
+        "description": "Save the athlete's target races, then replan the rest of the week.\n\nArgs:\n    edit: The Goals section as the athlete saves it.\n    request: The request, for the application's jobs.\n\nReturns:\n    The profile, read again.",
+        "operationId": "save_goals_section",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalsEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AthleteProfile"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A file of the section cannot be read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A race lacks a field, holds one that cannot be true, or is added or moved before today",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Another write held the lock too long: try again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server cannot read or write its files, or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/week-proposals": {
       "post": {
         "summary": "Start Next Week Proposal",
@@ -3680,6 +3749,24 @@
         "title": "Finding",
         "description": "One way a plan breaks, or comes close to, a rule or a constraint.\n\nAttributes:\n    check: What it concerns.\n    day: Day concerned, None for the whole week.\n    reason: Why, with the numbers involved.\n    subject: The session or commitment concerned, by its name and without figures,\n        so two findings of one check on one day stay apart; None when the finding\n        concerns the day or the week as a whole."
       },
+      "GoalsEdit": {
+        "properties": {
+          "races": {
+            "items": {
+              "$ref": "#/components/schemas/TargetRace-Input"
+            },
+            "type": "array",
+            "title": "Races"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "races"
+        ],
+        "title": "GoalsEdit",
+        "description": "The Goals section as the athlete saves it.\n\nAttributes:\n    races: Every race of the season, in any order; none to remove them all."
+      },
       "GoalsSection": {
         "properties": {
           "missing": {
@@ -3705,7 +3792,7 @@
           },
           "races": {
             "items": {
-              "$ref": "#/components/schemas/TargetRace"
+              "$ref": "#/components/schemas/TargetRace-Output"
             },
             "type": "array",
             "title": "Races"
@@ -3719,7 +3806,7 @@
           "races"
         ],
         "title": "GoalsSection",
-        "description": "The races the season is planned for.\n\nAttributes:\n    races: The races, in the order the athlete wrote them; none when missing or\n        unreadable."
+        "description": "The races the season is planned for.\n\nAttributes:\n    races: The races, in the order of the file, soonest first once saved from the\n        page; none when missing or unreadable."
       },
       "GuardrailReport": {
         "properties": {
@@ -6361,7 +6448,69 @@
         "title": "StoredPlan",
         "description": "One version of a week's plan.\n\nAttributes:\n    version: 1 for the first version of the week, then one more each time.\n    created_at: When it was stored, with the time zone.\n    author: Who made it.\n    plan: The plan."
       },
-      "TargetRace": {
+      "TargetRace-Input": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Name"
+          },
+          "sport": {
+            "$ref": "#/components/schemas/Sport"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "distance_km": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Distance Km"
+          },
+          "climb_m": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Climb M"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/RacePriority"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "sport",
+          "date",
+          "start",
+          "distance_km",
+          "climb_m",
+          "priority"
+        ],
+        "title": "TargetRace",
+        "description": "One race of the season.\n\nAttributes:\n    name: The athlete's name for it.\n    sport: Its sport, such as trail_running.\n    date: Race day.\n    start: Start time, None when not known.\n    distance_km: Distance.\n    climb_m: Total climbing, None when not known.\n    priority: How much it matters."
+      },
+      "TargetRace-Output": {
         "properties": {
           "name": {
             "type": "string",

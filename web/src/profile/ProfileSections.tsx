@@ -15,6 +15,7 @@ import {
   COMMITMENT_KIND_NAMES,
   HILL_ACCESS_NAMES,
   INTENSITY_NAMES,
+  PEAK_PRIORITY,
   SLOT_NAMES,
   VALUE_NAMES,
 } from "./labels";
@@ -33,6 +34,9 @@ type Weekday = components["schemas"]["Weekday"];
 
 /** Said by a section whose content is only free text the coach does not read yet. */
 const NOTHING_RECORDED = "Nothing the coach reads is recorded here yet.";
+
+/** Said by the Goals section when no race is a peak of the season. */
+const NO_A_RACE = "No A race: the season has no phases until one is added.";
 
 /** The days of the week, in the order the availability lists them. */
 const WEEK: readonly Weekday[] = [
@@ -252,6 +256,8 @@ export function Performance({ section }: { readonly section: PerformanceSection 
  * @returns The content.
  */
 export function Goals({ section }: { readonly section: GoalsSection }) {
+  const isReadable = section.unreadable_files.length === 0;
+  const hasARace = section.races.some((race) => race.priority === PEAK_PRIORITY);
   return (
     <>
       {section.races.length > 0 && (
@@ -267,6 +273,7 @@ export function Goals({ section }: { readonly section: GoalsSection }) {
           ))}
         </ul>
       )}
+      {isReadable && !hasARace && <p className="m-0 text-sm text-muted-foreground">{NO_A_RACE}</p>}
       <Shortfalls reading={section} />
     </>
   );

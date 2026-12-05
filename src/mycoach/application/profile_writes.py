@@ -13,10 +13,21 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from mycoach.application.profile import athlete_profile
-from mycoach.application.settings import heart_rate_path, references_path, write_lock
+from mycoach.application.settings import (
+    heart_rate_path,
+    races_path,
+    references_path,
+    write_lock,
+)
 from mycoach.athlete_profile import AthleteProfile
 from mycoach.disk import replace_private
-from mycoach.errors import ConfigurationError, FutureDayError, ProfileFileUnreadableError
+from mycoach.errors import (
+    ConfigurationError,
+    FutureDayError,
+    PastRaceError,
+    ProfileFileUnreadableError,
+)
+from mycoach.goals_edit import GoalsEdit, races_of
 from mycoach.heart_rate import HeartRateProfile
 from mycoach.profile_edits import (
     MorphologyEdit,
@@ -26,6 +37,7 @@ from mycoach.profile_edits import (
     with_weight,
 )
 from mycoach.profile_reading import JsonObject
+from mycoach.races import TargetRace, TargetRaces
 
 JSON_INDENT = 2
 """Indentation of a private file the profile page writes, for a reader opening it."""
@@ -93,6 +105,53 @@ def save_performance(edit: PerformanceEdit) -> AthleteProfile:
             _write_heart_rate(beats_path, before)
             raise
     return athlete_profile()
+
+
+def save_goals(edit: GoalsEdit) -> AthleteProfile:
+    """Save the Goals section: every target race, soonest first.
+
+    Args:
+        edit: The section as the athlete saves it.
+
+    Returns:
+        The profile, read again after the edit.
+
+    Raises:
+        PastRaceError: A race added or moved is dated before today.
+        ProfileFileUnreadableError: The races file cannot be read.
+        ConfigurationError: The file cannot be written.
+        WriteLockTimeoutError: Another writer held the write lock too long.
+    """
+    today = dt.datetime.now().astimezone().date()
+    with write_lock().held():
+        path = races_path()
+        before = edit.new_races_before(today, _recorded_races(path))
+        if before:
+            raise PastRaceError(
+                f"{', '.join(before)}: a race cannot be added or moved before today"
+            )
+        replace_private(path, races_of(edit).model_dump_json(indent=JSON_INDENT) + "\n")
+    return athlete_profile()
+
+
+def _recorded_races(path: Path) -> list[TargetRace]:
+    """Read the races recorded before a save.
+
+    Args:
+        path: The races file.
+
+    Returns:
+        Its races, none when it does not exist.
+
+    Raises:
+        ProfileFileUnreadableError: The file exists but the coach cannot read it.
+    """
+    if not path.exists():
+        return []
+    try:
+        return TargetRaces.model_validate_json(path.read_bytes()).races
+    except (OSError, ValidationError) as error:
+        raise _unreadable(path) from error
 
 
 def _write_heart_rate(path: Path, text: str | None) -> None:

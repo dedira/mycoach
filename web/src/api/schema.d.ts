@@ -640,6 +640,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/profile/goals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Goals Section
+         * @description Save the athlete's target races, then replan the rest of the week.
+         *
+         *     Args:
+         *         edit: The Goals section as the athlete saves it.
+         *         request: The request, for the application's jobs.
+         *
+         *     Returns:
+         *         The profile, read again.
+         */
+        put: operations["save_goals_section"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/week-proposals": {
         parameters: {
             query?: never;
@@ -1727,12 +1754,23 @@ export interface components {
             subject?: string | null;
         };
         /**
+         * GoalsEdit
+         * @description The Goals section as the athlete saves it.
+         *
+         *     Attributes:
+         *         races: Every race of the season, in any order; none to remove them all.
+         */
+        GoalsEdit: {
+            /** Races */
+            races: components["schemas"]["TargetRace-Input"][];
+        };
+        /**
          * GoalsSection
          * @description The races the season is planned for.
          *
          *     Attributes:
-         *         races: The races, in the order the athlete wrote them; none when missing or
-         *             unreadable.
+         *         races: The races, in the order of the file, soonest first once saved from the
+         *             page; none when missing or unreadable.
          */
         GoalsSection: {
             /** Missing */
@@ -1742,7 +1780,7 @@ export interface components {
             /** Unreadable Files */
             unreadable_files: string[];
             /** Races */
-            races: components["schemas"]["TargetRace"][];
+            races: components["schemas"]["TargetRace-Output"][];
         };
         /**
          * GuardrailReport
@@ -3048,7 +3086,37 @@ export interface components {
          *         climb_m: Total climbing, None when not known.
          *         priority: How much it matters.
          */
-        TargetRace: {
+        "TargetRace-Input": {
+            /** Name */
+            name: string;
+            sport: components["schemas"]["Sport"];
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Start */
+            start: string | null;
+            /** Distance Km */
+            distance_km: number;
+            /** Climb M */
+            climb_m: number | null;
+            priority: components["schemas"]["RacePriority"];
+        };
+        /**
+         * TargetRace
+         * @description One race of the season.
+         *
+         *     Attributes:
+         *         name: The athlete's name for it.
+         *         sport: Its sport, such as trail_running.
+         *         date: Race day.
+         *         start: Start time, None when not known.
+         *         distance_km: Distance.
+         *         climb_m: Total climbing, None when not known.
+         *         priority: How much it matters.
+         */
+        "TargetRace-Output": {
             /** Name */
             name: string;
             sport: components["schemas"]["Sport"];
@@ -4917,6 +4985,66 @@ export interface operations {
                 };
             };
             /** @description A reference is not plausible or tested after today, or the heart rates cannot be true together */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The server cannot read or write its files, or failed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Another write held the lock too long: try again */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    save_goals_section: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoalsEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AthleteProfile"];
+                };
+            };
+            /** @description A file of the section cannot be read */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A race lacks a field, holds one that cannot be true, or is added or moved before today */
             422: {
                 headers: {
                     [name: string]: unknown;

@@ -4,6 +4,7 @@ Each answers the whole profile, read again after the edit, so the page shows wha
 coach now reads. Saving the Morphology section asks for no replanning: no computation of
 the plan reads the weight. Saving the Performance section asks for one of the rest of
 the week when it has a plan: the efforts and the references the plan is built on changed.
+Saving the Goals section asks for one too: the season the week belongs to changed.
 """
 
 from functools import partial
@@ -14,9 +15,10 @@ from fastapi import APIRouter, Request
 from mycoach.api.jobs import runner_of
 from mycoach.api.writes import BUSY, FAILED, problems
 from mycoach.application.jobs import start_follow_up_replan
-from mycoach.application.profile_writes import save_morphology, save_performance
+from mycoach.application.profile_writes import save_goals, save_morphology, save_performance
 from mycoach.application.replan_on_save import replan_when_planned
 from mycoach.athlete_profile import AthleteProfile
+from mycoach.goals_edit import GoalsEdit
 from mycoach.profile_edits import MorphologyEdit, PerformanceEdit
 
 UNREADABLE_FILE = (HTTPStatus.CONFLICT, "A file of the section cannot be read")
@@ -42,6 +44,17 @@ PERFORMANCE_ERRORS = problems(
 )
 """Error answers of saving the Performance section."""
 
+GOALS_ERRORS = problems(
+    UNREADABLE_FILE,
+    (
+        HTTPStatus.UNPROCESSABLE_ENTITY,
+        "A race lacks a field, holds one that cannot be true, or is added or moved before today",
+    ),
+    BUSY,
+    FAILED,
+)
+"""Error answers of saving the Goals section."""
+
 
 def profile_write_routes() -> APIRouter:
     """Build the routes saving a section of the profile.
@@ -63,6 +76,13 @@ def profile_write_routes() -> APIRouter:
         methods=["PUT"],
         response_model=AthleteProfile,
         responses=PERFORMANCE_ERRORS,
+    )
+    router.add_api_route(
+        "/profile/goals",
+        save_goals_section,
+        methods=["PUT"],
+        response_model=AthleteProfile,
+        responses=GOALS_ERRORS,
     )
     return router
 
@@ -91,4 +111,19 @@ def save_performance_section(edit: PerformanceEdit, request: Request) -> Athlete
     """
     return replan_when_planned(
         partial(save_performance, edit), partial(start_follow_up_replan, runner_of(request))
+    )
+
+
+def save_goals_section(edit: GoalsEdit, request: Request) -> AthleteProfile:
+    """Save the athlete's target races, then replan the rest of the week.
+
+    Args:
+        edit: The Goals section as the athlete saves it.
+        request: The request, for the application's jobs.
+
+    Returns:
+        The profile, read again.
+    """
+    return replan_when_planned(
+        partial(save_goals, edit), partial(start_follow_up_replan, runner_of(request))
     )

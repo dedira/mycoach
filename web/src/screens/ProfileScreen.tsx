@@ -15,6 +15,7 @@ import {
 import { TrainingZones } from "@/profile/TrainingZones";
 import { EditableSection } from "@/profile/EditableSection";
 import { MorphologyForm } from "@/profile/MorphologyForm";
+import { GoalsForm } from "@/profile/GoalsForm";
 import { PerformanceForm } from "@/profile/PerformanceForm";
 
 /**
@@ -53,9 +54,11 @@ export function ProfileScreen() {
           <ProfileSection title="Training zones">
             <TrainingZones section={data.training_zones} />
           </ProfileSection>
-          <ProfileSection title="Goals">
-            <Goals section={data.goals} />
-          </ProfileSection>
+          <EditableSection
+            title="Goals"
+            view={<Goals section={data.goals} />}
+            form={(close) => <GoalsForm section={data.goals} onClose={close} />}
+          />
           <ProfileSection title="Constraints and availability">
             <Constraints section={data.constraints} />
           </ProfileSection>
