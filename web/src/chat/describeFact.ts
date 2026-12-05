@@ -53,9 +53,7 @@ export function describeFact(
     case SKIPPED_SESSION_FACT:
       return messages.skippedSession(dayText(fact.day, formats, messages), fact.sport);
     default:
-      throw new UnreadableRecord(
-        `The coach sent a fact the app cannot read: ${JSON.stringify(fact)}`,
-      );
+      throw new UnreadableRecord("fact", JSON.stringify(fact));
   }
 }
 

@@ -15,9 +15,9 @@ describe("ERROR_MESSAGES", () => {
   });
 
   it("says a value cannot be read", () => {
-    expect(ERROR_MESSAGES.en.unreadable(LOGGED)).toBe(LOGGED);
-    expect(ERROR_MESSAGES.fr.unreadable(LOGGED)).toBe(
-      "Le coach a envoyé une valeur que l'application ne sait pas lire.",
+    expect(ERROR_MESSAGES.en.unreadable("day", "2026-02-30")).toBe(LOGGED);
+    expect(ERROR_MESSAGES.fr.unreadable("fact", "{}")).toBe(
+      "Le coach a envoyé une information que l'application ne sait pas lire : {}",
     );
   });
 

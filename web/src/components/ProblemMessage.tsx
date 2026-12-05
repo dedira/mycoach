@@ -52,7 +52,7 @@ export function describeFailure(error: unknown, messages: ErrorMessages): string
     return messages.unreachable;
   }
   if (error instanceof UnreadableRecord) {
-    return messages.unreadable(error.message);
+    return messages.unreadable(error.kind, error.value);
   }
   if (error instanceof AppError) {
     return messages.appFault(error.message);

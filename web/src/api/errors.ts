@@ -69,8 +69,24 @@ export class ServerFailure extends AppError {
   }
 }
 
+/** What a value the app cannot read was meant to be. */
+export type UnreadableKind = "day" | "fact";
+
 /** A value the API returned that the app cannot show, such as a malformed day. */
-export class UnreadableRecord extends AppError {}
+export class UnreadableRecord extends AppError {
+  /**
+   * Describe the value.
+   *
+   * @param kind - What it was meant to be.
+   * @param value - The value as the API sent it.
+   */
+  constructor(
+    readonly kind: UnreadableKind,
+    readonly value: string,
+  ) {
+    super(`The coach sent a ${kind} the app cannot read: ${value}`);
+  }
+}
 
 /** No answer came from the server: it is stopped, or the network is down. */
 export class Unreachable extends AppError {
