@@ -6,7 +6,10 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from mycoach.activities import SportFamily
+from mycoach.athlete_sports import AthleteSports
 from mycoach.constraints import AthleteConstraints, CommitmentKind
 from mycoach.facts import Sport
 from mycoach.guardrail_report import Check, History
@@ -167,7 +170,7 @@ def _propose(tmp_path: Path, contents: Sequence[str]) -> tuple[Any, ScriptedMode
         Returns:
             The report.
         """
-        return check_week(plan, CONSTRAINTS, RULES, SPIKE, HISTORY)
+        return check_week(plan, CONSTRAINTS, RULES, SPIKE, HISTORY, [])
 
     return propose_week(_context(), COMMITMENTS, gateway, check), model
 
@@ -326,3 +329,31 @@ def test_the_model_is_told_whether_a_recent_effort_was_given_or_estimated() -> N
         (7, EffortSource.RATED),
         (5, EffortSource.HEART_RATE),
     ]
+
+
+@pytest.mark.parametrize(
+    "listed", [[], [{"sport": "trail_running", "role": "goal", "level": "advanced"}]]
+)
+def test_a_sports_file_listing_none_is_given_as_not_said(listed: list[dict[str, str]]) -> None:
+    """The planner reads the sports only when the athlete said at least one."""
+    sports = AthleteSports.model_validate({"schema_version": 1, "sports": listed})
+
+    context = build_context(
+        MONDAY,
+        CONSTRAINTS,
+        COMMITMENTS,
+        HISTORY.unavailable_days,
+        [],
+        [],
+        {},
+        None,
+        RULES,
+        SPIKE,
+        HISTORY,
+        planning_knowledge(ROOT / "knowledge"),
+        sports,
+        None,
+        None,
+    )
+
+    assert context.sports == (sports.sports or None)

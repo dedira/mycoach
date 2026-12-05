@@ -18,7 +18,6 @@ from mycoach.application.settings import (
     knowledge_directory,
     races_path,
     rules_directory,
-    sports_path,
     write_lock,
 )
 from mycoach.application.training import training_references
@@ -32,7 +31,6 @@ from mycoach.application.week_inputs import (
 )
 from mycoach.athlete_health import AthleteHealth
 from mycoach.athlete_interaction import AthleteInteraction
-from mycoach.athlete_sports import AthleteSports
 from mycoach.guardrail_report import GuardrailReport
 from mycoach.heart_rate import HeartRateProfile
 from mycoach.knowledge import planning_knowledge
@@ -149,7 +147,7 @@ def propose_next_week() -> WeekProposal:
         inputs.spike,
         inputs.history,
         planning_knowledge(knowledge_directory()),
-        AthleteSports.load(sports_path()),
+        inputs.sports,
         AthleteHealth.load(health_path()),
         AthleteInteraction.load(interaction_path()),
     )

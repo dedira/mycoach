@@ -1448,13 +1448,13 @@ export interface components {
          * @description An input of the week that changed while a version of it was asked for.
          * @enum {string}
          */
-        ChangedInput: "memory" | "facts" | "activities" | "plan";
+        ChangedInput: "memory" | "facts" | "activities" | "plan" | "sports";
         /**
          * Check
          * @description What a finding concerns: a rule file or the athlete's constraints.
          * @enum {string}
          */
-        Check: "constraints/commitments" | "constraints/availability" | "rules/hard-session-cap" | "rules/water-polo-match-recovery" | "rules/running-session-spike" | "rules/weekly-running-volume" | "rules/rest-days" | "rules/injury-prevention-strength" | "rules/week-axis-sessions" | "plan/shape";
+        Check: "constraints/commitments" | "constraints/availability" | "constraints/sports" | "rules/hard-session-cap" | "rules/water-polo-match-recovery" | "rules/running-session-spike" | "rules/weekly-running-volume" | "rules/rest-days" | "rules/injury-prevention-strength" | "rules/week-axis-sessions" | "plan/shape";
         /**
          * CheckInFact
          * @description How the athlete feels, on the day of the message.

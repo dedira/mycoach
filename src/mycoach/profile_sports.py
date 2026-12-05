@@ -10,12 +10,12 @@ other values of the page still show.
 import datetime as dt
 from collections.abc import Sequence
 
-from mycoach.activities import METRES_PER_KILOMETRE, Activity, SportFamily
+from mycoach.activities import Activity
 from mycoach.athlete_sports import AthleteSports, SportProfile
 from mycoach.planning_rules import PlanningRules
 from mycoach.profile_reading import SectionReading, StoredFile, missing_values, unreadable_names
 from mycoach.profile_value import ProfileValue
-from mycoach.run_spikes import DatedRun
+from mycoach.recorded_runs import history_start, recorded_runs
 from mycoach.running_guardrails import weekly_baseline_km
 from mycoach.week_plan import week_start_of
 
@@ -79,15 +79,6 @@ def usual_running_km(
         Kilometres per week, rounded to a tenth; None without a week of recorded history.
     """
     monday = week_start_of(today)
-    runs = [
-        DatedRun(
-            day=a.start_local.date(),
-            distance_km=a.distance_m / METRES_PER_KILOMETRE,
-            label=a.source_id,
-        )
-        for a in activities
-        if a.sport_family is SportFamily.RUNNING and a.distance_m and a.start_local.date() < monday
-    ]
-    first_days = [a.start_local.date() for a in activities if a.start_local.date() <= today]
-    baseline = weekly_baseline_km(monday, rules, runs, min(first_days) if first_days else None)
+    runs = recorded_runs(activities, until=monday - dt.timedelta(days=1))
+    baseline = weekly_baseline_km(monday, rules, runs, history_start(activities, today))
     return None if baseline is None else round(baseline, 1)

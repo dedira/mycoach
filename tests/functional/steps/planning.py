@@ -22,6 +22,7 @@ from mycoach.application.settings import (
     HEART_RATE_ENV,
     REFERENCES_ENV,
     RULES_DIR_ENV,
+    SPORTS_ENV,
 )
 from mycoach.application.week_inputs import ChangedInput
 from mycoach.constraints import AthleteConstraints, Slot
@@ -56,11 +57,20 @@ from tests.functional.product import (
     Product,
 )
 
-BUILT_SCENARIOS = frozenset({"AC-406", "AC-1000", "AC-1001", "AC-1002", "AC-1003"})
+BUILT_SCENARIOS = frozenset({"AC-406", "AC-1000", "AC-1001", "AC-1002", "AC-1003", "AC-1132"})
 """Scenarios fully built and verified here."""
 
 RULES_DIR = Path(__file__).parents[3] / "knowledge" / "rules"
 """The real coaching rules of the repository."""
+
+NO_ROAD_CYCLING = {
+    "schema_version": 1,
+    "sports": [
+        {"sport": "trail_running", "role": "goal", "level": "intermediate"},
+        {"sport": "road_cycling", "role": "not_practised", "level": None},
+    ],
+}
+"""Invented sports file: trail running the goal, road cycling not practised."""
 
 STORED_AT = dt.datetime(2030, 1, 6, 18, tzinfo=dt.UTC)
 """When the invented plan is stored, the evening before its week."""
@@ -169,6 +179,32 @@ def plan_over_the_cap(plan_dir: Path) -> None:
     """
     constraints = AthleteConstraints.model_validate(constraints_document())
     plan = week(constraints, [session(0, zone=4), session(6, zone=3)])
+    LocalPlanStore(plan_dir, WriteLock(plan_dir)).add(plan, PlanAuthor.COACH, STORED_AT)
+
+
+@given("the athlete said they do not practise road cycling")
+def no_road_cycling(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Write the sports file with road cycling not practised.
+
+    Args:
+        tmp_path: Temporary directory of the test.
+        monkeypatch: Pytest helper to change the environment.
+    """
+    sports = tmp_path / "sports.json"
+    sports.write_text(json.dumps(NO_ROAD_CYCLING), encoding="utf-8")
+    monkeypatch.setenv(SPORTS_ENV, str(sports))
+
+
+@given("the week's plan holds a road cycling session")
+def plan_with_a_ride(plan_dir: Path) -> None:
+    """Store a week with the commitments and a road cycling session on Wednesday.
+
+    Args:
+        plan_dir: Data directory.
+    """
+    constraints = AthleteConstraints.model_validate(constraints_document())
+    ride = session(2, sport=Sport.ROAD_CYCLING, km=None, title="Endurance ride")
+    plan = week(constraints, [ride])
     LocalPlanStore(plan_dir, WriteLock(plan_dir)).add(plan, PlanAuthor.COACH, STORED_AT)
 
 
