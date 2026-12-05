@@ -9,6 +9,7 @@ import { api, PROFILE_HEALTH_PATH, PROFILE_PATH } from "@/api/client";
 import type { components } from "@/api/schema";
 import { ProblemMessage } from "@/components/ProblemMessage";
 import { Button } from "@/components/ui/button";
+import { isoDay } from "@/daily/days";
 
 import { SaveOrCancel } from "./EditableSection";
 import { BODY_AREA_NAMES, HEALTH_STATUS_NAMES } from "./labels";
@@ -24,7 +25,7 @@ const AREA_WITHOUT_HISTORY = "Each body area needs its history.";
 /** Said when an area is listed twice. */
 const AREA_TWICE = "Each body area is listed once.";
 
-/** Longest history of an area, in characters, as the API accepts it. */
+/** Longest history of an area, in characters, as `HISTORY_MAX_LENGTH` of `athlete_health` in the API accepts it. */
 const HISTORY_MAX_LENGTH = 200;
 
 /** The status an area added starts with. */
@@ -207,6 +208,7 @@ export function HealthForm({
                 Last episode
                 <input
                   type="date"
+                  max={isoDay(new Date())}
                   value={draft.lastEpisode}
                   onChange={(event) => {
                     change(draft.key, { lastEpisode: event.target.value });

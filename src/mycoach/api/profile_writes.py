@@ -96,7 +96,8 @@ HEALTH_ERRORS = problems(
     UNREADABLE_FILE,
     (
         HTTPStatus.UNPROCESSABLE_ENTITY,
-        "A body area is listed twice, lacks its history, or its last episode is after today",
+        "A body area is listed twice, its history is missing or too long, "
+        "or its last episode is after today",
     ),
     BUSY,
     FAILED,

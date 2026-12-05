@@ -33,9 +33,9 @@ def test_an_area_listed_twice_is_refused() -> None:
 
 
 def test_an_empty_history_is_refused() -> None:
-    """An area says what happened to it."""
+    """An area says what happened to it: blank text is no history."""
     with pytest.raises(ValidationError):
-        RiskArea(area=BodyArea.KNEE, history="", status=HealthStatus.FINE, last_episode=None)
+        RiskArea(area=BodyArea.KNEE, history="  ", status=HealthStatus.FINE, last_episode=None)
 
 
 def test_episodes_after_today_are_named() -> None:

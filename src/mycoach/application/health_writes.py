@@ -6,10 +6,8 @@ the page says. A last episode is never after today.
 
 import datetime as dt
 
-from pydantic import ValidationError
-
 from mycoach.application.profile import athlete_profile
-from mycoach.application.profile_writes import JSON_INDENT, unreadable_file_error
+from mycoach.application.profile_writes import JSON_INDENT, check_readable
 from mycoach.application.settings import health_path, write_lock
 from mycoach.athlete_health import AthleteHealth, HealthEdit, health_of
 from mycoach.athlete_profile import AthleteProfile
@@ -37,10 +35,6 @@ def save_health(edit: HealthEdit) -> AthleteProfile:
         raise FutureDayError(f"{', '.join(future)}: a last episode cannot be after today")
     with write_lock().held():
         path = health_path()
-        if path.exists():
-            try:
-                AthleteHealth.model_validate_json(path.read_bytes())
-            except (OSError, ValidationError) as error:
-                raise unreadable_file_error(path) from error
+        check_readable(path, AthleteHealth)
         replace_private(path, health_of(edit).model_dump_json(indent=JSON_INDENT) + "\n")
     return athlete_profile()

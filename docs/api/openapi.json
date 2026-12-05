@@ -1703,7 +1703,7 @@
             }
           },
           "422": {
-            "description": "A body area is listed twice, lacks its history, or its last episode is after today",
+            "description": "A body area is listed twice, its history is missing or too long, or its last episode is after today",
             "content": {
               "application/json": {
                 "schema": {

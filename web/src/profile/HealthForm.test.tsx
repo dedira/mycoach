@@ -82,4 +82,22 @@ describe("HealthForm", () => {
     expect(within(form).getByRole("button", { name: "Save" })).toBeDisabled();
     expect(within(form).getByText("Each body area is listed once.")).toBeVisible();
   });
+
+  it("keeps the form open and names the area refused", async () => {
+    apiServer.use(
+      http.get("/api/v1/profile", () => HttpResponse.json(athleteProfile())),
+      http.put("/api/v1/profile/health", () =>
+        HttpResponse.json(
+          { kind: "invalid", detail: "areas.0.last_episode: a last episode cannot be after today" },
+          { status: 422 },
+        ),
+      ),
+    );
+    const form = await openHealthForm();
+
+    fireEvent.click(within(form).getByRole("button", { name: "Save" }));
+
+    expect(await within(form).findByRole("alert")).toHaveTextContent("areas.0.last_episode");
+    expect(screen.getByRole("form", { name: "Health" })).toBeVisible();
+  });
 });

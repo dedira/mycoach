@@ -5505,7 +5505,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description A body area is listed twice, lacks its history, or its last episode is after today */
+            /** @description A body area is listed twice, its history is missing or too long, or its last episode is after today */
             422: {
                 headers: {
                     [name: string]: unknown;

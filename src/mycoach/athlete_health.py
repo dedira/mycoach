@@ -8,9 +8,9 @@ last flared up, so the coach keeps its prevention and its caution on it.
 import datetime as dt
 from enum import StrEnum
 from pathlib import Path
-from typing import Final, Literal, Self
+from typing import Annotated, Final, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from pydantic import BaseModel, ConfigDict, StringConstraints, ValidationError, model_validator
 
 from mycoach.errors import ConfigurationError
 
@@ -61,7 +61,10 @@ class RiskArea(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     area: BodyArea
-    history: str = Field(min_length=1, max_length=HISTORY_MAX_LENGTH)
+    history: Annotated[
+        str,
+        StringConstraints(strip_whitespace=True, min_length=1, max_length=HISTORY_MAX_LENGTH),
+    ]
     status: HealthStatus
     last_episode: dt.date | None
 

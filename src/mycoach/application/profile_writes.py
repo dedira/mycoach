@@ -10,7 +10,7 @@ import datetime as dt
 import json
 from pathlib import Path
 
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
 from mycoach.application.profile import athlete_profile
 from mycoach.application.settings import (
@@ -255,3 +255,24 @@ def unreadable_file_error(path: Path) -> ProfileFileUnreadableError:
     return ProfileFileUnreadableError(
         f"{path.name} cannot be read: fix the file before saving this section"
     )
+
+
+def check_readable(path: Path, model: type[BaseModel]) -> None:
+    """Refuse to replace a file of a section the coach cannot read.
+
+    It may hold what the athlete wrote by hand and has yet to fix, which a save would
+    erase unseen.
+
+    Args:
+        path: The file; one that does not exist is written new.
+        model: The record the file holds.
+
+    Raises:
+        ProfileFileUnreadableError: The file exists but the coach cannot read it.
+    """
+    if not path.exists():
+        return
+    try:
+        model.model_validate_json(path.read_bytes())
+    except (OSError, ValidationError) as error:
+        raise unreadable_file_error(path) from error
