@@ -77,7 +77,7 @@ def _report(
     """
     constraints = constraints or _constraints()
     plan = week(constraints, [*sessions, STRENGTH])
-    return check_week(plan, constraints, RULES, SPIKE, history)
+    return check_week(plan, constraints, RULES, SPIKE, history, [])
 
 
 def _violations(report: GuardrailReport) -> list[Check]:
@@ -108,7 +108,7 @@ def test_commitments_changed_by_a_proposal_are_refused() -> None:
     plan = week(constraints, [STRENGTH])
     softened = plan.model_copy(update={"commitments": plan.commitments[:1]})
 
-    report = check_week(softened, constraints, RULES, SPIKE, QUIET_HISTORY)
+    report = check_week(softened, constraints, RULES, SPIKE, QUIET_HISTORY, [])
 
     assert _violations(report) == [Check.COMMITMENTS]
 
@@ -246,7 +246,7 @@ def test_skipped_practice_is_not_placed() -> None:
     plan = week(constraints, [STRENGTH])
 
     assert [c.name for c in plan.commitments] == ["Match"]
-    assert check_week(plan, constraints, RULES, SPIKE, QUIET_HISTORY).passes
+    assert check_week(plan, constraints, RULES, SPIKE, QUIET_HISTORY, []).passes
 
 
 def test_findings_name_the_session_and_numbers() -> None:
@@ -285,7 +285,7 @@ def test_a_stale_plan_names_the_commitments_that_changed() -> None:
     document["dated_commitments"][0]["date"] = day_of_week(5).isoformat()
 
     report = check_week(
-        plan, AthleteConstraints.model_validate(document), RULES, SPIKE, QUIET_HISTORY
+        plan, AthleteConstraints.model_validate(document), RULES, SPIKE, QUIET_HISTORY, []
     )
 
     assert {(f.day, f.check) for f in report.violations} == {
@@ -342,7 +342,7 @@ def test_week_findings_name_no_day() -> None:
     constraints = _constraints()
     plan = week(constraints, [session(n, km=5, minutes=30) for n in (0, 2, 4, 5, 6)])
 
-    report = check_week(plan, constraints, RULES, SPIKE, QUIET_HISTORY)
+    report = check_week(plan, constraints, RULES, SPIKE, QUIET_HISTORY, [])
 
     assert {f.check for f in report.violations if f.day is None} == {
         Check.REST_DAYS,
@@ -362,7 +362,7 @@ def test_a_week_without_strength_is_refused() -> None:
     constraints = _constraints()
     plan = week(constraints, [session(2)])
 
-    report = check_week(plan, constraints, RULES, SPIKE, QUIET_HISTORY)
+    report = check_week(plan, constraints, RULES, SPIKE, QUIET_HISTORY, [])
 
     assert _violations(report) == [Check.STRENGTH]
 
@@ -418,7 +418,7 @@ def test_the_days_already_past_are_not_checked() -> None:
     )
     history = _replanned_from_wednesday().model_copy(update={"unavailable_days": [day_of_week(0)]})
 
-    assert check_week(without_tuesday, constraints, RULES, SPIKE, history).passes
+    assert check_week(without_tuesday, constraints, RULES, SPIKE, history, []).passes
 
 
 @pytest.mark.parametrize(("km_done", "passes"), [(38.0, True), (40.0, False)])
@@ -446,7 +446,7 @@ def test_a_strength_session_done_earlier_in_the_week_counts() -> None:
     plan = week(constraints, [session(2)])
     history = _replanned_from_wednesday(strength_sessions=1)
 
-    assert check_week(plan, constraints, RULES, SPIKE, history).passes
+    assert check_week(plan, constraints, RULES, SPIKE, history, []).passes
 
 
 def test_runs_done_without_distance_are_a_notice() -> None:
@@ -485,7 +485,7 @@ def _axis_report(sessions: list[PlannedSession], system: EnergySystem) -> Guardr
     """
     constraints = _constraints()
     plan = _with_axis(week(constraints, [*sessions, STRENGTH]), system)
-    return check_week(plan, constraints, RULES, SPIKE, QUIET_HISTORY)
+    return check_week(plan, constraints, RULES, SPIKE, QUIET_HISTORY, [])
 
 
 def test_a_lactic_week_without_a_zone_6_session_is_refused() -> None:
@@ -546,7 +546,7 @@ def test_a_zone_6_session_already_past_supports_a_lactic_week() -> None:
     plan = _with_axis(week(constraints, sessions), EnergySystem.ANAEROBIC_LACTIC)
     history = _replanned_from_wednesday(active_days=[day_of_week(1)], running_km=8)
 
-    assert check_week(plan, constraints, RULES, SPIKE, history).passes
+    assert check_week(plan, constraints, RULES, SPIKE, history, []).passes
 
 
 def test_a_zone_6_session_already_past_is_not_refused_in_an_aerobic_week() -> None:
@@ -556,7 +556,7 @@ def test_a_zone_6_session_already_past_is_not_refused_in_an_aerobic_week() -> No
     plan = _with_axis(week(constraints, sessions), EnergySystem.AEROBIC)
     history = _replanned_from_wednesday(active_days=[day_of_week(1)], running_km=8)
 
-    assert check_week(plan, constraints, RULES, SPIKE, history).passes
+    assert check_week(plan, constraints, RULES, SPIKE, history, []).passes
 
 
 def test_a_week_without_a_goal_is_not_checked_for_its_axis() -> None:
@@ -572,7 +572,7 @@ def test_a_running_commitment_still_to_come_today_is_a_notice() -> None:
     plan = week(constraints, [session(4, km=10), STRENGTH])
     history = _replanned_from_wednesday(running_commitments_today=["Club run"])
 
-    report = check_week(plan, constraints, RULES, SPIKE, history)
+    report = check_week(plan, constraints, RULES, SPIKE, history, [])
 
     [notice] = [n for n in report.notices if "Club run" in n.reason]
     assert notice.check is Check.WEEKLY_VOLUME
@@ -604,3 +604,14 @@ def test_the_sports_not_practised_are_read_from_their_role() -> None:
 
     assert not_practised(sports) == [Sport.ROAD_CYCLING]
     assert not_practised(None) == []
+
+
+def test_a_commitment_in_a_sport_not_practised_stays_as_declared() -> None:
+    """The water-polo commitments are never refused, even in a sport said not practised."""
+    constraints = _constraints()
+    plan = week(constraints, [session(0), STRENGTH])
+
+    report = check_week(plan, constraints, RULES, SPIKE, QUIET_HISTORY, [Sport.WATER_POLO])
+
+    assert plan.commitments
+    assert Check.SPORTS not in _violations(report)

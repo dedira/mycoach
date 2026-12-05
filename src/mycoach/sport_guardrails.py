@@ -41,7 +41,10 @@ def in_sports_not_practised(plan: WeekPlan, refused: Sequence[Sport]) -> list[Fi
         Finding(
             check=Check.SPORTS,
             day=s.day,
-            reason=f"{s.title} planned in {s.sport.value}, a sport you said you do not practise",
+            reason=(
+                f"{s.title} planned in {s.sport.value.replace('_', ' ')}, a sport you said "
+                "you do not practise"
+            ),
             subject=s.title,
         )
         for s in plan.sessions

@@ -62,7 +62,7 @@ def check_week(
     rules: PlanningRules,
     spike: RunningSessionSpike,
     history: History,
-    refused_sports: Sequence[Sport] = (),
+    refused_sports: Sequence[Sport],
 ) -> GuardrailReport:
     """Check a planned week against the athlete's constraints and the coaching rules.
 
@@ -77,7 +77,8 @@ def check_week(
         rules: The planning rules.
         spike: The run spike rule.
         history: Hard sessions and runs of the days before the week.
-        refused_sports: The sports the athlete said they do not practise.
+        refused_sports: The sports the athlete said they do not practise; none when
+            nothing is said, given explicitly so no caller skips the check unseen.
 
     Returns:
         The violations and the notices, by day.

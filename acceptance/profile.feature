@@ -160,17 +160,17 @@ Feature: The athlete's profile
     When the athlete makes running a goal sport without a level and saves the Profile section
     Then the Profile section is refused for its level, and nothing is saved
 
-  @AC-1131 @N-01 @poc @deterministic
-  Scenario: A goal sport without a level is refused by the API too
-    Given the athlete's profile, performance references, races and constraints are stored
-    When the Profile section is sent with running a goal sport without a level
-    Then the save is refused naming the level, and no sports file is written
-
   @AC-1130 @N-01 @N-12 @poc @deterministic
   Scenario: The Profile section shows the usual running volume of the weeks before this one
     Given the week's plan is stored and today is its Wednesday
     When the athlete reads the profile
     Then the Profile section gives a usual running volume of 11.9 km a week
+
+  @AC-1131 @N-01 @poc @deterministic
+  Scenario: A goal sport without a level is refused by the API too
+    Given the athlete's profile, performance references, races and constraints are stored
+    When the Profile section is sent with running a goal sport without a level
+    Then the save is refused naming the level, and no sports file is written
 
   @AC-1132 @N-01 @poc @deterministic
   Scenario: A session in a sport the athlete does not practise breaks the plan
