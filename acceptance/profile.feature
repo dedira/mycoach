@@ -151,10 +151,10 @@ Feature: The athlete's profile
 
   @AC-1133 @N-01 @N-12 @poc @evaluated
   Scenario: The goal sport carries the week's key sessions
-    Given the athlete made trail running the goal at an intermediate level and cycling cross-training in the Profile section
+    Given the athlete made trail running the goal at an intermediate level, cycling cross-training and swimming not practised in the Profile section
     When the coach plans the week
     Then the week's key sessions are in trail running or running, pitched at an intermediate level
-    And cycling holds only easy aerobic work, and no session is in a sport said not practised
+    And cycling holds only aerobic work at lower impact, and no session is in swimming
 
   @AC-1104 @N-01 @deprecated @deterministic
   Scenario: A running volume that cannot be true is refused
@@ -194,7 +194,7 @@ Feature: The athlete's profile
     And the coach plans the rest of the week again by itself
     And the new version passes every rule and keeps a strength or mobility session
 
-  @AC-1134 @N-11 @poc @evaluated
+  @AC-1134 @N-11 @N-21 @poc @evaluated
   Scenario: A body area to watch or painful eases the load on it
     Given the athlete recorded the ankle as painful and the knee as to watch in the Health section
     When the coach plans the week
