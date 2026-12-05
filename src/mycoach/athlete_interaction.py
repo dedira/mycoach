@@ -10,9 +10,9 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Final, Literal
 
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import BaseModel, ConfigDict
 
-from mycoach.errors import ConfigurationError
+from mycoach.private_record import load_optional
 
 INTERACTION_VERSION: Final[Literal[1]] = 1
 """Version of the interaction file."""
@@ -68,12 +68,7 @@ class AthleteInteraction(InteractionEdit):
         Raises:
             ConfigurationError: The file exists but cannot be read or is invalid.
         """
-        if not path.is_file():
-            return None
-        try:
-            return cls.model_validate_json(path.read_bytes())
-        except (OSError, ValidationError) as error:
-            raise ConfigurationError(f"Unreadable interaction file {path.name}") from error
+        return load_optional(cls, path, "interaction")
 
 
 def interaction_of(edit: InteractionEdit) -> AthleteInteraction:
@@ -99,4 +94,4 @@ def preferences_of(interaction: AthleteInteraction | None) -> InteractionEdit | 
     """
     if interaction is None:
         return None
-    return InteractionEdit(answer_length=interaction.answer_length, rationale=interaction.rationale)
+    return InteractionEdit.model_validate(interaction.model_dump(exclude={"schema_version"}))

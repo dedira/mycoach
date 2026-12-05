@@ -135,6 +135,7 @@ source_modules = [
     "mycoach.athlete_interaction",
     "mycoach.interaction_instructions",
     "mycoach.profile_interaction",
+    "mycoach.private_record",
     "mycoach.load_rules",
     "mycoach.clock",
     "mycoach.constraints",

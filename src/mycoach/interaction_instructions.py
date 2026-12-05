@@ -12,20 +12,20 @@ ANSWER_LENGTH_LINES: dict[AnswerLength, str] = {
         "essentials, the reason first."
     ),
     AnswerLength.DETAILED: (
-        "- The athlete prefers detailed answers: give each description its full structure, "
-        "its targets and a feel cue."
+        "- The athlete prefers detailed answers: description may be longer than short, "
+        "with every block of the session, its targets and a feel cue; title stays short."
     ),
 }
 """The line said for each answer length."""
 
 RATIONALE_LINES: dict[RationaleMode, str] = {
     RationaleMode.ALWAYS: (
-        "- The athlete wants the reasons every time: rationale explains each choice of the "
-        "week, within its sentence limit."
+        "- The athlete wants the reasons every time: rationale uses its sentence limit to "
+        "give the why of what it says."
     ),
     RationaleMode.ON_DEMAND: (
-        "- The athlete asks for the reasons when they want them: rationale gives the intent "
-        "of the week in one sentence."
+        "- The athlete asks for the reasons when they want them: rationale says only its "
+        "main point, in one or two sentences."
     ),
 }
 """The line said for each rationale mode."""

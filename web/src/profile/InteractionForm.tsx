@@ -78,15 +78,16 @@ export function InteractionForm({
       onClose();
     },
   });
-  const isComplete = length !== null && rationale !== null;
+  const body = length !== null && rationale !== null ? { answer_length: length, rationale } : null;
+  const isComplete = body !== null;
   return (
     <form
       aria-label="Interaction preferences"
       className="flex flex-col gap-3"
       onSubmit={(event) => {
         event.preventDefault();
-        if (length !== null && rationale !== null) {
-          save.mutate({ body: { answer_length: length, rationale } });
+        if (body !== null) {
+          save.mutate({ body });
         }
       }}
     >
