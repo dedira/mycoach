@@ -13,6 +13,7 @@ from pydantic import BaseModel, ValidationError
 
 from mycoach.application.settings import (
     constraints_path,
+    health_path,
     heart_rate_path,
     races_path,
     references_path,
@@ -20,6 +21,7 @@ from mycoach.application.settings import (
     sports_path,
 )
 from mycoach.application.training import recorded_activities
+from mycoach.athlete_health import AthleteHealth
 from mycoach.athlete_profile import (
     AthleteProfile,
     constraints_section,
@@ -31,6 +33,7 @@ from mycoach.constraints import AthleteConstraints
 from mycoach.errors import MyCoachError
 from mycoach.heart_rate import HeartRateProfile
 from mycoach.planning_rules import PlanningRules
+from mycoach.profile_health import health_section
 from mycoach.profile_performance import performance_section
 from mycoach.profile_reading import JsonObject, StoredFile
 from mycoach.profile_sports import ProfileSection, profile_section, usual_running_km
@@ -68,6 +71,7 @@ def athlete_profile() -> AthleteProfile:
         training_zones=training_zones_section(zone_references, ZoneRules.load(rules_directory())),
         goals=goals_section(_stored(races_path(), TargetRaces)),
         constraints=constraints_section(_stored(constraints_path(), AthleteConstraints)),
+        health=health_section(_stored(health_path(), AthleteHealth)),
     )
 
 

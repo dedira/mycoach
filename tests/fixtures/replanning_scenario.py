@@ -81,6 +81,21 @@ SAVED_SPORTS: dict[str, Any] = {
 }
 """The sports of the Profile section as the invented athlete saves them on Wednesday."""
 
+AFTER_HEALTH_RECORDINGS_FILE = FIXTURES_DIR / "mistral" / "replanning_after_health.json"
+"""Recorded pairs of the replanning asked after the Health section is saved."""
+
+SAVED_HEALTH: dict[str, Any] = {
+    "areas": [
+        {
+            "area": "ankle",
+            "history": "recurrent sprains",
+            "status": "fine",
+            "last_episode": "2026-09-14",
+        }
+    ]
+}
+"""The Health section as the invented athlete saves it on Wednesday."""
+
 SATURDAY_OFF_MESSAGE = "slept badly, RPE 7 on yesterday's intervals, and I can't train on Saturday"
 """Message saying Saturday is unavailable, whose extraction is recorded."""
 
@@ -291,6 +306,7 @@ def load_replanning_recordings() -> list[dict[str, Any]]:
         AFTER_PRACTICE_MOVED_RECORDINGS_FILE,
         AFTER_SATURDAY_SHORTENED_RECORDINGS_FILE,
         AFTER_SPORTS_RECORDINGS_FILE,
+        AFTER_HEALTH_RECORDINGS_FILE,
     ):
         recordings += json.loads(path.read_text(encoding="utf-8"))
     return recordings

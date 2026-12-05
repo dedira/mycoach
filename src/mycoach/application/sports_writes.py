@@ -4,10 +4,8 @@ A file that exists but cannot be read is never rewritten: the athlete fixes it f
 the page says.
 """
 
-from pydantic import ValidationError
-
 from mycoach.application.profile import athlete_profile
-from mycoach.application.profile_writes import JSON_INDENT, unreadable_file_error
+from mycoach.application.profile_writes import JSON_INDENT, check_readable
 from mycoach.application.settings import sports_path, write_lock
 from mycoach.athlete_profile import AthleteProfile
 from mycoach.athlete_sports import AthleteSports, SportsEdit, sports_of
@@ -30,10 +28,6 @@ def save_sports(edit: SportsEdit) -> AthleteProfile:
     """
     with write_lock().held():
         path = sports_path()
-        if path.exists():
-            try:
-                AthleteSports.model_validate_json(path.read_bytes())
-            except (OSError, ValidationError) as error:
-                raise unreadable_file_error(path) from error
+        check_readable(path, AthleteSports)
         replace_private(path, sports_of(edit).model_dump_json(indent=JSON_INDENT) + "\n")
     return athlete_profile()

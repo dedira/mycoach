@@ -126,7 +126,7 @@ function Fields({ fields }: { readonly fields: readonly Field[] }) {
  * @param props.reading - What it could not show.
  * @returns The lines, or nothing when it shows everything.
  */
-function Shortfalls({ reading }: { readonly reading: SectionReading }) {
+export function Shortfalls({ reading }: { readonly reading: SectionReading }) {
   return (
     <>
       {reading.unreadable_files.map((file) => (

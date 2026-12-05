@@ -864,6 +864,19 @@ export function athleteProfile(changes: Partial<AthleteProfile> = {}): AthletePr
       unreadable_values: [],
       unreadable_files: [],
     },
+    health: {
+      areas: [
+        {
+          area: "ankle",
+          history: "recurrent sprains",
+          status: "fine",
+          last_episode: "2026-09-14",
+        },
+      ],
+      missing: [],
+      unreadable_values: [],
+      unreadable_files: [],
+    },
     ...changes,
   };
 }

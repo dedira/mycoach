@@ -35,12 +35,14 @@ import httpx2
 import time_machine
 
 from mycoach.application.constraints_writes import save_constraints
+from mycoach.application.health_writes import save_health
 from mycoach.application.messages import process_message, receive_message
 from mycoach.application.profile_writes import save_goals, save_performance
 from mycoach.application.replanning import replan_this_week
 from mycoach.application.restore import restore_previous_version
 from mycoach.application.sports_writes import save_sports
 from mycoach.application.week_inputs import Week
+from mycoach.athlete_health import HealthEdit
 from mycoach.athlete_sports import SportsEdit
 from mycoach.constraints_edit import ConstraintsEdit
 from mycoach.errors import MyCoachError
@@ -55,6 +57,7 @@ from tests.fixtures.mistral_recording import FIXED_CREATED, FIXED_RESPONSE_ID, w
 from tests.fixtures.planning_scenario import ATHLETE_TIME_ZONE, prepare
 from tests.fixtures.replanning_scenario import (
     AFTER_GOALS_RECORDINGS_FILE,
+    AFTER_HEALTH_RECORDINGS_FILE,
     AFTER_IMPORT_RECORDINGS_FILE,
     AFTER_PERFORMANCE_RECORDINGS_FILE,
     AFTER_PRACTICE_MOVED_RECORDINGS_FILE,
@@ -68,6 +71,7 @@ from tests.fixtures.replanning_scenario import (
     SATURDAY,
     SATURDAY_OFF_MESSAGE,
     SAVED_GOALS,
+    SAVED_HEALTH,
     SAVED_PERFORMANCE,
     SAVED_SPORTS,
     record_facts,
@@ -95,6 +99,9 @@ AFTER_PRACTICE_MOVED = "after-practice-moved"
 
 AFTER_SPORTS = "after-sports"
 """Argument that records the replanning after the sports of the Profile section are saved."""
+
+AFTER_HEALTH = "after-health"
+"""Argument that records the replanning after the Health section is saved."""
 
 AFTER_SATURDAY_SHORTENED = "after-saturday-shortened"
 """Argument that records the replanning after Saturday's available time is shortened."""
@@ -135,6 +142,10 @@ PROFILE_SAVES: dict[str, ProfileSave] = {
     AFTER_SPORTS: ProfileSave(
         lambda: save_sports(SportsEdit.model_validate(SAVED_SPORTS)),
         AFTER_SPORTS_RECORDINGS_FILE,
+    ),
+    AFTER_HEALTH: ProfileSave(
+        lambda: save_health(HealthEdit.model_validate(SAVED_HEALTH)),
+        AFTER_HEALTH_RECORDINGS_FILE,
     ),
 }
 """Each profile save recorded, run on Wednesday, with the file its replanning goes to."""

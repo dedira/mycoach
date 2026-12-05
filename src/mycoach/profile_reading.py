@@ -57,6 +57,7 @@ VALUE_USES: Mapping[ProfileValue, str] = {
         "recorded over the weeks the planner looks back on, once a week of history is "
         "recorded."
     ),
+    ProfileValue.HEALTH: "Keeps the coach's prevention and caution on the body areas at risk.",
     ProfileValue.RACES: "The phases of the season and each week are planned around the A races.",
     ProfileValue.CONSTRAINTS: (
         "Each week is planned around the commitments and the time available each day."

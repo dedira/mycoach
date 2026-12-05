@@ -141,3 +141,25 @@ Feature: The athlete's profile
     Given the athlete's profile, performance references, races and constraints are stored
     When the athlete makes running a goal sport without a level and saves the Profile section
     Then the Profile section is refused for its level, and nothing is saved
+
+  @AC-1116 @N-11 @N-21 @poc @deterministic
+  Scenario: A body area at risk saved in the Health section shapes the plan's prevention
+    Given the week's plan is stored and today is its Wednesday
+    When the athlete adds the ankle with recurrent sprains, currently fine, and saves the Health section
+    Then the profile holds that area with its history and status
+    And the coach plans the rest of the week again by itself
+    And the new version passes every rule and keeps a strength or mobility session
+
+  @AC-1117 @N-11 @poc @deterministic
+  Scenario: A body area set to painful triggers the pain red flag rules
+    The pain red flag rules of the chat (AC-400 to AC-402) are not built yet, so this
+    scenario waits for them.
+    Given the athlete recorded the ankle in the Health section
+    When the athlete sets the ankle to currently painful and saves the Health section
+    Then the coach applies the pain red flag rules to the ankle, as for pain told in the chat
+
+  @AC-1125 @N-11 @poc @deterministic
+  Scenario: A body area without its history is refused
+    Given the athlete's profile, performance references, races and constraints are stored
+    When the athlete adds the knee without its history and saves the Health section
+    Then the Health section is refused for its history, and nothing is saved

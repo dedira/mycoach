@@ -18,6 +18,8 @@ import { EditableSection } from "@/profile/EditableSection";
 import { MorphologyForm } from "@/profile/MorphologyForm";
 import { ConstraintsForm } from "@/profile/ConstraintsForm";
 import { GoalsForm } from "@/profile/GoalsForm";
+import { Health } from "@/profile/Health";
+import { HealthForm } from "@/profile/HealthForm";
 import { PerformanceForm } from "@/profile/PerformanceForm";
 import { SportsForm } from "@/profile/SportsForm";
 
@@ -69,9 +71,11 @@ export function ProfileScreen() {
             view={<Constraints section={data.constraints} />}
             form={(close) => <ConstraintsForm section={data.constraints} onClose={close} />}
           />
-          <ProfileSection title="Health">
-            <NothingRecorded />
-          </ProfileSection>
+          <EditableSection
+            title="Health"
+            view={<Health section={data.health} />}
+            form={(close) => <HealthForm section={data.health} onClose={close} />}
+          />
           <ProfileSection title="Interaction preferences">
             <NothingRecorded />
           </ProfileSection>

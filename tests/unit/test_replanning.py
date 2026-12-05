@@ -137,6 +137,7 @@ def _whole() -> PlanningContext:
         HISTORY,
         [],
         None,
+        None,
     )
 
 

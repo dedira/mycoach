@@ -1666,6 +1666,75 @@
         }
       }
     },
+    "/api/v1/profile/health": {
+      "put": {
+        "summary": "Save Health Section",
+        "description": "Save the athlete's body areas at risk, then replan the week.\n\nArgs:\n    edit: The Health section as the athlete saves it.\n    request: The request, for the application's jobs.\n\nReturns:\n    The profile, read again.",
+        "operationId": "save_health_section",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HealthEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AthleteProfile"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A file of the section cannot be read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A body area is listed twice, its history is missing or too long, or its last episode is after today",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Another write held the lock too long: try again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server cannot read or write its files, or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/week-proposals": {
       "post": {
         "summary": "Start Next Week Proposal",
@@ -2775,6 +2844,9 @@
           },
           "constraints": {
             "$ref": "#/components/schemas/ConstraintsSection"
+          },
+          "health": {
+            "$ref": "#/components/schemas/HealthSection"
           }
         },
         "type": "object",
@@ -2784,10 +2856,11 @@
           "performance",
           "training_zones",
           "goals",
-          "constraints"
+          "constraints",
+          "health"
         ],
         "title": "AthleteProfile",
-        "description": "The six sections of the profile that hold values the coach reads or computes.\n\nThe web app shows the other two itself: Health and Interaction preferences hold\nnothing the coach reads yet.\n\nAttributes:\n    profile: The sports practised and the usual running volume.\n    morphology: Body measurements.\n    performance: Performance references.\n    training_zones: Training zones computed from the performance references.\n    goals: Target races.\n    constraints: Constraints and availability."
+        "description": "The seven sections of the profile that hold values the coach reads or computes.\n\nThe web app shows the other one itself: Interaction preferences hold nothing the\ncoach reads yet.\n\nAttributes:\n    profile: The sports practised and the usual running volume.\n    morphology: Body measurements.\n    performance: Performance references.\n    training_zones: Training zones computed from the performance references.\n    goals: Target races.\n    constraints: Constraints and availability.\n    health: Body areas at risk."
       },
       "Attempt": {
         "properties": {
@@ -2884,6 +2957,27 @@
         ],
         "title": "AvailabilityUpdate",
         "description": "The usual time the athlete has on one weekday.\n\nAttributes:\n    kind: Always \"availability\".\n    weekday: The day.\n    minutes: Minutes besides fixed commitments, None when not given.\n    slots: Parts of the day when it is possible."
+      },
+      "BodyArea": {
+        "type": "string",
+        "enum": [
+          "foot",
+          "ankle",
+          "achilles_tendon",
+          "calf",
+          "shin",
+          "knee",
+          "hamstring",
+          "quadriceps",
+          "hip",
+          "lower_back",
+          "shoulder",
+          "elbow",
+          "wrist",
+          "neck"
+        ],
+        "title": "BodyArea",
+        "description": "A body area the athlete may record as at risk."
       },
       "BriefAnswer": {
         "properties": {
@@ -4105,6 +4199,75 @@
         ],
         "title": "Health",
         "description": "Answer of the health route.\n\nAttributes:\n    status: The server's state."
+      },
+      "HealthEdit": {
+        "properties": {
+          "areas": {
+            "items": {
+              "$ref": "#/components/schemas/RiskArea"
+            },
+            "type": "array",
+            "title": "Areas"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "areas"
+        ],
+        "title": "HealthEdit",
+        "description": "The Health section as the athlete saves it.\n\nAttributes:\n    areas: Each body area at risk, once."
+      },
+      "HealthSection": {
+        "properties": {
+          "missing": {
+            "items": {
+              "$ref": "#/components/schemas/MissingValue"
+            },
+            "type": "array",
+            "title": "Missing"
+          },
+          "unreadable_values": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileValue"
+            },
+            "type": "array",
+            "title": "Unreadable Values"
+          },
+          "unreadable_files": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unreadable Files"
+          },
+          "areas": {
+            "items": {
+              "$ref": "#/components/schemas/RiskArea"
+            },
+            "type": "array",
+            "title": "Areas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "missing",
+          "unreadable_values",
+          "unreadable_files",
+          "areas"
+        ],
+        "title": "HealthSection",
+        "description": "The body areas the coach keeps its prevention and caution on.\n\nAttributes:\n    areas: Each body area at risk; none when not saved or unreadable."
+      },
+      "HealthStatus": {
+        "type": "string",
+        "enum": [
+          "fine",
+          "to_watch",
+          "painful"
+        ],
+        "title": "HealthStatus",
+        "description": "How a body area at risk is now."
       },
       "HeartRateEffort": {
         "properties": {
@@ -5666,7 +5829,8 @@
           "sports",
           "running_volume",
           "races",
-          "constraints"
+          "constraints",
+          "health"
         ],
         "title": "ProfileValue",
         "description": "A value of the profile the coach reads, which may be missing."
@@ -6055,6 +6219,44 @@
         ],
         "title": "RestoredWeek",
         "description": "The outcome of restoring the previous version of a week.\n\nAttributes:\n    restored_version: The version brought back.\n    checked: The new version stored and its report, None when it was refused.\n    changed_days: Days whose sessions differ from the version replaced, empty when\n        nothing was stored.\n    refused: What the restored version breaks now, None when it was stored."
+      },
+      "RiskArea": {
+        "properties": {
+          "area": {
+            "$ref": "#/components/schemas/BodyArea"
+          },
+          "history": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "History"
+          },
+          "status": {
+            "$ref": "#/components/schemas/HealthStatus"
+          },
+          "last_episode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Episode"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "area",
+          "history",
+          "status",
+          "last_episode"
+        ],
+        "title": "RiskArea",
+        "description": "One body area at risk.\n\nAttributes:\n    area: The body area.\n    history: What happened to it, in the athlete's words, such as \"recurrent sprains\".\n    status: How it is now.\n    last_episode: The day it last flared up, None when not said."
       },
       "SeasonOutline": {
         "properties": {

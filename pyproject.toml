@@ -130,6 +130,8 @@ source_modules = [
     "mycoach.constraints_edit",
     "mycoach.athlete_sports",
     "mycoach.profile_sports",
+    "mycoach.athlete_health",
+    "mycoach.profile_health",
     "mycoach.load_rules",
     "mycoach.clock",
     "mycoach.constraints",

@@ -12,6 +12,8 @@ type CoefficientSet = components["schemas"]["CoefficientSet"];
 type RacePriority = components["schemas"]["RacePriority"];
 type SportRole = components["schemas"]["SportRole"];
 type SportLevel = components["schemas"]["SportLevel"];
+type BodyArea = components["schemas"]["BodyArea"];
+type HealthStatus = components["schemas"]["HealthStatus"];
 
 /** The name of each value of the profile, said when it is missing. */
 export const VALUE_NAMES: Readonly<Record<ProfileValue, string>> = {
@@ -29,6 +31,7 @@ export const VALUE_NAMES: Readonly<Record<ProfileValue, string>> = {
   running_volume: "Usual running volume",
   races: "Target races",
   constraints: "Constraints and availability",
+  health: "Body areas at risk",
 };
 
 /** The name of each kind of commitment. */
@@ -91,3 +94,28 @@ export const SPORT_LEVEL_NAMES: Readonly<Record<SportLevel, string>> = {
 
 /** The role whose sport is given a level: what the season aims at. */
 export const GOAL_ROLE: SportRole = "goal";
+
+/** The name of each body area the athlete may record as at risk, in the order offered. */
+export const BODY_AREA_NAMES: Readonly<Record<BodyArea, string>> = {
+  foot: "Foot",
+  ankle: "Ankle",
+  achilles_tendon: "Achilles tendon",
+  calf: "Calf",
+  shin: "Shin",
+  knee: "Knee",
+  hamstring: "Hamstring",
+  quadriceps: "Quadriceps",
+  hip: "Hip",
+  lower_back: "Lower back",
+  shoulder: "Shoulder",
+  elbow: "Elbow",
+  wrist: "Wrist",
+  neck: "Neck",
+};
+
+/** The athlete's words for how a body area at risk is now. */
+export const HEALTH_STATUS_NAMES: Readonly<Record<HealthStatus, string>> = {
+  fine: "fine",
+  to_watch: "to watch",
+  painful: "painful",
+};
