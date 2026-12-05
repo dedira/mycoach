@@ -3,6 +3,7 @@
  * computes them. A system without its references says what it needs.
  */
 import type { components } from "@/api/schema";
+import { type Formats, useFormat } from "@/format";
 
 import { VALUE_NAMES } from "./labels";
 
@@ -48,15 +49,21 @@ const SPEED_DIGITS = 1;
  *
  * @param range - The range, as the API gives it.
  * @param unit - Its unit.
+ * @param formatNumber - How the app's language writes a number.
  * @param digits - Digits it is written with.
  * @returns The range, such as "140 to 158 bpm", "up to 9.0 km/h" or "above 276 W".
  */
-function zoneRange(range: ZoneRange, unit: string, digits = 0): string {
-  const low = range.low.toFixed(digits);
+function zoneRange(
+  range: ZoneRange,
+  unit: string,
+  formatNumber: Formats["formatNumber"],
+  digits = 0,
+): string {
+  const low = formatNumber(range.low, digits);
   if (range.high === null) {
     return `above ${low} ${unit}`;
   }
-  const high = range.high.toFixed(digits);
+  const high = formatNumber(range.high, digits);
   return range.low === 0 ? `up to ${high} ${unit}` : `${low} to ${high} ${unit}`;
 }
 
@@ -98,6 +105,7 @@ function paceRange(pace: PaceRange): string {
  * @returns The zones table, and what each system without ranges needs.
  */
 export function TrainingZones({ section }: { readonly section: TrainingZonesSection }) {
+  const { formatNumber } = useFormat();
   const missing = new Set(section.missing.map((m) => m.ranges));
   /**
    * Fill a cell of the table.
@@ -131,20 +139,25 @@ export function TrainingZones({ section }: { readonly section: TrainingZonesSect
                 <td className="pr-3">
                   {cell(
                     "running_heart_rate",
-                    zone.running_heart_rate_bpm && zoneRange(zone.running_heart_rate_bpm, "bpm"),
+                    zone.running_heart_rate_bpm &&
+                      zoneRange(zone.running_heart_rate_bpm, "bpm", formatNumber),
                   )}
                 </td>
                 <td className="pr-3">
                   {cell(
                     "cycling_heart_rate",
-                    zone.cycling_heart_rate_bpm && zoneRange(zone.cycling_heart_rate_bpm, "bpm"),
+                    zone.cycling_heart_rate_bpm &&
+                      zoneRange(zone.cycling_heart_rate_bpm, "bpm", formatNumber),
                   )}
                 </td>
                 <td className="pr-3">
-                  {cell("speed", zone.speed_kmh && zoneRange(zone.speed_kmh, "km/h", SPEED_DIGITS))}
+                  {cell(
+                    "speed",
+                    zone.speed_kmh && zoneRange(zone.speed_kmh, "km/h", formatNumber, SPEED_DIGITS),
+                  )}
                 </td>
                 <td className="pr-3">{cell("speed", zone.pace && paceRange(zone.pace))}</td>
-                <td>{cell("power", zone.power_w && zoneRange(zone.power_w, "W"))}</td>
+                <td>{cell("power", zone.power_w && zoneRange(zone.power_w, "W", formatNumber))}</td>
               </tr>
             ))}
           </tbody>

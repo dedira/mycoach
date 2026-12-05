@@ -14,7 +14,7 @@ import { api, WEEKLY_LOAD_PATH } from "@/api/client";
 import type { components } from "@/api/schema";
 import { ReadProblem } from "@/components/ReadProblem";
 import { Card } from "@/components/ui/card";
-import { DISPLAY_LOCALE, parseDay } from "@/format";
+import { useFormat } from "@/format";
 import { cn } from "@/lib/utils";
 
 type WeekLoad = components["schemas"]["WeekLoad"];
@@ -87,15 +87,6 @@ const HEADROOM = 1.1;
 
 /** Marks a week whose load is short of sessions of unknown effort. */
 const UNKNOWN_MARK = "?";
-
-/** How a value of an axis is written, such as "1000" or "2.5". */
-const AXIS_VALUE = new Intl.NumberFormat(DISPLAY_LOCALE, {
-  maximumFractionDigits: 1,
-  useGrouping: false,
-});
-
-/** How a week is named under its point, such as "24 Nov". */
-const WEEK_LABEL = new Intl.DateTimeFormat(DISPLAY_LOCALE, { day: "numeric", month: "short" });
 
 /** Which side of the chart an axis stands on. */
 type AxisSide = "left" | "right";
@@ -413,6 +404,7 @@ function targetRuns(series: Series, weeks: readonly WeekLoad[]): TargetRun[] {
  * @returns The drawing, named by its caption; screen readers read the table.
  */
 function TwoAxesChart({ weeks }: { readonly weeks: readonly WeekLoad[] }) {
+  const { formatAxisValue, formatDayMonth } = useFormat();
   const width = AXIS_WIDTH * 2 + weeks.length * WEEK_WIDTH;
   const axes: readonly Axis[] = SERIES.map((series) => ({ series, top: axisTop(series, weeks) }));
   const bottom = TOP_SPACE + PLOT_HEIGHT;
@@ -500,7 +492,7 @@ function TwoAxesChart({ weeks }: { readonly weeks: readonly WeekLoad[] }) {
                   textAnchor={isLeft ? "end" : "start"}
                   className={cn("text-[8px]", series.fill)}
                 >
-                  {`${AXIS_VALUE.format(axis.top * fraction)}${series.unit}`}
+                  {`${formatAxisValue(axis.top * fraction)}${series.unit}`}
                 </text>
               ))}
               {targetRuns(series, weeks).map((run) => (
@@ -526,7 +518,7 @@ function TwoAxesChart({ weeks }: { readonly weeks: readonly WeekLoad[] }) {
               />
               {weeks.map((week, place) => (
                 <g key={week.week_start}>
-                  <title>{describeWeek(week, series)}</title>
+                  <title>{`${weekOf(formatDayMonth(week.week_start))}: ${doneAgainstTarget(week, series)}`}</title>
                   <Point
                     series={series}
                     cx={x(place)}
@@ -556,7 +548,7 @@ function TwoAxesChart({ weeks }: { readonly weeks: readonly WeekLoad[] }) {
             textAnchor="middle"
             className="fill-muted-foreground text-[8px]"
           >
-            {WEEK_LABEL.format(parseDay(week.week_start))}
+            {formatDayMonth(week.week_start)}
           </text>
         ))}
       </svg>
@@ -573,6 +565,7 @@ function TwoAxesChart({ weeks }: { readonly weeks: readonly WeekLoad[] }) {
  * @returns The table.
  */
 function WeeksTable({ weeks }: { readonly weeks: readonly WeekLoad[] }) {
+  const { formatDayMonth } = useFormat();
   return (
     <table aria-label="Weekly load, done and targeted" className="sr-only">
       <thead>
@@ -589,7 +582,7 @@ function WeeksTable({ weeks }: { readonly weeks: readonly WeekLoad[] }) {
         {weeks.map((week) => (
           <tr key={week.week_start}>
             <th>
-              {`Week of ${WEEK_LABEL.format(parseDay(week.week_start))}`}
+              {weekOf(formatDayMonth(week.week_start))}
               {week.is_current ? ", in progress" : ""}
             </th>
             {SERIES.map((series) => (
@@ -605,14 +598,13 @@ function WeeksTable({ weeks }: { readonly weeks: readonly WeekLoad[] }) {
 }
 
 /**
- * Say in a few words what one week shows in one series, for the tooltip of its point.
+ * Name a week by its first day.
  *
- * @param week - The week.
- * @param series - The series.
- * @returns The words, such as "Week of 24 Nov: 410 done, target 600".
+ * @param firstDay - Its Monday, written short, such as "24 Nov".
+ * @returns The name, such as "Week of 24 Nov".
  */
-function describeWeek(week: WeekLoad, series: Series): string {
-  return `Week of ${WEEK_LABEL.format(parseDay(week.week_start))}: ${doneAgainstTarget(week, series)}`;
+function weekOf(firstDay: string): string {
+  return `Week of ${firstDay}`;
 }
 
 /**

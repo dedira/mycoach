@@ -14,7 +14,7 @@ import { ReadProblem } from "@/components/ReadProblem";
 import { EffortBadge, REST, type Tone } from "@/components/EffortBadge";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { DISPLAY_LOCALE, formatDay, formatKilometres, formatMinutes, parseDay } from "@/format";
+import { type Formats, useFormat } from "@/format";
 import { cn } from "@/lib/utils";
 import { SPORT_NAMES } from "@/sports";
 
@@ -60,15 +60,13 @@ const ENERGY_SYSTEM_NAMES: Readonly<Record<WeekGoal["energy_system"], string>> =
 /** Said of a week that works its energy system across sports. */
 const GENERAL = "General";
 
-/** How a day is named in the strip, such as "Thu 26". */
-const DAY_LABEL = new Intl.DateTimeFormat(DISPLAY_LOCALE, { weekday: "short", day: "numeric" });
-
 /**
  * Show the current week.
  *
  * @returns The strip.
  */
 export function WeekStrip() {
+  const { formatDay } = useFormat();
   const week = api.useQuery("get", WEEK_PATH, {
     params: { path: { week: CURRENT_WEEK } },
   });
@@ -183,7 +181,8 @@ function Goal({ goal }: { readonly goal: WeekGoal | null }) {
  * @returns The changes.
  */
 function Changes({ replanned }: { readonly replanned: Replanned }) {
-  const days = replanned.changedDays.map((day) => DAY_LABEL.format(parseDay(day)));
+  const { formatWeekdayDate } = useFormat();
+  const days = replanned.changedDays.map((day) => formatWeekdayDate(day));
   return (
     <p className="m-0 text-sm">
       {days.length === 0 ? "No day changed." : `Changed: ${days.join(", ")}.`}{" "}
@@ -207,6 +206,8 @@ function Days({
   readonly week: PlannedWeek;
   readonly changedDays: ReadonlySet<string>;
 }) {
+  const formats = useFormat();
+  const { formatWeekdayDate, formatMinutes } = formats;
   const plan = week.checked?.stored.plan;
   const hasPlan = plan !== undefined;
   const bands = new Map(week.zone_bands.map((zoneBand) => [zoneBand.zone, zoneBand.band]));
@@ -217,7 +218,7 @@ function Days({
       .filter((session) => session.day === day)
       .map((session) => ({
         name: session.title,
-        detail: lengthOf(session),
+        detail: lengthOf(session, formats),
         tone: bands.get(session.zone) ?? null,
         zone: `zone ${String(session.zone)}`,
         brief: isComing ? session.description : null,
@@ -257,7 +258,7 @@ function Days({
         >
           <div className="flex items-baseline justify-between">
             <span className="text-xs font-semibold text-muted-foreground">
-              {DAY_LABEL.format(parseDay(day))}
+              {formatWeekdayDate(day)}
             </span>
             {isChanged && <span className="text-[11px] text-moderate-ink">Changed</span>}
             {isToday && <span className="text-[11px] font-semibold">Today</span>}
@@ -288,9 +289,11 @@ function Days({
  * Write the length of a planned session: its duration, and its distance when planned.
  *
  * @param session - The session.
+ * @param formats - The formats of the app's language.
  * @returns The length, such as "50 min · 8.0 km".
  */
-function lengthOf(session: components["schemas"]["PlannedSession"]): string {
+function lengthOf(session: components["schemas"]["PlannedSession"], formats: Formats): string {
+  const { formatMinutes, formatKilometres } = formats;
   const { distance_km: kilometres } = session;
   const hasDistance = kilometres !== null;
   const parts = [formatMinutes(session.duration_minutes)];

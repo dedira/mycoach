@@ -7,12 +7,15 @@ import { BrowserRouter, NavLink, Route, Routes, useLocation } from "react-router
 
 import { createAppQueryClient } from "./api/queryClient";
 import { ScreenBoundary } from "./components/ScreenBoundary";
+import { LanguageProvider, useMessages } from "./i18n/LanguageProvider";
+import { LanguageSwitch } from "./i18n/LanguageSwitch";
+import { APP_MESSAGES } from "./messages";
 import { DailyScreen } from "./screens/DailyScreen";
 import { NotFoundScreen } from "./screens/NotFoundScreen";
 import { ProfileScreen } from "./screens/ProfileScreen";
 
 /**
- * Show the app, the screen chosen from the address.
+ * Show the app in the language kept in the browser, the screen chosen from the address.
  *
  * @param props - How the app is set up.
  * @param props.retryDelayMs - Wait before trying a read again; the library's own when
@@ -22,26 +25,43 @@ import { ProfileScreen } from "./screens/ProfileScreen";
 export function App({ retryDelayMs }: { readonly retryDelayMs?: number }) {
   const [queryClient] = useState(() => createAppQueryClient(retryDelayMs));
   return (
-    <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <header className="border-b border-border bg-card">
-          <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-4 px-6 py-3.5">
-            <h1 className="m-0 text-lg font-bold tracking-tight">MyCoach</h1>
-            <nav aria-label="Screens" className="flex items-center gap-4">
-              <NavLink to="/" end className="text-sm font-medium no-underline">
-                Today
-              </NavLink>
-              <NavLink to="/profile" className="text-sm font-medium no-underline">
-                Profile
-              </NavLink>
-            </nav>
-          </div>
-        </header>
-        <main>
-          <Screens />
-        </main>
-      </BrowserRouter>
-    </QueryClientProvider>
+    <LanguageProvider>
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <Header />
+          <main>
+            <Screens />
+          </main>
+        </BrowserRouter>
+      </QueryClientProvider>
+    </LanguageProvider>
+  );
+}
+
+/**
+ * Show the header: the app's name, the links to the screens, and the language.
+ *
+ * @returns The header.
+ */
+function Header() {
+  const messages = useMessages(APP_MESSAGES);
+  return (
+    <header className="border-b border-border bg-card">
+      <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-4 px-6 py-3.5">
+        <h1 className="m-0 text-lg font-bold tracking-tight">MyCoach</h1>
+        <div className="flex items-center gap-4">
+          <nav aria-label={messages.screens} className="flex items-center gap-4">
+            <NavLink to="/" end className="text-sm font-medium no-underline">
+              {messages.today}
+            </NavLink>
+            <NavLink to="/profile" className="text-sm font-medium no-underline">
+              {messages.profile}
+            </NavLink>
+          </nav>
+          <LanguageSwitch />
+        </div>
+      </div>
+    </header>
   );
 }
 

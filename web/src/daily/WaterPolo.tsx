@@ -15,7 +15,7 @@ import { OUTLINES, SOLIDS, TINTS, TONE_LABELS } from "@/components/EffortBadge";
 import { ProblemMessage } from "@/components/ProblemMessage";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { formatDay, formatMinutes, formatShortDay } from "@/format";
+import { type Formats, useFormat } from "@/format";
 import { cn } from "@/lib/utils";
 
 import { bandOf, effortsOf, RATED, UNKNOWN_LOOK } from "./effortBands";
@@ -65,13 +65,28 @@ export function waterPoloName(kind: WaterPoloKind | null): string {
   return `Water-polo ${KIND_NAMES[kind].toLowerCase()}`;
 }
 
+/** What a saved session without its duration says in its place. */
+const UNKNOWN_DURATION = "duration unknown";
+
+/**
+ * Write the duration of a saved session.
+ *
+ * @param minutes - Its minutes, none when unknown.
+ * @param formatMinutes - How the app's language writes minutes.
+ * @returns The duration, such as "90 min", or that it is unknown.
+ */
+function savedDuration(minutes: number | null, formatMinutes: Formats["formatMinutes"]): string {
+  return minutes === null ? UNKNOWN_DURATION : formatMinutes(minutes);
+}
+
 /**
  * Describe a water-polo session in a few words: its name and its day.
  *
  * @param session - The session, as listed.
+ * @param formatDay - How the app's language writes a day.
  * @returns The description, such as "Water-polo practice, Tuesday 8 January".
  */
-export function describeWaterPolo(session: ListedWaterPolo): string {
+function describeWaterPolo(session: ListedWaterPolo, formatDay: Formats["formatDay"]): string {
   return `${waterPoloName(session.water_polo_kind)}, ${formatDay(session.day)}`;
 }
 
@@ -285,6 +300,7 @@ function WaterPoloForm({
   readonly onSaved: (said: string, sessionId: string) => void;
   readonly disabled: boolean;
 }) {
+  const { formatDay, formatMinutes } = useFormat();
   const readAgain = useReadAgain();
   const [sessionId] = useState(newClientId);
   const [day, setDay] = useState(today);
@@ -304,7 +320,7 @@ function WaterPoloForm({
       const name = waterPoloName(added.water_polo_kind ?? null);
       const day = added.day === null ? "" : `, ${formatDay(added.day)}`;
       onSaved(
-        `Saved ${name}${day}: ${String(added.duration_minutes)} min, effort ${String(added.effort)}/10.`,
+        `Saved ${name}${day}: ${savedDuration(added.duration_minutes, formatMinutes)}, effort ${String(added.effort)}/10.`,
         sessionId,
       );
     },
@@ -443,11 +459,12 @@ export function WaterPoloRow({
   readonly onAlreadyRemoved: (label: string) => void;
   readonly onSaved: (said: string) => void;
 }) {
+  const { formatDay, formatMinutes, formatShortDay } = useFormat();
   const [isOpen, setOpen] = useState(false);
   const { effort } = session;
   const band = effort === null ? undefined : bandOf(effort, ranges);
   const isKnown = band !== undefined && effort !== null;
-  const label = describeWaterPolo(session);
+  const label = describeWaterPolo(session, formatDay);
   const said = isKnown
     ? `${TONE_LABELS[band]} ${String(effort)} of 10, ${session.effort_source === RATED ? "rated by you" : "told by you"}, counts`
     : "effort unknown";
@@ -541,6 +558,7 @@ function WaterPoloCorrection({
   readonly onClose: (said: string | null) => void;
   readonly disabled: boolean;
 }) {
+  const { formatDay, formatMinutes } = useFormat();
   const readAgain = useReadAgain();
   const [correctionId] = useState(newClientId);
   const [duration, setDuration] = useState<number | null>(
@@ -558,7 +576,7 @@ function WaterPoloCorrection({
     onSuccess: (answer) => {
       const fact = answer.fact;
       onClose(
-        `Saved ${describeWaterPolo(session)}: ${String(fact.duration_minutes)} min, effort ${String(fact.effort)}/10.`,
+        `Saved ${describeWaterPolo(session, formatDay)}: ${savedDuration(fact.duration_minutes, formatMinutes)}, effort ${String(fact.effort)}/10.`,
       );
     },
     onSettled: readAgain,

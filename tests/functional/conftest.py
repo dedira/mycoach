@@ -5,12 +5,16 @@ scenarios belong to the evaluation harness. A scenario with a step that has no
 definition yet is reported as an expected failure, "not built yet", so the gap stays
 visible in every run instead of failing the build or disappearing. A scenario declared
 built by a step module fails instead, so a broken step wording cannot hide it.
+
+The browser opens the app in English, so a scenario asserts behaviour and not language;
+the scenarios of the app's language open it as the athlete's browser does.
 """
 
 from collections.abc import Callable
 from pathlib import Path
 
 import pytest
+from playwright.sync_api import BrowserContext
 from pytest_bdd.parser import Feature, Scenario, Step
 
 from tests.functional.steps import built_scenarios
@@ -32,6 +36,34 @@ CRITERION_PREFIX = "AC-"
 
 CRITERION_MARKER = "acceptance_criterion"
 """Marker carrying the `AC-xxx` ID of a scenario, so a test names what it verifies."""
+
+LANGUAGE_SCENARIOS = frozenset({"AC-1200", "AC-1201"})
+"""Scenarios of the app's language, which open the app with no language chosen."""
+
+IN_ENGLISH = "try { localStorage.setItem('mycoach.language', 'en'); } catch {}"
+"""Script run before the app on every page, choosing English as the athlete would.
+
+The key mirrors `LANGUAGE_STORAGE_KEY` of the web app. A page with no storage, such as
+`about:blank`, refuses it, and the script then leaves that page as it is.
+"""
+
+
+@pytest.fixture
+def context(context: BrowserContext, request: pytest.FixtureRequest) -> BrowserContext:
+    """Open the app in English, except in the scenarios of the app's language.
+
+    Args:
+        context: The browser context of the scenario.
+        request: The scenario asking for it.
+
+    Returns:
+        The context.
+    """
+    marker = request.node.get_closest_marker(CRITERION_MARKER)
+    is_language_scenario = marker is not None and marker.args[0] in LANGUAGE_SCENARIOS
+    if not is_language_scenario:
+        context.add_init_script(IN_ENGLISH)
+    return context
 
 
 def pytest_bdd_apply_tag(tag: str, function: Callable[..., object]) -> bool | None:

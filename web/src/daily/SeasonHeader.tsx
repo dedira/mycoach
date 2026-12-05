@@ -7,7 +7,7 @@
 import { api, SEASON_PATH } from "@/api/client";
 import type { components } from "@/api/schema";
 import { ReadProblem } from "@/components/ReadProblem";
-import { formatShortDay } from "@/format";
+import { useFormat } from "@/format";
 
 /** A phase of the season, as the API names it. */
 type PhaseKind = components["schemas"]["PhaseKind"];
@@ -48,6 +48,7 @@ function timeBefore(race: RaceAhead): string {
  * @returns The line of the header.
  */
 export function SeasonHeader() {
+  const { formatShortDay } = useFormat();
   const season = api.useQuery("get", SEASON_PATH);
   const outline = season.data;
   const isRaceDay = outline?.next_race?.days_until === 0;

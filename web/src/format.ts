@@ -1,37 +1,15 @@
 /**
  * How the app reads the days the API gives and writes the values it returns: days,
- * weekdays, durations and distances. It only reads and formats, it never computes.
+ * weekdays, durations, distances and numbers, in the locale of the app's language. It
+ * only reads and formats, it never computes.
  */
 import { UnreadableRecord } from "./api/errors";
 import type { components } from "./api/schema";
-
-/** Language of the app's own words and dates. */
-export const DISPLAY_LOCALE = "en-GB";
+import { type Language, LOCALES } from "./i18n/language";
+import { useLanguage } from "./i18n/LanguageProvider";
 
 /** Shape of a day as the API gives it. */
 const ISO_DAY = /^(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})$/;
-
-/** How a day is written, such as "Thursday 26 November". */
-const DAY_FORMAT = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-});
-
-/** How a day of another year is written, such as "Wednesday, 26 November 2025". */
-const DAY_WITH_YEAR_FORMAT = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-});
-
-/** How a day is written in a list, such as "Thu 26 Nov". */
-const SHORT_DAY_FORMAT = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-});
 
 /**
  * Read a day the API gives as `YYYY-MM-DD`, at midnight in the athlete's calendar.
@@ -56,32 +34,6 @@ export function parseDay(isoDay: string): Date {
   return date;
 }
 
-/**
- * Write a day the API gives as `YYYY-MM-DD`, in the athlete's calendar, with its year
- * when it is not the current one, so a day of last year never reads as one of this year.
- *
- * @param isoDay - The day.
- * @param today - The athlete's today, now by default.
- * @returns The day in words.
- * @throws {UnreadableRecord} When it is not a day of the calendar.
- */
-export function formatDay(isoDay: string, today: Date = new Date()): string {
-  const day = parseDay(isoDay);
-  const isThisYear = day.getFullYear() === today.getFullYear();
-  return (isThisYear ? DAY_FORMAT : DAY_WITH_YEAR_FORMAT).format(day);
-}
-
-/**
- * Write a day the API gives as `YYYY-MM-DD` in short, for a list.
- *
- * @param isoDay - The day.
- * @returns The day in short, such as "Thu 26 Nov".
- * @throws {UnreadableRecord} When it is not a day of the calendar.
- */
-export function formatShortDay(isoDay: string): string {
-  return SHORT_DAY_FORMAT.format(parseDay(isoDay));
-}
-
 /** Characters of a time of day the athlete reads: hours and minutes, such as "19:00". */
 const CLOCK_LENGTH = 5;
 
@@ -95,45 +47,178 @@ export function formatClock(time: string): string {
   return time.slice(0, CLOCK_LENGTH);
 }
 
-/**
- * Write a duration in whole minutes.
- *
- * @param minutes - The duration.
- * @returns The duration, such as "45 min".
- */
-export function formatMinutes(minutes: number): string {
-  return `${String(Math.round(minutes))} min`;
-}
-
-/**
- * Write a distance to the tenth of a kilometre.
- *
- * @param kilometres - The distance.
- * @returns The distance, such as "10.2 km".
- */
-export function formatKilometres(kilometres: number): string {
-  return `${kilometres.toFixed(1)} km`;
-}
-
 type Weekday = components["schemas"]["Weekday"];
 
-/** The athlete's word for each weekday the API names in lower case. */
-const WEEKDAY_NAMES: Readonly<Record<Weekday, string>> = {
-  monday: "Monday",
-  tuesday: "Tuesday",
-  wednesday: "Wednesday",
-  thursday: "Thursday",
-  friday: "Friday",
-  saturday: "Saturday",
-  sunday: "Sunday",
+/** Every weekday the API names, Monday first. */
+export const WEEKDAYS: readonly Weekday[] = [
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+  "saturday",
+  "sunday",
+];
+
+/** A Monday, from which each weekday's name is read in the locale. */
+const A_MONDAY = new Date(2024, 0, 1);
+
+/** How the app writes days, durations, distances and weekdays in one language. */
+export interface Formats {
+  /**
+   * Write a day the API gives as `YYYY-MM-DD`, with its year when it is not the current
+   * one, so a day of last year never reads as one of this year.
+   *
+   * @throws {UnreadableRecord} When it is not a day of the calendar.
+   */
+  readonly formatDay: (isoDay: string, today?: Date) => string;
+  /**
+   * Write a day the API gives as `YYYY-MM-DD` in short, for a list.
+   *
+   * @throws {UnreadableRecord} When it is not a day of the calendar.
+   */
+  readonly formatShortDay: (isoDay: string) => string;
+  /** Write a duration in whole minutes, such as "45 min". */
+  readonly formatMinutes: (minutes: number) => string;
+  /** Write a distance to the tenth of a kilometre, such as "10.2 km". */
+  readonly formatKilometres: (kilometres: number) => string;
+  /** Write weekdays the API names, such as "tuesday", in words, separated by commas. */
+  readonly formatWeekdays: (weekdays: readonly Weekday[]) => string;
+  /** Write a date in long, without its year, such as "Thursday 26 November". */
+  readonly formatLongDate: (date: Date) => string;
+  /** Write a day the API gives by its weekday in short and its date, such as "Thu 26". */
+  readonly formatWeekdayDate: (isoDay: string) => string;
+  /** Write a day the API gives by its date and month in short, such as "24 Nov". */
+  readonly formatDayMonth: (isoDay: string) => string;
+  /** Write a value of a chart's axis, at most one decimal and no grouping, such as "2.5". */
+  readonly formatAxisValue: (value: number) => string;
+  /** Write a number with a fixed count of decimals and no grouping, such as "9.0". */
+  readonly formatNumber: (value: number, digits: number) => string;
+}
+
+/**
+ * Build the formats of one language.
+ *
+ * @param language - The language.
+ * @returns Its formats.
+ */
+function buildFormats(language: Language): Formats {
+  const locale = LOCALES[language];
+  const day = new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long" });
+  const dayWithYear = new Intl.DateTimeFormat(locale, {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+  const shortDay = new Intl.DateTimeFormat(locale, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  });
+  const tenths = new Intl.NumberFormat(locale, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+  const wholes = new Intl.NumberFormat(locale, { maximumFractionDigits: 0, useGrouping: false });
+  const weekdayDate = new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric" });
+  const dayMonth = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" });
+  const axisValue = new Intl.NumberFormat(locale, { maximumFractionDigits: 1, useGrouping: false });
+  const weekdayName = new Intl.DateTimeFormat(locale, { weekday: "long" });
+  const weekdayNames = Object.fromEntries(
+    WEEKDAYS.map((weekday, offset) => [
+      weekday,
+      weekdayName.format(
+        new Date(A_MONDAY.getFullYear(), A_MONDAY.getMonth(), A_MONDAY.getDate() + offset),
+      ),
+    ]),
+  ) as Record<Weekday, string>;
+  return {
+    /**
+     * @param isoDay - The day.
+     * @param today - The athlete's today, now by default.
+     * @returns The day in words.
+     */
+    formatDay: (isoDay, today = new Date()) => {
+      const parsed = parseDay(isoDay);
+      const isThisYear = parsed.getFullYear() === today.getFullYear();
+      return (isThisYear ? day : dayWithYear).format(parsed);
+    },
+    /**
+     * @param isoDay - The day.
+     * @returns The day in short.
+     */
+    formatShortDay: (isoDay) => shortDay.format(parseDay(isoDay)),
+    /**
+     * @param minutes - The duration.
+     * @returns The duration in words.
+     */
+    formatMinutes: (minutes) => `${wholes.format(Math.round(minutes))} min`,
+    /**
+     * @param kilometres - The distance.
+     * @returns The distance in words.
+     */
+    formatKilometres: (kilometres) => `${tenths.format(kilometres)} km`,
+    /**
+     * @param weekdays - The weekdays.
+     * @returns The weekdays in words.
+     */
+    formatWeekdays: (weekdays) => weekdays.map((weekday) => weekdayNames[weekday]).join(", "),
+    /**
+     * @param date - The date.
+     * @returns The date in words.
+     */
+    formatLongDate: (date) => day.format(date),
+    /**
+     * @param isoDay - The day.
+     * @returns The weekday in short and the date.
+     */
+    formatWeekdayDate: (isoDay) => weekdayDate.format(parseDay(isoDay)),
+    /**
+     * @param isoDay - The day.
+     * @returns The date and the month in short.
+     */
+    formatDayMonth: (isoDay) => dayMonth.format(parseDay(isoDay)),
+    /**
+     * @param value - The value.
+     * @returns The value in figures.
+     */
+    formatAxisValue: (value) => axisValue.format(value),
+    /**
+     * @param value - The number.
+     * @param digits - Its decimals.
+     * @returns The number in figures.
+     */
+    formatNumber: (value, digits) =>
+      new Intl.NumberFormat(locale, {
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits,
+        useGrouping: false,
+      }).format(value),
+  };
+}
+
+/** The formats of each language, built once. */
+const FORMATS: Readonly<Record<Language, Formats>> = {
+  fr: buildFormats("fr"),
+  en: buildFormats("en"),
 };
 
 /**
- * Write weekdays the API names, such as "tuesday" and "thursday", as the athlete reads them.
+ * Give the formats of a language, for code outside a component.
  *
- * @param weekdays - The weekdays.
- * @returns The weekdays in words, such as "Tuesday, Thursday".
+ * @param language - The language.
+ * @returns Its formats.
  */
-export function formatWeekdays(weekdays: readonly Weekday[]): string {
-  return weekdays.map((weekday) => WEEKDAY_NAMES[weekday]).join(", ");
+export function formatsOf(language: Language): Formats {
+  return FORMATS[language];
+}
+
+/**
+ * Give the formats of the app's language.
+ *
+ * @returns The formats.
+ */
+export function useFormat(): Formats {
+  return FORMATS[useLanguage().language];
 }

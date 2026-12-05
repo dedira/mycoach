@@ -4,7 +4,7 @@
  */
 import type { components } from "@/api/schema";
 import { UnreadableRecord } from "@/api/errors";
-import { formatClock, parseDay } from "@/format";
+import { formatClock, parseDay, WEEKDAYS } from "@/format";
 
 type AthleteConstraints = components["schemas"]["AthleteConstraints"];
 type ConstraintsEdit = components["schemas"]["ConstraintsEdit"];
@@ -17,15 +17,7 @@ type PoolLength = components["schemas"]["PoolLength"];
 type HillAccess = components["schemas"]["HillAccess"];
 
 /** The days of the week, Monday first. */
-export const WEEK: readonly Weekday[] = [
-  "monday",
-  "tuesday",
-  "wednesday",
-  "thursday",
-  "friday",
-  "saturday",
-  "sunday",
-];
+export const WEEK = WEEKDAYS;
 
 /** The parts of the day, morning first. */
 export const SLOTS: readonly Slot[] = ["morning", "midday", "afternoon", "evening"];

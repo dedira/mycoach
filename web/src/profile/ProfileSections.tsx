@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 
 import type { components } from "@/api/schema";
 import { Card, CardTitle } from "@/components/ui/card";
-import { formatClock, formatDay, formatKilometres, formatMinutes, formatWeekdays } from "@/format";
+import { formatClock, type Formats, useFormat } from "@/format";
 import { SPORT_NAMES } from "@/sports";
 
 import { WEEK } from "./constraintsDraft";
@@ -86,6 +86,7 @@ export function ProfileSection({
  * @returns The list.
  */
 function Fields({ fields }: { readonly fields: readonly Field[] }) {
+  const { formatDay } = useFormat();
   const shown = fields.filter((field) => field.value !== null);
   if (shown.length === 0) {
     return null;
@@ -142,11 +143,17 @@ export function Shortfalls({ reading }: { readonly reading: SectionReading }) {
  *
  * @param value - The number.
  * @param unit - Its unit.
+ * @param formatNumber - How the app's language writes a number.
  * @param digits - Digits after the point.
  * @returns The value, such as "230 W".
  */
-function measure(value: number | null, unit: string, digits = 0): string | null {
-  return value === null ? null : `${value.toFixed(digits)} ${unit}`;
+function measure(
+  value: number | null,
+  unit: string,
+  formatNumber: Formats["formatNumber"],
+  digits = 0,
+): string | null {
+  return value === null ? null : `${formatNumber(value, digits)} ${unit}`;
 }
 
 /**
@@ -157,11 +164,12 @@ function measure(value: number | null, unit: string, digits = 0): string | null 
  * @returns The content.
  */
 export function Morphology({ section }: { readonly section: MorphologySection }) {
+  const { formatDay, formatNumber } = useFormat();
   return (
     <>
       <Fields
         fields={[
-          { label: "Weight", value: measure(section.weight_kg, "kg", 1) },
+          { label: "Weight", value: measure(section.weight_kg, "kg", formatNumber, 1) },
           {
             label: "Set on",
             value: section.weight_set_on === null ? null : formatDay(section.weight_set_on),
@@ -181,6 +189,7 @@ export function Morphology({ section }: { readonly section: MorphologySection })
  * @returns The content.
  */
 export function AthleteSports({ section }: { readonly section: AthleteSection }) {
+  const { formatKilometres } = useFormat();
   return (
     <>
       {section.sports.length > 0 && (
@@ -218,23 +227,24 @@ export function AthleteSports({ section }: { readonly section: AthleteSection })
  * @returns The content.
  */
 export function Performance({ section }: { readonly section: PerformanceSection }) {
+  const { formatNumber } = useFormat();
   return (
     <>
       <Fields
         fields={[
           {
             label: "Maximal heart rate",
-            value: measure(section.max_heart_rate_bpm, "bpm"),
+            value: measure(section.max_heart_rate_bpm, "bpm", formatNumber),
             testedOn: section.max_heart_rate_tested_on,
           },
           {
             label: "Resting heart rate",
-            value: measure(section.resting_heart_rate_bpm, "bpm"),
+            value: measure(section.resting_heart_rate_bpm, "bpm", formatNumber),
             testedOn: section.resting_heart_rate_tested_on,
           },
           {
             label: "Lactate threshold heart rate",
-            value: measure(section.lactate_threshold_bpm, "bpm"),
+            value: measure(section.lactate_threshold_bpm, "bpm", formatNumber),
             testedOn: section.lactate_threshold_tested_on,
           },
           {
@@ -246,12 +256,12 @@ export function Performance({ section }: { readonly section: PerformanceSection 
           },
           {
             label: "Threshold power (FTP)",
-            value: measure(section.threshold_power_w, "W"),
+            value: measure(section.threshold_power_w, "W", formatNumber),
             testedOn: section.threshold_power_tested_on,
           },
           {
             label: "Maximal aerobic speed (VMA)",
-            value: measure(section.maximal_aerobic_speed_kmh, "km/h", 1),
+            value: measure(section.maximal_aerobic_speed_kmh, "km/h", formatNumber, 1),
             testedOn: section.maximal_aerobic_speed_tested_on,
           },
         ]}
@@ -269,6 +279,7 @@ export function Performance({ section }: { readonly section: PerformanceSection 
  * @returns The content.
  */
 export function Goals({ section }: { readonly section: GoalsSection }) {
+  const { formatDay, formatKilometres } = useFormat();
   const isReadable = section.unreadable_files.length === 0;
   return (
     <>
@@ -297,9 +308,10 @@ export function Goals({ section }: { readonly section: GoalsSection }) {
  * Write the dates a weekly commitment does not happen.
  *
  * @param days - The dates, `YYYY-MM-DD`.
+ * @param formatDay - How the app's language writes a day.
  * @returns The dates in words after a comma, empty when there are none.
  */
-function skipped(days: readonly string[]): string {
+function skipped(days: readonly string[], formatDay: Formats["formatDay"]): string {
   return days.length === 0 ? "" : `, skipped on ${days.map((day) => formatDay(day)).join(", ")}`;
 }
 
@@ -327,15 +339,16 @@ export function Constraints({ section }: { readonly section: ConstraintsSection 
  * @returns The content.
  */
 function ConstraintsContent({ constraints }: { readonly constraints: AthleteConstraints }) {
+  const { formatDay, formatMinutes, formatNumber, formatWeekdays } = useFormat();
   const { facilities, preferences } = constraints;
   const commitments = [
     ...constraints.weekly_commitments.map((commitment, index) => ({
       key: `weekly-${String(index)}-${commitment.name}`,
-      text: `${commitment.name}: ${SPORT_NAMES[commitment.sport]} ${COMMITMENT_KIND_NAMES[commitment.kind]}, every ${formatWeekdays(commitment.weekdays)}${schedule(commitment)}${skipped(commitment.skipped_dates)}`,
+      text: `${commitment.name}: ${SPORT_NAMES[commitment.sport]} ${COMMITMENT_KIND_NAMES[commitment.kind]}, every ${formatWeekdays(commitment.weekdays)}${schedule(commitment, formatMinutes)}${skipped(commitment.skipped_dates, formatDay)}`,
     })),
     ...constraints.dated_commitments.map((commitment) => ({
       key: `dated-${commitment.name}-${commitment.date}`,
-      text: `${commitment.name}: ${SPORT_NAMES[commitment.sport]} ${COMMITMENT_KIND_NAMES[commitment.kind]}, ${formatDay(commitment.date)}${schedule(commitment)}`,
+      text: `${commitment.name}: ${SPORT_NAMES[commitment.sport]} ${COMMITMENT_KIND_NAMES[commitment.kind]}, ${formatDay(commitment.date)}${schedule(commitment, formatMinutes)}`,
     })),
   ];
   return (
@@ -393,7 +406,7 @@ function ConstraintsContent({ constraints }: { readonly constraints: AthleteCons
             },
             {
               label: "Climb per hill session",
-              value: measure(facilities.hills.climb_m_per_session, "m"),
+              value: measure(facilities.hills.climb_m_per_session, "m", formatNumber),
             },
             {
               label: "Long run on",
@@ -423,13 +436,17 @@ function ConstraintsContent({ constraints }: { readonly constraints: AthleteCons
  * @param commitment.start - Its start, `null` when not known.
  * @param commitment.duration_minutes - Its length, `null` when not known.
  * @param commitment.intensity - Its intensity, `null` when not known.
+ * @param formatMinutes - How the app's language writes a duration.
  * @returns The details, each after a comma, or nothing.
  */
-function schedule(commitment: {
-  readonly start: string | null;
-  readonly duration_minutes: number | null;
-  readonly intensity: components["schemas"]["Intensity"] | null;
-}): string {
+function schedule(
+  commitment: {
+    readonly start: string | null;
+    readonly duration_minutes: number | null;
+    readonly intensity: components["schemas"]["Intensity"] | null;
+  },
+  formatMinutes: Formats["formatMinutes"],
+): string {
   const start = commitment.start === null ? "" : ` at ${formatClock(commitment.start)}`;
   const length =
     commitment.duration_minutes === null ? "" : `, ${formatMinutes(commitment.duration_minutes)}`;

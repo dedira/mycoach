@@ -2,7 +2,7 @@
  * A choice of weekdays, one box each, Monday first.
  */
 import type { components } from "@/api/schema";
-import { formatWeekdays } from "@/format";
+import { useFormat } from "@/format";
 
 import { WEEK } from "./constraintsDraft";
 
@@ -26,6 +26,7 @@ export function WeekdayChoice({
   readonly chosen: readonly Weekday[];
   readonly onChange: (weekdays: readonly Weekday[]) => void;
 }) {
+  const { formatWeekdays } = useFormat();
   return (
     <fieldset aria-label={label} className="m-0 flex flex-wrap items-center gap-2 border-0 p-0">
       <legend className="float-left mr-1 text-sm">{label}</legend>

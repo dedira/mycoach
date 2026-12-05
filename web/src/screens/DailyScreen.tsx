@@ -29,16 +29,9 @@ import { SeasonHeader } from "@/daily/SeasonHeader";
 import { TodayBrief } from "@/daily/TodayBrief";
 import { WeeklyLoadChart } from "@/daily/WeeklyLoadChart";
 import { WeekStrip } from "@/daily/WeekStrip";
-import { DISPLAY_LOCALE } from "@/format";
+import { useFormat } from "@/format";
 
 import { ChatScreen } from "./ChatScreen";
-
-/** How today is written in the header, such as "Thursday 26 November". */
-const TODAY_LABEL = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-});
 
 /** What the season line of the header reads. */
 const SEASON_READS = [SEASON_PATH];
@@ -73,11 +66,12 @@ const FACTS_READS = [FACTS_PATH];
  * @returns The view.
  */
 export function DailyScreen() {
+  const { formatLongDate } = useFormat();
   return (
     <ChatPromptProvider>
       <div className="mx-auto flex max-w-[1400px] flex-col gap-5 px-6 pt-5 pb-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <span className="text-sm text-muted-foreground">{TODAY_LABEL.format(new Date())}</span>
+          <span className="text-sm text-muted-foreground">{formatLongDate(new Date())}</span>
           <PanelBoundary reads={SEASON_READS}>
             <SeasonHeader />
           </PanelBoundary>

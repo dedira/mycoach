@@ -15,7 +15,7 @@ import {
 } from "@/api/client";
 import type { components } from "@/api/schema";
 import { describeFact, SESSION_FACT } from "@/chat/describeFact";
-import { formatDay, formatWeekdays } from "@/format";
+import { useFormat } from "@/format";
 import { ProblemMessage } from "@/components/ProblemMessage";
 import { ReadProblem } from "@/components/ReadProblem";
 import { EffortBadge } from "@/components/EffortBadge";
@@ -133,6 +133,7 @@ function Pending({ memory }: { readonly memory: MemoryView }) {
  * @returns The list.
  */
 function Remembered({ memory }: { readonly memory: MemoryView }) {
+  const { formatDay, formatWeekdays } = useFormat();
   const { weekly_commitments: weekly, preferences } = memory.constraints;
   const items = [
     ...weekly.map((commitment) => ({
@@ -170,6 +171,7 @@ function Remembered({ memory }: { readonly memory: MemoryView }) {
  * @returns The card.
  */
 export function RecentFacts() {
+  const formats = useFormat();
   const queryClient = useQueryClient();
   const facts = api.useQuery("get", FACTS_PATH);
   const remove = api.useMutation("post", "/api/v1/facts/removals", { onSettled: refreshFacts });
@@ -201,13 +203,13 @@ export function RecentFacts() {
           return (
             <li key={listed.reference} className="flex items-center justify-between gap-2">
               <div className="flex min-w-0 flex-col gap-1">
-                <span className="text-[13px]">{describeFact(fact)}</span>
+                <span className="text-[13px]">{describeFact(fact, formats)}</span>
                 {intensity !== null && <EffortBadge tone={intensity} />}
               </div>
               <Button
                 size="sm"
                 variant="destructive"
-                aria-label={`Remove: ${describeFact(fact)}`}
+                aria-label={`Remove: ${describeFact(fact, formats)}`}
                 disabled={remove.isPending}
                 onClick={() => {
                   remove.mutate({ body: { facts: [{ index: listed.index, fact }] } });

@@ -5,7 +5,7 @@
  */
 import { useEffect, useId, useRef } from "react";
 
-import { formatMinutes } from "@/format";
+import { useFormat } from "@/format";
 import { Button } from "@/components/ui/button";
 
 /** Longest duration saved without a question: three hours, above a long practice or a match with its warm-up. */
@@ -41,6 +41,7 @@ export function LongDurationQuestion({
   readonly disabled: boolean;
   readonly onConfirm: () => void;
 }) {
+  const { formatMinutes } = useFormat();
   const question = useRef<HTMLDivElement>(null);
   const sentence = useId();
   useEffect(() => {

@@ -4,7 +4,13 @@
 import { describe, expect, it } from "vitest";
 
 import { UnreadableRecord } from "./api/errors";
-import { formatDay, formatKilometres, formatMinutes, formatShortDay, parseDay } from "./format";
+import { formatsOf, parseDay } from "./format";
+
+/** The formats of English, in which these cases are written. */
+const { formatDay, formatKilometres, formatMinutes, formatShortDay } = formatsOf("en");
+
+/** The formats of French. */
+const FRENCH = formatsOf("fr");
 
 describe("parseDay", () => {
   it("reads a day at midnight in the athlete's calendar", () => {
@@ -52,5 +58,15 @@ describe("formatMinutes and formatKilometres", () => {
   it("round to the minute and to the tenth of a kilometre", () => {
     expect(formatMinutes(44.6)).toBe("45 min");
     expect(formatKilometres(10.24)).toBe("10.2 km");
+  });
+});
+
+describe("French formats", () => {
+  it("write days, distances, weekdays and numbers in French", () => {
+    expect(FRENCH.formatDay("2026-11-26", new Date(2026, 11, 4))).toBe("jeudi 26 novembre");
+    expect(FRENCH.formatKilometres(10.25)).toBe("10,3 km");
+    expect(FRENCH.formatWeekdays(["tuesday", "thursday"])).toBe("mardi, jeudi");
+    expect(FRENCH.formatNumber(9, 1)).toBe("9,0");
+    expect(FRENCH.formatNumber(1500, 0)).toBe("1500");
   });
 });

@@ -3,7 +3,7 @@
  * is now and when it last flared up.
  */
 import type { components } from "@/api/schema";
-import { formatDay } from "@/format";
+import { useFormat } from "@/format";
 
 import { BODY_AREA_NAMES, HEALTH_STATUS_NAMES } from "./labels";
 import { Shortfalls } from "./ProfileSections";
@@ -18,6 +18,7 @@ type HealthSection = components["schemas"]["HealthSection"];
  * @returns The content.
  */
 export function Health({ section }: { readonly section: HealthSection }) {
+  const { formatDay } = useFormat();
   return (
     <>
       {section.areas.length > 0 && (

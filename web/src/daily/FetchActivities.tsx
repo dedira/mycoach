@@ -33,7 +33,7 @@ import { useKeepsFailing } from "@/api/useKeepsFailing";
 import { ProblemMessage } from "@/components/ProblemMessage";
 import { StillTrying } from "@/components/StillTrying";
 import { Button } from "@/components/ui/button";
-import { formatDay } from "@/format";
+import { useFormat } from "@/format";
 
 import { isoDay } from "./days";
 
@@ -213,6 +213,7 @@ export function FetchActivities() {
  * @returns The sentence.
  */
 function Fetched({ reply }: { readonly reply: FetchReply }) {
+  const { formatDay } = useFormat();
   const count = reply.activities.length;
   const setAside = Object.values(reply.issues).filter((found) => found.length > 0).length;
   const activities = `${String(count)} activit${count === 1 ? "y" : "ies"}`;
