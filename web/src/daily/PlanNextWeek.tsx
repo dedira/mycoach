@@ -10,6 +10,9 @@ import { useJobProgress } from "@/api/useJobProgress";
 import { ProblemMessage } from "@/components/ProblemMessage";
 import { StillTrying } from "@/components/StillTrying";
 import { Button } from "@/components/ui/button";
+import { useMessages } from "@/i18n/LanguageProvider";
+
+import { PLANNING_MESSAGES } from "./messages/week";
 
 /** The wait between two reads of a week job. */
 export const pollWhileRunning = pollUntilFinished(SLOW_JOB_POLL_MS);
@@ -20,6 +23,7 @@ export const pollWhileRunning = pollUntilFinished(SLOW_JOB_POLL_MS);
  * @returns The button and where the proposal is.
  */
 export function PlanNextWeek() {
+  const messages = useMessages(PLANNING_MESSAGES);
   const queryClient = useQueryClient();
   const [jobId, setJobId] = useState<string | null>(null);
   const ask = api.useMutation("post", "/api/v1/week-proposals", { onSuccess: follow });
@@ -61,17 +65,14 @@ export function PlanNextWeek() {
   }, [hasSucceeded, queryClient]);
   return (
     <div className="flex items-center gap-2">
-      {isRunning && (
-        <span className="text-xs text-muted-foreground">The coach is planning next week.</span>
-      )}
+      {isRunning && <span className="text-xs text-muted-foreground">{messages.planning}</span>}
       {isStillTrying && <StillTrying />}
       {isPreviousShown && isStored && (
-        <span className="text-xs text-moderate-ink">Next week is planned.</span>
+        <span className="text-xs text-moderate-ink">{messages.planned}</span>
       )}
       {isPreviousShown && isNotStored && (
         <span role="alert" className="text-xs text-maximal-ink">
-          The coach proposed a week that breaks the rules or your inputs changed meanwhile: nothing
-          was stored. Ask again.
+          {messages.notPlanned}
         </span>
       )}
       {ask.isError && <ProblemMessage error={ask.error} />}
@@ -85,7 +86,7 @@ export function PlanNextWeek() {
           ask.mutate({});
         }}
       >
-        Plan next week
+        {messages.planNextWeek}
       </Button>
     </div>
   );

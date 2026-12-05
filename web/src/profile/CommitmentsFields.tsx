@@ -6,10 +6,13 @@ import type { ReactNode } from "react";
 
 import type { components } from "@/api/schema";
 import { Button } from "@/components/ui/button";
-import { SPORT_NAMES } from "@/sports";
+import { useMessages } from "@/i18n/LanguageProvider";
+import { INTENSITY_NAMES } from "@/names";
+import { isSport, SPORTS, useSportNames } from "@/sports";
 
 import type { CommitmentDraft, DatedDraft, WeeklyDraft } from "./constraintsDraft";
-import { COMMITMENT_KIND_NAMES, INTENSITY_NAMES } from "./labels";
+import { COMMITMENT_KIND_NAMES } from "./labels";
+import { CONSTRAINTS_FORM_MESSAGES, FORM_MESSAGES } from "./messages";
 import { WeekdayChoice } from "./WeekdayChoice";
 
 type CommitmentKind = components["schemas"]["CommitmentKind"];
@@ -26,30 +29,28 @@ const INPUT_CLASS = "h-8 rounded-md border border-border bg-card px-2 text-sm";
  * Tell whether a value of a select names a kind of commitment.
  *
  * @param value - The value chosen.
+ * @param names - The name of each kind, in the language of the app.
  * @returns True for a kind.
  */
-function isKind(value: string): value is CommitmentKind {
-  return Object.hasOwn(COMMITMENT_KIND_NAMES, value);
-}
-
-/**
- * Tell whether a value of a select names a sport.
- *
- * @param value - The value chosen.
- * @returns True for a sport.
- */
-function isSport(value: string): value is Sport {
-  return Object.hasOwn(SPORT_NAMES, value);
+function isKind(
+  value: string,
+  names: Readonly<Record<CommitmentKind, string>>,
+): value is CommitmentKind {
+  return Object.hasOwn(names, value);
 }
 
 /**
  * Tell whether a value of a select names an intensity.
  *
  * @param value - The value chosen.
+ * @param names - The name of each intensity, in the language of the app.
  * @returns True for an intensity.
  */
-function isIntensity(value: string): value is Intensity {
-  return Object.hasOwn(INTENSITY_NAMES, value);
+function isIntensity(
+  value: string,
+  names: Readonly<Record<Intensity, string>>,
+): value is Intensity {
+  return Object.hasOwn(names, value);
 }
 
 /**
@@ -67,10 +68,15 @@ function CommonFields({
   readonly commitment: CommitmentDraft;
   readonly onChange: (part: Partial<CommitmentDraft>) => void;
 }) {
+  const sportNames = useSportNames();
+  const messages = useMessages(CONSTRAINTS_FORM_MESSAGES);
+  const formMessages = useMessages(FORM_MESSAGES);
+  const kindNames = useMessages(COMMITMENT_KIND_NAMES);
+  const intensityNames = useMessages(INTENSITY_NAMES);
   return (
     <>
       <label className="flex items-center gap-1">
-        Name
+        {formMessages.name}
         <input
           type="text"
           value={commitment.name}
@@ -81,18 +87,18 @@ function CommonFields({
         />
       </label>
       <label className="flex items-center gap-1">
-        Kind
+        {messages.kind}
         <select
           value={commitment.kind}
           onChange={(event) => {
             const chosen = event.target.value;
-            if (isKind(chosen)) {
+            if (isKind(chosen, kindNames)) {
               onChange({ kind: chosen });
             }
           }}
           className={INPUT_CLASS}
         >
-          {Object.entries(COMMITMENT_KIND_NAMES).map(([kind, name]) => (
+          {Object.entries(kindNames).map(([kind, name]) => (
             <option key={kind} value={kind}>
               {name}
             </option>
@@ -100,7 +106,7 @@ function CommonFields({
         </select>
       </label>
       <label className="flex items-center gap-1">
-        Sport
+        {formMessages.sport}
         <select
           value={commitment.sport}
           onChange={(event) => {
@@ -111,15 +117,15 @@ function CommonFields({
           }}
           className={INPUT_CLASS}
         >
-          {Object.entries(SPORT_NAMES).map(([sport, name]) => (
+          {SPORTS.map((sport) => (
             <option key={sport} value={sport}>
-              {name}
+              {sportNames[sport]}
             </option>
           ))}
         </select>
       </label>
       <label className="flex items-center gap-1">
-        Start
+        {messages.start}
         <input
           type="time"
           value={commitment.start}
@@ -130,7 +136,7 @@ function CommonFields({
         />
       </label>
       <label className="flex items-center gap-1">
-        Duration (min)
+        {messages.duration}
         <input
           type="number"
           inputMode="numeric"
@@ -143,17 +149,17 @@ function CommonFields({
         />
       </label>
       <label className="flex items-center gap-1">
-        Intensity
+        {messages.intensity}
         <select
           value={commitment.intensity ?? NOT_SAID}
           onChange={(event) => {
             const chosen = event.target.value;
-            onChange({ intensity: isIntensity(chosen) ? chosen : null });
+            onChange({ intensity: isIntensity(chosen, intensityNames) ? chosen : null });
           }}
           className={INPUT_CLASS}
         >
-          <option value={NOT_SAID}>not said</option>
-          {Object.entries(INTENSITY_NAMES).map(([intensity, name]) => (
+          <option value={NOT_SAID}>{formMessages.notSaid}</option>
+          {Object.entries(intensityNames).map(([intensity, name]) => (
             <option key={intensity} value={intensity}>
               {name}
             </option>
@@ -182,6 +188,7 @@ function CommitmentCard({
   readonly onRemove: () => void;
   readonly children: ReactNode;
 }) {
+  const formMessages = useMessages(FORM_MESSAGES);
   return (
     <fieldset
       aria-label={title}
@@ -193,10 +200,10 @@ function CommitmentCard({
         type="button"
         variant="ghost"
         size="sm"
-        aria-label={`Remove ${title}`}
+        aria-label={formMessages.removeItem(title)}
         onClick={onRemove}
       >
-        Remove
+        {formMessages.remove}
       </Button>
     </fieldset>
   );
@@ -220,6 +227,8 @@ export function WeeklyCommitmentsFields({
   readonly onChange: (commitments: readonly WeeklyDraft[]) => void;
   readonly newKey: () => number;
 }) {
+  const messages = useMessages(CONSTRAINTS_FORM_MESSAGES);
+  const formMessages = useMessages(FORM_MESSAGES);
   /**
    * Change some fields of one commitment.
    *
@@ -231,9 +240,9 @@ export function WeeklyCommitmentsFields({
   };
   return (
     <div className="flex flex-col gap-2">
-      <h3 className="m-0 text-sm font-semibold">Weekly commitments</h3>
+      <h3 className="m-0 text-sm font-semibold">{messages.weeklyCommitments}</h3>
       {commitments.map((commitment, index) => {
-        const title = `Weekly commitment ${String(index + 1)}`;
+        const title = messages.weeklyCommitment(index + 1);
         return (
           <CommitmentCard
             key={commitment.key}
@@ -249,7 +258,7 @@ export function WeeklyCommitmentsFields({
               }}
             />
             <WeekdayChoice
-              label="Days"
+              label={messages.days}
               chosen={commitment.weekdays}
               onChange={(weekdays) => {
                 change(commitment.key, { weekdays });
@@ -259,7 +268,7 @@ export function WeeklyCommitmentsFields({
               <span key={dayIndex} className="flex items-center gap-1">
                 <input
                   type="date"
-                  aria-label={`Skipped date ${String(dayIndex + 1)}`}
+                  aria-label={messages.skippedDate(dayIndex + 1)}
                   value={day}
                   onChange={(event) => {
                     change(commitment.key, {
@@ -274,14 +283,14 @@ export function WeeklyCommitmentsFields({
                   type="button"
                   variant="ghost"
                   size="sm"
-                  aria-label={`Remove skipped date ${String(dayIndex + 1)}`}
+                  aria-label={messages.removeSkippedDate(dayIndex + 1)}
                   onClick={() => {
                     change(commitment.key, {
                       skippedDates: commitment.skippedDates.filter((_, i) => i !== dayIndex),
                     });
                   }}
                 >
-                  Remove
+                  {formMessages.remove}
                 </Button>
               </span>
             ))}
@@ -293,7 +302,7 @@ export function WeeklyCommitmentsFields({
                 change(commitment.key, { skippedDates: [...commitment.skippedDates, ""] });
               }}
             >
-              Add a skipped date
+              {messages.addSkippedDate}
             </Button>
           </CommitmentCard>
         );
@@ -310,7 +319,7 @@ export function WeeklyCommitmentsFields({
             ]);
           }}
         >
-          Add a weekly commitment
+          {messages.addWeeklyCommitment}
         </Button>
       </div>
     </div>
@@ -335,6 +344,8 @@ export function DatedCommitmentsFields({
   readonly onChange: (commitments: readonly DatedDraft[]) => void;
   readonly newKey: () => number;
 }) {
+  const messages = useMessages(CONSTRAINTS_FORM_MESSAGES);
+  const formMessages = useMessages(FORM_MESSAGES);
   /**
    * Change some fields of one commitment.
    *
@@ -346,9 +357,9 @@ export function DatedCommitmentsFields({
   };
   return (
     <div className="flex flex-col gap-2">
-      <h3 className="m-0 text-sm font-semibold">Dated commitments</h3>
+      <h3 className="m-0 text-sm font-semibold">{messages.datedCommitments}</h3>
       {commitments.map((commitment, index) => {
-        const title = `Dated commitment ${String(index + 1)}`;
+        const title = messages.datedCommitment(index + 1);
         return (
           <CommitmentCard
             key={commitment.key}
@@ -364,7 +375,7 @@ export function DatedCommitmentsFields({
               }}
             />
             <label className="flex items-center gap-1">
-              Date
+              {formMessages.date}
               <input
                 type="date"
                 value={commitment.date}
@@ -386,7 +397,7 @@ export function DatedCommitmentsFields({
             onChange([...commitments, { ...newCommitment(newKey()), date: "" }]);
           }}
         >
-          Add a dated commitment
+          {messages.addDatedCommitment}
         </Button>
       </div>
     </div>

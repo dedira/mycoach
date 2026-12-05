@@ -10,10 +10,12 @@ import type { components } from "@/api/schema";
 import { Button } from "@/components/ui/button";
 import { ProblemMessage } from "@/components/ProblemMessage";
 import { formatClock } from "@/format";
-import { SPORT_NAMES } from "@/sports";
+import { useMessages } from "@/i18n/LanguageProvider";
+import { isSport, SPORTS, useSportNames } from "@/sports";
 
 import { SaveOrCancel } from "./EditableSection";
 import { RACE_PRIORITIES } from "./labels";
+import { FORM_MESSAGES, GOALS_FORM_MESSAGES } from "./messages";
 
 type GoalsSection = components["schemas"]["GoalsSection"];
 type GoalsEdit = components["schemas"]["GoalsEdit"];
@@ -48,20 +50,6 @@ const NEW_RACE_PRIORITY: RacePriority = "C";
 
 /** Step of the distance field, in kilometres. */
 const DISTANCE_STEP_KM = 0.1;
-
-/** Said when a race lacks what every race needs. */
-const RACE_INCOMPLETE =
-  "Each race needs a name, a date and a distance above zero; the climb is a whole number of metres.";
-
-/**
- * Tell whether a value of the select names a sport.
- *
- * @param value - The value chosen.
- * @returns True for a sport.
- */
-function isSport(value: string): value is Sport {
-  return Object.hasOwn(SPORT_NAMES, value);
-}
 
 /**
  * Tell whether a value of the select names a priority.
@@ -122,6 +110,9 @@ export function GoalsForm({
   readonly section: GoalsSection;
   readonly onClose: () => void;
 }) {
+  const sportNames = useSportNames();
+  const messages = useMessages(GOALS_FORM_MESSAGES);
+  const formMessages = useMessages(FORM_MESSAGES);
   const queryClient = useQueryClient();
   const [races, setRaces] = useState<readonly TypedRace[]>(() =>
     section.races.map((race, index) => ({
@@ -177,7 +168,7 @@ export function GoalsForm({
   const inputClass = "h-8 rounded-md border border-border bg-card px-2 text-sm";
   return (
     <form
-      aria-label="Goals"
+      aria-label={messages.form}
       className="flex flex-col gap-3"
       onSubmit={(event) => {
         event.preventDefault();
@@ -185,7 +176,7 @@ export function GoalsForm({
       }}
     >
       {races.map((race, index) => {
-        const title = `Race ${String(index + 1)}`;
+        const title = messages.race(index + 1);
         return (
           <fieldset
             key={race.key}
@@ -195,7 +186,7 @@ export function GoalsForm({
           >
             <legend className="px-1 text-xs text-muted-foreground">{title}</legend>
             <label className="flex items-center gap-1">
-              Name
+              {formMessages.name}
               <input
                 type="text"
                 value={race.name}
@@ -206,7 +197,7 @@ export function GoalsForm({
               />
             </label>
             <label className="flex items-center gap-1">
-              Sport
+              {formMessages.sport}
               <select
                 value={race.sport}
                 onChange={(event) => {
@@ -217,15 +208,15 @@ export function GoalsForm({
                 }}
                 className={inputClass}
               >
-                {Object.entries(SPORT_NAMES).map(([sport, name]) => (
+                {SPORTS.map((sport) => (
                   <option key={sport} value={sport}>
-                    {name}
+                    {sportNames[sport]}
                   </option>
                 ))}
               </select>
             </label>
             <label className="flex items-center gap-1">
-              Date
+              {formMessages.date}
               <input
                 type="date"
                 value={race.date}
@@ -236,7 +227,7 @@ export function GoalsForm({
               />
             </label>
             <label className="flex items-center gap-1">
-              Start
+              {messages.start}
               <input
                 type="time"
                 value={race.start}
@@ -247,7 +238,7 @@ export function GoalsForm({
               />
             </label>
             <label className="flex items-center gap-1">
-              Distance (km)
+              {messages.distance}
               <input
                 type="number"
                 inputMode="decimal"
@@ -260,7 +251,7 @@ export function GoalsForm({
               />
             </label>
             <label className="flex items-center gap-1">
-              Climb (m)
+              {messages.climb}
               <input
                 type="number"
                 inputMode="numeric"
@@ -273,7 +264,7 @@ export function GoalsForm({
               />
             </label>
             <label className="flex items-center gap-1">
-              Priority
+              {messages.priority}
               <select
                 value={race.priority}
                 onChange={(event) => {
@@ -295,23 +286,23 @@ export function GoalsForm({
               type="button"
               variant="ghost"
               size="sm"
-              aria-label={`Remove ${title}`}
+              aria-label={formMessages.removeItem(title)}
               onClick={() => {
                 setRaces((current) => current.filter((kept) => kept.key !== race.key));
               }}
             >
-              Remove
+              {formMessages.remove}
             </Button>
           </fieldset>
         );
       })}
       <div>
         <Button type="button" variant="outline" size="sm" disabled={save.isPending} onClick={add}>
-          Add a race
+          {messages.addRace}
         </Button>
       </div>
       {!isEveryRaceComplete && (
-        <p className="m-0 text-sm text-muted-foreground">{RACE_INCOMPLETE}</p>
+        <p className="m-0 text-sm text-muted-foreground">{messages.raceIncomplete}</p>
       )}
       <SaveOrCancel canSave={isEveryRaceComplete} isSaving={save.isPending} onCancel={onClose} />
       {save.isError && <ProblemMessage error={save.error} />}

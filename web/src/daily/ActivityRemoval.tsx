@@ -11,7 +11,9 @@ import { api, REMOVE_ACTIVITY_PATH, RESTORE_ACTIVITY_PATH } from "@/api/client";
 import type { components } from "@/api/schema";
 import { ProblemMessage } from "@/components/ProblemMessage";
 import { Button } from "@/components/ui/button";
+import { useMessages } from "@/i18n/LanguageProvider";
 
+import { ACTIVITIES_MESSAGES } from "./messages/activities";
 import { useReadAgain } from "./tableReads";
 import { useIsTableWriting } from "./tableWrites";
 
@@ -51,6 +53,7 @@ export function RemoveActivity({
   readonly disabled: boolean;
   readonly onRemoved: (removed: Removed) => void;
 }) {
+  const messages = useMessages(ACTIVITIES_MESSAGES);
   const readAgain = useReadAgain();
   const remove = api.useMutation("post", REMOVE_ACTIVITY_PATH, {
     onSuccess: offerUndo,
@@ -71,7 +74,7 @@ export function RemoveActivity({
       <Button
         variant="ghost"
         size="sm"
-        aria-label={`Remove ${label}`}
+        aria-label={messages.removeLabel(label)}
         disabled={disabled}
         onClick={() => {
           remove.mutate({ params: { path: { activity_id: activityId } } });
@@ -100,6 +103,7 @@ export function UndoRemoval({
   readonly removed: Removed;
   readonly onDone: (activityId: string) => void;
 }) {
+  const messages = useMessages(ACTIVITIES_MESSAGES);
   const readAgain = useReadAgain();
   const isWriting = useIsTableWriting();
   const { activityId } = removed;
@@ -126,9 +130,7 @@ export function UndoRemoval({
   }, [isHeld, onDone, activityId]);
   return (
     <span role="status" className="flex flex-wrap items-center gap-2 text-xs text-zinc-700">
-      {removed.hasEfforts
-        ? `Removed ${removed.label}, with the effort given to it.`
-        : `Removed ${removed.label}.`}
+      {messages.removed(removed.label, removed.hasEfforts)}
       <Button
         variant="outline"
         size="sm"
@@ -137,7 +139,7 @@ export function UndoRemoval({
           restore.mutate({ params: { path: { activity_id: activityId } } });
         }}
       >
-        Undo
+        {messages.undo}
       </Button>
       {restore.isError && <ProblemMessage error={restore.error} />}
     </span>

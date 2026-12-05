@@ -10,7 +10,10 @@ import { App } from "../App";
 import type { Problem } from "../api/errors";
 import { apiServer } from "../test/setup";
 import { briefSession, dueToday, todayBrief } from "../test/records";
-import { INSTEAD_WORDS } from "./TodayBrief";
+import { TODAY_MESSAGES } from "./messages/today";
+
+/** The words the chat box opens with to say what was done instead, in English. */
+const INSTEAD_WORDS = TODAY_MESSAGES.en.insteadWords;
 
 /** The brief's card. */
 const BRIEF = /^Today/;

@@ -10,20 +10,16 @@ import type { components } from "@/api/schema";
 import { ProblemMessage } from "@/components/ProblemMessage";
 import { Button } from "@/components/ui/button";
 import { isoDay } from "@/daily/days";
+import { useMessages } from "@/i18n/LanguageProvider";
 
 import { SaveOrCancel } from "./EditableSection";
-import { BODY_AREA_NAMES, HEALTH_STATUS_NAMES } from "./labels";
+import { type BodyAreaNames, HEALTH_STATUS_NAMES, useBodyAreaNames } from "./labels";
+import { FORM_MESSAGES, HEALTH_FORM_MESSAGES } from "./messages";
 
 type HealthSection = components["schemas"]["HealthSection"];
 type BodyArea = components["schemas"]["BodyArea"];
 type HealthStatus = components["schemas"]["HealthStatus"];
 type RiskArea = components["schemas"]["RiskArea"];
-
-/** Said when an area has no history. */
-const AREA_WITHOUT_HISTORY = "Each body area needs its history.";
-
-/** Said when an area is listed twice. */
-const AREA_TWICE = "Each body area is listed once.";
 
 /** Longest history of an area, in characters, as `HISTORY_MAX_LENGTH` of `athlete_health` in the API accepts it. */
 const HISTORY_MAX_LENGTH = 200;
@@ -52,20 +48,25 @@ interface AreaDraft {
  * Tell whether a value of a select names a body area.
  *
  * @param value - The value chosen.
+ * @param names - The name of each body area, in the language of the app.
  * @returns True for an area.
  */
-function isArea(value: string): value is BodyArea {
-  return Object.hasOwn(BODY_AREA_NAMES, value);
+function isArea(value: string, names: BodyAreaNames): value is BodyArea {
+  return Object.hasOwn(names, value);
 }
 
 /**
  * Tell whether a value of a select names a status.
  *
  * @param value - The value chosen.
+ * @param names - The name of each status, in the language of the app.
  * @returns True for a status.
  */
-function isStatus(value: string): value is HealthStatus {
-  return Object.hasOwn(HEALTH_STATUS_NAMES, value);
+function isStatus(
+  value: string,
+  names: Readonly<Record<HealthStatus, string>>,
+): value is HealthStatus {
+  return Object.hasOwn(names, value);
 }
 
 /**
@@ -98,6 +99,10 @@ export function HealthForm({
   readonly section: HealthSection;
   readonly onClose: () => void;
 }) {
+  const messages = useMessages(HEALTH_FORM_MESSAGES);
+  const formMessages = useMessages(FORM_MESSAGES);
+  const areaNames = useBodyAreaNames();
+  const statusNames = useMessages(HEALTH_STATUS_NAMES);
   const queryClient = useQueryClient();
   const [drafts, setDrafts] = useState<readonly AreaDraft[]>(() =>
     section.areas.map((entry, index) => ({
@@ -130,14 +135,12 @@ export function HealthForm({
     setDrafts((current) => current.map((d) => (d.key === key ? { ...d, ...part } : d)));
   };
   const listed = drafts.map((draft) => draft.area);
-  const unlisted = (Object.keys(BODY_AREA_NAMES) as BodyArea[]).filter(
-    (area) => !listed.includes(area),
-  );
+  const unlisted = (Object.keys(areaNames) as BodyArea[]).filter((area) => !listed.includes(area));
   const isEveryHistorySaid = drafts.every((draft) => draft.history.trim() !== "");
   const isEachOnce = new Set(listed).size === listed.length;
   return (
     <form
-      aria-label="Health"
+      aria-label={messages.form}
       className="flex flex-col gap-3"
       onSubmit={(event) => {
         event.preventDefault();
@@ -146,7 +149,7 @@ export function HealthForm({
     >
       <fieldset disabled={save.isPending} className="m-0 flex flex-col gap-2 border-0 p-0">
         {drafts.map((draft, index) => {
-          const title = `Body area ${String(index + 1)}`;
+          const title = messages.bodyArea(index + 1);
           return (
             <fieldset
               key={draft.key}
@@ -155,18 +158,18 @@ export function HealthForm({
             >
               <legend className="px-1 text-xs text-muted-foreground">{title}</legend>
               <label className="flex items-center gap-1">
-                Area
+                {messages.area}
                 <select
                   value={draft.area}
                   onChange={(event) => {
                     const chosen = event.target.value;
-                    if (isArea(chosen)) {
+                    if (isArea(chosen, areaNames)) {
                       change(draft.key, { area: chosen });
                     }
                   }}
                   className={INPUT_CLASS}
                 >
-                  {Object.entries(BODY_AREA_NAMES).map(([area, name]) => (
+                  {Object.entries(areaNames).map(([area, name]) => (
                     <option key={area} value={area}>
                       {name}
                     </option>
@@ -174,7 +177,7 @@ export function HealthForm({
                 </select>
               </label>
               <label className="flex items-center gap-1">
-                History
+                {messages.history}
                 <input
                   type="text"
                   maxLength={HISTORY_MAX_LENGTH}
@@ -186,18 +189,18 @@ export function HealthForm({
                 />
               </label>
               <label className="flex items-center gap-1">
-                Status
+                {messages.status}
                 <select
                   value={draft.status}
                   onChange={(event) => {
                     const chosen = event.target.value;
-                    if (isStatus(chosen)) {
+                    if (isStatus(chosen, statusNames)) {
                       change(draft.key, { status: chosen });
                     }
                   }}
                   className={INPUT_CLASS}
                 >
-                  {Object.entries(HEALTH_STATUS_NAMES).map(([status, name]) => (
+                  {Object.entries(statusNames).map(([status, name]) => (
                     <option key={status} value={status}>
                       {name}
                     </option>
@@ -205,7 +208,7 @@ export function HealthForm({
                 </select>
               </label>
               <label className="flex items-center gap-1">
-                Last episode
+                {messages.lastEpisode}
                 <input
                   type="date"
                   max={isoDay(new Date())}
@@ -220,12 +223,12 @@ export function HealthForm({
                 type="button"
                 variant="ghost"
                 size="sm"
-                aria-label={`Remove ${title}`}
+                aria-label={formMessages.removeItem(title)}
                 onClick={() => {
                   setDrafts((current) => current.filter((kept) => kept.key !== draft.key));
                 }}
               >
-                Remove
+                {formMessages.remove}
               </Button>
             </fieldset>
           );
@@ -247,14 +250,14 @@ export function HealthForm({
               }
             }}
           >
-            Add a body area
+            {messages.addBodyArea}
           </Button>
         </div>
       </fieldset>
       {!isEveryHistorySaid && (
-        <p className="m-0 text-sm text-muted-foreground">{AREA_WITHOUT_HISTORY}</p>
+        <p className="m-0 text-sm text-muted-foreground">{messages.areaWithoutHistory}</p>
       )}
-      {!isEachOnce && <p className="m-0 text-sm text-muted-foreground">{AREA_TWICE}</p>}
+      {!isEachOnce && <p className="m-0 text-sm text-muted-foreground">{messages.areaTwice}</p>}
       <SaveOrCancel
         canSave={isEveryHistorySaid && isEachOnce}
         isSaving={save.isPending}

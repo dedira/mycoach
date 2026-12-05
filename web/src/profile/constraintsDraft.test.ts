@@ -5,7 +5,11 @@
 import { describe, expect, it } from "vitest";
 
 import { athleteConstraints } from "../test/records";
-import { disagreementsOf, draftOf, SKIPPED_OFF_ITS_DAYS } from "./constraintsDraft";
+import { disagreementsOf, draftOf } from "./constraintsDraft";
+import { CONSTRAINTS_FORM_MESSAGES } from "./messages";
+
+/** How the form says each disagreement, in English. */
+const SENTENCES = CONSTRAINTS_FORM_MESSAGES.en;
 
 describe("disagreementsOf", () => {
   it("leaves a skipped date it cannot read to the API, without throwing", () => {
@@ -17,7 +21,7 @@ describe("disagreementsOf", () => {
 
     const typed = { ...draft, weekly: [{ ...practice, skippedDates: ["20277-02-16"] }] };
 
-    expect(disagreementsOf(typed)).toEqual([]);
+    expect(disagreementsOf(typed, SENTENCES)).toEqual([]);
   });
 
   it("says a skipped date listed twice", () => {
@@ -32,6 +36,6 @@ describe("disagreementsOf", () => {
       weekly: [{ ...practice, skippedDates: ["2027-02-16", "2027-02-16"] }],
     };
 
-    expect(disagreementsOf(typed)).toEqual([SKIPPED_OFF_ITS_DAYS]);
+    expect(disagreementsOf(typed, SENTENCES)).toEqual([SENTENCES.skippedOffItsDays]);
   });
 });

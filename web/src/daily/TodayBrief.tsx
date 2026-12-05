@@ -11,16 +11,20 @@ import { api, TODAY_PATH } from "@/api/client";
 import { newClientId } from "@/api/clientId";
 import type { components } from "@/api/schema";
 import { useChatPrompt } from "@/chat/ChatPrompt";
-import { EffortBadge, TONE_LABELS } from "@/components/EffortBadge";
+import { EffortBadge } from "@/components/EffortBadge";
+import { useToneNames } from "@/components/messages";
 import { ProblemMessage } from "@/components/ProblemMessage";
 import { ReadProblem } from "@/components/ReadProblem";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { formatClock, useFormat } from "@/format";
-import { SPORT_NAMES, sportName } from "@/sports";
+import { useMessages } from "@/i18n/LanguageProvider";
+import { sportName, useSportNames } from "@/sports";
 
 import { effortsOf } from "./effortBands";
+import { EFFORT_MESSAGES } from "./messages/effort";
+import { TODAY_MESSAGES } from "./messages/today";
 import { PainCheckIns } from "./PainCheckIns";
 import { useReadAgain } from "./tableReads";
 
@@ -34,9 +38,6 @@ const DONE: BriefSession["state"] = "done";
 /** What a session the athlete skipped is said to be. */
 const SKIPPED: BriefSession["state"] = "skipped";
 
-/** The words the chat starts with when the athlete does something else today. */
-export const INSTEAD_WORDS = "Today, instead: ";
-
 /**
  * Show the brief of the day.
  *
@@ -44,20 +45,19 @@ export const INSTEAD_WORDS = "Today, instead: ";
  */
 export function TodayBrief() {
   const { formatDay } = useFormat();
+  const messages = useMessages(TODAY_MESSAGES);
   const due = api.useQuery("get", TODAY_PATH);
   const brief = due.data?.brief ?? null;
   return (
     <Card aria-labelledby="today-title">
       <h2 id="today-title" className="m-0 text-[15px] font-semibold">
-        {brief === null ? "Today" : `Today, ${formatDay(brief.day)}`}
+        {brief === null ? messages.today : messages.todayOf(formatDay(brief.day))}
       </h2>
-      {due.isPending && <p className="m-0 text-sm text-muted-foreground">Loading today.</p>}
+      {due.isPending && <p className="m-0 text-sm text-muted-foreground">{messages.loading}</p>}
       <ReadProblem read={due} />
       {due.data !== undefined && <PainCheckIns checkIns={due.data.pain_check_ins} />}
       {due.data !== undefined && brief === null && (
-        <p className="m-0 text-sm text-muted-foreground">
-          This week has no plan yet: ask for one in the week below.
-        </p>
+        <p className="m-0 text-sm text-muted-foreground">{messages.noPlan}</p>
       )}
       {brief !== null && due.data !== undefined && (
         <BriefBody brief={brief} ranges={due.data.effort_bands} />
@@ -81,11 +81,13 @@ function BriefBody({
   readonly brief: Brief;
   readonly ranges: readonly EffortRange[];
 }) {
+  const sportNames = useSportNames();
   const { formatMinutes } = useFormat();
+  const messages = useMessages(TODAY_MESSAGES);
   const isRestDay = brief.sessions.length === 0 && brief.commitments.length === 0;
   return (
     <div className="flex flex-col gap-3">
-      {isRestDay && <p className="m-0 text-sm">No session planned today: a rest day.</p>}
+      {isRestDay && <p className="m-0 text-sm">{messages.restDay}</p>}
       {brief.sessions.map((session) => (
         <SessionBrief
           key={`${String(brief.plan_version)}-${String(session.index)}`}
@@ -97,43 +99,45 @@ function BriefBody({
       {brief.commitments.map((commitment) => (
         <p key={commitment.name} className="m-0 text-sm">
           <span className="font-semibold">{commitment.name}</span>
-          {commitment.start !== null && `, at ${formatClock(commitment.start)}`}
+          {commitment.start !== null && `, ${messages.atClock(formatClock(commitment.start))}`}
           {commitment.duration_minutes !== null &&
             `, ${formatMinutes(commitment.duration_minutes)}`}
         </p>
       ))}
       {brief.done.length > 0 && (
         <p className="m-0 text-sm">
-          Done today:{" "}
-          {brief.done
-            .map(
-              (done) =>
-                `${done.sport === null ? "a session" : sportName(done.sport)}${
-                  done.duration_minutes === null ? "" : `, ${formatMinutes(done.duration_minutes)}`
-                }${done.effort === null ? "" : `, effort ${String(done.effort)}/10`}`,
-            )
-            .join("; ")}
-          .
+          {messages.doneToday(
+            brief.done
+              .map(
+                (done) =>
+                  `${done.sport === null ? messages.aSession : sportName(done.sport, sportNames)}${
+                    done.duration_minutes === null
+                      ? ""
+                      : `, ${formatMinutes(done.duration_minutes)}`
+                  }${done.effort === null ? "" : `, ${messages.effortOutOf(done.effort)}`}`,
+              )
+              .join("; "),
+          )}
         </p>
       )}
       {brief.announced.length > 0 && (
         <p className="m-0 text-sm">
-          Announced for today:{" "}
-          {brief.announced
-            .map(
-              (announced) =>
-                `${announced.sport === null ? "a session" : SPORT_NAMES[announced.sport]}${
-                  announced.duration_minutes === null
-                    ? ""
-                    : `, ${formatMinutes(announced.duration_minutes)}`
-                }`,
-            )
-            .join("; ")}
-          .
+          {messages.announcedToday(
+            brief.announced
+              .map(
+                (announced) =>
+                  `${announced.sport === null ? messages.aSession : sportNames[announced.sport]}${
+                    announced.duration_minutes === null
+                      ? ""
+                      : `, ${formatMinutes(announced.duration_minutes)}`
+                  }`,
+              )
+              .join("; "),
+          )}
         </p>
       )}
       <p className="m-0 text-xs leading-relaxed text-muted-foreground">
-        This week: {brief.rationale}
+        {messages.thisWeek(brief.rationale)}
       </p>
     </div>
   );
@@ -158,6 +162,9 @@ function SessionBrief({
   readonly ranges: readonly EffortRange[];
 }) {
   const { formatKilometres, formatMinutes } = useFormat();
+  const messages = useMessages(TODAY_MESSAGES);
+  const efforts = useMessages(EFFORT_MESSAGES);
+  const toneNames = useToneNames();
   const readChangesAgain = useReadAgain();
   const { ask } = useChatPrompt();
   const [tapId, setTapId] = useState<string | null>(null);
@@ -185,16 +192,20 @@ function SessionBrief({
       className="flex flex-col gap-1.5 rounded-lg border border-border bg-muted/50 px-3 py-2.5"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <EffortBadge tone={session.band} suffix={`zone ${String(session.zone)}`} />
+        <EffortBadge tone={session.band} suffix={efforts.zone(session.zone)} />
         <span className="text-sm font-semibold">{session.title}</span>
         <span className="text-xs text-zinc-700">{length}</span>
-        {session.is_key && <Badge className="bg-primary text-primary-foreground">Key</Badge>}
-        {session.state === DONE && <Badge className="bg-moderate-solid text-white">Done</Badge>}
+        {session.is_key && (
+          <Badge className="bg-primary text-primary-foreground">{messages.key}</Badge>
+        )}
+        {session.state === DONE && (
+          <Badge className="bg-moderate-solid text-white">{messages.done}</Badge>
+        )}
         {session.state === SKIPPED && (
-          <Badge className="border border-border bg-card text-zinc-700">Skipped</Badge>
+          <Badge className="border border-border bg-card text-zinc-700">{messages.skipped}</Badge>
         )}
       </div>
-      <p className="m-0 text-sm">Why today: {session.purpose}</p>
+      <p className="m-0 text-sm">{messages.whyToday(session.purpose)}</p>
       <p className="m-0 text-xs leading-relaxed text-zinc-700">{session.description}</p>
       {isPlanned && (
         <div className="flex flex-wrap items-center gap-2">
@@ -207,7 +218,7 @@ function SessionBrief({
               setTapId(isScaleOpen ? null : newClientId());
             }}
           >
-            Done
+            {messages.done}
           </Button>
           <Button
             variant="outline"
@@ -217,28 +228,28 @@ function SessionBrief({
               skip.mutate({ body: { tap_id: newClientId(), version, index: session.index } });
             }}
           >
-            Skipped
+            {messages.skipped}
           </Button>
           <Button
             variant="outline"
             size="sm"
             disabled={isSending}
             onClick={() => {
-              ask(INSTEAD_WORDS);
+              ask(messages.insteadWords);
             }}
           >
-            Something else
+            {messages.somethingElse}
           </Button>
         </div>
       )}
       {tapId !== null && isPlanned && (
-        <div role="group" aria-label="How hard was it?" className="flex flex-wrap gap-1">
+        <div role="group" aria-label={messages.howHard} className="flex flex-wrap gap-1">
           {effortsOf(ranges).map(({ value, band }) => (
             <Button
               key={value}
               variant="outline"
               size="sm"
-              aria-label={`Effort ${String(value)} of 10, ${TONE_LABELS[band]}`}
+              aria-label={efforts.scaleEffort(value, toneNames[band])}
               disabled={isSending}
               onClick={() => {
                 done.mutate({

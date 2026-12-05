@@ -7,7 +7,9 @@ import type { ReactNode } from "react";
 import { useCallback, useState } from "react";
 
 import type { components } from "@/api/schema";
+import { useMessages } from "@/i18n/LanguageProvider";
 
+import { WATER_POLO_MESSAGES } from "./messages/waterPolo";
 import { type RemovedWaterPolo, UndoWaterPoloRemoval } from "./WaterPoloRemoval";
 
 type ListedWaterPolo = components["schemas"]["ListedWaterPolo"];
@@ -56,6 +58,7 @@ export interface WaterPoloLines {
  * @returns The lines, and how to tell them what happened.
  */
 export function useWaterPoloLines(shown: ShownWaterPolo): WaterPoloLines {
+  const messages = useMessages(WATER_POLO_MESSAGES);
   const [said, setSaid] = useState<string | null>(null);
   const [adding, setAdding] = useState<Added | null>(null);
   const [removals, setRemovals] = useState<readonly RemovedWaterPolo[]>([]);
@@ -75,9 +78,9 @@ export function useWaterPoloLines(shown: ShownWaterPolo): WaterPoloLines {
   );
   const alreadyRemoved = useCallback(
     (label: string) => {
-      say(`${label} was already removed.`);
+      say(messages.alreadyRemoved(label));
     },
-    [say],
+    [say, messages],
   );
   const { sessions, readAt, isOtherPage } = shown;
   const added = useCallback(
@@ -101,7 +104,7 @@ export function useWaterPoloLines(shown: ShownWaterPolo): WaterPoloLines {
         {said !== null && (
           <span role="status" className="flex flex-wrap gap-1 text-xs font-medium text-zinc-700">
             <span>{said}</span>
-            {isAddedElsewhere && <span>It is listed on another page of the table.</span>}
+            {isAddedElsewhere && <span>{messages.listedElsewhere}</span>}
           </span>
         )}
         {removals.map((removal) => (

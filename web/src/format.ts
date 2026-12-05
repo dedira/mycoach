@@ -29,7 +29,7 @@ export function parseDay(isoDay: string): Date {
   const isCalendarDay =
     date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
   if (!isCalendarDay) {
-    throw new UnreadableRecord(`The coach sent a day the app cannot read: ${isoDay}`);
+    throw new UnreadableRecord("day", isoDay);
   }
   return date;
 }

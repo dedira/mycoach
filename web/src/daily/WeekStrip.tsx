@@ -15,22 +15,18 @@ import { EffortBadge, REST, type Tone } from "@/components/EffortBadge";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { type Formats, useFormat } from "@/format";
+import { useMessages } from "@/i18n/LanguageProvider";
 import { cn } from "@/lib/utils";
-import { SPORT_NAMES } from "@/sports";
+import { useSportNames } from "@/sports";
 
 import { isoDay, weekDays } from "./days";
+import { EFFORT_MESSAGES } from "./messages/effort";
+import { AUTHOR_NAMES, ENERGY_SYSTEM_NAMES, WEEK_MESSAGES } from "./messages/week";
 import { PlanNextWeek } from "./PlanNextWeek";
 import { ReplanThisWeek, type Replanned } from "./ReplanThisWeek";
 import { RestorePrevious } from "./RestorePrevious";
 
 type PlannedWeek = components["schemas"]["PlannedWeek"];
-type PlanAuthor = components["schemas"]["PlanAuthor"];
-
-/** Who made a version, as the strip says it. */
-const AUTHOR_NAMES: Readonly<Record<PlanAuthor, string>> = {
-  coach: "the coach",
-  athlete: "you",
-};
 
 /** The first version of a week, which has none before it to restore. */
 const FIRST_VERSION = 1;
@@ -50,16 +46,6 @@ interface DayItem {
   readonly brief: string | null;
 }
 
-/** The athlete's word for each energy system a week can be built around. */
-const ENERGY_SYSTEM_NAMES: Readonly<Record<WeekGoal["energy_system"], string>> = {
-  aerobic: "Aerobic",
-  anaerobic_lactic: "Anaerobic lactic",
-  anaerobic_alactic: "Anaerobic alactic",
-};
-
-/** Said of a week that works its energy system across sports. */
-const GENERAL = "General";
-
 /**
  * Show the current week.
  *
@@ -67,6 +53,8 @@ const GENERAL = "General";
  */
 export function WeekStrip() {
   const { formatDay } = useFormat();
+  const messages = useMessages(WEEK_MESSAGES);
+  const authorNames = useMessages(AUTHOR_NAMES);
   const week = api.useQuery("get", WEEK_PATH, {
     params: { path: { week: CURRENT_WEEK } },
   });
@@ -76,8 +64,8 @@ export function WeekStrip() {
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="week-title" className="m-0 text-[15px] font-semibold">
           {week.data === undefined
-            ? "This week"
-            : `This week, from ${formatDay(week.data.week_start)}`}
+            ? messages.thisWeek
+            : messages.thisWeekFrom(formatDay(week.data.week_start))}
         </h2>
         <div className="flex flex-wrap items-center gap-3">
           {week.data !== undefined && <Verdict week={week.data} />}
@@ -88,13 +76,15 @@ export function WeekStrip() {
           <PlanNextWeek />
         </div>
       </div>
-      {week.isPending && <p className="m-0 text-sm text-muted-foreground">Loading the week.</p>}
+      {week.isPending && <p className="m-0 text-sm text-muted-foreground">{messages.loading}</p>}
       <ReadProblem read={week} />
       {week.data?.checked != null && (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs text-muted-foreground">
-            Version {String(week.data.checked.stored.version)}, by{" "}
-            {AUTHOR_NAMES[week.data.checked.stored.author]}
+            {messages.version(
+              week.data.checked.stored.version,
+              authorNames[week.data.checked.stored.author],
+            )}
           </span>
           {week.data.checked.stored.version > FIRST_VERSION && (
             <RestorePrevious
@@ -124,6 +114,7 @@ export function WeekStrip() {
  * @returns The verdict, or nothing when the week has no plan.
  */
 function Verdict({ week }: { readonly week: PlannedWeek }) {
+  const messages = useMessages(WEEK_MESSAGES);
   const { checked } = week;
   if (checked === null) {
     return null;
@@ -132,7 +123,7 @@ function Verdict({ week }: { readonly week: PlannedWeek }) {
   const isClean = broken === 0;
   return (
     <span className={cn("text-xs", isClean ? "text-moderate-ink" : "text-maximal-ink")}>
-      {isClean ? "Passes every rule" : `Breaks ${String(broken)} rule${broken === 1 ? "" : "s"}`}
+      {isClean ? messages.passes : messages.breaks(broken)}
     </span>
   );
 }
@@ -147,24 +138,23 @@ function Verdict({ week }: { readonly week: PlannedWeek }) {
  * @returns The goal.
  */
 function Goal({ goal }: { readonly goal: WeekGoal | null }) {
+  const sportNames = useSportNames();
+  const messages = useMessages(WEEK_MESSAGES);
+  const energySystemNames = useMessages(ENERGY_SYSTEM_NAMES);
   if (goal === null) {
-    return (
-      <p className="m-0 text-sm text-muted-foreground">
-        No goal for this week: its plan was made before the coach stated one.
-      </p>
-    );
+    return <p className="m-0 text-sm text-muted-foreground">{messages.noGoal}</p>;
   }
-  const scope = goal.sport === null ? GENERAL : `${SPORT_NAMES[goal.sport]} only`;
+  const scope = goal.sport === null ? messages.general : messages.sportOnly(sportNames[goal.sport]);
   return (
     <div
       role="group"
-      aria-label="Goal of the week"
+      aria-label={messages.goal}
       className="flex flex-col gap-1.5 rounded-lg border border-border bg-muted/50 px-3 py-2.5"
     >
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="mr-1 text-xs font-semibold text-zinc-700">Goal of the week</span>
+        <span className="mr-1 text-xs font-semibold text-zinc-700">{messages.goal}</span>
         <Badge className="bg-primary text-primary-foreground">
-          {ENERGY_SYSTEM_NAMES[goal.energy_system]}
+          {energySystemNames[goal.energy_system]}
         </Badge>
         <Badge className="border border-border bg-card text-zinc-700">{scope}</Badge>
       </div>
@@ -182,10 +172,11 @@ function Goal({ goal }: { readonly goal: WeekGoal | null }) {
  */
 function Changes({ replanned }: { readonly replanned: Replanned }) {
   const { formatWeekdayDate } = useFormat();
+  const messages = useMessages(WEEK_MESSAGES);
   const days = replanned.changedDays.map((day) => formatWeekdayDate(day));
   return (
     <p className="m-0 text-sm">
-      {days.length === 0 ? "No day changed." : `Changed: ${days.join(", ")}.`}{" "}
+      {days.length === 0 ? messages.noDayChanged : messages.changedDays(days.join(", "))}{" "}
       <span className="text-muted-foreground">{replanned.rationale}</span>
     </p>
   );
@@ -208,6 +199,8 @@ function Days({
 }) {
   const formats = useFormat();
   const { formatWeekdayDate, formatMinutes } = formats;
+  const messages = useMessages(WEEK_MESSAGES);
+  const efforts = useMessages(EFFORT_MESSAGES);
   const plan = week.checked?.stored.plan;
   const hasPlan = plan !== undefined;
   const bands = new Map(week.zone_bands.map((zoneBand) => [zoneBand.zone, zoneBand.band]));
@@ -220,7 +213,7 @@ function Days({
         name: session.title,
         detail: lengthOf(session, formats),
         tone: bands.get(session.zone) ?? null,
-        zone: `zone ${String(session.zone)}`,
+        zone: efforts.zone(session.zone),
         brief: isComing ? session.description : null,
       }));
     const commitments: DayItem[] = (plan?.commitments ?? [])
@@ -229,7 +222,7 @@ function Days({
         name: commitment.name,
         detail:
           commitment.duration_minutes === null
-            ? "fixed"
+            ? messages.fixed
             : formatMinutes(commitment.duration_minutes),
         tone: commitment.intensity,
         zone: undefined,
@@ -243,7 +236,7 @@ function Days({
     };
   });
   if (!hasPlan) {
-    return <p className="m-0 text-sm text-muted-foreground">No plan for this week yet.</p>;
+    return <p className="m-0 text-sm text-muted-foreground">{messages.noPlan}</p>;
   }
   return (
     <ul className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-2 p-0">
@@ -260,8 +253,8 @@ function Days({
             <span className="text-xs font-semibold text-muted-foreground">
               {formatWeekdayDate(day)}
             </span>
-            {isChanged && <span className="text-[11px] text-moderate-ink">Changed</span>}
-            {isToday && <span className="text-[11px] font-semibold">Today</span>}
+            {isChanged && <span className="text-[11px] text-moderate-ink">{messages.changed}</span>}
+            {isToday && <span className="text-[11px] font-semibold">{messages.today}</span>}
           </div>
           {items.length === 0 && <EffortBadge tone={REST} />}
           {items.map((item, position) => (

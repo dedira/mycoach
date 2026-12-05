@@ -15,7 +15,16 @@ import type { components } from "@/api/schema";
 import { ReadProblem } from "@/components/ReadProblem";
 import { Card } from "@/components/ui/card";
 import { useFormat } from "@/format";
+import { useMessages } from "@/i18n/LanguageProvider";
 import { cn } from "@/lib/utils";
+
+import {
+  AXIS_SIDE_NAMES,
+  type AxisSide,
+  LOAD_MESSAGES,
+  SERIES_NAMES,
+  type SeriesKey,
+} from "./messages/load";
 
 type WeekLoad = components["schemas"]["WeekLoad"];
 
@@ -88,16 +97,13 @@ const HEADROOM = 1.1;
 /** Marks a week whose load is short of sessions of unknown effort. */
 const UNKNOWN_MARK = "?";
 
-/** Which side of the chart an axis stands on. */
-type AxisSide = "left" | "right";
-
 /** The shape of a series' points. */
 type PointShape = "circle" | "square";
 
 /** One series of the chart: what it shows of a week, and how it is drawn. */
 interface Series {
-  /** Its title. */
-  readonly title: string;
+  /** Its key, which names it in the app's language. */
+  readonly key: SeriesKey;
   /** Its unit, after a value. */
   readonly unit: string;
   /** The value done in a week. */
@@ -161,7 +167,7 @@ function onFootTarget(week: WeekLoad): number | null {
 /** The two series: the load of every sport on the main axis, the distance on foot on the second. */
 const SERIES: readonly Series[] = [
   {
-    title: "Systemic load (duration x effort)",
+    key: "systemic",
     unit: "",
     done: systemicDone,
     target: systemicTarget,
@@ -173,7 +179,7 @@ const SERIES: readonly Series[] = [
     fill: "fill-load-series",
   },
   {
-    title: "Distance on foot",
+    key: "onFoot",
     unit: " km",
     done: onFootDone,
     target: onFootTarget,
@@ -192,17 +198,18 @@ const SERIES: readonly Series[] = [
  * @returns The chart.
  */
 export function WeeklyLoadChart() {
+  const messages = useMessages(LOAD_MESSAGES);
   const history = api.useQuery("get", WEEKLY_LOAD_PATH);
   const weeks = history.data?.weeks ?? [];
   return (
     <Card aria-labelledby="weekly-load-title">
       <h2 id="weekly-load-title" className="m-0 text-[15px] font-semibold">
-        Weekly load
+        {messages.title}
       </h2>
-      {history.isPending && <p className="m-0 text-sm text-muted-foreground">Loading the load.</p>}
+      {history.isPending && <p className="m-0 text-sm text-muted-foreground">{messages.loading}</p>}
       <ReadProblem read={history} />
       {history.data !== undefined && weeks.length === 0 && (
-        <p className="m-0 text-sm text-muted-foreground">No week yet.</p>
+        <p className="m-0 text-sm text-muted-foreground">{messages.noWeek}</p>
       )}
       {weeks.length > 0 && (
         <>
@@ -221,11 +228,14 @@ export function WeeklyLoadChart() {
  * @returns The legend.
  */
 function Legend() {
+  const messages = useMessages(LOAD_MESSAGES);
+  const seriesNames = useMessages(SERIES_NAMES);
+  const sideNames = useMessages(AXIS_SIDE_NAMES);
   const middle = SWATCH_HEIGHT / 2;
   return (
     <p className="m-0 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
       {SERIES.map((series) => (
-        <span key={series.title} className="inline-flex items-center gap-1">
+        <span key={series.key} className="inline-flex items-center gap-1">
           <svg
             aria-hidden
             viewBox={`0 0 ${String(SWATCH_WIDTH)} ${String(SWATCH_HEIGHT)}`}
@@ -241,7 +251,7 @@ function Legend() {
             />
             <Point series={series} cx={SWATCH_WIDTH / 2} cy={middle} isHollow={false} />
           </svg>
-          {series.title} done, {series.side} axis,
+          {messages.legendDone(seriesNames[series.key], sideNames[series.side])}
           <svg
             aria-hidden
             viewBox={`0 0 ${String(SWATCH_WIDTH)} ${String(SWATCH_HEIGHT)}`}
@@ -257,7 +267,7 @@ function Legend() {
               className={series.stroke}
             />
           </svg>
-          and its target
+          {messages.legendTarget}
         </span>
       ))}
       <span className="inline-flex items-center gap-1">
@@ -274,7 +284,7 @@ function Legend() {
             className="fill-card stroke-foreground"
           />
         </svg>
-        This week, in progress
+        {messages.inProgress}
       </span>
     </p>
   );
@@ -405,6 +415,7 @@ function targetRuns(series: Series, weeks: readonly WeekLoad[]): TargetRun[] {
  */
 function TwoAxesChart({ weeks }: { readonly weeks: readonly WeekLoad[] }) {
   const { formatAxisValue, formatDayMonth } = useFormat();
+  const messages = useMessages(LOAD_MESSAGES);
   const width = AXIS_WIDTH * 2 + weeks.length * WEEK_WIDTH;
   const axes: readonly Axis[] = SERIES.map((series) => ({ series, top: axisTop(series, weeks) }));
   const bottom = TOP_SPACE + PLOT_HEIGHT;
@@ -457,7 +468,7 @@ function TwoAxesChart({ weeks }: { readonly weeks: readonly WeekLoad[] }) {
   return (
     <figure aria-labelledby="weekly-load-caption" className="m-0 flex min-w-0 flex-col gap-1">
       <figcaption id="weekly-load-caption" className="text-xs font-semibold text-zinc-700">
-        Systemic load and distance on foot, each against its target
+        {messages.caption}
       </figcaption>
       <svg
         aria-hidden
@@ -476,7 +487,7 @@ function TwoAxesChart({ weeks }: { readonly weeks: readonly WeekLoad[] }) {
           const isLeft = series.side === "left";
           const axisX = isLeft ? AXIS_WIDTH : width - AXIS_WIDTH;
           return (
-            <g key={series.title}>
+            <g key={series.key}>
               <line
                 x1={axisX}
                 x2={axisX}
@@ -518,7 +529,12 @@ function TwoAxesChart({ weeks }: { readonly weeks: readonly WeekLoad[] }) {
               />
               {weeks.map((week, place) => (
                 <g key={week.week_start}>
-                  <title>{`${weekOf(formatDayMonth(week.week_start))}: ${doneAgainstTarget(week, series)}`}</title>
+                  <title>
+                    {messages.weekPoint(
+                      messages.weekOf(formatDayMonth(week.week_start)),
+                      doneAgainstTarget(week, series, messages.doneAgainstTarget),
+                    )}
+                  </title>
                   <Point
                     series={series}
                     cx={x(place)}
@@ -566,30 +582,34 @@ function TwoAxesChart({ weeks }: { readonly weeks: readonly WeekLoad[] }) {
  */
 function WeeksTable({ weeks }: { readonly weeks: readonly WeekLoad[] }) {
   const { formatDayMonth } = useFormat();
+  const messages = useMessages(LOAD_MESSAGES);
+  const seriesNames = useMessages(SERIES_NAMES);
   return (
-    <table aria-label="Weekly load, done and targeted" className="sr-only">
+    <table aria-label={messages.table} className="sr-only">
       <thead>
         <tr>
-          <th>Week</th>
+          <th>{messages.week}</th>
           {SERIES.map((series) => (
-            <th key={series.title}>{series.title}</th>
+            <th key={series.key}>{seriesNames[series.key]}</th>
           ))}
-          <th>Sessions of unknown load</th>
-          <th>Commitments missing from the target</th>
+          <th>{messages.unknownSessions}</th>
+          <th>{messages.untargetedCommitments}</th>
         </tr>
       </thead>
       <tbody>
         {weeks.map((week) => (
           <tr key={week.week_start}>
             <th>
-              {weekOf(formatDayMonth(week.week_start))}
-              {week.is_current ? ", in progress" : ""}
+              {messages.weekOf(formatDayMonth(week.week_start))}
+              {week.is_current ? messages.inProgressSuffix : ""}
             </th>
             {SERIES.map((series) => (
-              <td key={series.title}>{doneAgainstTarget(week, series)}</td>
+              <td key={series.key}>
+                {doneAgainstTarget(week, series, messages.doneAgainstTarget)}
+              </td>
             ))}
             <td>{week.unknown_sessions}</td>
-            <td>{week.target === null ? "no plan" : week.target.untargeted_commitments}</td>
+            <td>{week.target === null ? messages.noPlan : week.target.untargeted_commitments}</td>
           </tr>
         ))}
       </tbody>
@@ -598,27 +618,23 @@ function WeeksTable({ weeks }: { readonly weeks: readonly WeekLoad[] }) {
 }
 
 /**
- * Name a week by its first day.
- *
- * @param firstDay - Its Monday, written short, such as "24 Nov".
- * @returns The name, such as "Week of 24 Nov".
- */
-function weekOf(firstDay: string): string {
-  return `Week of ${firstDay}`;
-}
-
-/**
  * Say what one week did in one series against its target.
  *
  * @param week - The week.
  * @param series - The series.
+ * @param words - How the app's language says a value done against its target, `null`
+ * without plan.
  * @returns The words, such as "410 done, target 600" or "12 km done, no plan".
  */
-function doneAgainstTarget(week: WeekLoad, series: Series): string {
+function doneAgainstTarget(
+  week: WeekLoad,
+  series: Series,
+  words: (done: string, target: string | null) => string,
+): string {
   const target = series.target(week);
-  const done = `${String(Math.round(series.done(week)))}${series.unit} done`;
-  const aim = target === null ? "no plan" : `target ${String(Math.round(target))}${series.unit}`;
-  return `${done}, ${aim}`;
+  const done = `${String(Math.round(series.done(week)))}${series.unit}`;
+  const aim = target === null ? null : `${String(Math.round(target))}${series.unit}`;
+  return words(done, aim);
 }
 
 /**
@@ -631,6 +647,7 @@ function doneAgainstTarget(week: WeekLoad, series: Series): string {
  * @returns The note, or nothing when nothing is left out.
  */
 function Gaps({ weeks }: { readonly weeks: readonly WeekLoad[] }) {
+  const messages = useMessages(LOAD_MESSAGES);
   const unknown = weeks.reduce((count, week) => count + week.unknown_sessions, 0);
   const untargeted = weeks.reduce(
     (count, week) => count + (week.target === null ? 0 : week.target.untargeted_commitments),
@@ -647,14 +664,10 @@ function Gaps({ weeks }: { readonly weeks: readonly WeekLoad[] }) {
   const isComplete =
     unknown === 0 && untargeted === 0 && doneWithoutDistance === 0 && plannedWithoutDistance === 0;
   const gaps = [
-    unknown > 0 &&
-      `${UNKNOWN_MARK} ${String(unknown)} session${unknown === 1 ? "" : "s"} of unknown effort: their load is missing from the load line.`,
-    untargeted > 0 &&
-      `${String(untargeted)} commitment${untargeted === 1 ? "" : "s"} without duration or intensity: missing from the targets.`,
-    doneWithoutDistance > 0 &&
-      `${String(doneWithoutDistance)} session${doneWithoutDistance === 1 ? "" : "s"} on foot done without a distance: missing from the distances done.`,
-    plannedWithoutDistance > 0 &&
-      `${String(plannedWithoutDistance)} session${plannedWithoutDistance === 1 ? "" : "s"} on foot planned without a distance: missing from the target distances.`,
+    unknown > 0 && `${UNKNOWN_MARK} ${messages.unknownGap(unknown)}`,
+    untargeted > 0 && messages.untargetedGap(untargeted),
+    doneWithoutDistance > 0 && messages.doneWithoutDistanceGap(doneWithoutDistance),
+    plannedWithoutDistance > 0 && messages.plannedWithoutDistanceGap(plannedWithoutDistance),
   ].filter((gap) => gap !== false);
   if (isComplete) {
     return null;

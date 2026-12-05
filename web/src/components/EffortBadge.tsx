@@ -6,6 +6,8 @@ import type { components } from "@/api/schema";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
+import { useToneNames } from "./messages";
+
 /** An effort band, as the API names it. */
 export type Band = components["schemas"]["Intensity"];
 
@@ -14,15 +16,6 @@ export const REST = "rest";
 
 /** What a badge or a button shows: a band, or a day without training. */
 export type Tone = Band | typeof REST;
-
-/** The athlete's word for each band. */
-export const TONE_LABELS: Readonly<Record<Tone, string>> = {
-  rest: "Rest",
-  easy: "Easy",
-  moderate: "Moderate",
-  high: "High",
-  maximal: "Maximal",
-};
 
 /** The tinted look of each band: a light background and dark text. */
 export const TINTS: Readonly<Record<Tone, string>> = {
@@ -69,10 +62,11 @@ export function EffortBadge({
   readonly suffix?: string;
   readonly className?: string;
 }) {
+  const toneNames = useToneNames();
   const hasSuffix = suffix !== undefined;
   return (
     <Badge className={cn(TINTS[tone], className)}>
-      {TONE_LABELS[tone]}
+      {toneNames[tone]}
       {hasSuffix && ` · ${suffix}`}
     </Badge>
   );

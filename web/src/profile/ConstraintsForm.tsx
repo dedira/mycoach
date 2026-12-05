@@ -9,22 +9,23 @@ import { api, PROFILE_CONSTRAINTS_PATH, PROFILE_PATH } from "@/api/client";
 import type { components } from "@/api/schema";
 import { ProblemMessage } from "@/components/ProblemMessage";
 import { useFormat } from "@/format";
+import { useMessages } from "@/i18n/LanguageProvider";
+import { ANSWER_NAMES } from "@/names";
 
 import { DatedCommitmentsFields, WeeklyCommitmentsFields } from "./CommitmentsFields";
 import {
   areCommitmentsComplete,
   areCountsValid,
-  COMMITMENT_INCOMPLETE,
   type ConstraintsDraft,
   disagreementsOf,
   draftOf,
   editOf,
-  NOT_A_COUNT,
   SLOTS,
   WEEK,
 } from "./constraintsDraft";
 import { SaveOrCancel } from "./EditableSection";
 import { HILL_ACCESS_NAMES, POOL_LENGTH_NAMES, SLOT_NAMES } from "./labels";
+import { CONSTRAINTS_FORM_MESSAGES, FORM_MESSAGES, SECTION_MESSAGES } from "./messages";
 import { WeekdayChoice } from "./WeekdayChoice";
 
 type ConstraintsSection = components["schemas"]["ConstraintsSection"];
@@ -44,10 +45,14 @@ const INPUT_CLASS = "h-8 rounded-md border border-border bg-card px-2 text-sm";
  * Tell whether a value of a select names a kind of hill access.
  *
  * @param value - The value chosen.
+ * @param names - The name of each hill access, in the language of the app.
  * @returns True for a hill access.
  */
-function isHillAccess(value: string): value is HillAccess {
-  return Object.hasOwn(HILL_ACCESS_NAMES, value);
+function isHillAccess(
+  value: string,
+  names: Readonly<Record<HillAccess, string>>,
+): value is HillAccess {
+  return Object.hasOwn(names, value);
 }
 
 /**
@@ -78,6 +83,8 @@ function YesNo({
   readonly value: boolean | null;
   readonly onChange: (value: boolean | null) => void;
 }) {
+  const answers = useMessages(ANSWER_NAMES);
+  const formMessages = useMessages(FORM_MESSAGES);
   const current = value === null ? NOT_SAID : value ? "yes" : "no";
   return (
     <label className="flex items-center gap-1 text-sm">
@@ -89,9 +96,9 @@ function YesNo({
         }}
         className={INPUT_CLASS}
       >
-        <option value={NOT_SAID}>not said</option>
-        <option value="yes">yes</option>
-        <option value="no">no</option>
+        <option value={NOT_SAID}>{formMessages.notSaid}</option>
+        <option value="yes">{answers.yes}</option>
+        <option value="no">{answers.no}</option>
       </select>
     </label>
   );
@@ -113,6 +120,11 @@ export function ConstraintsForm({
   readonly onClose: () => void;
 }) {
   const { formatWeekdays } = useFormat();
+  const messages = useMessages(CONSTRAINTS_FORM_MESSAGES);
+  const sectionMessages = useMessages(SECTION_MESSAGES);
+  const formMessages = useMessages(FORM_MESSAGES);
+  const slotNames = useMessages(SLOT_NAMES);
+  const hillAccessNames = useMessages(HILL_ACCESS_NAMES);
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState<ConstraintsDraft>(() => draftOf(section.constraints));
   const [nextKey, setNextKey] = useState(() => draft.weekly.length + draft.dated.length);
@@ -146,10 +158,10 @@ export function ConstraintsForm({
   };
   const isComplete = areCommitmentsComplete(draft);
   const isCounted = areCountsValid(draft);
-  const disagreements = disagreementsOf(draft);
+  const disagreements = disagreementsOf(draft, messages);
   return (
     <form
-      aria-label="Constraints and availability"
+      aria-label={messages.form}
       className="flex flex-col gap-3"
       onSubmit={(event) => {
         event.preventDefault();
@@ -172,7 +184,7 @@ export function ConstraintsForm({
           newKey={newKey}
         />
         <div className="flex flex-col gap-1">
-          <h3 className="m-0 text-sm font-semibold">Availability</h3>
+          <h3 className="m-0 text-sm font-semibold">{sectionMessages.availability}</h3>
           {WEEK.map((day) => {
             const name = formatWeekdays([day]);
             const available = draft.availability[day];
@@ -200,7 +212,7 @@ export function ConstraintsForm({
                   <label key={slot} className="flex items-center gap-1 text-xs">
                     <input
                       type="checkbox"
-                      aria-label={`${name} ${SLOT_NAMES[slot]}`}
+                      aria-label={`${name} ${slotNames[slot]}`}
                       checked={available.slots.includes(slot)}
                       onChange={(event) => {
                         const others = available.slots.filter((kept) => kept !== slot);
@@ -213,7 +225,7 @@ export function ConstraintsForm({
                         });
                       }}
                     />
-                    {SLOT_NAMES[slot]}
+                    {slotNames[slot]}
                   </label>
                 ))}
               </div>
@@ -221,17 +233,17 @@ export function ConstraintsForm({
           })}
         </div>
         <div className="flex flex-col gap-2">
-          <h3 className="m-0 text-sm font-semibold">Facilities and preferences</h3>
+          <h3 className="m-0 text-sm font-semibold">{sectionMessages.facilitiesAndPreferences}</h3>
           <div className="flex flex-wrap items-center gap-3">
             <YesNo
-              label="Indoor trainer"
+              label={sectionMessages.indoorTrainer}
               value={draft.indoorTrainer}
               onChange={(indoorTrainer) => {
                 change({ indoorTrainer });
               }}
             />
             <YesNo
-              label="Treadmill"
+              label={sectionMessages.treadmill}
               value={draft.treadmill}
               onChange={(treadmill) => {
                 change({ treadmill });
@@ -239,7 +251,7 @@ export function ConstraintsForm({
             />
           </div>
           <WeekdayChoice
-            label="Pool days"
+            label={messages.poolDays}
             chosen={draft.poolWeekdays}
             onChange={(poolWeekdays) => {
               change({ poolWeekdays });
@@ -247,7 +259,7 @@ export function ConstraintsForm({
           />
           <div className="flex flex-wrap items-center gap-3 text-sm">
             <label className="flex items-center gap-1">
-              Pool length
+              {messages.poolLength}
               <select
                 value={draft.poolLength ?? NOT_SAID}
                 onChange={(event) => {
@@ -256,7 +268,7 @@ export function ConstraintsForm({
                 }}
                 className={INPUT_CLASS}
               >
-                <option value={NOT_SAID}>not said</option>
+                <option value={NOT_SAID}>{formMessages.notSaid}</option>
                 {Object.entries(POOL_LENGTH_NAMES).map(([length, name]) => (
                   <option key={length} value={length}>
                     {name}
@@ -265,17 +277,17 @@ export function ConstraintsForm({
               </select>
             </label>
             <label className="flex items-center gap-1">
-              Hills
+              {sectionMessages.hills}
               <select
                 value={draft.hillAccess ?? NOT_SAID}
                 onChange={(event) => {
                   const chosen = event.target.value;
-                  change({ hillAccess: isHillAccess(chosen) ? chosen : null });
+                  change({ hillAccess: isHillAccess(chosen, hillAccessNames) ? chosen : null });
                 }}
                 className={INPUT_CLASS}
               >
-                <option value={NOT_SAID}>not said</option>
-                {Object.entries(HILL_ACCESS_NAMES).map(([access, name]) => (
+                <option value={NOT_SAID}>{formMessages.notSaid}</option>
+                {Object.entries(hillAccessNames).map(([access, name]) => (
                   <option key={access} value={access}>
                     {name}
                   </option>
@@ -283,7 +295,7 @@ export function ConstraintsForm({
               </select>
             </label>
             <label className="flex items-center gap-1">
-              Climb per hill session (m)
+              {messages.climbPerHillSession}
               <input
                 type="number"
                 inputMode="numeric"
@@ -297,14 +309,14 @@ export function ConstraintsForm({
             </label>
           </div>
           <WeekdayChoice
-            label="Long run on"
+            label={sectionMessages.longRunOn}
             chosen={draft.longRunWeekdays}
             onChange={(longRunWeekdays) => {
               change({ longRunWeekdays });
             }}
           />
           <WeekdayChoice
-            label="Rest on"
+            label={sectionMessages.restOn}
             chosen={draft.restWeekdays}
             onChange={(restWeekdays) => {
               change({ restWeekdays });
@@ -312,8 +324,10 @@ export function ConstraintsForm({
           />
         </div>
       </fieldset>
-      {!isComplete && <p className="m-0 text-sm text-muted-foreground">{COMMITMENT_INCOMPLETE}</p>}
-      {!isCounted && <p className="m-0 text-sm text-muted-foreground">{NOT_A_COUNT}</p>}
+      {!isComplete && (
+        <p className="m-0 text-sm text-muted-foreground">{messages.commitmentIncomplete}</p>
+      )}
+      {!isCounted && <p className="m-0 text-sm text-muted-foreground">{messages.notACount}</p>}
       {disagreements.map((disagreement) => (
         <p key={disagreement} className="m-0 text-sm text-muted-foreground">
           {disagreement}

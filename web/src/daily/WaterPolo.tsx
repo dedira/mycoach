@@ -11,15 +11,24 @@ import { useState } from "react";
 import { api, WATER_POLO_CORRECTIONS_PATH, WATER_POLO_SESSIONS_PATH } from "@/api/client";
 import { newClientId } from "@/api/clientId";
 import type { components } from "@/api/schema";
-import { OUTLINES, SOLIDS, TINTS, TONE_LABELS } from "@/components/EffortBadge";
+import { OUTLINES, SOLIDS, TINTS } from "@/components/EffortBadge";
+import { useToneNames } from "@/components/messages";
 import { ProblemMessage } from "@/components/ProblemMessage";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { type Formats, useFormat } from "@/format";
+import { useMessages } from "@/i18n/LanguageProvider";
 import { cn } from "@/lib/utils";
 
-import { bandOf, effortsOf, RATED, UNKNOWN_LOOK } from "./effortBands";
+import { bandOf, effortsOf, RATED, TOLD, UNKNOWN_LOOK } from "./effortBands";
 import { isUnusualDuration, LongDurationQuestion } from "./LongDuration";
+import { EFFORT_SOURCE_NAMES } from "./messages/activities";
+import { EFFORT_MESSAGES } from "./messages/effort";
+import {
+  WATER_POLO_KIND_NAMES,
+  WATER_POLO_MESSAGES,
+  WATER_POLO_SESSION_NAMES,
+} from "./messages/waterPolo";
 import { ISO_DAY_LENGTH } from "./tableRows";
 import { type RemovedWaterPolo, RemoveWaterPolo } from "./WaterPoloRemoval";
 import { useReadAgain } from "./tableReads";
@@ -43,51 +52,54 @@ const PRACTICE: WaterPoloKind = "practice";
 /** A water-polo match. */
 const MATCH: WaterPoloKind = "match";
 
-/** Each kind's name, in the order the form offers them. */
-const KIND_NAMES: Readonly<Record<WaterPoloKind, string>> = {
-  [PRACTICE]: "Practice",
-  [MATCH]: "Match",
-};
+/** The kinds the form offers, in order. */
+const KINDS: readonly WaterPoloKind[] = [PRACTICE, MATCH];
 
-/** The kinds the form offers, in order, with their names. */
-const KINDS = [PRACTICE, MATCH].map((kind) => ({ kind, name: KIND_NAMES[kind] }));
+/** How the app's language names a water-polo session by its kind. */
+type WaterPoloName = (kind: WaterPoloKind | null) => string;
 
 /**
- * Name a water-polo session by its kind.
+ * Read how the app's language names a water-polo session by its kind.
  *
- * @param kind - Practice or match, `null` when no report said which.
- * @returns The name, such as "Water-polo practice".
+ * @returns The function naming a session, such as "Water-polo practice", or "Water-polo"
+ * when no report said which kind.
  */
-export function waterPoloName(kind: WaterPoloKind | null): string {
-  if (kind === null) {
-    return "Water-polo";
-  }
-  return `Water-polo ${KIND_NAMES[kind].toLowerCase()}`;
+function useWaterPoloName(): WaterPoloName {
+  const names = useMessages(WATER_POLO_SESSION_NAMES);
+  const { waterPolo } = useMessages(WATER_POLO_MESSAGES);
+  return (kind) => (kind === null ? waterPolo : names[kind]);
 }
-
-/** What a saved session without its duration says in its place. */
-const UNKNOWN_DURATION = "duration unknown";
 
 /**
  * Write the duration of a saved session.
  *
  * @param minutes - Its minutes, none when unknown.
  * @param formatMinutes - How the app's language writes minutes.
+ * @param unknown - What the app's language says in place of an unknown duration.
  * @returns The duration, such as "90 min", or that it is unknown.
  */
-function savedDuration(minutes: number | null, formatMinutes: Formats["formatMinutes"]): string {
-  return minutes === null ? UNKNOWN_DURATION : formatMinutes(minutes);
+function savedDuration(
+  minutes: number | null,
+  formatMinutes: Formats["formatMinutes"],
+  unknown: string,
+): string {
+  return minutes === null ? unknown : formatMinutes(minutes);
 }
 
 /**
  * Describe a water-polo session in a few words: its name and its day.
  *
  * @param session - The session, as listed.
+ * @param name - How the app's language names a session by its kind.
  * @param formatDay - How the app's language writes a day.
  * @returns The description, such as "Water-polo practice, Tuesday 8 January".
  */
-function describeWaterPolo(session: ListedWaterPolo, formatDay: Formats["formatDay"]): string {
-  return `${waterPoloName(session.water_polo_kind)}, ${formatDay(session.day)}`;
+function describeWaterPolo(
+  session: ListedWaterPolo,
+  name: WaterPoloName,
+  formatDay: Formats["formatDay"],
+): string {
+  return `${name(session.water_polo_kind)}, ${formatDay(session.day)}`;
 }
 
 /** Milliseconds in a minute, the unit of a time zone offset. */
@@ -122,13 +134,14 @@ function DurationStepper({
   readonly onChange: (minutes: number | null) => void;
   readonly disabled: boolean;
 }) {
+  const messages = useMessages(WATER_POLO_MESSAGES);
   return (
     <div className="flex items-center gap-1.5">
       <Button
         type="button"
         variant="outline"
         size="sm"
-        aria-label={`Minus ${String(DURATION_STEP)} minutes`}
+        aria-label={messages.minus(DURATION_STEP)}
         disabled={disabled || minutes === null || minutes <= SHORTEST}
         onClick={() => {
           if (minutes !== null) {
@@ -144,7 +157,7 @@ function DurationStepper({
         min={1}
         max={LONGEST}
         step={1}
-        aria-label="Duration in minutes"
+        aria-label={messages.duration}
         disabled={disabled}
         value={minutes === null ? "" : String(minutes)}
         onChange={(event) => {
@@ -153,12 +166,12 @@ function DurationStepper({
         }}
         className="h-8 w-20 rounded-md border border-border bg-card px-2 text-[13px]"
       />
-      <span className="text-xs text-zinc-700">min</span>
+      <span className="text-xs text-zinc-700">{messages.minutes}</span>
       <Button
         type="button"
         variant="outline"
         size="sm"
-        aria-label={`Plus ${String(DURATION_STEP)} minutes`}
+        aria-label={messages.plus(DURATION_STEP)}
         disabled={disabled || (minutes !== null && minutes + DURATION_STEP > LONGEST)}
         onClick={() => {
           onChange(minutes === null ? DURATION_STEP : minutes + DURATION_STEP);
@@ -191,6 +204,8 @@ function EffortPicker({
   readonly onPick: (effort: number) => void;
   readonly disabled: boolean;
 }) {
+  const messages = useMessages(EFFORT_MESSAGES);
+  const toneNames = useToneNames();
   const efforts = effortsOf(ranges);
   return (
     <div
@@ -204,7 +219,7 @@ function EffortPicker({
             key={item.value}
             type="button"
             aria-pressed={isPicked}
-            aria-label={`Effort ${String(item.value)} of 10, ${TONE_LABELS[item.band]}`}
+            aria-label={messages.scaleEffort(item.value, toneNames[item.band])}
             disabled={disabled}
             onClick={() => {
               onPick(item.value);
@@ -244,6 +259,7 @@ export function AddWaterPolo({
   readonly disabled: boolean;
   readonly onSaved: (said: string, sessionId: string) => void;
 }) {
+  const messages = useMessages(WATER_POLO_MESSAGES);
   const [isOpen, setOpen] = useState(false);
   if (!isOpen) {
     return (
@@ -256,7 +272,7 @@ export function AddWaterPolo({
         }}
       >
         <Plus aria-hidden className="size-4" />
-        Add a water-polo session
+        {messages.add}
       </Button>
     );
   }
@@ -301,6 +317,10 @@ function WaterPoloForm({
   readonly disabled: boolean;
 }) {
   const { formatDay, formatMinutes } = useFormat();
+  const messages = useMessages(WATER_POLO_MESSAGES);
+  const kindNames = useMessages(WATER_POLO_KIND_NAMES);
+  const { scaleQuestion } = useMessages(EFFORT_MESSAGES);
+  const waterPoloName = useWaterPoloName();
   const readAgain = useReadAgain();
   const [sessionId] = useState(newClientId);
   const [day, setDay] = useState(today);
@@ -320,7 +340,11 @@ function WaterPoloForm({
       const name = waterPoloName(added.water_polo_kind ?? null);
       const day = added.day === null ? "" : `, ${formatDay(added.day)}`;
       onSaved(
-        `Saved ${name}${day}: ${savedDuration(added.duration_minutes, formatMinutes)}, effort ${String(added.effort)}/10.`,
+        messages.saved(
+          `${name}${day}`,
+          savedDuration(added.duration_minutes, formatMinutes, messages.unknownDuration),
+          added.effort,
+        ),
         sessionId,
       );
     },
@@ -341,7 +365,7 @@ function WaterPoloForm({
   const canSave = isComplete && !isBusy && !isAsking;
   return (
     <form
-      aria-label="Add a water-polo session"
+      aria-label={messages.add}
       className="flex flex-col gap-2.5 rounded-lg border border-border bg-muted/50 px-3 py-3"
       onSubmit={(event) => {
         event.preventDefault();
@@ -354,7 +378,7 @@ function WaterPoloForm({
     >
       <div className="flex flex-wrap items-center gap-3">
         <label className="flex items-center gap-1.5 text-xs text-zinc-700">
-          Day
+          {messages.day}
           <input
             type="date"
             value={day}
@@ -366,20 +390,20 @@ function WaterPoloForm({
             className="h-8 rounded-md border border-border bg-card px-2 text-[13px]"
           />
         </label>
-        <div role="group" aria-label="Kind" className="flex items-center gap-1">
+        <div role="group" aria-label={messages.kind} className="flex items-center gap-1">
           {KINDS.map((item) => (
             <Button
-              key={item.kind}
+              key={item}
               type="button"
-              variant={item.kind === kind ? "default" : "outline"}
+              variant={item === kind ? "default" : "outline"}
               size="sm"
-              aria-pressed={item.kind === kind}
+              aria-pressed={item === kind}
               disabled={isBusy}
               onClick={() => {
-                setKind(item.kind);
+                setKind(item);
               }}
             >
-              {item.name}
+              {kindNames[item]}
             </Button>
           ))}
         </div>
@@ -392,7 +416,7 @@ function WaterPoloForm({
           disabled={isBusy}
         />
       </div>
-      <span className="text-xs text-zinc-700">How hard did it feel, from 1 to 10?</span>
+      <span className="text-xs text-zinc-700">{scaleQuestion}</span>
       <EffortPicker
         picked={effort}
         ranges={ranges}
@@ -403,7 +427,7 @@ function WaterPoloForm({
       />
       <div className="flex items-center gap-2">
         <Button type="submit" size="sm" disabled={!canSave}>
-          Save
+          {messages.save}
         </Button>
         <Button
           type="button"
@@ -414,7 +438,7 @@ function WaterPoloForm({
             onCancel();
           }}
         >
-          Cancel
+          {messages.cancel}
         </Button>
       </div>
       {asked !== null && (
@@ -460,14 +484,20 @@ export function WaterPoloRow({
   readonly onSaved: (said: string) => void;
 }) {
   const { formatDay, formatMinutes, formatShortDay } = useFormat();
+  const messages = useMessages(WATER_POLO_MESSAGES);
+  const efforts = useMessages(EFFORT_MESSAGES);
+  const toneNames = useToneNames();
+  const sourceNames = useMessages(EFFORT_SOURCE_NAMES);
+  const waterPoloName = useWaterPoloName();
   const [isOpen, setOpen] = useState(false);
   const { effort } = session;
   const band = effort === null ? undefined : bandOf(effort, ranges);
   const isKnown = band !== undefined && effort !== null;
-  const label = describeWaterPolo(session, formatDay);
+  const label = describeWaterPolo(session, waterPoloName, formatDay);
+  const source = session.effort_source === RATED ? RATED : TOLD;
   const said = isKnown
-    ? `${TONE_LABELS[band]} ${String(effort)} of 10, ${session.effort_source === RATED ? "rated by you" : "told by you"}, counts`
-    : "effort unknown";
+    ? efforts.counted(toneNames[band], effort, sourceNames[source])
+    : efforts.unknownSaid;
   return (
     <div
       className={cn(!isFirstRow && "border-t border-border", isOpen ? "bg-muted/50" : "bg-card")}
@@ -478,10 +508,12 @@ export function WaterPoloRow({
         </span>
         <span role="cell" className="flex items-center gap-1.5 truncate font-medium">
           {waterPoloName(session.water_polo_kind)}
-          <Badge className="border border-border bg-muted text-zinc-700">reported</Badge>
+          <Badge className="border border-border bg-muted text-zinc-700">{messages.reported}</Badge>
         </span>
         <span role="cell" className="text-zinc-700">
-          {session.duration_minutes === null ? "Unknown" : formatMinutes(session.duration_minutes)}
+          {session.duration_minutes === null
+            ? efforts.unknown
+            : formatMinutes(session.duration_minutes)}
         </span>
         <span role="cell" className="text-zinc-700">
           -
@@ -489,7 +521,7 @@ export function WaterPoloRow({
         <span role="cell" className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
-            aria-label={`${label}: ${said}. Correct it`}
+            aria-label={messages.correctLabel(label, said)}
             aria-expanded={isOpen}
             disabled={disabled}
             onClick={() => {
@@ -501,7 +533,7 @@ export function WaterPoloRow({
               className={cn("gap-1", isKnown ? cn(TINTS[band], OUTLINES[band]) : UNKNOWN_LOOK)}
             >
               {isKnown && <Pencil aria-hidden="true" className="size-3" strokeWidth={2.2} />}
-              {isKnown ? `${TONE_LABELS[band]} ${String(effort)}` : "Unknown"}
+              {isKnown ? `${toneNames[band]} ${String(effort)}` : efforts.unknown}
             </Badge>
           </button>
         </span>
@@ -559,6 +591,9 @@ function WaterPoloCorrection({
   readonly disabled: boolean;
 }) {
   const { formatDay, formatMinutes } = useFormat();
+  const messages = useMessages(WATER_POLO_MESSAGES);
+  const { scaleQuestion } = useMessages(EFFORT_MESSAGES);
+  const waterPoloName = useWaterPoloName();
   const readAgain = useReadAgain();
   const [correctionId] = useState(newClientId);
   const [duration, setDuration] = useState<number | null>(
@@ -576,7 +611,11 @@ function WaterPoloCorrection({
     onSuccess: (answer) => {
       const fact = answer.fact;
       onClose(
-        `Saved ${describeWaterPolo(session, formatDay)}: ${savedDuration(fact.duration_minutes, formatMinutes)}, effort ${String(fact.effort)}/10.`,
+        messages.saved(
+          describeWaterPolo(session, waterPoloName, formatDay),
+          savedDuration(fact.duration_minutes, formatMinutes, messages.unknownDuration),
+          fact.effort,
+        ),
       );
     },
     onSettled: readAgain,
@@ -609,7 +648,7 @@ function WaterPoloCorrection({
         }}
         disabled={isBusy}
       />
-      <span className="text-xs text-zinc-700">How hard did it feel, from 1 to 10?</span>
+      <span className="text-xs text-zinc-700">{scaleQuestion}</span>
       <EffortPicker
         picked={effort}
         ranges={ranges}
@@ -630,7 +669,7 @@ function WaterPoloCorrection({
             }
           }}
         >
-          Save
+          {messages.save}
         </Button>
         <Button
           variant="ghost"
@@ -640,7 +679,7 @@ function WaterPoloCorrection({
             onClose(null);
           }}
         >
-          Cancel
+          {messages.cancel}
         </Button>
       </div>
       {asked !== null && (

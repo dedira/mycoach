@@ -17,7 +17,9 @@ import { useJobProgress } from "@/api/useJobProgress";
 import { ProblemMessage } from "@/components/ProblemMessage";
 import { StillTrying } from "@/components/StillTrying";
 import { Button } from "@/components/ui/button";
+import { useMessages } from "@/i18n/LanguageProvider";
 
+import { PLANNING_MESSAGES } from "./messages/week";
 import { pollWhileRunning } from "./PlanNextWeek";
 
 /** What a new version of this week changed, as the strip shows it. */
@@ -45,6 +47,7 @@ export function ReplanThisWeek({
   readonly planVersion: number | null;
   readonly onReplanned: (replanned: Replanned | null) => void;
 }) {
+  const messages = useMessages(PLANNING_MESSAGES);
   const queryClient = useQueryClient();
   const [jobId, setJobId] = useState<string | null>(null);
   const [isByItself, setIsByItself] = useState(false);
@@ -125,19 +128,16 @@ export function ReplanThisWeek({
     <div className="flex items-center gap-2">
       {isRunning && (
         <span className="text-xs text-muted-foreground">
-          {isByItself
-            ? "Your change departs from the plan: the coach is replanning this week."
-            : "The coach is replanning this week."}
+          {isByItself ? messages.replanningByItself : messages.replanning}
         </span>
       )}
       {isStillTrying && <StillTrying />}
       {isPreviousShown && isStored && isStoredShown && (
-        <span className="text-xs text-moderate-ink">This week is replanned.</span>
+        <span className="text-xs text-moderate-ink">{messages.replanned}</span>
       )}
       {isPreviousShown && isNotStored && (
         <span role="alert" className="text-xs text-maximal-ink">
-          The coach found no version within the rules, or your inputs changed meanwhile: the week
-          stays as it was. Ask again.
+          {messages.notReplanned}
         </span>
       )}
       {ask.isError && <ProblemMessage error={ask.error} />}
@@ -153,7 +153,7 @@ export function ReplanThisWeek({
           ask.mutate({});
         }}
       >
-        Replan this week
+        {messages.replanThisWeek}
       </Button>
     </div>
   );

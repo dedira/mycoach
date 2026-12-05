@@ -6,7 +6,9 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { useMessages } from "@/i18n/LanguageProvider";
 
+import { FORM_MESSAGES } from "./messages";
 import { ProfileSection } from "./ProfileSections";
 
 /**
@@ -27,18 +29,19 @@ export function EditableSection({
   readonly view: ReactNode;
   readonly form: (close: () => void) => ReactNode;
 }) {
+  const messages = useMessages(FORM_MESSAGES);
   const [isEditing, setIsEditing] = useState(false);
   const edit = (
     <Button
       type="button"
       variant="outline"
       size="sm"
-      aria-label={`Edit ${title}`}
+      aria-label={messages.editSection(title)}
       onClick={() => {
         setIsEditing(true);
       }}
     >
-      Edit
+      {messages.edit}
     </Button>
   );
   return (
@@ -70,13 +73,14 @@ export function SaveOrCancel({
   readonly isSaving: boolean;
   readonly onCancel: () => void;
 }) {
+  const messages = useMessages(FORM_MESSAGES);
   return (
     <div className="flex items-center gap-2">
       <Button type="submit" size="sm" disabled={!canSave || isSaving}>
-        Save
+        {messages.save}
       </Button>
       <Button type="button" variant="ghost" size="sm" disabled={isSaving} onClick={onCancel}>
-        Cancel
+        {messages.cancel}
       </Button>
     </div>
   );

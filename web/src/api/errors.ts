@@ -33,12 +33,15 @@ export function isNotFound(error: unknown): boolean {
   return isProblem(error) && error.kind === NOT_FOUND;
 }
 
-/** Base of every error the app raises itself, with a message for the athlete. */
+/**
+ * Base of every error the app raises itself. Its message is in English, for the console;
+ * where it is shown, the app words it by its class in the language of the app.
+ */
 export class AppError extends Error {
   /**
    * Describe the error.
    *
-   * @param message - What went wrong, in words for the athlete.
+   * @param message - What went wrong, in English.
    * @param options - The error that caused it, kept for the console.
    */
   constructor(message: string, options?: ErrorOptions) {
@@ -66,8 +69,24 @@ export class ServerFailure extends AppError {
   }
 }
 
+/** What a value the app cannot read was meant to be. */
+export type UnreadableKind = "day" | "fact";
+
 /** A value the API returned that the app cannot show, such as a malformed day. */
-export class UnreadableRecord extends AppError {}
+export class UnreadableRecord extends AppError {
+  /**
+   * Describe the value.
+   *
+   * @param kind - What it was meant to be.
+   * @param value - The value as the API sent it.
+   */
+  constructor(
+    readonly kind: UnreadableKind,
+    readonly value: string,
+  ) {
+    super(`The coach sent a ${kind} the app cannot read: ${value}`);
+  }
+}
 
 /** No answer came from the server: it is stopped, or the network is down. */
 export class Unreachable extends AppError {

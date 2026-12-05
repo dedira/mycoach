@@ -17,8 +17,10 @@ import {
 import { FAILED, freshUntilFinished, isFinished, pollUntilFinished, SUCCEEDED } from "../api/jobs";
 import type { components } from "../api/schema";
 import { ProblemMessage } from "../components/ProblemMessage";
-import { describeFact } from "./describeFact";
+import { useMessages } from "../i18n/LanguageProvider";
+import { describeFact, useFactWords } from "./describeFact";
 import { useFormat } from "../format";
+import { CHAT_MESSAGES, type ChatMessages } from "./messages";
 
 type MessageJob = components["schemas"]["MessageJobAnswer"];
 type MessageReply = components["schemas"]["MessageReply"];
@@ -31,13 +33,14 @@ export const POLL_MS = 1_000;
 /** Outcome of a message the coach understood. */
 const UNDERSTOOD = "understood" satisfies ProcessingOutcome;
 
-/** What the athlete is told for each way a message was not understood. */
-const ADVICE: Readonly<Record<Exclude<ProcessingOutcome, typeof UNDERSTOOD>, string>> = {
-  retry_later:
-    "Your message is saved, but the coach could not process it now. Send it again later.",
-  not_understood:
-    "Your message is saved, but the coach could not understand it. Rephrase it and send it again.",
-  not_processed: "Your message is saved, but the coach could not process it.",
+/** A message of the chat that tells the athlete a message was not understood. */
+type Advice = "retryLater" | "notUnderstood" | "notProcessed";
+
+/** The message the athlete is told for each way a message was not understood. */
+const ADVICE: Readonly<Record<Exclude<ProcessingOutcome, typeof UNDERSTOOD>, Advice>> = {
+  retry_later: "retryLater",
+  not_understood: "notUnderstood",
+  not_processed: "notProcessed",
 };
 
 /**
@@ -65,6 +68,7 @@ export function Exchange({
   readonly sentText: string | undefined;
 }) {
   const queryClient = useQueryClient();
+  const messages = useMessages(CHAT_MESSAGES);
   const job = api.useQuery(
     "get",
     "/api/v1/messages/{job_id}",
@@ -97,7 +101,7 @@ export function Exchange({
   return (
     <article className="flex flex-col gap-2">
       <p className="m-0 max-w-[75%] self-end rounded-2xl rounded-br-sm bg-primary px-3.5 py-2.5 text-sm whitespace-pre-wrap text-primary-foreground">
-        {hasText ? text : "Your last message"}
+        {hasText ? text : messages.lastMessage}
       </p>
       <div
         className="flex max-w-[85%] flex-col gap-1.5 self-start rounded-2xl rounded-bl-sm border border-border bg-background px-3.5 py-3 text-sm [&_p]:m-0 [&_ul]:m-0 [&_ul]:pl-4"
@@ -120,6 +124,7 @@ export function Exchange({
  * @returns The coach's side of the exchange.
  */
 function JobView({ job, isStopped }: { readonly job: MessageJob; readonly isStopped: boolean }) {
+  const messages = useMessages(CHAT_MESSAGES);
   const isWaiting = !isFinished(job) && !isStopped;
   const { failure, result } = job;
   const hasFailed = job.status === FAILED;
@@ -128,10 +133,10 @@ function JobView({ job, isStopped }: { readonly job: MessageJob; readonly isStop
   const hasSucceededWithoutReply = job.status === SUCCEEDED && result === null;
   return (
     <>
-      {isWaiting && <p>The coach is reading your message.</p>}
+      {isWaiting && <p>{messages.reading}</p>}
       {hasFailedWithReason && <ProblemMessage error={failure} />}
       {(hasFailedSilently || hasSucceededWithoutReply) && (
-        <p role="alert">{ADVICE.not_processed}</p>
+        <p role="alert">{messages.notProcessed}</p>
       )}
       {result !== null && <ReplyView reply={result} />}
     </>
@@ -147,10 +152,12 @@ function JobView({ job, isStopped }: { readonly job: MessageJob; readonly isStop
  */
 function ReplyView({ reply }: { readonly reply: MessageReply }) {
   const formats = useFormat();
+  const messages = useMessages(CHAT_MESSAGES);
+  const factWords = useFactWords();
   const { outcome } = reply;
   const isUnderstood = outcome === UNDERSTOOD;
   if (!isUnderstood) {
-    return <p role="alert">{ADVICE[outcome]}</p>;
+    return <p role="alert">{messages[ADVICE[outcome]]}</p>;
   }
   const hasFacts = reply.facts.length > 0;
   const hasNothingShown = !hasFacts && reply.proposals.length === 0 && !reply.proposals_failed;
@@ -158,21 +165,19 @@ function ReplyView({ reply }: { readonly reply: MessageReply }) {
     <>
       {hasFacts && (
         <>
-          <p>Recorded from your message:</p>
+          <p>{messages.recorded}</p>
           <ul>
             {reply.facts.map((fact, position) => (
-              <li key={position}>{describeFact(fact, formats)}</li>
+              <li key={position}>{describeFact(fact, formats, factWords)}</li>
             ))}
           </ul>
         </>
       )}
-      {hasNothingShown && <p>Nothing to record from your message.</p>}
+      {hasNothingShown && <p>{messages.nothingRecorded}</p>}
       {reply.proposals.map((outcome, position) => (
-        <p key={position}>{proposalLine(outcome)}</p>
+        <p key={position}>{proposalLine(outcome, messages)}</p>
       ))}
-      {reply.proposals_failed && (
-        <p role="alert">Your message is recorded, but nothing could be proposed to remember.</p>
-      )}
+      {reply.proposals_failed && <p role="alert">{messages.proposalsFailed}</p>}
     </>
   );
 }
@@ -181,13 +186,14 @@ function ReplyView({ reply }: { readonly reply: MessageReply }) {
  * Say what happened to one change a message states.
  *
  * @param outcome - The outcome.
+ * @param messages - What the chat says, in the language of the app.
  * @returns The change waiting for the athlete in the memory, or why it was not proposed.
  */
-function proposalLine(outcome: ProposalOutcome): string {
+function proposalLine(outcome: ProposalOutcome, messages: ChatMessages): string {
   const isNotProposed = outcome.proposal === null;
   if (isNotProposed) {
-    const reason = outcome.not_proposed_because ?? "reason unknown";
-    return `Not proposed for memory, ${outcome.description}: ${reason}`;
+    const reason = outcome.not_proposed_because ?? messages.reasonUnknown;
+    return messages.notProposed(outcome.description, reason);
   }
-  return `To remember, once you accept it: ${outcome.description}`;
+  return messages.toRemember(outcome.description);
 }

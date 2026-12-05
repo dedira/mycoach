@@ -8,20 +8,22 @@ import type { ReactNode } from "react";
 import type { components } from "@/api/schema";
 import { Card, CardTitle } from "@/components/ui/card";
 import { formatClock, type Formats, useFormat } from "@/format";
-import { SPORT_NAMES } from "@/sports";
+import { useMessages } from "@/i18n/LanguageProvider";
+import { INTENSITY_NAMES } from "@/names";
+import { useSportNames } from "@/sports";
 
 import { WEEK } from "./constraintsDraft";
 import {
   COEFFICIENT_SET_NAMES,
   COMMITMENT_KIND_NAMES,
   HILL_ACCESS_NAMES,
-  INTENSITY_NAMES,
   POOL_LENGTH_NAMES,
   SLOT_NAMES,
   SPORT_LEVEL_NAMES,
   SPORT_ROLE_NAMES,
   VALUE_NAMES,
 } from "./labels";
+import { FORM_MESSAGES, SECTION_MESSAGES } from "./messages";
 
 /** What any section could not show. */
 type SectionReading = Pick<
@@ -34,9 +36,10 @@ type PerformanceSection = components["schemas"]["PerformanceSection"];
 type GoalsSection = components["schemas"]["GoalsSection"];
 type ConstraintsSection = components["schemas"]["ConstraintsSection"];
 type AthleteConstraints = components["schemas"]["AthleteConstraints"];
+type Intensity = components["schemas"]["Intensity"];
 
-/** Said by the Goals section when no race is a peak of the season. */
-const NO_A_RACE = "No A race: the season has no phases until one is added.";
+/** The texts of the sections, in one language. */
+type SectionMessages = (typeof SECTION_MESSAGES)["en"];
 
 /** A label and its value, one line of a section. */
 interface Field {
@@ -87,6 +90,7 @@ export function ProfileSection({
  */
 function Fields({ fields }: { readonly fields: readonly Field[] }) {
   const { formatDay } = useFormat();
+  const messages = useMessages(SECTION_MESSAGES);
   const shown = fields.filter((field) => field.value !== null);
   if (shown.length === 0) {
     return null;
@@ -99,7 +103,9 @@ function Fields({ fields }: { readonly fields: readonly Field[] }) {
           <dd className="m-0 font-medium">
             <span>{field.value}</span>
             {field.testedOn != null && (
-              <span className="font-normal text-muted-foreground">{`, tested ${formatDay(field.testedOn)}`}</span>
+              <span className="font-normal text-muted-foreground">
+                {messages.testedOn(formatDay(field.testedOn))}
+              </span>
             )}
           </dd>
         </div>
@@ -116,22 +122,24 @@ function Fields({ fields }: { readonly fields: readonly Field[] }) {
  * @returns The lines, or nothing when it shows everything.
  */
 export function Shortfalls({ reading }: { readonly reading: SectionReading }) {
+  const messages = useMessages(SECTION_MESSAGES);
+  const valueNames = useMessages(VALUE_NAMES);
   return (
     <>
       {reading.unreadable_files.map((file) => (
         <p key={file} role="status" className="m-0 text-sm text-high-ink">
-          {`Could not read ${file}: check the file.`}
+          {messages.unreadableFile(file)}
         </p>
       ))}
       {reading.missing.map((missing) => (
         <p key={missing.value} className="m-0 text-sm">
-          <span className="font-medium">{`${VALUE_NAMES[missing.value]}: missing.`}</span>{" "}
+          <span className="font-medium">{messages.missingValue(valueNames[missing.value])}</span>{" "}
           <span className="text-muted-foreground">{missing.used_for}</span>
         </p>
       ))}
       {reading.unreadable_values.map((value) => (
         <p key={value} role="status" className="m-0 text-sm text-high-ink">
-          {`${VALUE_NAMES[value]}: not readable, check how it is written.`}
+          {messages.unreadableValue(valueNames[value])}
         </p>
       ))}
     </>
@@ -165,13 +173,14 @@ function measure(
  */
 export function Morphology({ section }: { readonly section: MorphologySection }) {
   const { formatDay, formatNumber } = useFormat();
+  const messages = useMessages(SECTION_MESSAGES);
   return (
     <>
       <Fields
         fields={[
-          { label: "Weight", value: measure(section.weight_kg, "kg", formatNumber, 1) },
+          { label: messages.weight, value: measure(section.weight_kg, "kg", formatNumber, 1) },
           {
-            label: "Set on",
+            label: messages.weightSetOn,
             value: section.weight_set_on === null ? null : formatDay(section.weight_set_on),
           },
         ]}
@@ -189,6 +198,10 @@ export function Morphology({ section }: { readonly section: MorphologySection })
  * @returns The content.
  */
 export function AthleteSports({ section }: { readonly section: AthleteSection }) {
+  const sportNames = useSportNames();
+  const roleNames = useMessages(SPORT_ROLE_NAMES);
+  const levelNames = useMessages(SPORT_LEVEL_NAMES);
+  const messages = useMessages(SECTION_MESSAGES);
   const { formatKilometres } = useFormat();
   return (
     <>
@@ -196,9 +209,9 @@ export function AthleteSports({ section }: { readonly section: AthleteSection })
         <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-sm">
           {section.sports.map((entry) => (
             <li key={entry.sport}>
-              <span className="font-medium">{SPORT_NAMES[entry.sport]}</span>
-              {`: ${SPORT_ROLE_NAMES[entry.role]}`}
-              {entry.level === null ? "" : `, ${SPORT_LEVEL_NAMES[entry.level]}`}
+              <span className="font-medium">{sportNames[entry.sport]}</span>
+              {messages.sportRole(roleNames[entry.role])}
+              {entry.level === null ? "" : `, ${levelNames[entry.level]}`}
             </li>
           ))}
         </ul>
@@ -206,11 +219,11 @@ export function AthleteSports({ section }: { readonly section: AthleteSection })
       <Fields
         fields={[
           {
-            label: "Usual running volume",
+            label: messages.usualRunningVolume,
             value:
               section.running_volume_km === null
                 ? null
-                : `${formatKilometres(section.running_volume_km)} a week, computed from the recorded runs`,
+                : messages.runningVolume(formatKilometres(section.running_volume_km)),
           },
         ]}
       />
@@ -228,39 +241,41 @@ export function AthleteSports({ section }: { readonly section: AthleteSection })
  */
 export function Performance({ section }: { readonly section: PerformanceSection }) {
   const { formatNumber } = useFormat();
+  const messages = useMessages(SECTION_MESSAGES);
+  const setNames = useMessages(COEFFICIENT_SET_NAMES);
   return (
     <>
       <Fields
         fields={[
           {
-            label: "Maximal heart rate",
+            label: messages.maxHeartRate,
             value: measure(section.max_heart_rate_bpm, "bpm", formatNumber),
             testedOn: section.max_heart_rate_tested_on,
           },
           {
-            label: "Resting heart rate",
+            label: messages.restingHeartRate,
             value: measure(section.resting_heart_rate_bpm, "bpm", formatNumber),
             testedOn: section.resting_heart_rate_tested_on,
           },
           {
-            label: "Lactate threshold heart rate",
+            label: messages.lactateThresholdHeartRate,
             value: measure(section.lactate_threshold_bpm, "bpm", formatNumber),
             testedOn: section.lactate_threshold_tested_on,
           },
           {
-            label: "Heart rate impulse coefficients",
+            label: messages.coefficients,
             value:
               section.coefficient_set === null
                 ? null
-                : `${COEFFICIENT_SET_NAMES[section.coefficient_set]} set`,
+                : messages.coefficientSet(setNames[section.coefficient_set]),
           },
           {
-            label: "Threshold power (FTP)",
+            label: messages.thresholdPower,
             value: measure(section.threshold_power_w, "W", formatNumber),
             testedOn: section.threshold_power_tested_on,
           },
           {
-            label: "Maximal aerobic speed (VMA)",
+            label: messages.maximalAerobicSpeed,
             value: measure(section.maximal_aerobic_speed_kmh, "km/h", formatNumber, 1),
             testedOn: section.maximal_aerobic_speed_tested_on,
           },
@@ -279,6 +294,8 @@ export function Performance({ section }: { readonly section: PerformanceSection 
  * @returns The content.
  */
 export function Goals({ section }: { readonly section: GoalsSection }) {
+  const sportNames = useSportNames();
+  const messages = useMessages(SECTION_MESSAGES);
   const { formatDay, formatKilometres } = useFormat();
   const isReadable = section.unreadable_files.length === 0;
   return (
@@ -288,16 +305,16 @@ export function Goals({ section }: { readonly section: GoalsSection }) {
           {section.races.map((race) => (
             <li key={`${race.name}-${race.date}`}>
               <span className="font-medium">{race.name}</span>
-              {`, ${race.priority} race: ${SPORT_NAMES[race.sport]}, ${formatDay(race.date)}`}
-              {race.start === null ? "" : ` at ${formatClock(race.start)}`}
+              {messages.race(race.priority, sportNames[race.sport], formatDay(race.date))}
+              {race.start === null ? "" : messages.at(formatClock(race.start))}
               {`, ${formatKilometres(race.distance_km)}`}
-              {race.climb_m === null ? "" : `, ${String(race.climb_m)} m of climbing`}
+              {race.climb_m === null ? "" : messages.climb(String(race.climb_m))}
             </li>
           ))}
         </ul>
       )}
       {isReadable && !section.has_a_race && (
-        <p className="m-0 text-sm text-muted-foreground">{NO_A_RACE}</p>
+        <p className="m-0 text-sm text-muted-foreground">{messages.noARace}</p>
       )}
       <Shortfalls reading={section} />
     </>
@@ -309,10 +326,15 @@ export function Goals({ section }: { readonly section: GoalsSection }) {
  *
  * @param days - The dates, `YYYY-MM-DD`.
  * @param formatDay - How the app's language writes a day.
+ * @param messages - The texts of the sections, in the app's language.
  * @returns The dates in words after a comma, empty when there are none.
  */
-function skipped(days: readonly string[], formatDay: Formats["formatDay"]): string {
-  return days.length === 0 ? "" : `, skipped on ${days.map((day) => formatDay(day)).join(", ")}`;
+function skipped(
+  days: readonly string[],
+  formatDay: Formats["formatDay"],
+  messages: SectionMessages,
+): string {
+  return days.length === 0 ? "" : messages.skippedOn(days.map((day) => formatDay(day)));
 }
 
 /**
@@ -339,24 +361,31 @@ export function Constraints({ section }: { readonly section: ConstraintsSection 
  * @returns The content.
  */
 function ConstraintsContent({ constraints }: { readonly constraints: AthleteConstraints }) {
+  const sportNames = useSportNames();
+  const messages = useMessages(SECTION_MESSAGES);
+  const formMessages = useMessages(FORM_MESSAGES);
+  const kindNames = useMessages(COMMITMENT_KIND_NAMES);
+  const intensityNames = useMessages(INTENSITY_NAMES);
+  const slotNames = useMessages(SLOT_NAMES);
+  const hillAccessNames = useMessages(HILL_ACCESS_NAMES);
   const { formatDay, formatMinutes, formatNumber, formatWeekdays } = useFormat();
   const { facilities, preferences } = constraints;
   const commitments = [
     ...constraints.weekly_commitments.map((commitment, index) => ({
       key: `weekly-${String(index)}-${commitment.name}`,
-      text: `${commitment.name}: ${SPORT_NAMES[commitment.sport]} ${COMMITMENT_KIND_NAMES[commitment.kind]}, every ${formatWeekdays(commitment.weekdays)}${schedule(commitment, formatMinutes)}${skipped(commitment.skipped_dates, formatDay)}`,
+      text: `${messages.weeklyCommitment(commitment.name, sportNames[commitment.sport], kindNames[commitment.kind], formatWeekdays(commitment.weekdays))}${schedule(commitment, formatMinutes, messages, intensityNames)}${skipped(commitment.skipped_dates, formatDay, messages)}`,
     })),
     ...constraints.dated_commitments.map((commitment) => ({
       key: `dated-${commitment.name}-${commitment.date}`,
-      text: `${commitment.name}: ${SPORT_NAMES[commitment.sport]} ${COMMITMENT_KIND_NAMES[commitment.kind]}, ${formatDay(commitment.date)}${schedule(commitment, formatMinutes)}`,
+      text: `${messages.datedCommitment(commitment.name, sportNames[commitment.sport], kindNames[commitment.kind], formatDay(commitment.date))}${schedule(commitment, formatMinutes, messages, intensityNames)}`,
     })),
   ];
   return (
     <div className="flex flex-col gap-3 text-sm">
       <div className="flex flex-col gap-1">
-        <h3 className="m-0 text-sm font-semibold">Commitments</h3>
+        <h3 className="m-0 text-sm font-semibold">{messages.commitments}</h3>
         {commitments.length === 0 ? (
-          <p className="m-0 text-muted-foreground">None.</p>
+          <p className="m-0 text-muted-foreground">{messages.none}</p>
         ) : (
           <ul className="m-0 flex list-none flex-col gap-1 p-0">
             {commitments.map((commitment) => (
@@ -366,13 +395,13 @@ function ConstraintsContent({ constraints }: { readonly constraints: AthleteCons
         )}
       </div>
       <div className="flex flex-col gap-1">
-        <h3 className="m-0 text-sm font-semibold">Availability</h3>
+        <h3 className="m-0 text-sm font-semibold">{messages.availability}</h3>
         <Fields
           fields={WEEK.map((day) => {
             const available = constraints.availability[day];
             const minutes =
-              available.minutes === null ? "not said" : formatMinutes(available.minutes);
-            const slots = available.slots.map((slot) => SLOT_NAMES[slot]).join(", ");
+              available.minutes === null ? formMessages.notSaid : formatMinutes(available.minutes);
+            const slots = available.slots.map((slot) => slotNames[slot]).join(", ");
             return {
               label: formatWeekdays([day]),
               value: slots === "" ? minutes : `${minutes}, ${slots}`,
@@ -381,13 +410,13 @@ function ConstraintsContent({ constraints }: { readonly constraints: AthleteCons
         />
       </div>
       <div className="flex flex-col gap-1">
-        <h3 className="m-0 text-sm font-semibold">Facilities and preferences</h3>
+        <h3 className="m-0 text-sm font-semibold">{messages.facilitiesAndPreferences}</h3>
         <Fields
           fields={[
-            { label: "Indoor trainer", value: yesNo(facilities.indoor_trainer) },
-            { label: "Treadmill", value: yesNo(facilities.treadmill) },
+            { label: messages.indoorTrainer, value: yesNo(facilities.indoor_trainer, messages) },
+            { label: messages.treadmill, value: yesNo(facilities.treadmill, messages) },
             {
-              label: "Pool",
+              label: messages.pool,
               value:
                 facilities.pool.weekdays.length === 0
                   ? null
@@ -398,25 +427,23 @@ function ConstraintsContent({ constraints }: { readonly constraints: AthleteCons
                     }`,
             },
             {
-              label: "Hills",
+              label: messages.hills,
               value:
-                facilities.hills.access === null
-                  ? null
-                  : HILL_ACCESS_NAMES[facilities.hills.access],
+                facilities.hills.access === null ? null : hillAccessNames[facilities.hills.access],
             },
             {
-              label: "Climb per hill session",
+              label: messages.climbPerHillSession,
               value: measure(facilities.hills.climb_m_per_session, "m", formatNumber),
             },
             {
-              label: "Long run on",
+              label: messages.longRunOn,
               value:
                 preferences.long_run_weekdays.length === 0
                   ? null
                   : formatWeekdays(preferences.long_run_weekdays),
             },
             {
-              label: "Rest on",
+              label: messages.restOn,
               value:
                 preferences.rest_weekdays.length === 0
                   ? null
@@ -437,21 +464,25 @@ function ConstraintsContent({ constraints }: { readonly constraints: AthleteCons
  * @param commitment.duration_minutes - Its length, `null` when not known.
  * @param commitment.intensity - Its intensity, `null` when not known.
  * @param formatMinutes - How the app's language writes a duration.
+ * @param messages - The texts of the sections, in the app's language.
+ * @param intensityNames - The name of each intensity, in the app's language.
  * @returns The details, each after a comma, or nothing.
  */
 function schedule(
   commitment: {
     readonly start: string | null;
     readonly duration_minutes: number | null;
-    readonly intensity: components["schemas"]["Intensity"] | null;
+    readonly intensity: Intensity | null;
   },
   formatMinutes: Formats["formatMinutes"],
+  messages: SectionMessages,
+  intensityNames: Readonly<Record<Intensity, string>>,
 ): string {
-  const start = commitment.start === null ? "" : ` at ${formatClock(commitment.start)}`;
+  const start = commitment.start === null ? "" : messages.at(formatClock(commitment.start));
   const length =
     commitment.duration_minutes === null ? "" : `, ${formatMinutes(commitment.duration_minutes)}`;
   const intensity =
-    commitment.intensity === null ? "" : `, ${INTENSITY_NAMES[commitment.intensity]}`;
+    commitment.intensity === null ? "" : `, ${intensityNames[commitment.intensity]}`;
   return `${start}${length}${intensity}`;
 }
 
@@ -459,11 +490,12 @@ function schedule(
  * Write whether the athlete has a facility.
  *
  * @param has - True, false, or `null` when not said.
+ * @param messages - The texts of the sections, in the app's language.
  * @returns "Yes", "No", or nothing when not said.
  */
-function yesNo(has: boolean | null): string | null {
+function yesNo(has: boolean | null, messages: SectionMessages): string | null {
   if (has === null) {
     return null;
   }
-  return has ? "Yes" : "No";
+  return has ? messages.yes : messages.no;
 }

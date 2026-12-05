@@ -11,7 +11,10 @@ import { describe, expect, it } from "vitest";
 import { App } from "../App";
 import { athleteConstraints, athleteProfile } from "../test/records";
 import { apiServer } from "../test/setup";
-import { LONG_RUN_AND_REST, SKIPPED_OFF_ITS_DAYS, TIME_WITHOUT_PARTS } from "./constraintsDraft";
+import { CONSTRAINTS_FORM_MESSAGES } from "./messages";
+
+/** How the form says each disagreement, in English. */
+const { longRunAndRest, skippedOffItsDays, timeWithoutParts } = CONSTRAINTS_FORM_MESSAGES.en;
 
 /**
  * Open the profile page, then the form of the Constraints and availability section.
@@ -132,7 +135,7 @@ describe("ConstraintsForm", () => {
     fireEvent.change(within(form).getByLabelText("Sunday (min)"), { target: { value: "0" } });
 
     expect(within(form).getByRole("button", { name: "Save" })).toBeDisabled();
-    expect(within(form).getByText(TIME_WITHOUT_PARTS)).toBeVisible();
+    expect(within(form).getByText(timeWithoutParts)).toBeVisible();
   });
 
   it("cannot save a day with minutes and no part of the day, and says why", async () => {
@@ -142,7 +145,7 @@ describe("ConstraintsForm", () => {
     fireEvent.change(within(form).getByLabelText("Saturday (min)"), { target: { value: "30" } });
 
     expect(within(form).getByRole("button", { name: "Save" })).toBeDisabled();
-    expect(within(form).getByText(TIME_WITHOUT_PARTS)).toBeVisible();
+    expect(within(form).getByText(timeWithoutParts)).toBeVisible();
   });
 
   it("cannot save a skipped date off the commitment's weekdays, and says why", async () => {
@@ -156,7 +159,7 @@ describe("ConstraintsForm", () => {
     });
 
     expect(within(form).getByRole("button", { name: "Save" })).toBeDisabled();
-    expect(within(form).getByText(SKIPPED_OFF_ITS_DAYS)).toBeVisible();
+    expect(within(form).getByText(skippedOffItsDays)).toBeVisible();
   });
 
   it("cannot save a day both for the long run and for rest, and says why", async () => {
@@ -167,7 +170,7 @@ describe("ConstraintsForm", () => {
     fireEvent.click(within(rest).getByLabelText("Sunday"));
 
     expect(within(form).getByRole("button", { name: "Save" })).toBeDisabled();
-    expect(within(form).getByText(LONG_RUN_AND_REST)).toBeVisible();
+    expect(within(form).getByText(longRunAndRest)).toBeVisible();
   });
 
   it("keeps the form open and says why the section is refused", async () => {

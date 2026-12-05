@@ -100,12 +100,12 @@ The back end returns typed records, built by the application layer, so the app f
 
 The app's own texts, dates and numbers are in French or English, French by default ([ADR 0029](../decisions/0029-the-app-in-french-or-english.md)).
 - **Built:**
-  - The choice in the header, kept in the browser and read when the app opens. The page's `lang` follows it.
+  - The choice in the header, kept in the browser and read when the app opens. The page's `lang` follows it (AC-1200, AC-1201, verified in a browser).
   - Dates and numbers written in the locale of the language, through one set of formats.
-  - The typed catalogues and the header's texts.
+  - The app's own texts of every screen, in typed catalogues: one place per feature folder (`daily/messages/`, `profile/messages.ts` with the names of the profile's values in `profile/labels.ts`, `chat/`, `components/`, `screens/`), the names of sports in `sports.ts`. A message with values is a function, tested in both languages.
+  - The app's own errors keep an English message for the console and are worded where they are shown, by their class, in the language of the app.
 - **Planned:**
-  - The texts of every screen, moved into one catalogue per feature folder.
-  - The sentences the API writes, turned into typed codes that the app words.
+  - The sentences the API writes, turned into typed codes that the app words. Until then they are shown in English, as are the problems the API answers with.
 
 The coach's words, written by the model, stay in French whatever the language.
 

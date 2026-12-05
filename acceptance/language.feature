@@ -5,7 +5,7 @@ Feature: The language of the app
   @AC-1200 @N-20 @NFR-U1 @poc @deterministic
   Scenario: The app opens in French by default
     Given the athlete never chose a language
-    When the athlete opens the app
+    When the athlete opens the app for the first time
     Then the texts of the daily view and the chat are in French
     And dates are written in French
 

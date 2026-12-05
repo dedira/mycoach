@@ -34,8 +34,10 @@ import { ProblemMessage } from "@/components/ProblemMessage";
 import { StillTrying } from "@/components/StillTrying";
 import { Button } from "@/components/ui/button";
 import { useFormat } from "@/format";
+import { useMessages } from "@/i18n/LanguageProvider";
 
 import { isoDay } from "./days";
+import { ACTIVITIES_MESSAGES } from "./messages/activities";
 
 type FetchReply = components["schemas"]["FetchReply"];
 
@@ -51,6 +53,7 @@ const retryLatest = retryWhilePassing(SLOW_JOB_POLL_MS);
  * @returns The button and its status.
  */
 export function FetchActivities() {
+  const messages = useMessages(ACTIVITIES_MESSAGES);
   const queryClient = useQueryClient();
   const [startedId, setStartedId] = useState<string | null>(null);
   const [since, setSince] = useState("");
@@ -167,7 +170,7 @@ export function FetchActivities() {
   }, [data, queryClient]);
   return (
     <div className="flex flex-wrap items-end gap-2">
-      {isRunning && <span className="text-xs text-muted-foreground">Fetching activities.</span>}
+      {isRunning && <span className="text-xs text-muted-foreground">{messages.fetching}</span>}
       {isStillTrying && <StillTrying />}
       {isPreviousShown && result !== null && <Fetched reply={result} />}
       {isPreviousShown && data?.failure != null && <ProblemMessage error={data.failure} />}
@@ -175,7 +178,7 @@ export function FetchActivities() {
       {hasStartFailed && <ProblemMessage error={start.error} />}
       {shownJobError !== null && <ProblemMessage error={shownJobError} />}
       <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
-        Fetch since
+        {messages.fetchSince}
         <input
           type="date"
           value={since}
@@ -189,7 +192,7 @@ export function FetchActivities() {
         />
       </label>
       <span id="fetch-since-hint" className="sr-only">
-        Leave empty to fetch the recent weeks.
+        {messages.fetchSinceHint}
       </span>
       <Button
         variant="outline"
@@ -199,7 +202,7 @@ export function FetchActivities() {
           start.mutate(since === "" ? {} : { body: { since } });
         }}
       >
-        Fetch activities
+        {messages.fetch}
       </Button>
     </div>
   );
@@ -214,15 +217,12 @@ export function FetchActivities() {
  */
 function Fetched({ reply }: { readonly reply: FetchReply }) {
   const { formatDay } = useFormat();
+  const messages = useMessages(ACTIVITIES_MESSAGES);
   const count = reply.activities.length;
   const setAside = Object.values(reply.issues).filter((found) => found.length > 0).length;
-  const activities = `${String(count)} activit${count === 1 ? "y" : "ies"}`;
-  const span = `from ${formatDay(reply.since)} to ${formatDay(reply.until)}`;
-  const aside = setAside === 0 ? "" : `, ${String(setAside)} set aside for impossible measurements`;
   return (
     <span className="text-xs text-muted-foreground">
-      Fetched {activities} {span}
-      {aside}.
+      {messages.fetched(count, formatDay(reply.since), formatDay(reply.until), setAside)}
     </span>
   );
 }

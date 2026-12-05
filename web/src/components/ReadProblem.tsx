@@ -2,6 +2,8 @@
  * What the athlete sees when a read of the API failed: why, when nothing could be read,
  * or that what is shown may be out of date, when an earlier read still shows.
  */
+import { useMessages } from "../i18n/LanguageProvider";
+import { COMPONENT_MESSAGES } from "./messages";
 import { ProblemMessage } from "./ProblemMessage";
 
 /** A read as the app follows it: what it holds and how its last attempt ended. */
@@ -24,6 +26,7 @@ interface Read {
  * @returns The message, or nothing when the read did not fail.
  */
 export function ReadProblem({ read }: { readonly read: Read }) {
+  const { stale } = useMessages(COMPONENT_MESSAGES);
   const isNothingRead = read.isError && read.data === undefined;
   if (isNothingRead) {
     return <ProblemMessage error={read.error} />;
@@ -31,7 +34,7 @@ export function ReadProblem({ read }: { readonly read: Read }) {
   if (read.isRefetchError) {
     return (
       <p role="status" className="m-0 text-xs text-high-ink">
-        Could not refresh: this may be out of date.
+        {stale}
       </p>
     );
   }

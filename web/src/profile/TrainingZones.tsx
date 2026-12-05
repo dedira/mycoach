@@ -4,39 +4,18 @@
  */
 import type { components } from "@/api/schema";
 import { type Formats, useFormat } from "@/format";
+import { useMessages } from "@/i18n/LanguageProvider";
 
-import { VALUE_NAMES } from "./labels";
+import { VALUE_NAMES, ZONE_NAMES, ZONE_SYSTEM_NAMES } from "./labels";
+import { ZONE_MESSAGES } from "./messages";
 
 type TrainingZonesSection = components["schemas"]["TrainingZonesSection"];
 type ZoneRange = components["schemas"]["ZoneRange"];
 type PaceRange = components["schemas"]["PaceRange"];
-type ZoneName = components["schemas"]["ZoneName"];
 type ZoneSystem = components["schemas"]["ZoneSystem"];
 
-/** The name of each zone. */
-const ZONE_NAMES: Readonly<Record<ZoneName, string>> = {
-  recovery: "Recovery",
-  endurance: "Endurance",
-  tempo: "Tempo",
-  threshold: "Threshold",
-  vo2max: "VO2max",
-  anaerobic: "Anaerobic",
-  sprint: "Sprint",
-};
-
-/** The name of each system of ranges, said when its references are missing. */
-const SYSTEM_NAMES: Readonly<Record<ZoneSystem, string>> = {
-  running_heart_rate: "Running heart rate ranges",
-  cycling_heart_rate: "Cycling heart rate ranges",
-  speed: "Speed and pace ranges",
-  power: "Power ranges",
-};
-
-/** Said in a cell of a zone the system gives no range. */
-const NO_RANGE = "none";
-
-/** Said in a cell of a system whose references are missing. */
-const MISSING = "missing";
+/** The texts of the zones table, in one language. */
+type ZoneMessages = (typeof ZONE_MESSAGES)["en"];
 
 /** Seconds in a minute, to write a pace. */
 const SECONDS_PER_MINUTE = 60;
@@ -50,6 +29,7 @@ const SPEED_DIGITS = 1;
  * @param range - The range, as the API gives it.
  * @param unit - Its unit.
  * @param formatNumber - How the app's language writes a number.
+ * @param messages - The texts of the zones table, in the app's language.
  * @param digits - Digits it is written with.
  * @returns The range, such as "140 to 158 bpm", "up to 9.0 km/h" or "above 276 W".
  */
@@ -57,14 +37,15 @@ function zoneRange(
   range: ZoneRange,
   unit: string,
   formatNumber: Formats["formatNumber"],
+  messages: ZoneMessages,
   digits = 0,
 ): string {
   const low = formatNumber(range.low, digits);
   if (range.high === null) {
-    return `above ${low} ${unit}`;
+    return messages.above(low, unit);
   }
   const high = formatNumber(range.high, digits);
-  return range.low === 0 ? `up to ${high} ${unit}` : `${low} to ${high} ${unit}`;
+  return range.low === 0 ? messages.upTo(high, unit) : messages.between(low, high, unit);
 }
 
 /**
@@ -83,18 +64,19 @@ function minutes(seconds: number): string {
  * Write a pace range per kilometre.
  *
  * @param pace - The range, as the API gives it.
+ * @param messages - The texts of the zones table, in the app's language.
  * @returns The range, such as "4:02 to 4:45 /km" or "slower than 6:42 /km".
  */
-function paceRange(pace: PaceRange): string {
+function paceRange(pace: PaceRange, messages: ZoneMessages): string {
   const fastest = pace.fastest_s_per_km;
   const slowest = pace.slowest_s_per_km;
   if (fastest === null) {
-    return slowest === null ? NO_RANGE : `faster than ${minutes(slowest)} /km`;
+    return slowest === null ? messages.noRange : messages.fasterThan(minutes(slowest));
   }
   if (slowest === null) {
-    return `slower than ${minutes(fastest)} /km`;
+    return messages.slowerThan(minutes(fastest));
   }
-  return `${minutes(fastest)} to ${minutes(slowest)} /km`;
+  return messages.paceBetween(minutes(fastest), minutes(slowest));
 }
 
 /**
@@ -106,6 +88,10 @@ function paceRange(pace: PaceRange): string {
  */
 export function TrainingZones({ section }: { readonly section: TrainingZonesSection }) {
   const { formatNumber } = useFormat();
+  const messages = useMessages(ZONE_MESSAGES);
+  const zoneNames = useMessages(ZONE_NAMES);
+  const systemNames = useMessages(ZONE_SYSTEM_NAMES);
+  const valueNames = useMessages(VALUE_NAMES);
   const missing = new Set(section.missing.map((m) => m.ranges));
   /**
    * Fill a cell of the table.
@@ -115,49 +101,57 @@ export function TrainingZones({ section }: { readonly section: TrainingZonesSect
    * @returns The range, or why there is none.
    */
   const cell = (system: ZoneSystem, text: string | null) =>
-    text ?? (missing.has(system) ? MISSING : NO_RANGE);
+    text ?? (missing.has(system) ? messages.missing : messages.noRange);
   return (
     <>
       <div className="overflow-x-auto">
-        <table aria-label="Training zones" className="w-full text-left text-sm">
+        <table aria-label={messages.table} className="w-full text-left text-sm">
           <thead className="text-muted-foreground">
             <tr>
-              <th className="pr-3 font-normal">Zone</th>
-              <th className="pr-3 font-normal">Heart rate, running</th>
-              <th className="pr-3 font-normal">Heart rate, cycling</th>
-              <th className="pr-3 font-normal">Speed</th>
-              <th className="pr-3 font-normal">Pace</th>
-              <th className="font-normal">Power</th>
+              <th className="pr-3 font-normal">{messages.zone}</th>
+              <th className="pr-3 font-normal">{messages.runningHeartRate}</th>
+              <th className="pr-3 font-normal">{messages.cyclingHeartRate}</th>
+              <th className="pr-3 font-normal">{messages.speed}</th>
+              <th className="pr-3 font-normal">{messages.pace}</th>
+              <th className="font-normal">{messages.power}</th>
             </tr>
           </thead>
           <tbody>
             {section.zones.map((zone) => (
               <tr key={zone.zone}>
                 <th scope="row" className="pr-3 font-medium">
-                  {`${String(zone.zone)} ${ZONE_NAMES[zone.name]}`}
+                  {`${String(zone.zone)} ${zoneNames[zone.name]}`}
                 </th>
                 <td className="pr-3">
                   {cell(
                     "running_heart_rate",
                     zone.running_heart_rate_bpm &&
-                      zoneRange(zone.running_heart_rate_bpm, "bpm", formatNumber),
+                      zoneRange(zone.running_heart_rate_bpm, "bpm", formatNumber, messages),
                   )}
                 </td>
                 <td className="pr-3">
                   {cell(
                     "cycling_heart_rate",
                     zone.cycling_heart_rate_bpm &&
-                      zoneRange(zone.cycling_heart_rate_bpm, "bpm", formatNumber),
+                      zoneRange(zone.cycling_heart_rate_bpm, "bpm", formatNumber, messages),
                   )}
                 </td>
                 <td className="pr-3">
                   {cell(
                     "speed",
-                    zone.speed_kmh && zoneRange(zone.speed_kmh, "km/h", formatNumber, SPEED_DIGITS),
+                    zone.speed_kmh &&
+                      zoneRange(zone.speed_kmh, "km/h", formatNumber, messages, SPEED_DIGITS),
                   )}
                 </td>
-                <td className="pr-3">{cell("speed", zone.pace && paceRange(zone.pace))}</td>
-                <td>{cell("power", zone.power_w && zoneRange(zone.power_w, "W", formatNumber))}</td>
+                <td className="pr-3">
+                  {cell("speed", zone.pace && paceRange(zone.pace, messages))}
+                </td>
+                <td>
+                  {cell(
+                    "power",
+                    zone.power_w && zoneRange(zone.power_w, "W", formatNumber, messages),
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -165,8 +159,8 @@ export function TrainingZones({ section }: { readonly section: TrainingZonesSect
       </div>
       {section.missing.map((m) => (
         <p key={m.ranges} className="m-0 text-sm">
-          <span className="font-medium">{`${SYSTEM_NAMES[m.ranges]} need: `}</span>
-          {`${m.needs.map((value) => VALUE_NAMES[value]).join(", ")}.`}
+          <span className="font-medium">{messages.systemNeeds(systemNames[m.ranges])}</span>
+          {`${m.needs.map((value) => valueNames[value]).join(", ")}.`}
         </p>
       ))}
     </>
