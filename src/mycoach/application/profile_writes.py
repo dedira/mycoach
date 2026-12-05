@@ -16,7 +16,7 @@ from mycoach.application.profile import athlete_profile
 from mycoach.application.settings import races_path, references_path, write_lock
 from mycoach.athlete_profile import AthleteProfile
 from mycoach.disk import replace_private
-from mycoach.errors import PastRaceError, ProfileFileUnreadableError
+from mycoach.errors import ErrorValues, PastRaceError, ProfileFileUnreadableError
 from mycoach.goals_edit import GoalsEdit, races_of
 from mycoach.profile_edits import MorphologyEdit, with_weight
 from mycoach.profile_reading import JsonObject
@@ -68,7 +68,8 @@ def save_goals(edit: GoalsEdit) -> AthleteProfile:
         before = edit.new_races_before(today, _recorded_races(path))
         if before:
             raise PastRaceError(
-                f"{', '.join(before)}: a race cannot be added or moved before today"
+                f"{', '.join(before)}: a race cannot be added or moved before today",
+                values=ErrorValues(names=tuple(before)),
             )
         replace_private(path, races_of(edit).model_dump_json(indent=JSON_INDENT) + "\n")
     return athlete_profile()
@@ -137,7 +138,8 @@ def unreadable_file_error(path: Path) -> ProfileFileUnreadableError:
         The error to raise.
     """
     return ProfileFileUnreadableError(
-        f"{path.name} cannot be read: fix the file before saving this section"
+        f"{path.name} cannot be read: fix the file before saving this section",
+        values=ErrorValues(names=(path.name,)),
     )
 
 

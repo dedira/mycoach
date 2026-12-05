@@ -67,6 +67,7 @@ describe("French formats", () => {
     expect(FRENCH.formatKilometres(10.25)).toBe("10,3 km");
     expect(FRENCH.formatWeekdays(["tuesday", "thursday"])).toBe("mardi, jeudi");
     expect(FRENCH.formatNumber(9, 1)).toBe("9,0");
+    expect(FRENCH.formatList(["genou", "cheville"])).toBe("genou et cheville");
     expect(FRENCH.formatNumber(1500, 0)).toBe("1500");
   });
 });

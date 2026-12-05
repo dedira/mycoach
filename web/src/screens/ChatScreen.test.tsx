@@ -3,6 +3,7 @@
  * records.
  */
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { problem } from "../test/problems";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
 
@@ -19,7 +20,7 @@ type MessageSent = components["schemas"]["MessageSent"];
 const MESSAGES = "/api/v1/messages";
 
 /** The answer when no message was ever sent. */
-const NEVER_SENT: Problem = { kind: "not_found", detail: "No message was sent yet." };
+const NEVER_SENT: Problem = problem("not_found", "job_unknown");
 
 /** Longest wait for a message processed after one poll. */
 const AFTER_A_POLL = { timeout: 3_000 };
@@ -169,7 +170,7 @@ describe("ChatScreen", () => {
       ),
       http.get(`${MESSAGES}/job-8`, () => {
         reads += 1;
-        return HttpResponse.json({ kind: "not_found", detail: "No such job." } satisfies Problem, {
+        return HttpResponse.json(problem("not_found", "job_unknown") satisfies Problem, {
           status: 404,
         });
       }),
@@ -177,7 +178,7 @@ describe("ChatScreen", () => {
 
     write("Bonjour");
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("No such job.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("No such request was made yet.");
     await new Promise((resolve) => setTimeout(resolve, LONGER_THAN_A_POLL_MS));
     expect(reads).toBe(1);
   });
@@ -291,7 +292,7 @@ describe("ChatScreen", () => {
   it("sends a message again under the same identifier, so it is never processed twice", async () => {
     openChat();
     const sent: MessageSent[] = [];
-    const busy: Problem = { kind: "busy", detail: "The coach is busy, try again." };
+    const busy: Problem = problem("busy", "busy");
     apiServer.use(
       http.post(MESSAGES, async ({ request }) => {
         sent.push((await request.json()) as MessageSent);
@@ -304,7 +305,9 @@ describe("ChatScreen", () => {
     );
 
     write("Séance annulée");
-    expect(await screen.findByRole("alert")).toHaveTextContent("The coach is busy, try again.");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The coach is busy writing: try again in a moment.",
+    );
     fireEvent.click(screen.getByRole("button", { name: "Send again" }));
 
     expect(await screen.findByText("Séance annulée")).toBeInTheDocument();
@@ -320,10 +323,7 @@ describe("ChatScreen", () => {
     apiServer.use(
       http.post(MESSAGES, async ({ request }) => {
         sent.push((await request.json()) as MessageSent);
-        return HttpResponse.json(
-          { kind: "busy", detail: "The coach is busy, try again." } satisfies Problem,
-          { status: 503 },
-        );
+        return HttpResponse.json(problem("busy", "busy") satisfies Problem, { status: 503 });
       }),
     );
 
@@ -348,7 +348,7 @@ describe("ChatScreen", () => {
         reads += 1;
         const isBusy = reads <= 3;
         return isBusy
-          ? HttpResponse.json({ kind: "busy", detail: "Busy." } satisfies Problem, { status: 503 })
+          ? HttpResponse.json(problem("busy", "busy") satisfies Problem, { status: 503 })
           : HttpResponse.json(
               messageJob({ job_id: "job-9", status: "succeeded", result: messageReply("Bonjour") }),
             );
@@ -368,10 +368,7 @@ describe("ChatScreen", () => {
     apiServer.use(
       http.post(MESSAGES, async ({ request }) => {
         sent.push((await request.json()) as MessageSent);
-        return HttpResponse.json(
-          { kind: "busy", detail: "The coach is busy, try again." } satisfies Problem,
-          { status: 503 },
-        );
+        return HttpResponse.json(problem("busy", "busy") satisfies Problem, { status: 503 });
       }),
     );
 
@@ -436,7 +433,7 @@ describe("ChatScreen", () => {
         const isKnown = reads === 1;
         return isKnown
           ? HttpResponse.json(messageJob({ job_id: "job-12", status: "running" }))
-          : HttpResponse.json({ kind: "not_found", detail: "No such job." } satisfies Problem, {
+          : HttpResponse.json(problem("not_found", "job_unknown") satisfies Problem, {
               status: 404,
             });
       }),
@@ -444,7 +441,9 @@ describe("ChatScreen", () => {
 
     write("Bonjour");
 
-    expect(await screen.findByText("No such job.", {}, AFTER_A_POLL)).toBeInTheDocument();
+    expect(
+      await screen.findByText("No such request was made yet.", {}, AFTER_A_POLL),
+    ).toBeInTheDocument();
     expect(screen.queryByText("The coach is reading your message.")).toBeNull();
     const readsWhenForgotten = reads;
     await new Promise((resolve) => setTimeout(resolve, LONGER_THAN_A_POLL_MS));
@@ -488,20 +487,18 @@ describe("ChatScreen", () => {
         sent.push((await request.json()) as MessageSent);
         const isFirst = sent.length === 1;
         return isFirst
-          ? HttpResponse.json(
-              {
-                kind: "conflict",
-                detail: "A job of another kind has this identifier.",
-              } satisfies Problem,
-              { status: 409 },
-            )
+          ? HttpResponse.json(problem("conflict", "job_identifier_taken") satisfies Problem, {
+              status: 409,
+            })
           : HttpResponse.json(messageJob({ job_id: "job-14" }), { status: 202 });
       }),
       http.get(`${MESSAGES}/job-14`, () => HttpResponse.json(messageJob({ job_id: "job-14" }))),
     );
 
     write("Bonjour");
-    expect(await screen.findByRole("alert")).toHaveTextContent("A job of another kind");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Another request already has this identifier.",
+    );
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
 
     expect(await screen.findByText("Bonjour")).toBeInTheDocument();
@@ -517,10 +514,9 @@ describe("ChatScreen", () => {
       ),
       http.get(`${MESSAGES}/job-15`, () => {
         reads += 1;
-        return HttpResponse.json(
-          { kind: "internal", detail: "The server failed: see its log." } satisfies Problem,
-          { status: 500 },
-        );
+        return HttpResponse.json(problem("internal", "internal") satisfies Problem, {
+          status: 500,
+        });
       }),
     );
 
@@ -554,7 +550,7 @@ describe("ChatScreen", () => {
         const isFirst = posts === 1;
         return isFirst
           ? HttpResponse.error()
-          : HttpResponse.json({ kind: "busy", detail: "Busy." } satisfies Problem, { status: 503 });
+          : HttpResponse.json(problem("busy", "busy") satisfies Problem, { status: 503 });
       }),
     );
 
@@ -564,7 +560,7 @@ describe("ChatScreen", () => {
     await waitFor(() => {
       expect(posts).toBe(2);
     });
-    await screen.findByText("Busy.");
+    await screen.findByText("The coach is busy writing: try again in a moment.");
     fireEvent.change(screen.getByLabelText("Message to the coach"), {
       target: { value: "Rode 45 min easy" },
     });
@@ -581,9 +577,12 @@ describe("ChatScreen", () => {
         const isFirst = sent.length === 1;
         return isFirst
           ? HttpResponse.error()
-          : HttpResponse.json({ kind: "invalid", detail: "Too long." } satisfies Problem, {
-              status: 422,
-            });
+          : HttpResponse.json(
+              problem("invalid", "request_invalid", {}, "Too long.") satisfies Problem,
+              {
+                status: 422,
+              },
+            );
       }),
     );
 
@@ -611,7 +610,7 @@ describe("ChatScreen", () => {
         }
         const isSecond = sent.length === 2;
         return isSecond
-          ? HttpResponse.json({ kind: "conflict", detail: "Taken." } satisfies Problem, {
+          ? HttpResponse.json(problem("conflict", "job_identifier_taken") satisfies Problem, {
               status: 409,
             })
           : HttpResponse.json(messageJob({ job_id: "job-16" }), { status: 202 });
@@ -622,7 +621,7 @@ describe("ChatScreen", () => {
     write("Rode 45 min");
     await screen.findByRole("alert");
     fireEvent.click(screen.getByRole("button", { name: "Send again" }));
-    await screen.findByText("Taken.");
+    await screen.findByText("Another request already has this identifier.");
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
 
     expect(await screen.findByText("Rode 45 min")).toBeInTheDocument();
@@ -663,10 +662,7 @@ describe("ChatScreen", () => {
           messageJob({
             job_id: "job-6",
             status: "failed",
-            failure: {
-              kind: "budget_spent",
-              detail: "This month's budget for the coach is spent.",
-            },
+            failure: problem("budget_spent", "model_budget_spent", { count: 1200, limit: 1000 }),
           }),
         ),
       ),
@@ -675,7 +671,7 @@ describe("ChatScreen", () => {
     write("Bonjour");
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "This month's budget for the coach is spent.",
+      "The monthly token budget is spent: 1200 of 1000 tokens.",
     );
   });
 });

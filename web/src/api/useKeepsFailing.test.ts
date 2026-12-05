@@ -2,16 +2,17 @@
  * Tests of when a read counts as failing again and again for a reason that may pass.
  */
 import { renderHook } from "@testing-library/react";
+import { problem } from "../test/problems";
 import { describe, expect, it } from "vitest";
 
 import type { Problem } from "./errors";
 import { FAILURES_BEFORE_HINT, useKeepsFailing } from "./useKeepsFailing";
 
 /** A failure that passes by itself. */
-const BUSY: Problem = { kind: "busy", detail: "The server is busy." };
+const BUSY: Problem = problem("busy", "busy");
 
 /** A failure that will not pass by itself. */
-const GONE: Problem = { kind: "not_found", detail: "No such job." };
+const GONE: Problem = problem("not_found", "job_unknown");
 
 /** A read as the hook takes it. */
 type Read = Parameters<typeof useKeepsFailing>[0];

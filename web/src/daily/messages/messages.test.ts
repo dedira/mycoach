@@ -234,6 +234,15 @@ describe("the week's texts", () => {
     expect(planningFr.restoreRefused("too much load")).toBe(
       "La version précédente enfreint désormais une règle, elle reste donc de côté : too much load.",
     );
+    expect(planningEn.ruleBroken("the rest days", "Long run", "Thursday 26 November")).toBe(
+      "the rest days for Long run on Thursday 26 November",
+    );
+    expect(planningFr.ruleBroken("les jours de repos", null, "jeudi 26 novembre")).toBe(
+      "les jours de repos le jeudi 26 novembre",
+    );
+    expect(planningEn.ruleBroken("the shape of the plan", null, null)).toBe(
+      "the shape of the plan",
+    );
   });
 });
 

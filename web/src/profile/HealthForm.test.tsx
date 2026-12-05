@@ -4,6 +4,7 @@
  * area without its history refused.
  */
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import { problem } from "../test/problems";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
@@ -88,7 +89,12 @@ describe("HealthForm", () => {
       http.get("/api/v1/profile", () => HttpResponse.json(athleteProfile())),
       http.put("/api/v1/profile/health", () =>
         HttpResponse.json(
-          { kind: "invalid", detail: "areas.0.last_episode: a last episode cannot be after today" },
+          problem(
+            "invalid",
+            "request_invalid",
+            {},
+            "areas.0.last_episode: a last episode cannot be after today",
+          ),
           { status: 422 },
         ),
       ),

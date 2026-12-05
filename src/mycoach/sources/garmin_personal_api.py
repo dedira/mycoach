@@ -16,10 +16,18 @@ from mycoach.errors import (
     ActivitySourceAuthError,
     ActivitySourceError,
     ActivitySourceRateLimitError,
+    ErrorValues,
+    SourceStep,
 )
 
 SOURCE_NAME = "garmin_connect"
 """Value of `Activity.source` for activities read by this adapter."""
+
+SOURCE_LABEL = "Garmin"
+"""How the athlete names this activity source."""
+
+NAMED = ErrorValues(source=SOURCE_LABEL)
+"""What an error of this source names when it failed at no step of a fetch."""
 
 BASE_URL = "https://personal.connectapi.garmin.com"
 """Personal API host for accounts outside China."""
@@ -153,13 +161,13 @@ def parse_activity(raw: dict[str, Any]) -> Activity:
             a wrong type.
     """
     if not isinstance(raw, dict):
-        raise ActivitySourceError("A Garmin activity payload is not a JSON object")
+        raise ActivitySourceError("A Garmin activity payload is not a JSON object", values=NAMED)
     try:
         return GarminActivityPayload.model_validate(raw).to_activity()
     except ValidationError as error:
         activity_id = raw.get("activityId", "unknown")
         raise ActivitySourceError(
-            f"Garmin activity {activity_id} has an unexpected shape: {error}"
+            f"Garmin activity {activity_id} has an unexpected shape: {error}", values=NAMED
         ) from error
 
 
@@ -211,6 +219,7 @@ class GarminPersonalApiSource:
             ActivitySourceError: Garmin could not be reached or answered with an error.
         """
         response = self._send(
+            SourceStep.KEY_EXCHANGE,
             "token exchange",
             "POST",
             TOKEN_PATH,
@@ -234,6 +243,7 @@ class GarminPersonalApiSource:
         activities: list[dict[str, Any]] = []
         while True:
             page = self._get_json(
+                SourceStep.ACTIVITY_SEARCH,
                 "activity search",
                 ACTIVITY_SEARCH_PATH,
                 params={
@@ -245,7 +255,10 @@ class GarminPersonalApiSource:
                 },
             )
             if not isinstance(page, list):
-                raise ActivitySourceError("Garmin activity search did not return a list")
+                raise ActivitySourceError(
+                    "Garmin activity search did not return a list",
+                    values=_at(SourceStep.ACTIVITY_SEARCH),
+                )
             activities.extend(page)
             if len(page) < PAGE_SIZE:
                 return activities
@@ -263,6 +276,7 @@ class GarminPersonalApiSource:
             ActivitySourceError: Not connected, or Garmin failed to answer.
         """
         response = self._send(
+            SourceStep.ACTIVITY_DOWNLOAD,
             f"download of activity {source_id}",
             "GET",
             ACTIVITY_FILE_PATH.format(activity_id=source_id),
@@ -270,10 +284,13 @@ class GarminPersonalApiSource:
         )
         return response.content
 
-    def _get_json(self, operation: str, path: str, params: dict[str, str | int]) -> Any:
+    def _get_json(
+        self, step: SourceStep, operation: str, path: str, params: dict[str, str | int]
+    ) -> Any:
         """Send an authenticated GET and decode its JSON body.
 
         Args:
+            step: The step of the fetch the call makes.
             operation: Short description of the call, for error messages.
             path: Endpoint path.
             params: Query parameters.
@@ -285,12 +302,19 @@ class GarminPersonalApiSource:
             ActivitySourceError: The call failed or the body is not JSON.
         """
         response = self._send(
-            operation, "GET", path, headers=self._bearer_headers("application/json"), params=params
+            step,
+            operation,
+            "GET",
+            path,
+            headers=self._bearer_headers("application/json"),
+            params=params,
         )
         try:
             return response.json()
         except ValueError as error:
-            raise ActivitySourceError(f"Garmin {operation} returned invalid JSON") from error
+            raise ActivitySourceError(
+                f"Garmin {operation} returned invalid JSON", values=_at(step)
+            ) from error
 
     def _bearer_headers(self, accept: str) -> dict[str, str]:
         """Build the headers of an authenticated request.
@@ -305,11 +329,14 @@ class GarminPersonalApiSource:
             ActivitySourceError: `connect` was not called successfully.
         """
         if self._bearer_token is None:
-            raise ActivitySourceError("Garmin Personal API source used before connect()")
+            raise ActivitySourceError(
+                "Garmin Personal API source used before connect()", values=NAMED
+            )
         return {"Accept": accept, "Authorization": f"Bearer {self._bearer_token}"}
 
     def _send(
         self,
+        step: SourceStep,
         operation: str,
         method: str,
         path: str,
@@ -319,6 +346,7 @@ class GarminPersonalApiSource:
         """Send one request and turn failures into domain errors.
 
         Args:
+            step: The step of the fetch the call makes.
             operation: Short description of the call, for error messages.
             method: HTTP method.
             path: Endpoint path.
@@ -336,14 +364,29 @@ class GarminPersonalApiSource:
         try:
             response = self._http.request(method, path, headers=headers, params=params)
         except httpx.HTTPError as error:
-            raise ActivitySourceError(f"Garmin {operation} failed: {error}") from error
+            raise ActivitySourceError(
+                f"Garmin {operation} failed: {error}", values=_at(step)
+            ) from error
         if response.is_success:
             return response
         message = f"Garmin {operation} failed with HTTP {response.status_code}"
         if response.status_code in (HTTP_UNAUTHORIZED, HTTP_FORBIDDEN):
             raise ActivitySourceAuthError(
-                f"{message}: check that the personal API key exists and has not expired"
+                f"{message}: check that the personal API key exists and has not expired",
+                values=_at(step),
             )
         if response.status_code == HTTP_TOO_MANY_REQUESTS:
-            raise ActivitySourceRateLimitError(f"{message}: retry later")
-        raise ActivitySourceError(message)
+            raise ActivitySourceRateLimitError(f"{message}: retry later", values=_at(step))
+        raise ActivitySourceError(message, values=_at(step))
+
+
+def _at(step: SourceStep) -> ErrorValues:
+    """Name this source and the step of the fetch an error was met at.
+
+    Args:
+        step: The step.
+
+    Returns:
+        What the error names.
+    """
+    return ErrorValues(source=SOURCE_LABEL, step=step)

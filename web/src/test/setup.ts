@@ -4,6 +4,7 @@
  * tests assert behaviour and not language.
  */
 import "@testing-library/jest-dom/vitest";
+import { problem } from "../test/problems";
 import { cleanup } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
@@ -26,16 +27,13 @@ import {
 export const TEST_NOW = new Date(2026, 11, 4, 12);
 
 /** The answer when no message was ever sent. */
-const NEVER_SENT = { kind: "not_found", detail: "No message was sent yet." };
+const NEVER_SENT = problem("not_found", "job_unknown");
 
 /** The answer when the week was never planned again. */
-export const NEVER_REPLANNED = {
-  kind: "not_found",
-  detail: "No week replan job was asked for yet.",
-};
+export const NEVER_REPLANNED = problem("not_found", "job_unknown");
 
 /** The answer when no fetch was ever asked for. */
-const NEVER_FETCHED = { kind: "not_found", detail: "No fetch was asked for yet." };
+const NEVER_FETCHED = problem("not_found", "job_unknown");
 
 /**
  * The simulated API server. Every read of the daily view answers with an empty record

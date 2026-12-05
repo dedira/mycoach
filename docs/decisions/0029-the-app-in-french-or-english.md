@@ -8,7 +8,7 @@
 > **TL;DR**
 > - The app shows its own texts, dates and numbers in French or English, French by default. A switch in the header changes it, and the browser keeps the choice.
 > - Each feature of the web app holds one typed catalogue per language. A key missing in one language fails the type check.
-> - The API no longer writes sentences for the app: it gives typed codes with their figures, and the app words them in each language. The coach's words, written by the model, stay in French.
+> - The API no longer writes sentences for the app: it gives typed codes with the values the athlete needs, and the app words them in each language. The coach's words, written by the model, stay in French.
 
 ## Context
 
@@ -38,7 +38,9 @@ The athlete chose on 2026-12-05:
 - **The switch.** A choice in the header, Français or English. It is kept in the browser's local storage and read when the app opens.
 - **Catalogues.** Each feature folder of `web/src` holds a catalogue with an `en` and an `fr` record of the same keys, typed so that the French record must have every key of the English one, each of a compatible type. A message is either a text or a function of typed values, for figures and plurals. Components read their catalogue through a hook that gives the record of the current language.
 - **Dates and numbers.** Formatted with `Intl` in the locale of the language, through a hook. Nothing in the app keeps a fixed locale.
-- **API sentences.** Each one becomes a typed code with its values in the contract, for example a guardrail finding's check and its figures, worded by the app in both languages. The daily view and the chat come first. What is left gets its own issue, and keeps its English sentence until then.
+- **API sentences.** Each one becomes a typed code in the contract, worded by the app in both languages. The daily view and the chat come first. What is left gets its own issue, and keeps its English sentence until then.
+  - An error answers its `code` with only the values useful to the athlete: the activity source and the step it failed at, the days, the names concerned, a count and its limit. Technical details stay in the server log. A request the server cannot read keeps its English detail, which names the field.
+  - A version of the week refused at restore is worded by each rule it breaks, with the session and the day concerned, without the figures (decided by the athlete on 2026-12-05).
 - **Tests.**
   - The web tests and the browser scenarios run in English, set before the app opens, so that they assert behaviour and not language.
   - The scenarios of this record open the app with no choice, to check the default.

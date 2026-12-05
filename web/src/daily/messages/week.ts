@@ -7,11 +7,44 @@ import { catalogue } from "@/i18n/catalogue";
 
 type PlanAuthor = components["schemas"]["PlanAuthor"];
 type EnergySystem = components["schemas"]["WeekGoal"]["energy_system"];
+type Check = components["schemas"]["Check"];
 
 /** Who made a version, as the strip says it, in each language. */
 export const AUTHOR_NAMES = catalogue<Readonly<Record<PlanAuthor, string>>>(
   { coach: "the coach", athlete: "you" },
   { coach: "le coach", athlete: "vous" },
+);
+
+/** The name of each rule a version of the week can break, in each language. */
+export const CHECK_NAMES = catalogue<Readonly<Record<Check, string>>>(
+  {
+    "constraints/commitments": "your fixed commitments",
+    "constraints/availability": "the time you have to train",
+    "constraints/sports": "the sports you practise",
+    "rules/hard-session-cap": "the cap on hard sessions",
+    "rules/water-polo-match-recovery": "the recovery after a water-polo match",
+    "rules/running-session-spike": "the cap on a run longer than usual",
+    "rules/weekly-running-volume": "the cap on the weekly running volume",
+    "rules/rest-days": "the rest days",
+    "rules/injury-prevention-strength": "the strength work that prevents injuries",
+    "rules/conservative-mode": "the care of a painful area",
+    "rules/week-axis-sessions": "the sessions the week's goal asks for",
+    "plan/shape": "the shape of the plan",
+  },
+  {
+    "constraints/commitments": "vos engagements fixes",
+    "constraints/availability": "le temps dont vous disposez pour vous entraîner",
+    "constraints/sports": "les sports que vous pratiquez",
+    "rules/hard-session-cap": "le plafond de séances intenses",
+    "rules/water-polo-match-recovery": "la récupération après un match de water-polo",
+    "rules/running-session-spike": "la limite d'une sortie de course plus longue que d'habitude",
+    "rules/weekly-running-volume": "la limite du volume de course de la semaine",
+    "rules/rest-days": "les jours de repos",
+    "rules/injury-prevention-strength": "le renforcement qui prévient les blessures",
+    "rules/conservative-mode": "la prudence pour une zone douloureuse",
+    "rules/week-axis-sessions": "les séances que demande l'objectif de la semaine",
+    "plan/shape": "la forme du plan",
+  },
 );
 
 /** The athlete's word for each energy system a week can be built around, in each language. */
@@ -131,11 +164,21 @@ export const PLANNING_MESSAGES = catalogue(
      */
     restored: (version: number) => `Version ${String(version)} is the plan again.`,
     /**
-     * @param reasons - The rules broken, in the API's words.
+     * @param rules - The rules broken, each where it is broken.
      * @returns The text.
      */
-    restoreRefused: (reasons: string) =>
-      `The previous version breaks a rule now, so it stays aside: ${reasons}.`,
+    restoreRefused: (rules: string) =>
+      `The previous version breaks a rule now, so it stays aside: ${rules}.`,
+    /**
+     * @param rule - The rule broken, named.
+     * @param subject - The session or commitment concerned, `null` for the day or week.
+     * @param day - The day concerned, in words, `null` for the week.
+     * @returns The rule broken, where it is broken.
+     */
+    ruleBroken: (rule: string, subject: string | null, day: string | null) =>
+      [rule, subject === null ? null : `for ${subject}`, day === null ? null : `on ${day}`]
+        .filter((part) => part !== null)
+        .join(" "),
     restorePrevious: "Restore previous version",
   },
   {
@@ -156,11 +199,21 @@ export const PLANNING_MESSAGES = catalogue(
      */
     restored: (version: number) => `La version ${String(version)} est de nouveau le plan.`,
     /**
-     * @param reasons - The rules broken, in the API's words.
+     * @param rules - The rules broken, each where it is broken.
      * @returns The text.
      */
-    restoreRefused: (reasons: string) =>
-      `La version précédente enfreint désormais une règle, elle reste donc de côté : ${reasons}.`,
+    restoreRefused: (rules: string) =>
+      `La version précédente enfreint désormais une règle, elle reste donc de côté : ${rules}.`,
+    /**
+     * @param rule - The rule broken, named.
+     * @param subject - The session or commitment concerned, `null` for the day or week.
+     * @param day - The day concerned, in words, `null` for the week.
+     * @returns The rule broken, where it is broken.
+     */
+    ruleBroken: (rule: string, subject: string | null, day: string | null) =>
+      [rule, subject === null ? null : `pour ${subject}`, day === null ? null : `le ${day}`]
+        .filter((part) => part !== null)
+        .join(" "),
     restorePrevious: "Restaurer la version précédente",
   },
 );

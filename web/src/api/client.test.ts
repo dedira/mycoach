@@ -3,6 +3,7 @@
  * records.
  */
 import { http, HttpResponse } from "msw";
+import { problem } from "../test/problems";
 import { describe, expect, it } from "vitest";
 
 import { apiServer } from "../test/setup";
@@ -24,17 +25,14 @@ describe("createApiClient", () => {
   });
 
   it("gives an error answer as the contract's problem record", async () => {
-    const problem: components["schemas"]["Problem"] = {
-      kind: "internal",
-      detail: "The server failed: see its log.",
-    };
+    const failed: components["schemas"]["Problem"] = problem("internal", "internal");
     apiServer.use(
-      http.get(`${ORIGIN}/api/v1/facts`, () => HttpResponse.json(problem, { status: 500 })),
+      http.get(`${ORIGIN}/api/v1/facts`, () => HttpResponse.json(failed, { status: 500 })),
     );
 
     const { data, error } = await createApiClient(ORIGIN).GET("/api/v1/facts");
 
     expect(data).toBeUndefined();
-    expect(error).toEqual(problem);
+    expect(error).toEqual(failed);
   });
 });

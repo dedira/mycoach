@@ -13,7 +13,7 @@ import { createAppQueryClient, shouldRetry } from "./queryClient";
  * @returns The problem.
  */
 function problem(kind: Problem["kind"]): Problem {
-  return { kind, detail: "detail" };
+  return { kind, code: "busy", detail: "detail", values: { names: [] } };
 }
 
 describe("shouldRetry", () => {

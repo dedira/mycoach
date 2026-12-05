@@ -3,6 +3,7 @@
  * version, against a simulated API answering with the contract's records.
  */
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { problem, wordsOf } from "../test/problems";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
@@ -88,19 +89,20 @@ describe("RestorePrevious", () => {
   });
 
   it("says why the previous version stays aside when it breaks a rule now", async () => {
-    const reason = "90 min planned for 60 min available";
+    const subject = "<b>Long run</b>";
     apiServer.use(
       http.get("/api/v1/weeks/:week", () => HttpResponse.json(weekAtVersion(2, "coach"))),
-      http.post("/api/v1/weeks/current/restore", () =>
-        HttpResponse.json(restoredWeek(["<b>" + reason + "</b>"])),
-      ),
+      http.post("/api/v1/weeks/current/restore", () => HttpResponse.json(restoredWeek([subject]))),
     );
 
     openDaily();
     fireEvent.click(await screen.findByRole("button", { name: RESTORE }));
 
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent(`<b>${reason}</b>`);
+    expect(alert).toHaveTextContent(
+      `the time you have to train for ${subject} on Thursday 26 November`,
+    );
+    expect(alert).not.toHaveTextContent("60 min");
     expect(alert.querySelector("b")).toBeNull();
     await waitFor(() => {
       expect(screen.getByText("Version 2, by the coach")).toBeInTheDocument();
@@ -108,10 +110,7 @@ describe("RestorePrevious", () => {
   });
 
   it("says why a restore is refused when the plan changed meanwhile", async () => {
-    const changed = {
-      kind: "conflict",
-      detail: "version 2 is no longer the plan, version 3 is: read the week again",
-    };
+    const changed = problem("conflict", "version_changed");
     apiServer.use(
       http.get("/api/v1/weeks/:week", () => HttpResponse.json(weekAtVersion(2, "coach"))),
       http.post("/api/v1/weeks/current/restore", () => HttpResponse.json(changed, { status: 409 })),
@@ -120,6 +119,6 @@ describe("RestorePrevious", () => {
     openDaily();
     fireEvent.click(await screen.findByRole("button", { name: RESTORE }));
 
-    expect(await screen.findByText(changed.detail)).toBeInTheDocument();
+    expect(await screen.findByText(wordsOf(changed))).toBeInTheDocument();
   });
 });

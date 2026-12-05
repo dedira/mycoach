@@ -84,6 +84,8 @@ export interface Formats {
   readonly formatKilometres: (kilometres: number) => string;
   /** Write weekdays the API names, such as "tuesday", in words, separated by commas. */
   readonly formatWeekdays: (weekdays: readonly Weekday[]) => string;
+  /** Write names as one list, such as "knee and ankle". */
+  readonly formatList: (names: readonly string[]) => string;
   /** Write a date in long, without its year, such as "Thursday 26 November". */
   readonly formatLongDate: (date: Date) => string;
   /** Write a day the API gives by its weekday in short and its date, such as "Thu 26". */
@@ -125,6 +127,7 @@ function buildFormats(language: Language): Formats {
   const dayMonth = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" });
   const axisValue = new Intl.NumberFormat(locale, { maximumFractionDigits: 1, useGrouping: false });
   const weekdayName = new Intl.DateTimeFormat(locale, { weekday: "long" });
+  const list = new Intl.ListFormat(locale, { type: "conjunction" });
   const weekdayNames = Object.fromEntries(
     WEEKDAYS.map((weekday, offset) => [
       weekday,
@@ -164,6 +167,11 @@ function buildFormats(language: Language): Formats {
      * @returns The weekdays in words.
      */
     formatWeekdays: (weekdays) => weekdays.map((weekday) => weekdayNames[weekday]).join(", "),
+    /**
+     * @param names - The names.
+     * @returns The names as one list.
+     */
+    formatList: (names) => list.format(names),
     /**
      * @param date - The date.
      * @returns The date in words.

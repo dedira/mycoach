@@ -3,6 +3,7 @@
  * simulated API answering with the contract's records.
  */
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { problem, wordsOf } from "../test/problems";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
 
@@ -87,10 +88,7 @@ describe("ActivityRemoval", () => {
   });
 
   it("says why an activity could not be removed, and keeps it listed", async () => {
-    const gone: Problem = {
-      kind: "not_found",
-      detail: "no recorded activity has the identifier 1",
-    };
+    const gone: Problem = problem("not_found", "activity_unknown");
     apiServer.use(
       http.get("/api/v1/activities", () => HttpResponse.json(activityPage([listedActivity()]))),
       http.post("/api/v1/activities/1/removal", () => HttpResponse.json(gone, { status: 404 })),
@@ -99,7 +97,7 @@ describe("ActivityRemoval", () => {
     openDaily();
     fireEvent.click(await screen.findByRole("button", { name: REMOVE }));
 
-    expect(await screen.findByText(gone.detail)).toBeInTheDocument();
+    expect(await screen.findByText(wordsOf(gone))).toBeInTheDocument();
     expect(screen.getByRole("button", { name: REMOVE })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
   });

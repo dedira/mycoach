@@ -12,7 +12,7 @@ from mycoach.application.settings import health_path, write_lock
 from mycoach.athlete_health import AthleteHealth, HealthEdit, health_of
 from mycoach.athlete_profile import AthleteProfile
 from mycoach.disk import replace_private
-from mycoach.errors import FutureDayError
+from mycoach.errors import ErrorValues, FutureDayError
 
 
 def save_health(edit: HealthEdit) -> AthleteProfile:
@@ -32,7 +32,10 @@ def save_health(edit: HealthEdit) -> AthleteProfile:
     """
     future = edit.episodes_after(dt.datetime.now().astimezone().date())
     if future:
-        raise FutureDayError(f"{', '.join(future)}: a last episode cannot be after today")
+        raise FutureDayError(
+            f"{', '.join(future)}: a last episode cannot be after today",
+            values=ErrorValues(names=tuple(future)),
+        )
     with write_lock().held():
         path = health_path()
         check_readable(path, AthleteHealth)

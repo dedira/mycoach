@@ -3,6 +3,7 @@
  * with the contract's records.
  */
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { problem, wordsOf } from "../test/problems";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
@@ -25,19 +26,16 @@ const FETCHED = {
 const ATTEMPTS_OF_ONE_READ = 3;
 
 /** What a start answers when the server is busy: it is not asked again by itself. */
-const BUSY_START: Problem = { kind: "busy", detail: "The server is busy." };
+const BUSY_START: Problem = problem("busy", "busy");
 
 /** What a fetch of one activity brought. */
 const FETCHED_ONE = { ...FETCHED, activities: [fetchedActivity()], issues: { "1": [] } };
 
 /** What a start answers when other days are being fetched. */
-const CLASH: Problem = {
-  kind: "conflict",
-  detail: "Other days are being fetched; ask again once that fetch ends.",
-};
+const CLASH: Problem = problem("conflict", "job_pending");
 
 /** What the last fetch answers when none was ever asked for. */
-const NEVER_FETCHED: Problem = { kind: "not_found", detail: "No fetch was asked for yet." };
+const NEVER_FETCHED: Problem = problem("not_found", "job_unknown");
 
 /**
  * Open the app on the daily view.
@@ -148,10 +146,10 @@ describe("FetchActivities", () => {
   });
 
   it("says why a fetch failed, in the API's words", async () => {
-    const failure: Problem = {
-      kind: "upstream",
-      detail: "The activity platform refused the personal key while listing activities.",
-    };
+    const failure: Problem = problem("upstream", "source_key_refused", {
+      source: "Garmin",
+      step: "activity_search",
+    });
     apiServer.use(
       http.post("/api/v1/fetches", () => HttpResponse.json(fetchJob(), { status: 202 })),
       http.get("/api/v1/fetches/f-1", () =>
@@ -162,7 +160,7 @@ describe("FetchActivities", () => {
     openDaily();
     fireEvent.click(await fetchButton());
 
-    expect(await screen.findByText(failure.detail)).toBeInTheDocument();
+    expect(await screen.findByText(wordsOf(failure))).toBeInTheDocument();
     expect(await fetchButton()).toBeEnabled();
   });
 
@@ -212,7 +210,7 @@ describe("FetchActivities", () => {
   });
 
   it("follows a fetch found running once the last fetch can be read again", async () => {
-    const busy: Problem = { kind: "busy", detail: "The server is busy." };
+    const busy: Problem = problem("busy", "busy");
     let latestReads = 0;
     apiServer.use(
       http.get("/api/v1/fetches/latest", () => {
@@ -229,7 +227,7 @@ describe("FetchActivities", () => {
 
     expect(await screen.findByText("Fetching activities.", {}, AFTER_ONE_POLL)).toBeInTheDocument();
     expect(latestReads).toBeGreaterThan(ATTEMPTS_OF_ONE_READ);
-    expect(screen.queryByText(busy.detail)).toBeNull();
+    expect(screen.queryByText(wordsOf(busy))).toBeNull();
     expect(await fetchButton()).toBeDisabled();
   });
 
@@ -252,29 +250,29 @@ describe("FetchActivities", () => {
   });
 
   it("shows only why a new fetch could not start once the last one could not be read", async () => {
-    const broken: Problem = { kind: "internal", detail: "The server failed." };
+    const broken: Problem = problem("internal", "internal");
     apiServer.use(
       http.get("/api/v1/fetches/latest", () => HttpResponse.json(broken, { status: 500 })),
       http.post("/api/v1/fetches", () => HttpResponse.json(BUSY_START, { status: 503 })),
     );
 
     openDaily();
-    expect(await screen.findByText(broken.detail)).toBeInTheDocument();
+    expect(await screen.findByText(wordsOf(broken))).toBeInTheDocument();
     fireEvent.click(await fetchButton());
 
-    expect(await screen.findByText(BUSY_START.detail)).toBeInTheDocument();
-    expect(screen.queryByText(broken.detail)).toBeNull();
+    expect(await screen.findByText(wordsOf(BUSY_START))).toBeInTheDocument();
+    expect(screen.queryByText(wordsOf(broken))).toBeNull();
   });
 
   it("says why the last fetch cannot be read when it will not pass by itself", async () => {
-    const broken: Problem = { kind: "internal", detail: "The server failed." };
+    const broken: Problem = problem("internal", "internal");
     apiServer.use(
       http.get("/api/v1/fetches/latest", () => HttpResponse.json(broken, { status: 500 })),
     );
 
     openDaily();
 
-    expect(await screen.findByText(broken.detail)).toBeInTheDocument();
+    expect(await screen.findByText(wordsOf(broken))).toBeInTheDocument();
     expect(await fetchButton()).toBeEnabled();
   });
 
@@ -297,7 +295,7 @@ describe("FetchActivities", () => {
     expect(await screen.findByText(/Fetched 2 activities/)).toBeInTheDocument();
     fireEvent.click(await fetchButton());
 
-    expect(await screen.findByText(BUSY_START.detail)).toBeInTheDocument();
+    expect(await screen.findByText(wordsOf(BUSY_START))).toBeInTheDocument();
     expect(started).toBe(1);
     expect(screen.queryByText(/Fetched 2 activities/)).toBeNull();
   });
@@ -339,7 +337,7 @@ describe("FetchActivities", () => {
     fireEvent.click(button);
 
     expect(await screen.findByText("Fetching activities.")).toBeInTheDocument();
-    expect(screen.queryByText(CLASH.detail)).toBeNull();
+    expect(screen.queryByText(wordsOf(CLASH))).toBeNull();
     expect(await screen.findByText(/Fetched 2 activities/, {}, AFTER_ONE_POLL)).toBeInTheDocument();
     await waitFor(() => {
       expect(activityReads).toBeGreaterThan(1);
@@ -387,7 +385,7 @@ describe("FetchActivities", () => {
 
     expect(await screen.findByText("Fetching activities.")).toBeInTheDocument();
     expect(screen.queryByText(/Fetched 2 activities/)).toBeNull();
-    expect(screen.queryByText(CLASH.detail)).toBeNull();
+    expect(screen.queryByText(wordsOf(CLASH))).toBeNull();
     expect(await fetchButton()).toBeDisabled();
     expect(await screen.findByText(/Fetched 1 activity/, {}, AFTER_ONE_POLL)).toBeInTheDocument();
   });
@@ -421,14 +419,14 @@ describe("FetchActivities", () => {
     fireEvent.click(button);
 
     expect(await screen.findByText(/Fetched 2 activities/)).toBeInTheDocument();
-    expect(screen.queryByText(CLASH.detail)).toBeNull();
+    expect(screen.queryByText(wordsOf(CLASH))).toBeNull();
     await waitFor(() => {
       expect(activityReads).toBeGreaterThan(1);
     });
   });
 
   it("says why a new fetch clashed when no running fetch can be found", async () => {
-    const broken: Problem = { kind: "internal", detail: "The server failed." };
+    const broken: Problem = problem("internal", "internal");
     let latestReads = 0;
     apiServer.use(
       http.get("/api/v1/fetches/latest", () => {
@@ -444,12 +442,12 @@ describe("FetchActivities", () => {
     openDaily();
     fireEvent.click(await fetchButton());
 
-    expect(await screen.findByText(CLASH.detail)).toBeInTheDocument();
+    expect(await screen.findByText(wordsOf(CLASH))).toBeInTheDocument();
     expect(await fetchButton()).toBeEnabled();
   });
 
   it("still says the fetch runs while its job cannot be read for a passing reason", async () => {
-    const away: Problem = { kind: "unavailable", detail: "A service is away." };
+    const away: Problem = problem("unavailable", "model_unavailable");
     let reads = 0;
     apiServer.use(
       http.post("/api/v1/fetches", () => HttpResponse.json(fetchJob(), { status: 202 })),
@@ -468,12 +466,12 @@ describe("FetchActivities", () => {
     });
     expect(screen.getByText("Fetching activities.")).toBeInTheDocument();
     expect(screen.queryByText(STILL_TRYING)).toBeNull();
-    expect(screen.queryByText(away.detail)).toBeNull();
+    expect(screen.queryByText(wordsOf(away))).toBeNull();
     expect(await fetchButton()).toBeDisabled();
   });
 
   it("says a fetch found running is fetched, then that it cannot be reached, while its job fails", async () => {
-    const away: Problem = { kind: "unavailable", detail: "A service is away." };
+    const away: Problem = problem("unavailable", "model_unavailable");
     apiServer.use(
       http.get("/api/v1/fetches/latest", () => HttpResponse.json(fetchJob({ status: "running" }))),
       http.get("/api/v1/fetches/f-1", () => HttpResponse.json(away, { status: 503 })),
@@ -487,7 +485,7 @@ describe("FetchActivities", () => {
   });
 
   it("says the coach cannot be reached once the fetch keeps failing for a passing reason", async () => {
-    const away: Problem = { kind: "unavailable", detail: "A service is away." };
+    const away: Problem = problem("unavailable", "model_unavailable");
     apiServer.use(
       http.post("/api/v1/fetches", () => HttpResponse.json(fetchJob(), { status: 202 })),
       http.get("/api/v1/fetches/f-1", () => HttpResponse.json(away, { status: 503 })),
@@ -498,12 +496,12 @@ describe("FetchActivities", () => {
 
     expect(await screen.findByText(STILL_TRYING, {}, AFTER_ONE_POLL)).toBeInTheDocument();
     expect(screen.getByText("Fetching activities.")).toBeInTheDocument();
-    expect(screen.queryByText(away.detail)).toBeNull();
+    expect(screen.queryByText(wordsOf(away))).toBeNull();
     expect(await fetchButton()).toBeDisabled();
   });
 
   it("says the coach cannot be reached while the last fetch keeps failing to be read", async () => {
-    const busy: Problem = { kind: "busy", detail: "The server is busy." };
+    const busy: Problem = problem("busy", "busy");
     apiServer.use(
       http.get("/api/v1/fetches/latest", () => HttpResponse.json(busy, { status: 503 })),
     );
@@ -511,7 +509,7 @@ describe("FetchActivities", () => {
     openDaily();
 
     expect(await screen.findByText(STILL_TRYING, {}, AFTER_ONE_POLL)).toBeInTheDocument();
-    expect(screen.queryByText(busy.detail)).toBeNull();
+    expect(screen.queryByText(wordsOf(busy))).toBeNull();
     expect(await fetchButton()).toBeEnabled();
   });
 

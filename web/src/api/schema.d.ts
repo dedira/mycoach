@@ -1807,6 +1807,42 @@ export interface components {
          */
         ErrorKind: "not_found" | "conflict" | "busy" | "unavailable" | "budget_spent" | "upstream" | "invalid" | "configuration" | "internal";
         /**
+         * ErrorValues
+         * @description What an error names, typed, so a client words it in its own language.
+         *
+         *     Each error class says in its docstring which values it gives; the others stay empty.
+         *
+         *     Attributes:
+         *         names: The things concerned, by the athlete's or a service's name.
+         *         first: The first day concerned.
+         *         last: The last day concerned.
+         *         today: The day the error was met on.
+         *         count: A count, such as the days of a window or the tokens spent.
+         *         limit: The limit the count breaks.
+         *         source: The name of the activity source.
+         *         step: The step of a fetch it failed at.
+         */
+        ErrorValues: {
+            /**
+             * Names
+             * @default []
+             */
+            names: string[];
+            /** First */
+            first?: string | null;
+            /** Last */
+            last?: string | null;
+            /** Today */
+            today?: string | null;
+            /** Count */
+            count?: number | null;
+            /** Limit */
+            limit?: number | null;
+            /** Source */
+            source?: string | null;
+            step?: components["schemas"]["SourceStep"] | null;
+        };
+        /**
          * Facilities
          * @description Equipment and places the athlete can use, None when not given.
          *
@@ -2713,14 +2749,31 @@ export interface components {
          * @description Body of every error answer.
          *
          *     Attributes:
-         *         kind: What went wrong.
-         *         detail: The error, in words, for the athlete.
+         *         kind: What went wrong, so a client knows what the athlete can do about it.
+         *         code: What exactly went wrong, for a client to word in its own language.
+         *         detail: The error, in English, for a developer and the log.
+         *         values: What the error names, typed, for the client's words.
          */
         Problem: {
             kind: components["schemas"]["ErrorKind"];
+            code: components["schemas"]["ProblemCode"];
             /** Detail */
             detail: string;
+            /**
+             * @default {
+             *       "names": []
+             *     }
+             */
+            values: components["schemas"]["ErrorValues"];
         };
+        /**
+         * ProblemCode
+         * @description What exactly went wrong, one code per error the athlete may meet.
+         *
+         *     A client words each code in its own language, with the values the problem gives.
+         * @enum {string}
+         */
+        ProblemCode: "activity_unknown" | "brief_session_unknown" | "busy" | "configuration" | "constraints_changed" | "debrief_activity_unknown" | "fact_reference_unknown" | "fetch_after_today" | "fetch_window_invalid" | "fetch_window_reversed" | "fetch_window_too_long" | "future_day" | "internal" | "job_identifier_taken" | "job_interrupted" | "job_pending" | "job_unknown" | "journal_changed" | "memory_conflict" | "memory_reference_unknown" | "message_processed" | "model_answer_invalid" | "model_budget_spent" | "model_failed" | "model_key_refused" | "model_rate_limited" | "model_unavailable" | "no_earlier_version" | "past_race" | "plan_restored" | "profile_file_unreadable" | "proposal_decided" | "removal_unknown" | "reported_session_unknown" | "request_invalid" | "source_failed" | "source_key_refused" | "source_rate_limited" | "tap_reused" | "version_changed" | "version_unknown" | "week_over" | "week_started";
         /**
          * ProcessingOutcome
          * @description What became of a message once the coach tried to process it.
@@ -3309,6 +3362,12 @@ export interface components {
          * @enum {string}
          */
         Slot: "morning" | "midday" | "afternoon" | "evening";
+        /**
+         * SourceStep
+         * @description A step of a fetch from the activity source.
+         * @enum {string}
+         */
+        SourceStep: "key_exchange" | "activity_search" | "activity_download";
         /**
          * Spike
          * @description A run much longer than the recent ones.

@@ -3,6 +3,7 @@
  * the contract's records.
  */
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { problem, wordsOf } from "../test/problems";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
@@ -140,10 +141,7 @@ describe("TodayBrief", () => {
   });
 
   it("says why a tap was refused once the week was planned again", async () => {
-    const changed: Problem = {
-      kind: "conflict",
-      detail: "version 2 is no longer the plan of this week: read today again",
-    };
+    const changed: Problem = problem("conflict", "version_changed");
     apiServer.use(
       http.get("/api/v1/today", () => HttpResponse.json(dueToday({}, todayBrief()))),
       http.post("/api/v1/today/sessions/skip", () => HttpResponse.json(changed, { status: 409 })),
@@ -152,7 +150,7 @@ describe("TodayBrief", () => {
     openDaily();
     fireEvent.click(within(await todaysRun()).getByRole("button", { name: "Skipped" }));
 
-    expect(await screen.findByText(changed.detail)).toBeInTheDocument();
+    expect(await screen.findByText(wordsOf(changed))).toBeInTheDocument();
   });
 
   it("shows the coach's words as text, never as markup", async () => {

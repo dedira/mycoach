@@ -22,9 +22,10 @@ import time_machine
 from pytest_bdd import given, parsers, then, when
 
 from mycoach.api.app import API_PREFIX
-from mycoach.api.errors import ErrorKind
+from mycoach.api.errors import ErrorKind, ProblemCode
 from mycoach.application.fetching import API_KEY_ENV
 from mycoach.application.settings import DATA_DIR_ENV
+from mycoach.errors import SourceStep
 from mycoach.job_store import JobStatus
 from mycoach.quality import QualityIssue
 from mycoach.sources.garmin_personal_api import (
@@ -537,15 +538,16 @@ def nothing_asked(fetch_run: FetchRun, garmin: respx.MockRouter) -> None:
 
 @then("the fetch stops with an error naming the activity source and the failed step")
 def stops_with_error(fetch_run: FetchRun) -> None:
-    """The fetch fails, and what the athlete reads names Garmin and the token exchange.
+    """The fetch fails with the code of a refused key, naming Garmin and the key exchange.
 
     Args:
         fetch_run: Run of the scenario.
     """
     job = fetch_run.ended()
     assert job["status"] == JobStatus.FAILED
-    assert "Garmin" in job["failure"]["detail"]
-    assert "token exchange" in job["failure"]["detail"]
+    assert job["failure"]["code"] == ProblemCode.SOURCE_KEY_REFUSED
+    assert job["failure"]["values"]["source"] == "Garmin"
+    assert job["failure"]["values"]["step"] == SourceStep.KEY_EXCHANGE
 
 
 @then("no partial result is presented as complete")

@@ -13,7 +13,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from mycoach.api.app import API_PREFIX, create_app
-from mycoach.api.errors import HIDDEN_DETAIL, ErrorKind
+from mycoach.api.errors import HIDDEN_DETAIL, ErrorKind, Problem, ProblemCode
 from mycoach.application.fetching import API_KEY_ENV as GARMIN_KEY_ENV
 from mycoach.application.jobs import JobKind, JobRunner, JobStatus
 from mycoach.application.model import API_KEY_ENV
@@ -175,10 +175,9 @@ def test_a_bug_in_a_job_keeps_its_message_on_the_server(
     started = athlete.post(f"{API_PREFIX}/week-proposals").json()
     job = _ended(athlete, started["job_id"])
 
-    assert job["failure"] == {
-        "kind": ErrorKind.INTERNAL,
-        "detail": HIDDEN_DETAIL[ErrorKind.INTERNAL],
-    }
+    assert job["failure"] == Problem(
+        kind=ErrorKind.INTERNAL, code=ProblemCode.INTERNAL, detail=HIDDEN_DETAIL[ErrorKind.INTERNAL]
+    ).model_dump(mode="json")
 
 
 def test_a_proposal_left_by_a_stopped_server_can_be_started_again(
@@ -317,10 +316,11 @@ def test_a_fetch_without_a_key_fails_as_a_configuration_problem(
     assert started.status_code == HTTPStatus.ACCEPTED
     assert latest["job_id"] == started.json()["job_id"]
     assert latest["status"] == JobStatus.FAILED
-    assert latest["failure"] == {
-        "kind": ErrorKind.CONFIGURATION,
-        "detail": HIDDEN_DETAIL[ErrorKind.CONFIGURATION],
-    }
+    assert latest["failure"] == Problem(
+        kind=ErrorKind.CONFIGURATION,
+        code=ProblemCode.CONFIGURATION,
+        detail=HIDDEN_DETAIL[ErrorKind.CONFIGURATION],
+    ).model_dump(mode="json")
 
 
 def test_a_fetch_whose_first_day_comes_after_its_last_is_refused(athlete: TestClient) -> None:

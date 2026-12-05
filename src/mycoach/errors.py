@@ -1,8 +1,67 @@
 """Domain exceptions. Every error raised by MyCoach derives from `MyCoachError`."""
 
+import datetime as dt
+from enum import StrEnum
+
+from pydantic import BaseModel, ConfigDict
+
+
+class SourceStep(StrEnum):
+    """A step of a fetch from the activity source."""
+
+    KEY_EXCHANGE = "key_exchange"
+    ACTIVITY_SEARCH = "activity_search"
+    ACTIVITY_DOWNLOAD = "activity_download"
+
+
+class ErrorValues(BaseModel):
+    """What an error names, typed, so a client words it in its own language.
+
+    Each error class says in its docstring which values it gives; the others stay empty.
+
+    Attributes:
+        names: The things concerned, by the athlete's or a service's name.
+        first: The first day concerned.
+        last: The last day concerned.
+        today: The day the error was met on.
+        count: A count, such as the days of a window or the tokens spent.
+        limit: The limit the count breaks.
+        source: The name of the activity source.
+        step: The step of a fetch it failed at.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    names: tuple[str, ...] = ()
+    first: dt.date | None = None
+    last: dt.date | None = None
+    today: dt.date | None = None
+    count: int | None = None
+    limit: int | None = None
+    source: str | None = None
+    step: SourceStep | None = None
+
+
+NO_VALUES = ErrorValues()
+"""The values of an error that names nothing."""
+
 
 class MyCoachError(Exception):
-    """Base class for all MyCoach errors."""
+    """Base class for all MyCoach errors.
+
+    Attributes:
+        values: What the error names, typed.
+    """
+
+    def __init__(self, message: str = "", *, values: ErrorValues = NO_VALUES) -> None:
+        """Describe the error.
+
+        Args:
+            message: What went wrong, in English, for the log and the developer.
+            values: What the error names, typed, for the athlete's words.
+        """
+        super().__init__(message)
+        self.values = values
 
 
 class ConfigurationError(MyCoachError):
@@ -10,7 +69,10 @@ class ConfigurationError(MyCoachError):
 
 
 class ActivitySourceError(MyCoachError):
-    """The activity source could not be reached or returned unusable data."""
+    """The activity source could not be reached or returned unusable data.
+
+    Values: `source`, and `step` when it failed at a step of the fetch.
+    """
 
 
 class ActivitySourceAuthError(ActivitySourceError):
@@ -42,7 +104,7 @@ class LanguageModelUnavailableError(LanguageModelError):
 
 
 class LanguageModelBudgetError(LanguageModelError):
-    """The monthly token budget is spent, so no further call is made."""
+    """The monthly token budget is spent, so no further call is made. Values: `count`, `limit`."""
 
 
 class PersonalDataLeakError(MyCoachError):
@@ -106,7 +168,19 @@ class JobIdentifierTakenError(MyCoachError):
 
 
 class FetchWindowError(MyCoachError):
-    """The days asked for a fetch are in the wrong order."""
+    """The days asked for a fetch cannot be fetched."""
+
+
+class FetchAfterTodayError(FetchWindowError):
+    """The last day asked for a fetch is after today. Values: `last`, `today`."""
+
+
+class FetchWindowReversedError(FetchWindowError):
+    """The first day asked for a fetch comes after the last. Values: `first`, `last`."""
+
+
+class FetchWindowTooLongError(FetchWindowError):
+    """The days asked for a fetch are too many. Values: `first`, `last`, `count`, `limit`."""
 
 
 class JobPendingError(MyCoachError):
@@ -142,11 +216,14 @@ class BriefSessionNotFoundError(MyCoachError):
 
 
 class FutureDayError(MyCoachError):
-    """A session reported done names a day after today."""
+    """A day given is after today: a session reported done, a test or a last episode.
+
+    Values: `names`, what each day dates, or `first`, the day of a session reported done.
+    """
 
 
 class PastRaceError(MyCoachError):
-    """A race added or moved on the profile page is dated before today."""
+    """A race added or moved on the profile page is dated before today. Values: `names`."""
 
 
 class ReportedSessionNotFoundError(MyCoachError):
@@ -154,7 +231,10 @@ class ReportedSessionNotFoundError(MyCoachError):
 
 
 class ProfileFileUnreadableError(MyCoachError):
-    """A private file the profile page edits cannot be read, so it is not rewritten."""
+    """A private file the profile page edits cannot be read, so it is not rewritten.
+
+    Values: `names`, the file's name.
+    """
 
 
 class RemovalNotFoundError(MyCoachError):

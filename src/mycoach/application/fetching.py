@@ -8,7 +8,12 @@ from pydantic import BaseModel, ConfigDict
 
 from mycoach.activities import Activity
 from mycoach.application.settings import data_directory, required_secret, write_lock
-from mycoach.errors import FetchWindowError
+from mycoach.errors import (
+    ErrorValues,
+    FetchAfterTodayError,
+    FetchWindowReversedError,
+    FetchWindowTooLongError,
+)
 from mycoach.quality import QualityIssue, quality_issues
 from mycoach.sources.garmin_personal_api import (
     SOURCE_NAME,
@@ -112,16 +117,21 @@ def fetch_window(since: date | None, until: date | None) -> FetchWindow:
     last = until or today
     first = since or last - timedelta(days=DEFAULT_WINDOW_DAYS - 1)
     if last > today:
-        raise FetchWindowError(f"The last day {last} is after today {today}: no activity yet")
+        raise FetchAfterTodayError(
+            f"The last day {last} is after today {today}: no activity yet",
+            values=ErrorValues(last=last, today=today),
+        )
     if first > last:
-        raise FetchWindowError(
-            f"The first day {first} comes after the last day {last}: swap or change them"
+        raise FetchWindowReversedError(
+            f"The first day {first} comes after the last day {last}: swap or change them",
+            values=ErrorValues(first=first, last=last),
         )
     days = (last - first).days + 1
     if days > LONGEST_WINDOW_DAYS:
-        raise FetchWindowError(
+        raise FetchWindowTooLongError(
             f"The window from {first} to {last} spans {days} days, more than"
-            f" {LONGEST_WINDOW_DAYS}: fetch it in parts"
+            f" {LONGEST_WINDOW_DAYS}: fetch it in parts",
+            values=ErrorValues(first=first, last=last, count=days, limit=LONGEST_WINDOW_DAYS),
         )
     return FetchWindow(since=first, until=last)
 

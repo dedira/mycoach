@@ -45,7 +45,9 @@ from mycoach.application.plans import WeekProposal, propose_next_week
 from mycoach.application.replanning import WeekReplan, replan_this_week
 from mycoach.application.settings import data_directory, write_lock
 from mycoach.errors import (
+    NO_VALUES,
     ConfigurationError,
+    ErrorValues,
     JobIdentifierTakenError,
     JobInterruptedError,
     JobNotFoundError,
@@ -80,12 +82,14 @@ class JobFailure(BaseModel):
     Attributes:
         error_type: The name of the domain error, or `Exception` for a bug.
         detail: The error, in words.
+        values: What the error names, typed.
     """
 
     model_config = ConfigDict(frozen=True)
 
     error_type: str
     detail: str
+    values: ErrorValues
 
 
 class TypedJob[ResultT: BaseModel](BaseModel):
@@ -391,7 +395,9 @@ class JobRunner:
                 self._save(pending.store, _outcome(running, pending.operation))
             except Exception as error:
                 LOGGER.exception("Job %s broke its worker", pending.job.job_id)
-                self._save(pending.store, _failed(pending.job, UNEXPECTED_ERROR, str(error)))
+                self._save(
+                    pending.store, _failed(pending.job, UNEXPECTED_ERROR, str(error), NO_VALUES)
+                )
             finally:
                 with self._guard:
                     self._held.discard(pending.job.job_id)
@@ -443,7 +449,7 @@ class JobRunner:
             store.save(queued)
             self._hold(store, queued, _watched_message(self, message))
             return queued
-        failed = _failed(job, JobInterruptedError.__name__, INTERRUPTED)
+        failed = _failed(job, JobInterruptedError.__name__, INTERRUPTED, NO_VALUES)
         store.save(failed)
         return failed
 
@@ -654,7 +660,11 @@ def _typed[ResultT: BaseModel](job: StoredJob, result_type: type[ResultT]) -> Ty
     except ValidationError as error:
         raise ConfigurationError(f"The result of job {job.job_id} is not valid: {error}") from error
     failure = (
-        JobFailure(error_type=job.error_type, detail=job.error)
+        JobFailure(
+            error_type=job.error_type,
+            detail=job.error,
+            values=NO_VALUES if job.error_values is None else job.error_values,
+        )
         if job.status is JobStatus.FAILED and job.error_type is not None and job.error is not None
         else None
     )
@@ -683,10 +693,10 @@ def _outcome(job: StoredJob, operation: Operation) -> StoredJob:
         result = operation().model_dump(mode="json")
     except MyCoachError as error:
         LOGGER.warning("Job %s failed: %s", job.job_id, error)
-        return _failed(job, type(error).__name__, str(error))
+        return _failed(job, type(error).__name__, str(error), error.values)
     except Exception as error:
         LOGGER.exception("Job %s failed with a bug", job.job_id)
-        return _failed(job, UNEXPECTED_ERROR, str(error))
+        return _failed(job, UNEXPECTED_ERROR, str(error), NO_VALUES)
     return StoredJob.model_validate(
         {
             **job.model_dump(),
@@ -697,13 +707,14 @@ def _outcome(job: StoredJob, operation: Operation) -> StoredJob:
     )
 
 
-def _failed(job: StoredJob, error_type: str, error: str) -> StoredJob:
+def _failed(job: StoredJob, error_type: str, error: str, values: ErrorValues) -> StoredJob:
     """Mark a job failed now.
 
     Args:
         job: The job.
         error_type: The name of the error it failed with.
         error: That error, in words.
+        values: What that error names, typed.
 
     Returns:
         The job, failed.
@@ -715,6 +726,7 @@ def _failed(job: StoredJob, error_type: str, error: str) -> StoredJob:
             "finished_at": dt.datetime.now().astimezone(),
             "error_type": error_type,
             "error": error,
+            "error_values": values,
         }
     )
 
