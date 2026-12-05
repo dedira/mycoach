@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from mycoach.constraints import AthleteConstraints
+from mycoach.days import Weekday
 from mycoach.facts import (
     Fact,
     Intensity,
@@ -57,6 +58,16 @@ AFTER_PERFORMANCE_RECORDINGS_FILE = FIXTURES_DIR / "mistral" / "replanning_after
 AFTER_GOALS_RECORDINGS_FILE = FIXTURES_DIR / "mistral" / "replanning_after_goals.json"
 """Recorded pairs of the replanning the coach asks by itself after a Goals save."""
 
+AFTER_PRACTICE_MOVED_RECORDINGS_FILE = (
+    FIXTURES_DIR / "mistral" / "replanning_after_practice_moved.json"
+)
+"""Recorded pairs of the replanning asked after the practice is moved to Thursday."""
+
+AFTER_SATURDAY_SHORTENED_RECORDINGS_FILE = (
+    FIXTURES_DIR / "mistral" / "replanning_after_saturday_shortened.json"
+)
+"""Recorded pairs of the replanning asked after Saturday's available time is shortened."""
+
 SATURDAY_OFF_MESSAGE = "slept badly, RPE 7 on yesterday's intervals, and I can't train on Saturday"
 """Message saying Saturday is unavailable, whose extraction is recorded."""
 
@@ -94,6 +105,34 @@ SAVED_GOALS: dict[str, Any] = {
     ]
 }
 """The Goals section as the athlete saves it on Wednesday: the A race moved a week later."""
+
+PRACTICE_DAY = Weekday.THURSDAY
+"""Weekday the athlete moves the weekly practice to, from Tuesday."""
+
+SHORT_DAY = Weekday.SATURDAY
+"""Weekday whose available time the athlete shortens."""
+
+SHORT_DAY_MINUTES = 20
+"""Minutes the athlete leaves available on that weekday, less than its 25-minute session."""
+
+
+def saved_constraints(*, practice_day: Weekday | None = None) -> dict[str, Any]:
+    """Write the Constraints and availability section as the athlete saves it on Wednesday.
+
+    Args:
+        practice_day: The weekday the practice is moved to; None to shorten Saturday instead.
+
+    Returns:
+        The section: the invented constraints with the one change.
+    """
+    section = constraints_document(match_offset=MATCH_OFFSET)
+    del section["schema_version"]
+    if practice_day is None:
+        section["availability"][SHORT_DAY.value]["minutes"] = SHORT_DAY_MINUTES
+    else:
+        section["weekly_commitments"][0]["weekdays"] = [practice_day.value]
+    return section
+
 
 TUESDAY = WEEK_START + dt.timedelta(days=1)
 """The day of the ride the plan does not hold."""
@@ -236,6 +275,8 @@ def load_replanning_recordings() -> list[dict[str, Any]]:
         DURING_RESTORE_RECORDINGS_FILE,
         AFTER_PERFORMANCE_RECORDINGS_FILE,
         AFTER_GOALS_RECORDINGS_FILE,
+        AFTER_PRACTICE_MOVED_RECORDINGS_FILE,
+        AFTER_SATURDAY_SHORTENED_RECORDINGS_FILE,
     ):
         recordings += json.loads(path.read_text(encoding="utf-8"))
     return recordings

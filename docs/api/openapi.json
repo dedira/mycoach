@@ -1528,6 +1528,75 @@
         }
       }
     },
+    "/api/v1/profile/constraints": {
+      "put": {
+        "summary": "Save Constraints Section",
+        "description": "Save the athlete's commitments, availability and facilities, then replan the week.\n\nArgs:\n    edit: The Constraints and availability section as the athlete saves it.\n    request: The request, for the application's jobs.\n\nReturns:\n    The profile, read again.",
+        "operationId": "save_constraints_section",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConstraintsEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AthleteProfile"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A file of the section cannot be read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A commitment, a day's availability, a facility or a preferred day is missing, cannot be true, or contradicts another",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Another write held the lock too long: try again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server cannot read or write its files, or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/week-proposals": {
       "post": {
         "summary": "Start Next Week Proposal",
@@ -2558,14 +2627,14 @@
           },
           "weekly_commitments": {
             "items": {
-              "$ref": "#/components/schemas/WeeklyCommitment"
+              "$ref": "#/components/schemas/WeeklyCommitment-Output"
             },
             "type": "array",
             "title": "Weekly Commitments"
           },
           "dated_commitments": {
             "items": {
-              "$ref": "#/components/schemas/DatedCommitment"
+              "$ref": "#/components/schemas/DatedCommitment-Output"
             },
             "type": "array",
             "title": "Dated Commitments"
@@ -2986,6 +3055,44 @@
         "title": "CommitmentKind",
         "description": "What a fixed commitment is, since some rules apply to matches only."
       },
+      "ConstraintsEdit": {
+        "properties": {
+          "weekly_commitments": {
+            "items": {
+              "$ref": "#/components/schemas/WeeklyCommitment-Input"
+            },
+            "type": "array",
+            "title": "Weekly Commitments"
+          },
+          "dated_commitments": {
+            "items": {
+              "$ref": "#/components/schemas/DatedCommitment-Input"
+            },
+            "type": "array",
+            "title": "Dated Commitments"
+          },
+          "availability": {
+            "$ref": "#/components/schemas/Availability"
+          },
+          "facilities": {
+            "$ref": "#/components/schemas/Facilities"
+          },
+          "preferences": {
+            "$ref": "#/components/schemas/Preferences"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "weekly_commitments",
+          "dated_commitments",
+          "availability",
+          "facilities",
+          "preferences"
+        ],
+        "title": "ConstraintsEdit",
+        "description": "The Constraints and availability section as the athlete saves it.\n\nAttributes:\n    weekly_commitments: Sessions fixed every week, with their skipped dates.\n    dated_commitments: Sessions fixed on a date.\n    availability: Usual availability of each weekday.\n    facilities: Equipment and places.\n    preferences: Preferred long-run and rest days."
+      },
       "ConstraintsSection": {
         "properties": {
           "missing": {
@@ -3030,7 +3137,74 @@
         "title": "ConstraintsSection",
         "description": "The athlete's commitments, availability, facilities and preferences.\n\nAttributes:\n    constraints: The constraints; None when missing or unreadable."
       },
-      "DatedCommitment": {
+      "DatedCommitment-Input": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Name"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/CommitmentKind"
+          },
+          "sport": {
+            "$ref": "#/components/schemas/Sport"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "duration_minutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Minutes"
+          },
+          "intensity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Intensity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "kind",
+          "sport",
+          "date",
+          "start",
+          "duration_minutes",
+          "intensity"
+        ],
+        "title": "DatedCommitment",
+        "description": "A session on one date, such as a match.\n\nAttributes:\n    name: The athlete's name for it.\n    kind: Practice, match or other.\n    sport: Its sport.\n    date: Its date.\n    start: Start time, None when not given.\n    duration_minutes: Expected duration, None when not given.\n    intensity: Expected intensity, None when not given."
+      },
+      "DatedCommitment-Output": {
         "properties": {
           "name": {
             "type": "string",
@@ -4406,7 +4580,7 @@
           },
           "upcoming_dated_commitments": {
             "items": {
-              "$ref": "#/components/schemas/DatedCommitment"
+              "$ref": "#/components/schemas/DatedCommitment-Output"
             },
             "type": "array",
             "title": "Upcoming Dated Commitments"
@@ -7390,7 +7564,86 @@
         "title": "Weekday",
         "description": "A day of the week."
       },
-      "WeeklyCommitment": {
+      "WeeklyCommitment-Input": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Name"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/CommitmentKind"
+          },
+          "sport": {
+            "$ref": "#/components/schemas/Sport"
+          },
+          "weekdays": {
+            "items": {
+              "$ref": "#/components/schemas/Weekday"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Weekdays"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "duration_minutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Minutes"
+          },
+          "intensity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Intensity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "skipped_dates": {
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "array",
+            "title": "Skipped Dates"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "kind",
+          "sport",
+          "weekdays",
+          "start",
+          "duration_minutes",
+          "intensity",
+          "skipped_dates"
+        ],
+        "title": "WeeklyCommitment",
+        "description": "A session that happens every week at a fixed time, such as a team practice.\n\nAttributes:\n    name: The athlete's name for it.\n    kind: Practice, match or other.\n    sport: Its sport.\n    weekdays: Days it happens, at least one, each once.\n    start: Start time, None when not given.\n    duration_minutes: Usual duration, None when not given.\n    intensity: Usual intensity, None when not given.\n    skipped_dates: Dates it does not happen, such as holidays."
+      },
+      "WeeklyCommitment-Output": {
         "properties": {
           "name": {
             "type": "string",
