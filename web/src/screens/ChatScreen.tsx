@@ -17,6 +17,8 @@ import { ProblemMessage } from "../components/ProblemMessage";
 import { ScreenBoundary } from "../components/ScreenBoundary";
 import { Button } from "../components/ui/button";
 import { Textarea } from "../components/ui/textarea";
+import { useMessages } from "../i18n/LanguageProvider";
+import { SCREEN_MESSAGES } from "./messages";
 
 /** Kind of the problem answered when another job already holds a message's identifier. */
 const CONFLICT: ErrorKind = "conflict";
@@ -50,6 +52,7 @@ interface SentMessage {
  */
 export function ChatScreen() {
   const [sent, setSent] = useState<readonly SentMessage[]>([]);
+  const messages = useMessages(SCREEN_MESSAGES);
   return (
     <section
       aria-labelledby="chat-title"
@@ -57,7 +60,7 @@ export function ChatScreen() {
     >
       <div className="border-b border-border px-4 py-3.5">
         <h2 id="chat-title" className="m-0 text-[15px] font-semibold">
-          Chat
+          {messages.chat}
         </h2>
       </div>
       <div className="flex grow flex-col gap-3.5 overflow-y-auto p-4">
@@ -119,6 +122,7 @@ function LastMessage({ hiddenJobs }: { readonly hiddenJobs: readonly string[] })
  * @returns The form.
  */
 function Composer({ onSent }: { readonly onSent: (message: SentMessage) => void }) {
+  const messages = useMessages(SCREEN_MESSAGES);
   const [text, setText] = useState("");
   const box = useRef<HTMLTextAreaElement>(null);
   const { request } = useChatPrompt();
@@ -235,12 +239,12 @@ function Composer({ onSent }: { readonly onSent: (message: SentMessage) => void 
   return (
     <form onSubmit={submit} className="flex flex-col gap-2 border-t border-border px-4 py-3">
       <label htmlFor="message" className="sr-only">
-        Message to the coach
+        {messages.messageLabel}
       </label>
       <Textarea
         ref={box}
         id="message"
-        placeholder="Write to the coach: a session, how you feel, a change of plan"
+        placeholder={messages.messagePlaceholder}
         value={text}
         readOnly={send.isPending}
         maxLength={MAX_LENGTH}
@@ -252,12 +256,11 @@ function Composer({ onSent }: { readonly onSent: (message: SentMessage) => void 
       {isSameAsFailed && <ProblemMessage error={send.error} />}
       {isEditedAfterLostAnswer && (
         <p role="status" className="m-0 text-xs text-high-ink">
-          Your earlier message may already be with the coach: sending these words makes a new
-          message.
+          {messages.mayHaveArrived}
         </p>
       )}
       <Button type="submit" disabled={!canSend} className="self-end">
-        {canSendAgain ? "Send again" : "Send"}
+        {canSendAgain ? messages.sendAgain : messages.send}
       </Button>
     </form>
   );

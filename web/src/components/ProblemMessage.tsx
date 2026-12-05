@@ -3,10 +3,10 @@
  */
 import { useEffect } from "react";
 
-import { AppError, isProblem } from "../api/errors";
-
-/** Said for a failure the app did not expect: a bug, details in the browser's console. */
-const UNEXPECTED = "Something went wrong in the app. Reload the page; details are in the console.";
+import { AppError, isProblem, ServerFailure, Unreachable, UnreadableRecord } from "../api/errors";
+import { ERROR_MESSAGES, type ErrorMessages } from "../api/messages";
+import { useMessages } from "../i18n/LanguageProvider";
+import { COMPONENT_MESSAGES } from "./messages";
 
 /**
  * Show why a call failed: in the API's own words when it answered with a problem. A
@@ -18,6 +18,8 @@ const UNEXPECTED = "Something went wrong in the app. Reload the page; details ar
  * @returns The message.
  */
 export function ProblemMessage({ error }: { readonly error: unknown }) {
+  const errorMessages = useMessages(ERROR_MESSAGES);
+  const { unexpected } = useMessages(COMPONENT_MESSAGES);
   const isExpected = isProblem(error) || error instanceof AppError;
   useEffect(() => {
     if (!isExpected) {
@@ -26,23 +28,34 @@ export function ProblemMessage({ error }: { readonly error: unknown }) {
   }, [error, isExpected]);
   return (
     <p role="alert" className="m-0 text-sm text-maximal-ink">
-      {describeFailure(error)}
+      {describeFailure(error, errorMessages) ?? unexpected}
     </p>
   );
 }
 
 /**
- * Say in words what a call failed with.
+ * Say in words what a call failed with: a problem in the API's own words, an error of
+ * the app by its class, in the language of the app.
  *
  * @param error - What the call failed with.
- * @returns The words.
+ * @param messages - The words of the app's own errors, in the language of the app.
+ * @returns The words, or `null` for a failure the app did not expect.
  */
-export function describeFailure(error: unknown): string {
+export function describeFailure(error: unknown, messages: ErrorMessages): string | null {
   if (isProblem(error)) {
     return error.detail;
   }
-  if (error instanceof AppError) {
-    return error.message;
+  if (error instanceof ServerFailure) {
+    return messages.serverFailed(error.status);
   }
-  return UNEXPECTED;
+  if (error instanceof Unreachable) {
+    return messages.unreachable;
+  }
+  if (error instanceof UnreadableRecord) {
+    return messages.unreadable(error.message);
+  }
+  if (error instanceof AppError) {
+    return messages.appFault(error.message);
+  }
+  return null;
 }

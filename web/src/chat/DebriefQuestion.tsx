@@ -6,6 +6,8 @@
  */
 import { api, TODAY_PATH } from "../api/client";
 import { ReadProblem } from "../components/ReadProblem";
+import { useMessages } from "../i18n/LanguageProvider";
+import { CHAT_MESSAGES } from "./messages";
 
 /**
  * Ask how hard the recent activities without an effort felt, when any waits.
@@ -13,6 +15,7 @@ import { ReadProblem } from "../components/ReadProblem";
  * @returns The question, why it could not be read, or nothing when none is asked.
  */
 export function DebriefQuestion() {
+  const messages = useMessages(CHAT_MESSAGES);
   const due = api.useQuery("get", TODAY_PATH);
   const ask = due.data?.debrief.ask ?? null;
   return (
@@ -20,12 +23,12 @@ export function DebriefQuestion() {
       <ReadProblem read={due} />
       {ask !== null && (
         <article
-          aria-label="Coach's question"
+          aria-label={messages.coachQuestion}
           className="flex max-w-[85%] flex-col gap-1.5 self-start rounded-2xl rounded-bl-sm border border-border bg-background px-3.5 py-3 text-sm"
         >
           <p className="m-0">{ask.question}.</p>
           <p className="m-0 text-xs text-muted-foreground">
-            For example: <q>{ask.example_answer}</q>
+            {messages.forExample} <q>{ask.example_answer}</q>
           </p>
         </article>
       )}

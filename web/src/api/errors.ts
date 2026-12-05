@@ -33,12 +33,15 @@ export function isNotFound(error: unknown): boolean {
   return isProblem(error) && error.kind === NOT_FOUND;
 }
 
-/** Base of every error the app raises itself, with a message for the athlete. */
+/**
+ * Base of every error the app raises itself. Its message is in English, for the console;
+ * where it is shown, the app words it by its class in the language of the app.
+ */
 export class AppError extends Error {
   /**
    * Describe the error.
    *
-   * @param message - What went wrong, in words for the athlete.
+   * @param message - What went wrong, in English.
    * @param options - The error that caused it, kept for the console.
    */
   constructor(message: string, options?: ErrorOptions) {

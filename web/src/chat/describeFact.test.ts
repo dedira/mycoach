@@ -5,9 +5,13 @@ import { describe, expect, it } from "vitest";
 
 import { formatsOf } from "../format";
 import { describeFact } from "./describeFact";
+import { FACT_MESSAGES } from "./messages";
 
 /** The formats of English, in which these cases are written. */
 const ENGLISH = formatsOf("en");
+
+/** How a fact is written in English, in which these cases are written. */
+const ENGLISH_FACTS = FACT_MESSAGES.en;
 
 /** Message every fact of these tests comes from. */
 const MESSAGE_ID = "8f14e45f-ceea-467f-a1f0-7a9e5c1b2d3e";
@@ -29,6 +33,7 @@ describe("describeFact", () => {
           in_group: true,
         },
         ENGLISH,
+        ENGLISH_FACTS,
       ),
     ).toBe(
       "reported session (group ride), Thursday 26 November: road_cycling, 180 min, moderate intensity, effort unknown, group: yes",
@@ -48,6 +53,7 @@ describe("describeFact", () => {
           in_group: null,
         },
         ENGLISH,
+        ENGLISH_FACTS,
       ),
     ).toBe(
       "announced session, day unknown: sport unknown, duration unknown, intensity unknown, 6/10 effort, group unknown",
@@ -65,10 +71,15 @@ describe("describeFact", () => {
           heavy_legs: null,
         },
         ENGLISH,
+        ENGLISH_FACTS,
       ),
     ).toBe("check-in, Friday 27 November: poor sleep, heavy legs unknown");
     expect(
-      describeFact({ kind: "unavailability", message_id: MESSAGE_ID, day: "2026-11-28" }, ENGLISH),
+      describeFact(
+        { kind: "unavailability", message_id: MESSAGE_ID, day: "2026-11-28" },
+        ENGLISH,
+        ENGLISH_FACTS,
+      ),
     ).toBe("unavailable, Saturday 28 November");
   });
 });
