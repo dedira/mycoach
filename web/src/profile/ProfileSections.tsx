@@ -10,6 +10,7 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { formatClock, formatDay, formatKilometres, formatMinutes, formatWeekdays } from "@/format";
 import { SPORT_NAMES } from "@/sports";
 
+import { WEEK } from "./constraintsDraft";
 import {
   COEFFICIENT_SET_NAMES,
   COMMITMENT_KIND_NAMES,
@@ -30,24 +31,12 @@ type PerformanceSection = components["schemas"]["PerformanceSection"];
 type GoalsSection = components["schemas"]["GoalsSection"];
 type ConstraintsSection = components["schemas"]["ConstraintsSection"];
 type AthleteConstraints = components["schemas"]["AthleteConstraints"];
-type Weekday = components["schemas"]["Weekday"];
 
 /** Said by a section whose content is only free text the coach does not read yet. */
 const NOTHING_RECORDED = "Nothing the coach reads is recorded here yet.";
 
 /** Said by the Goals section when no race is a peak of the season. */
 const NO_A_RACE = "No A race: the season has no phases until one is added.";
-
-/** The days of the week, in the order the availability lists them. */
-const WEEK: readonly Weekday[] = [
-  "monday",
-  "tuesday",
-  "wednesday",
-  "thursday",
-  "friday",
-  "saturday",
-  "sunday",
-];
 
 /** A label and its value, one line of a section. */
 interface Field {
@@ -280,6 +269,16 @@ export function Goals({ section }: { readonly section: GoalsSection }) {
 }
 
 /**
+ * Write the dates a weekly commitment does not happen.
+ *
+ * @param days - The dates, `YYYY-MM-DD`.
+ * @returns The dates in words after a comma, empty when there are none.
+ */
+function skipped(days: readonly string[]): string {
+  return days.length === 0 ? "" : `, skipped on ${days.map(formatDay).join(", ")}`;
+}
+
+/**
  * Show the Constraints and availability section.
  *
  * @param props - The section.
@@ -305,9 +304,9 @@ export function Constraints({ section }: { readonly section: ConstraintsSection 
 function ConstraintsContent({ constraints }: { readonly constraints: AthleteConstraints }) {
   const { facilities, preferences } = constraints;
   const commitments = [
-    ...constraints.weekly_commitments.map((commitment) => ({
-      key: `weekly-${commitment.name}`,
-      text: `${commitment.name}: ${SPORT_NAMES[commitment.sport]} ${COMMITMENT_KIND_NAMES[commitment.kind]}, every ${formatWeekdays(commitment.weekdays)}${schedule(commitment)}`,
+    ...constraints.weekly_commitments.map((commitment, index) => ({
+      key: `weekly-${String(index)}-${commitment.name}`,
+      text: `${commitment.name}: ${SPORT_NAMES[commitment.sport]} ${COMMITMENT_KIND_NAMES[commitment.kind]}, every ${formatWeekdays(commitment.weekdays)}${schedule(commitment)}${skipped(commitment.skipped_dates)}`,
     })),
     ...constraints.dated_commitments.map((commitment) => ({
       key: `dated-${commitment.name}-${commitment.date}`,

@@ -151,7 +151,7 @@ def _recorded_races(path: Path) -> list[TargetRace]:
     try:
         return TargetRaces.model_validate_json(path.read_bytes()).races
     except (OSError, ValidationError) as error:
-        raise _unreadable(path) from error
+        raise unreadable_file_error(path) from error
 
 
 def _write_heart_rate(path: Path, text: str | None) -> None:
@@ -200,7 +200,7 @@ def _read_object(path: Path) -> JsonObject:
     try:
         return JsonObject.model_validate_json(path.read_bytes())
     except (OSError, ValidationError) as error:
-        raise _unreadable(path) from error
+        raise unreadable_file_error(path) from error
 
 
 def _heart_rate_text(path: Path) -> str | None:
@@ -224,7 +224,7 @@ def _heart_rate_text(path: Path) -> str | None:
         text = path.read_text(encoding="utf-8")
         HeartRateProfile.model_validate_json(text)
     except (OSError, ValueError) as error:
-        raise _unreadable(path) from error
+        raise unreadable_file_error(path) from error
     return text
 
 
@@ -243,7 +243,7 @@ def _remove(path: Path) -> None:
         raise ConfigurationError(f"{path.name} cannot be removed: {error.strerror}") from error
 
 
-def _unreadable(path: Path) -> ProfileFileUnreadableError:
+def unreadable_file_error(path: Path) -> ProfileFileUnreadableError:
     """Say a file of the section cannot be read, by its name only.
 
     Args:

@@ -1,0 +1,263 @@
+[
+  {
+    "request": {
+      "model": "mistral-large-4-0",
+      "messages": [
+        {
+          "content": "You are the planning part of an endurance coach. You plan the coached sessions of one week for one athlete, from the JSON context you receive. Return JSON that follows the given schema.\n\n- Ground every choice in the context: the athlete's days, recent sessions, races, references and the decision rules in `knowledge`. Never invent a figure about the athlete: use their references for targets; without references, give the zone and a feel cue.\n- Fixed commitments are already placed and are not yours: never add, move or repeat them. Plan the coached sessions around them.\n- Give each session the weekday it falls on, never a date.\n- A session goes in one of the slots available that day, and the coached minutes of a day fit its available minutes. Leave the days the athlete cannot train free. Rest days are fine.\n- Respect every rule in `rules`. Matches count as hard, and so do the hard sessions of the days before the week. Do not plan a run much longer than the longest recent run. The running distance of the week, trail included, stays within max_running_km_this_week; when it is 0, plan no running at all. Keep min_rest_days days without any session, fixed ones included, and plan min_strength_sessions strength or mobility sessions (sport strength), as the injury prevention cards describe.\n- In recent_sessions, effort_source says where each effort comes from: rated and level are what the athlete said; heart_rate, power and pace are estimated by code from a device's measure; unknown has no effort.\n- zone is the main zone of the 7-zone table. Give distance_km for running and trail running, null otherwise.\n- Use the knowledge to balance the week: intensity distribution, load progression, the phase given by the weeks before each race, strength or mobility for the injury areas, and how water-polo weighs on running.\n- goal names the axis of the week from the energy systems card: energy_system is the system the week mainly develops or maintains, sport is the sport it targets, or null for a general week across sports. The sessions support it: an anaerobic_lactic week has a session in lactic_axis_zone, an anaerobic_alactic week one in alactic_axis_zone, an aerobic week none above aerobic_axis_top_zone. summary says which system, why now, and whether the week builds, consolidates or maintains it, in one or two sentences.\n- Write title, purpose, description, rationale and the goal's summary in French, short. description gives the structure, the targets and one feel cue. rationale gives the intent of the week in at most four sentences.\n\nThis week has started: plan it again from the day plans_from on.\n\n- Plan only the days whose weekday is plans_from or later. The days before are past and stay as they were: done_this_week says what was done in them, and it counts in every rule. Its hard sessions are in hard_days_before_week and its runs in recent_runs; running_km is the running done, running_km_still_planned_today what the current version still plans today, and running_km_left_this_week what the week's running distance still allows once both count; runs_without_distance were done but are not counted in it. Rest days and strength sessions already done count towards the week.\n- announced_sessions are sessions the athlete said they will do: plan each one as a coached session on its day, of its sport, around its duration and intensity, unless a rule forbids it.\n- skipped_sessions are planned sessions the athlete said they skip: do not plan a session of that sport again in that part of that day; the day stays available for another session if the week needs one.\n- previous_sessions are the sessions the current version plans from plans_from on. Keep them unless the new inputs call for a change, and change as few as you can.\n- Keep previous_goal for the week unless the new inputs call for another axis; when you change it, the rationale says so and why.\n- rationale says in at most four sentences what changed from previous_sessions and why.\n",
+          "role": "system"
+        },
+        {
+          "content": "{\"week_start\":\"2030-01-14\",\"days\":[{\"weekday\":\"monday\",\"date\":\"2030-01-14\",\"available_minutes\":90,\"slots\":[\"morning\",\"evening\"],\"athlete_cannot_train\":false,\"commitments\":[]},{\"weekday\":\"tuesday\",\"date\":\"2030-01-15\",\"available_minutes\":90,\"slots\":[\"morning\",\"evening\"],\"athlete_cannot_train\":false,\"commitments\":[{\"kind\":\"practice\",\"sport\":\"water_polo\",\"start\":\"19:00:00\",\"duration_minutes\":75,\"intensity\":\"moderate\"}]},{\"weekday\":\"wednesday\",\"date\":\"2030-01-16\",\"available_minutes\":90,\"slots\":[\"morning\",\"evening\"],\"athlete_cannot_train\":false,\"commitments\":[]},{\"weekday\":\"thursday\",\"date\":\"2030-01-17\",\"available_minutes\":90,\"slots\":[\"morning\",\"evening\"],\"athlete_cannot_train\":false,\"commitments\":[{\"kind\":\"match\",\"sport\":\"water_polo\",\"start\":\"20:00:00\",\"duration_minutes\":60,\"intensity\":null}]},{\"weekday\":\"friday\",\"date\":\"2030-01-18\",\"available_minutes\":90,\"slots\":[\"morning\",\"evening\"],\"athlete_cannot_train\":false,\"commitments\":[]},{\"weekday\":\"saturday\",\"date\":\"2030-01-19\",\"available_minutes\":20,\"slots\":[\"morning\",\"evening\"],\"athlete_cannot_train\":false,\"commitments\":[]},{\"weekday\":\"sunday\",\"date\":\"2030-01-20\",\"available_minutes\":90,\"slots\":[\"morning\",\"evening\"],\"athlete_cannot_train\":false,\"commitments\":[]}],\"races\":[{\"weeks_until\":11,\"date\":\"2030-04-07\",\"sport\":\"trail_running\",\"distance_km\":43.0,\"climb_m\":1500,\"priority\":\"A\"}],\"recent_sessions\":[{\"date\":\"2030-01-02\",\"sport\":\"running\",\"duration_minutes\":78.0,\"distance_km\":12.6,\"elevation_gain_m\":425.0,\"effort\":null,\"effort_source\":\"unknown\"},{\"date\":\"2030-01-03\",\"sport\":\"running\",\"duration_minutes\":40.0,\"distance_km\":7.7,\"elevation_gain_m\":26.0,\"effort\":5,\"effort_source\":\"pace\"},{\"date\":\"2030-01-04\",\"sport\":\"virtual_ride\",\"duration_minutes\":45.0,\"distance_km\":null,\"elevation_gain_m\":null,\"effort\":null,\"effort_source\":\"unknown\"},{\"date\":\"2030-01-05\",\"sport\":\"lap_swimming\",\"duration_minutes\":18.0,\"distance_km\":null,\"elevation_gain_m\":null,\"effort\":null,\"effort_source\":\"unknown\"},{\"date\":\"2030-01-11\",\"sport\":\"mountain_biking\",\"duration_minutes\":152.0,\"distance_km\":null,\"elevation_gain_m\":null,\"effort\":null,\"effort_source\":\"unknown\"}],\"athlete_references\":{\"tested_on\":\"2029-12-01\",\"vma_kmh\":15.0,\"heart_rate\":{\"max_bpm\":190,\"resting_bpm\":50,\"lthr_bpm\":170}},\"heart_rate\":null,\"rules\":{\"max_hard_sessions\":3,\"window_days\":7,\"hard_from_zone\":3,\"hard_days_before_week\":[],\"hours_after_match_before_hard_run\":24,\"hard_run_from_zone\":4,\"run_spike_ratio\":1.1,\"run_spike_lookback_days\":30,\"recent_runs\":[{\"date\":\"2030-01-02\",\"distance_km\":12.6},{\"date\":\"2030-01-03\",\"distance_km\":7.7}],\"baseline_weekly_running_km\":11.9,\"max_running_km_this_week\":14.2,\"min_rest_days\":1,\"min_strength_sessions\":1,\"lactic_axis_zone\":6,\"alactic_axis_zone\":7,\"aerobic_axis_top_zone\":5},\"knowledge\":[{\"card\":\"principles/intensity-zones-and-session-types\",\"status\":\"draft\",\"rules\":\"- Every session states its zone, its target in the athlete's own references (power, speed, heart rate, effort band from `rules/rpe-category-anchors.toml`) and a feel cue for the sport.\\n- The athlete's references and favourite labels live in `private/`, never here. The coach talks the way the person does: zone numbers, Thibault's determinants, Coggan levels or plain words, and translates through the zone.\\n- When a word is ambiguous (for example \\\"capacité aérobie\\\", which French club usage, a practice source, gives to tempo work but is sometimes used for anaerobic capacity, or \\\"EA\\\", which in Thibault is hard interval work), the coach names the zone instead of guessing.\\n- A reference older than a few months (practice), or estimated rather than measured, is flagged. A test, which is a maximal effort, is suggested only when the athlete is healthy, without pain or open red flags, and outside a key block or a taper.\\n- Zone boundaries used by code are exported to `rules/` (one file per system, linked to this card) before code uses them.\\n- Effort band of each zone, for the expected effort of a planned session, exported to `rules/zone-effort-bands.toml` (practice): zones 1 and 2 easy, 3 moderate, 4 and 5 high, 6 and 7 maximal, on the bands of `rules/rpe-category-anchors.toml`.\"},{\"card\":\"principles/intensity-distribution\",\"status\":\"draft\",\"rules\":\"- The distribution is computed by code over the 28-day window of `rules/load-windows.toml`, all sports together and per sport, by session goal (the zone a session targets, or the band of the athlete's effort rating for unstructured sessions), and shown with time in zone when heart rate is available. Which method is used is always stated.\\n- Pyramidal guideline: zone 1 share > zone 2 share > zone 3 share. Hard sessions (zone 2 and 3) are placed with at least one easy day between them where the week allows (practice).\\n- Water-polo sessions count as hard sessions by session goal unless the athlete rates them easy (practice); the coach plans running intensity around them rather than adding a third and fourth hard day.\\n- Close to each race, the coach may shift towards more zone 3 and less zone 2, as elite runners do [8] (limited evidence for amateurs).\\n- Rule to export to `rules/`: minimum share of training time in zone 1 over the long window: 0.75, all sports, computed on time in heart rate zone for sessions with heart rate, the coverage being shown. Unit: ratio of time, window 28 days. Evidence: practice. The 0.75 comes from session shares in elite athletes training 10 to 13 sessions a week [1][2]; applied to time it is a practice value, and time shares run higher than session shares [11], so it is a loose floor. Breach is shown, not blocking. A share of sessions is not used: the about 80 % of sessions in [1] comes from 10 to 13 sessions a week and does not transfer to 4 to 6 sessions, where 3 hard sessions already bring it to 0.25 to 0.50.\\n- Rule exported to `rules/hard-session-cap.toml`: maximum hard sessions (zone 2 or 3 by session goal, zones 3 to 7 of the 7-zone table) per 7-day window: 3, all sports. Evidence: practice, framed by [1] (about two high-intensity sessions per week suffice in trained athletes).\\n- Rule to export to `rules/`: polarisation index threshold 2.00 a.U., computed on time in zone, only when its validity conditions hold, shown for information. Evidence: limited (single Hypothesis and Theory paper [12]).\"},{\"card\":\"principles/progressive-overload\",\"status\":\"draft\",\"rules\":\"- Running progression is checked session by session with the existing spike rule. No weekly percentage blocks a plan; a weekly change is shown as information.\\n- Systemic load (sRPE, all sports) is progressed by adding volume first, then intensity, never both in the same week (practice). Adding a new sport or a strength routine counts as a load increase.\\n- The plan places an unloading week after two or three loading weeks, with lower volume and the same kind of sessions (practice). A history of tendon or ankle injury favours the shorter cycle (practice).\\n- After a break, the spike rule keeps its behaviour of `load/systemic-vs-mechanical`: with no run in its look-back window there is no reference, the run is not flagged and the missing reference is shown. The return cap below covers that gap.\\n- A break caused by injury or pain does not follow the return cap: it follows `injury-prevention/pain-red-flags` and the return-to-run criteria of the injury cards.\\n- Rule to export to `rules/`: running return after a break, for a break without injury. Gap with no run: 14 days or more. During the first 14 days after the gap, the longest run stays at or below 0.5 times the longest run of the 30 days before the gap; for a gap longer than 28 days, at or below 0.3 times. This cap takes precedence over the spike rule during those 14 days. After them, the spike rule applies with post-gap runs only as its reference: runs before the gap no longer count. Unit: days, ratio of distance. Evidence: practice for every number (the 28-day boundary follows the 4-week split of [9][10]). Proposed, to be decided by a human. The post-gap reference is implemented as a filter on the reference of `rules/running-session-spike.toml`, whose ratio and window stay as they are.\\n- Rule to export to `rules/`: recovery week. At least one unloading week in every 4 weeks (after 2 or 3 loading weeks); its 7-day sRPE sum at most 0.8 times the mean of the preceding loading weeks. Unit: weeks, ratio of 7-day sRPE sum. Evidence: practice.\\n- Rule exported to `rules/weekly-running-volume.toml`: running distance of a planned week at most 1.2 times the weekly mean of the weeks before, over the days the activity history covers, with at least a week of history; without it, no running is planned until a person decides. Evidence: practice, a limit chosen for the POC; the data above give no weekly threshold.\\n- Rule exported to `rules/rest-days.toml`: at least one day a week without any session. Evidence: practice, chosen for the POC.\\n- The evidence [2][5][6][7] supports no weekly running threshold: the cap of `rules/weekly-running-volume.toml` is a practice choice, not a finding. The only figure with data is 30 % over 14 days [7], at limited evidence.\"},{\"card\":\"principles/periodisation-double-peak\",\"status\":\"draft\",\"rules\":\"- Season outline (practice), counted back from each race: general base until about 16 weeks before the first race; specific build (long runs, climbing and descending, race-pace hiking) for about 6 to 8 weeks; taper; race 1; recovery 1 to 2 weeks; second specific build of about 7 to 8 weeks, longer runs, more descent; taper; race 2; transition of 1 to 3 weeks.\\n- Within builds, load follows `principles/progressive-overload` (unloading weeks) and intensity follows `principles/intensity-distribution` (pyramidal, more race-specific intensity near each race).\\n- The two races having equal priority, both get a full taper. If the second build feels short, the first taper may be shortened towards 10 days rather than cutting the second one (practice).\\n- After race 1: easy movement and cross-training from day 2, easy running when walking downstairs is pain-free, no hard session in the first week, first long run in the second week at the earliest, sized from the athlete's response (practice, partly supported by [10]).\\n- Block periodisation is an option for the rebuild between races (for example one week concentrating hard sessions), never imposed: its evidence is small and in cyclists [6][7].\\n- Rule to export to `rules/`: taper. Length 14 days before a target race (moderate, Bosquet's optimum [1]; up to 21 days [3]); mean weekly volume during the taper = 0.40 to 0.60 x mean weekly volume of the preceding 4 weeks, falling progressively (exponentially in [1]) (moderate, [1][2]); intensity kept, session frequency kept [1][3] or reduced by no more than 0.20 [2] (moderate). This rule alone carries a moderate level; the card as a whole is limited. Unit: days, ratio of weekly systemic load and of running distance.\\n- Rule to export to `rules/`: post-race recovery. After a race of marathon distance or more: no session above zone 1 for 7 days, no run longer than half the race distance for 14 days; from day 15 to day 30, the spike rule is computed on training runs only, without the race as its reference. Unit: days, ratio of distance. Evidence: practice (limited support from [9][10]). Implemented as a filter on the reference of `rules/running-session-spike.toml`, whose ratio and window stay as they are.\"},{\"card\":\"physiology/energy-systems\",\"status\":\"draft\",\"rules\":\"- Each planned week names its axis: the energy system it mainly develops or maintains, aerobic, anaerobic lactic or anaerobic alactic.\\n- The axis follows the phase: aerobic far from the races, to build or keep the base; a lactic or alactic axis only closer to a race that asks for it, on top of an aerobic base kept.\\n- The axis is general when the week works it across sports, specific when it targets one sport, the one of the next race.\\n- A lactic axis means at least one zone 6 session in the week; an alactic axis at least one zone 7 session; an aerobic axis keeps the hard sessions in zones 3 to 5.\\n- The week's summary says in one or two sentences which system, why now, and whether the week builds it, consolidates it or maintains it.\"},{\"card\":\"disciplines/trail-uphill-downhill\",\"status\":\"draft\",\"rules\":\"- Every trail session is described by distance, elevation gain, elevation loss and duration; elevation loss is shown as its own exposure, never folded into one index (see `load/systemic-vs-mechanical`).\\n- Uphill intensity is prescribed by heart rate or effort, not pace (see `principles/intensity-zones-and-session-types`). On sustained climbs steeper than about 25 to 30 % grade (lower for a slower climber, practice), the coach suggests power hiking, with poles if the athlete races with them [2][7][8].\\n- Descents are built progressively: start with short downhill sections on moderate slopes (about -10 %) in easy runs, then increase duration and steepness over several weeks, then rehearse race-like descents in long runs [3][9] (progression rate is practice).\\n- The coach keeps downhill exposure regular in each build so the repeated-bout effect is maintained, including between target races [3].\\n- After a heavy downhill session, no hard session is scheduled until soreness has cleared and the athlete reports normal legs [3]. After a trail race, recovery takes longer and is driven by symptoms, not by a fixed delay [3][10].\\n- Leg strength work (eccentric quadriceps and calf) supports descents (see `disciplines/strength-for-runners`, to write).\\n- Rule to export to `rules/`: race-specific downhill exposure, a session with race-like descent, no more than 42 days before each target race, because protection was present at 6 weeks and gone at 9 weeks after one bout in untrained college students (Byrnes, as reported in [3]); trained runners may keep it longer or shorter. Value 42 days, evidence limited.\\n- Rule to export to `rules/`: no unaccustomed heavy downhill session within 10 days before a target race, because damage markers take 4 to 10 days to clear [3]. Value 10 days, evidence limited.\\n- Rule to export to `rules/`: no high or maximal intensity session within 72 h after a heavy downhill session. 72 h is the mean strength recovery reported for trained people after 30 to 45 min laboratory downhill bouts [3]: a floor, never a clearance; the session still waits for cleared soreness and normal legs. Value 72 h, evidence limited.\\n- Rule to export to `rules/`: after a trail race, only sessions in the easy band of `rules/rpe-category-anchors.toml`, in every sport including water-polo, for at least 7 days, and beyond that until soreness has cleared and the athlete reports normal legs, because a long trail race cuts knee extensor strength by about 15 to 40 % [3][10] and its recovery was not followed past 72 h [10]. Value 7 days minimum plus symptom condition, evidence practice.\"},{\"card\":\"disciplines/water-polo-demands\",\"status\":\"draft\",\"rules\":\"- Each practice and match is counted as systemic load through sRPE, summed with the other sports (see `load/session-load-methods`). Without a rating, the load is unknown and the debrief asks for it.\\n- Water-polo adds no running mechanical exposure (no distance, elevation or impact), consistent with `load/systemic-vs-mechanical`; the coach still asks about leg fatigue and soreness after it.\\n- For planning only, a match is assumed hard; its load still waits for the athlete's rating. A practice is planned from its usual content (practice).\\n- Scheduling around fixed practices and matches (practice):\\n  - Hard running (threshold, intervals, hard hill sessions, long runs with heavy descent) goes on days with no water-polo and not within 24 h after a match (for an evening match, this covers most of the next day).\\n  - Easy running fits the same day as an easy or technical practice, ideally run first.\\n  - In a week with a match, the hard running sessions are moved away from it rather than stacked on it; in the last days before a target race, the coach suggests skipping or easing water-polo, and contact in particular.\\n- Rule exported to `rules/water-polo-match-recovery.toml`: flag a planned high or maximal running session (zone 4 and up) within 24 h after the end of a water-polo match, at planning time, before the match is rated. Value 24 h, evidence practice.\"},{\"card\":\"disciplines/cross-training-transfer\",\"status\":\"draft\",\"rules\":\"- **Counting.** Cross-training counts in the systemic load (sRPE, all sports summed) and adds zero running mechanical exposure; it is never converted into running kilometres (see `load/systemic-vs-mechanical`).\\n- **Adding volume.** When running volume is capped by tissue tolerance (injury history, a recent spike, a rebuild), extra aerobic work goes to cycling first, then water running or swimming [1][3][9], knowing that cycling transfers less to running than running to cycling [2]. The key running sessions (long runs, descents, race-pace work) stay running, because only they train the specific qualities [2][4].\\n- **Substituting for injury.** When the athlete cannot run without pain, the coach proposes the closest pain-free mode: deep-water running first (closest movement), then cycling (indoor or road), then swimming, matching the planned duration and effort band [6][7][8] (order is practice). Pain during the substitute stops it too.\\n- **Return to running.** After a substitution, running restarts below the previous level and rebuilds progressively, because the mechanical tolerance was not trained (see `principles/progressive-overload`); a long substitution before a target race is flagged so the plan can be reviewed.\\n- **Heart rate.** Running heart rate zones are not reused in the water (see `principles/intensity-zones-and-session-types`): water sessions are prescribed by effort.\\n- Rule to export to `rules/`: a substitution of running by cross-training longer than 6 weeks is flagged, because it is longer than the longest period studied (6 weeks) and maintenance beyond it is unknown [6][7][8]. Value 42 days, evidence limited.\"},{\"card\":\"injury-prevention/achilles-tendinopathy\",\"status\":\"draft\",\"rules\":\"- **Prevention, healthy tendon.** A calf strength routine 2 to 3 times a week (heel raises with a straight and a bent knee, progressed in load) is offered all season (practice, consistent with [1][3][6]). Sudden changes are avoided: speed, long hill blocks, a new or more minimal shoe, a sudden jump in volume; the single-run spike from `load/systemic-vs-mechanical` applies.\\n- **Symptoms return.** The pain protocol of `injury-prevention/pain-red-flags` runs: targeted questions, conservative mode for the Achilles, check-in within 48 hours. In conservative mode:\\n  - No intervals, no race-pace or fast running, no steep uphill repeats, no jumps or plyometrics, no long descents.\\n  - Only light-level running in the sense of [9], if walking pain is at 2 out of 10 or less; otherwise none.\\n  - Cycling and deep-water running keep the aerobic work [9]; swimming does too (practice). Water-polo, with its pushes and jumps, is treated as tendon load (practice) and checked with the athlete.\\n  - The calf loading programme continues under the pain-monitoring rule [3][8], with a professional's guidance when available.\\n- **Return.** Medium-level running only when walking pain is at most 2 out of 10, 20 single-leg hops at most 2 out of 10, and morning stiffness at baseline [9]. High-level sessions (speed, steep hills, long technical descents) come back one at a time, each followed by recovery days [9].\\n- Back-to-back long runs, races and taper decisions consult the athlete's latest pain-monitoring score before anything else.\\n- **Rule to export to `rules/`:** `achilles-return-to-run`: maximum walking pain 2 (0 to 10) to run; maximum pain on 20 single-leg hops 2 (0 to 10) to start running. Evidence: limited (expert clinical review [9]).\\n- **Rule to export to `rules/`:** `achilles-recovery-days`: 2 days after a medium-load tendon day, 3 days after a high-load tendon day before the next of the same level. Evidence: limited (expert clinical review [9]).\\n- **Rule to export to `rules/`:** `tendon-loading-frequency`: calf loading at least 3 sessions per week while symptoms are present. Evidence: limited (grade E recommendation, theoretical or foundational, of the clinical practice guideline [4]).\\n- **Rule exported to `rules/injury-prevention-strength.toml`:** at least one strength or mobility session a week for the calf and the ankle, below the routine of 2 to 3 sessions above, which stays the aim. Evidence: practice, a floor chosen for the POC.\\n- The pain thresholds themselves come from `rules/pain-monitoring` (see `injury-prevention/pain-red-flags`).\"},{\"card\":\"injury-prevention/ankle-sprain-recurrence\",\"status\":\"draft\",\"rules\":\"- **All season, with a history of sprain:** a short balance routine (single-leg stance, eyes closed, unstable surface, hops and landings) of about 10 minutes, about 3 times a week, plus calf and peroneal strength work, progressed over at least 8 weeks and then maintained (practice for the frequency; duration from [4], effect from [3][9]).\\n- **Exposure:** technical descents, rocky or rooted terrain and night running are introduced gradually, preferably early in a session rather than at the end when tired (practice). Long races and back-to-back long runs on technical ground are preceded by technical sessions in training (practice).\\n- **Brace or tape:** the coach mentions them as an option worth discussing with a professional for races and technical sessions after a recent sprain [5][6][7]; it does not prescribe a device.\\n- **After a new twist:** the pain protocol of `injury-prevention/pain-red-flags` runs, with ankle-specific questions: mechanism, could the athlete walk four steps right after, swelling, bruising, where it hurts, feeling of giving way. Conservative mode removes trail and uneven-ground running; cycling and swimming stay if pain-free. Kicking in water-polo is checked with the athlete (practice).\\n- **Return to trail running:** all five PAASS domains are asked about [8]: no pain during running and over the last 24 hours, ankle movement and calf and ankle strength feel like the other side (heel raises, ankle bending), the athlete reports confidence and stability, balance and hopping on the injured side feel like the other side, a full normal session on flat ground has been done. Then technical terrain comes back progressively (practice).\\n- **Rule to export to `rules/`:** `ankle-balance-programme`: at least 8 weeks of balance training after a sprain, then maintenance while a history of sprain is recorded. Evidence: moderate [3][4][5][9] for the programme (graded moderate in the overview of reviews [5]); 8 weeks from the main trial [4].\\n- **Rule to export to `rules/`:** `ankle-return-to-trail`: return to technical trail only when all five PAASS domains are met, with pain during sport and over the last 24 hours at 0 out of 10 (practice for the zero, the domains are consensus [8]).\\n- **Rule to export to `rules/`:** `ankle-weight-bearing-referral`: inability to take four steps after a twist, or pain on the bones listed above, triggers same-day professional care (tier 2 of the triage table in `injury-prevention/pain-red-flags`), with no training on that leg until a professional's clearance. Evidence: strong for the criteria as applied by clinicians [10][11], used here as a referral trigger only; self-reported tenderness is not a clinical examination.\"},{\"card\":\"injury-prevention/pain-red-flags\",\"status\":\"draft\",\"rules\":\"- **Red flags first.** Any report of pain, illness or an incident is screened against the triage table in Safety notes before anything else. A red flag overrides conservative mode and any plan.\\n- **Questions after any reported pain** (practice, consistent with [1][4]):\\n  - Where exactly, one side or both, a precise point or a diffuse area.\\n  - How strong, 0 to 10, during activity, after it, and the next morning.\\n  - Since when, how it started (sudden or gradual, after a twist, fall or impact), and whether it is getting better, stable or worse.\\n  - Pain at rest, at night, or waking the athlete up.\\n  - Swelling, redness, warmth, bruising, a snap or pop felt.\\n  - Morning stiffness, and how long it lasts.\\n  - Numbness, tingling, weakness, a change in colour or temperature of the limb.\\n  - Feeling unwell, fever, unusual fatigue, dark urine.\\n  - Can the athlete walk normally, take four steps, hop, go up and down stairs.\\n  - What changed in training: a long run, new terrain, shoes, a race, a spike flagged by `load/systemic-vs-mechanical`, a new medication.\\n- **Conservative mode** starts for the affected area as soon as pain without a red flag is reported, before the answers are complete (practice):\\n  - Hard sessions, intervals, races and tests that load the area are removed.\\n  - Running is kept, if at all, at light level in the sense of [4]: flat, easy pace, short, no technical descent. Running impact load is lower than in the previous plan.\\n  - Low-impact work (cycling, swimming, deep-water running) keeps the systemic load, unless it hurts the same area.\\n  - A check-in is scheduled within 48 hours, then at each 48 hours while the mode is on.\\n- **Exit** (practice, from [1][4]): pain during walking at 2 out of 10 or less, no pain the next morning above the athlete's usual baseline, and no worsening over the last two check-ins. Load then returns step by step, still under the pain-monitoring rule.\\n- **Rule to export to `rules/`:** `pain-monitoring`: maximum pain during and after loading 5 (0 to 10 scale), must settle by the next morning, no week-to-week increase. Evidence: limited [1].\\n- **Rule to export to `rules/`:** `conservative-mode`: follow-up check-in at most 48 hours after the report, then every 48 hours; walking pain for exit at most 2 out of 10; follow-up referral when there is no improvement after 7 days. Evidence: practice (48 hours comes from AC-400; walking pain from [4], expert review; 7 days is practice, to review).\\n- **Rule to export to `rules/`:** `red-flags`: the triage table in Safety notes, one row per sign with its tier (emergency, same day, before next session, follow-up) and its restriction (all training, or hard sessions plus loading of the affected area). Each row states how it lifts: \\\"clearance only\\\" (every tier 1 and tier 2 row, every \\\"all training\\\" row, the bone row and the fluoroquinolone row) or \\\"clearance or resolution\\\". When several rows match, the highest tier applies and the restrictions add up. Evidence: practice, with [5][6][8] for the cardiac, systemic, urine and bone rows.\"}],\"plans_from\":\"wednesday\",\"done_this_week\":{\"days_with_a_session\":[],\"rest_days\":2,\"running_km\":0.0,\"running_km_still_planned_today\":0.0,\"runs_without_distance\":0,\"running_km_left_this_week\":14.2,\"strength_sessions\":0},\"announced_sessions\":[],\"skipped_sessions\":[],\"previous_sessions\":[{\"weekday\":\"wednesday\",\"slot\":\"evening\",\"sport\":\"strength\",\"title\":\"Renforcement préventif chevilles et mollets\",\"purpose\":\"Prévenir les tendinopathies d'Achille et les entorses de cheville\",\"zone\":1,\"duration_minutes\":30,\"distance_km\":null,\"is_key\":false,\"description\":\"30 min de renforcement : relevés de talon jambes tendues et fléchies, équilibre unipodal. Mouvement lent et contrôlé.\"},{\"weekday\":\"saturday\",\"slot\":\"morning\",\"sport\":\"trail_running\",\"title\":\"Trail récupération\",\"purpose\":\"Maintenir l'habitude du terrain en douceur\",\"zone\":1,\"duration_minutes\":25,\"distance_km\":3.0,\"is_key\":false,\"description\":\"25 min en zone 1, 3 km de sentier facile. Sensation de flottement, relâchement total.\"}],\"previous_goal\":{\"energy_system\":\"aerobic\",\"sport\":\"trail_running\",\"summary\":\"Semaine de base aérobie à 11 semaines du trail de 43 km, qui consolide l'endurance fondamentale par des sorties en zones 1-2 et un renforcement préventif, en respectant la récupération après le match de water-polo.\"}}",
+          "role": "user"
+        }
+      ],
+      "max_tokens": 32000,
+      "stream": false,
+      "response_format": {
+        "type": "json_schema",
+        "json_schema": {
+          "name": "ProposedWeek",
+          "schema": {
+            "$defs": {
+              "EnergySystem": {
+                "description": "The energy system a week of training is built around, its axis.",
+                "enum": [
+                  "aerobic",
+                  "anaerobic_lactic",
+                  "anaerobic_alactic"
+                ],
+                "title": "EnergySystem",
+                "type": "string"
+              },
+              "ProposedSession": {
+                "additionalProperties": false,
+                "description": "A coached session as the model proposes it.\n\nAttributes:\n    weekday: Day of the week.\n    slot: Part of the day.\n    sport: Its sport.\n    title: Short name.\n    purpose: Why it is in the week.\n    zone: Main zone of the 7-zone table.\n    duration_minutes: Duration.\n    distance_km: Distance for running and trail running, else null.\n    is_key: True for a session the week is built around.\n    description: Structure, targets and a feel cue.",
+                "properties": {
+                  "weekday": {
+                    "$ref": "#/$defs/Weekday"
+                  },
+                  "slot": {
+                    "$ref": "#/$defs/Slot"
+                  },
+                  "sport": {
+                    "$ref": "#/$defs/Sport"
+                  },
+                  "title": {
+                    "minLength": 1,
+                    "title": "Title",
+                    "type": "string"
+                  },
+                  "purpose": {
+                    "minLength": 1,
+                    "title": "Purpose",
+                    "type": "string"
+                  },
+                  "zone": {
+                    "enum": [
+                      1,
+                      2,
+                      3,
+                      4,
+                      5,
+                      6,
+                      7
+                    ],
+                    "title": "Zone",
+                    "type": "integer"
+                  },
+                  "duration_minutes": {
+                    "exclusiveMinimum": 0,
+                    "title": "Duration Minutes",
+                    "type": "integer"
+                  },
+                  "distance_km": {
+                    "anyOf": [
+                      {
+                        "exclusiveMinimum": 0,
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Distance Km"
+                  },
+                  "is_key": {
+                    "title": "Is Key",
+                    "type": "boolean"
+                  },
+                  "description": {
+                    "minLength": 1,
+                    "title": "Description",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "weekday",
+                  "slot",
+                  "sport",
+                  "title",
+                  "purpose",
+                  "zone",
+                  "duration_minutes",
+                  "distance_km",
+                  "is_key",
+                  "description"
+                ],
+                "title": "ProposedSession",
+                "type": "object"
+              },
+              "Slot": {
+                "description": "Part of the day when the athlete can train.",
+                "enum": [
+                  "morning",
+                  "midday",
+                  "afternoon",
+                  "evening"
+                ],
+                "title": "Slot",
+                "type": "string"
+              },
+              "Sport": {
+                "description": "Sport of a session the athlete talks about.",
+                "enum": [
+                  "running",
+                  "trail_running",
+                  "hiking",
+                  "road_cycling",
+                  "mountain_biking",
+                  "indoor_cycling",
+                  "swimming",
+                  "water_polo",
+                  "strength",
+                  "other"
+                ],
+                "title": "Sport",
+                "type": "string"
+              },
+              "WeekGoal": {
+                "additionalProperties": false,
+                "description": "What a week of training is for.\n\nAttributes:\n    energy_system: The energy system the week mainly develops or maintains.\n    sport: The sport the week targets, or None for a general week, across sports.\n    summary: Which system, why now, and whether the week builds, consolidates or\n        maintains it, in one or two sentences.",
+                "properties": {
+                  "energy_system": {
+                    "$ref": "#/$defs/EnergySystem"
+                  },
+                  "sport": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Sport"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "summary": {
+                    "minLength": 1,
+                    "title": "Summary",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "energy_system",
+                  "sport",
+                  "summary"
+                ],
+                "title": "WeekGoal",
+                "type": "object"
+              },
+              "Weekday": {
+                "description": "A day of the week.",
+                "enum": [
+                  "monday",
+                  "tuesday",
+                  "wednesday",
+                  "thursday",
+                  "friday",
+                  "saturday",
+                  "sunday"
+                ],
+                "title": "Weekday",
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "description": "The coached sessions of a week, as the model proposes them.\n\nAttributes:\n    goal: What the week is for: its energy system, general or for one sport.\n    sessions: The sessions.\n    rationale: Intent of the week.",
+            "properties": {
+              "goal": {
+                "$ref": "#/$defs/WeekGoal"
+              },
+              "sessions": {
+                "items": {
+                  "$ref": "#/$defs/ProposedSession"
+                },
+                "title": "Sessions",
+                "type": "array"
+              },
+              "rationale": {
+                "minLength": 1,
+                "title": "Rationale",
+                "type": "string"
+              }
+            },
+            "required": [
+              "goal",
+              "sessions",
+              "rationale"
+            ],
+            "title": "ProposedWeek",
+            "type": "object"
+          },
+          "strict": true
+        }
+      },
+      "reasoning_effort": "medium"
+    },
+    "status": 200,
+    "response": {
+      "id": "fixture-response",
+      "created": 1900000000,
+      "model": "mistral-large-4-0",
+      "usage": {
+        "prompt_tokens": 8795,
+        "total_tokens": 18456,
+        "completion_tokens": 9661,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 8832
+        },
+        "service_tier": "standard"
+      },
+      "object": "chat.completion",
+      "choices": [
+        {
+          "index": 0,
+          "finish_reason": "stop",
+          "message": {
+            "role": "assistant",
+            "tool_calls": null,
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": [
+                  {
+                    "type": "text",
+                    "text": "Thinking left out of the recording."
+                  }
+                ],
+                "closed": true
+              },
+              {
+                "type": "text",
+                "text": "{\n  \"goal\": {\n    \"energy_system\": \"aerobic\",\n    \"sport\": \"trail_running\",\n    \"summary\": \"Semaine de base aérobie à 11 semaines du trail de 43 km, qui consolide l'endurance fondamentale par des sorties en zones 1-2 et un renforcement préventif, en respectant la récupération après le match de water-polo.\"\n  },\n  \"sessions\": [\n    {\n      \"weekday\": \"wednesday\",\n      \"slot\": \"evening\",\n      \"sport\": \"strength\",\n      \"title\": \"Renforcement préventif chevilles et mollets\",\n      \"purpose\": \"Prévenir les tendinopathies d'Achille et les entorses de cheville\",\n      \"zone\": 1,\n      \"duration_minutes\": 30,\n      \"distance_km\": null,\n      \"is_key\": false,\n      \"description\": \"30 min de renforcement : relevés de talon jambes tendues et fléchies, équilibre unipodal. Mouvement lent et contrôlé.\"\n    },\n    {\n      \"weekday\": \"friday\",\n      \"slot\": \"morning\",\n      \"sport\": \"running\",\n      \"title\": \"Footing récupération post-match\",\n      \"purpose\": \"Récupérer du match de water-polo de jeudi tout en entretenant l'aérobie, hors des 24 h interdisant toute séance dure\",\n      \"zone\": 1,\n      \"duration_minutes\": 20,\n      \"distance_km\": 3.0,\n      \"is_key\": false,\n      \"description\": \"20 min de course très facile en zone 1, 3 km sur le plat, environ 9 km/h (60 % de la VMA de 15 km/h). Sensation : souffle totalement libre, jambes légères.\"\n    },\n    {\n      \"weekday\": \"saturday\",\n      \"slot\": \"morning\",\n      \"sport\": \"trail_running\",\n      \"title\": \"Trail très facile\",\n      \"purpose\": \"Maintenir l'habitude du terrain en douceur entre le match et la sortie longue\",\n      \"zone\": 1,\n      \"duration_minutes\": 20,\n      \"distance_km\": 2.5,\n      \"is_key\": false,\n      \"description\": \"20 min en zone 1 sur sentier facile, 2,5 km. Sensation de flottement, relâchement total.\"\n    },\n    {\n      \"weekday\": \"sunday\",\n      \"slot\": \"morning\",\n      \"sport\": \"trail_running\",\n      \"title\": \"Sortie longue trail\",\n      \"purpose\": \"Séance clé de la semaine : construire l'endurance aérobie spécifique au trail de 43 km\",\n      \"zone\": 2,\n      \"duration_minutes\": 55,\n      \"distance_km\": 8.0,\n      \"is_key\": true,\n      \"description\": \"55 min en zone 2, 8 km de trail avec montées et descentes douces, allure régulière d'environ 70-75 % de la VMA (10,5-11 km/h sur le plat, ralenti en montée). Sensation : capable de parler en phrases complètes, respiration stable.\"\n    }\n  ],\n  \"rationale\": \"Par rapport à la version précédente, la sortie trail du samedi est ramenée à 20 min (2,5 km) pour tenir dans les 20 minutes disponibles ce jour. J'ajoute un footing très facile vendredi, seule course autorisée dans les 24 h suivant le match, et une sortie longue dimanche en zone 2, cœur de la semaine aérobie, dans la limite des 14,2 km de course restants et sans dépasser la plus longue sortie récente (12,6 km). Le renforcement du mercredi est conservé : il fournit la séance de prévention obligatoire. L'axe aérobie trail est maintenu, aucune séance dure n'étant ajoutée à la pratique et au match de water-polo.\"\n}"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+]

@@ -26,17 +26,21 @@ import os
 import sys
 import tempfile
 import time
+from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import httpx2
 import time_machine
 
+from mycoach.application.constraints_writes import save_constraints
 from mycoach.application.messages import process_message, receive_message
 from mycoach.application.profile_writes import save_goals, save_performance
 from mycoach.application.replanning import replan_this_week
 from mycoach.application.restore import restore_previous_version
 from mycoach.application.week_inputs import Week
+from mycoach.constraints_edit import ConstraintsEdit
 from mycoach.errors import MyCoachError
 from mycoach.goals_edit import GoalsEdit
 from mycoach.profile_edits import PerformanceEdit
@@ -51,8 +55,11 @@ from tests.fixtures.replanning_scenario import (
     AFTER_GOALS_RECORDINGS_FILE,
     AFTER_IMPORT_RECORDINGS_FILE,
     AFTER_PERFORMANCE_RECORDINGS_FILE,
+    AFTER_PRACTICE_MOVED_RECORDINGS_FILE,
+    AFTER_SATURDAY_SHORTENED_RECORDINGS_FILE,
     AFTER_SKIP_RECORDINGS_FILE,
     DURING_RESTORE_RECORDINGS_FILE,
+    PRACTICE_DAY,
     REPLAN_NOON,
     REPLANNING_RECORDINGS_FILE,
     SATURDAY,
@@ -60,6 +67,7 @@ from tests.fixtures.replanning_scenario import (
     SAVED_GOALS,
     SAVED_PERFORMANCE,
     record_facts,
+    saved_constraints,
     skip_wednesday_session,
     store_proposed_plan,
     store_saturday_moved_out,
@@ -77,6 +85,48 @@ AFTER_PERFORMANCE = "after-performance"
 
 AFTER_GOALS = "after-goals"
 """Argument that records the replanning after the Goals section is saved."""
+
+AFTER_PRACTICE_MOVED = "after-practice-moved"
+"""Argument that records the replanning after the practice is moved to Thursday."""
+
+AFTER_SATURDAY_SHORTENED = "after-saturday-shortened"
+"""Argument that records the replanning after Saturday's available time is shortened."""
+
+
+@dataclass(frozen=True)
+class ProfileSave:
+    """A profile save recorded, and the file its replanning goes to.
+
+    Attributes:
+        save: Saves the section, run on Wednesday.
+        recordings: The file the replanning's recordings go to.
+    """
+
+    save: Callable[[], object]
+    recordings: Path
+
+
+PROFILE_SAVES: dict[str, ProfileSave] = {
+    AFTER_PERFORMANCE: ProfileSave(
+        lambda: save_performance(PerformanceEdit.model_validate(SAVED_PERFORMANCE)),
+        AFTER_PERFORMANCE_RECORDINGS_FILE,
+    ),
+    AFTER_GOALS: ProfileSave(
+        lambda: save_goals(GoalsEdit.model_validate(SAVED_GOALS)),
+        AFTER_GOALS_RECORDINGS_FILE,
+    ),
+    AFTER_PRACTICE_MOVED: ProfileSave(
+        lambda: save_constraints(
+            ConstraintsEdit.model_validate(saved_constraints(practice_day=PRACTICE_DAY))
+        ),
+        AFTER_PRACTICE_MOVED_RECORDINGS_FILE,
+    ),
+    AFTER_SATURDAY_SHORTENED: ProfileSave(
+        lambda: save_constraints(ConstraintsEdit.model_validate(saved_constraints())),
+        AFTER_SATURDAY_SHORTENED_RECORDINGS_FILE,
+    ),
+}
+"""Each profile save recorded, run on Wednesday, with the file its replanning goes to."""
 
 DURING_RESTORE = "during-restore"
 """Argument that records the replanning over a restore made while a message is processed."""
@@ -113,7 +163,7 @@ def restore_then_say_saturday_off(data_dir: Path) -> None:
 def main_record() -> None:
     """Replan the invented week on its Wednesday and write every request and response."""
     arguments = sys.argv[1:]
-    variants = [AFTER_IMPORT, AFTER_SKIP, DURING_RESTORE, AFTER_PERFORMANCE, AFTER_GOALS]
+    variants = [AFTER_IMPORT, AFTER_SKIP, DURING_RESTORE, *PROFILE_SAVES]
     if arguments not in ([], *([variant] for variant in variants)):
         print(
             f"unknown arguments {arguments}: give none or one of {', '.join(variants)}",
@@ -123,8 +173,7 @@ def main_record() -> None:
     is_after_import = arguments == [AFTER_IMPORT]
     is_after_skip = arguments == [AFTER_SKIP]
     is_during_restore = arguments == [DURING_RESTORE]
-    is_after_performance = arguments == [AFTER_PERFORMANCE]
-    is_after_goals = arguments == [AFTER_GOALS]
+    profile_save = PROFILE_SAVES.get(arguments[0]) if arguments else None
     captured: list[dict[str, Any]] = []
     replayed = load_recordings()
     original = httpx2.HTTPTransport.handle_request
@@ -171,16 +220,14 @@ def main_record() -> None:
             import_unplanned_ride(Path(folder) / "data")
         elif is_after_skip:
             skip_wednesday_session(Path(folder) / "data")
-        elif not is_during_restore and not is_after_performance and not is_after_goals:
+        elif not is_during_restore and profile_save is None:
             record_facts(Path(folder) / "data")
         with time_machine.travel(REPLAN_NOON, tick=False):
             try:
                 if is_during_restore:
                     restore_then_say_saturday_off(Path(folder) / "data")
-                if is_after_performance:
-                    save_performance(PerformanceEdit.model_validate(SAVED_PERFORMANCE))
-                if is_after_goals:
-                    save_goals(GoalsEdit.model_validate(SAVED_GOALS))
+                if profile_save is not None:
+                    profile_save.save()
                 outcome = replan_this_week()
             except MyCoachError as error:
                 print(f"the replanning failed: {error}; nothing written", file=sys.stderr)
@@ -202,10 +249,8 @@ def main_record() -> None:
         target = AFTER_SKIP_RECORDINGS_FILE
     if is_during_restore:
         target = DURING_RESTORE_RECORDINGS_FILE
-    if is_after_performance:
-        target = AFTER_PERFORMANCE_RECORDINGS_FILE
-    if is_after_goals:
-        target = AFTER_GOALS_RECORDINGS_FILE
+    if profile_save is not None:
+        target = profile_save.recordings
     target.write_text(json.dumps(captured, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 

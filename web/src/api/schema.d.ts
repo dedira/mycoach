@@ -667,6 +667,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/profile/constraints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Constraints Section
+         * @description Save the athlete's commitments, availability and facilities, then replan the week.
+         *
+         *     Args:
+         *         edit: The Constraints and availability section as the athlete saves it.
+         *         request: The request, for the application's jobs.
+         *
+         *     Returns:
+         *         The profile, read again.
+         */
+        put: operations["save_constraints_section"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/week-proposals": {
         parameters: {
             query?: never;
@@ -1151,9 +1178,9 @@ export interface components {
              */
             schema_version: 1;
             /** Weekly Commitments */
-            weekly_commitments: components["schemas"]["WeeklyCommitment"][];
+            weekly_commitments: components["schemas"]["WeeklyCommitment-Output"][];
             /** Dated Commitments */
-            dated_commitments: components["schemas"]["DatedCommitment"][];
+            dated_commitments: components["schemas"]["DatedCommitment-Output"][];
             availability: components["schemas"]["Availability"];
             facilities: components["schemas"]["Facilities"];
             preferences: components["schemas"]["Preferences"];
@@ -1386,6 +1413,26 @@ export interface components {
          */
         CommitmentKind: "practice" | "match" | "other";
         /**
+         * ConstraintsEdit
+         * @description The Constraints and availability section as the athlete saves it.
+         *
+         *     Attributes:
+         *         weekly_commitments: Sessions fixed every week, with their skipped dates.
+         *         dated_commitments: Sessions fixed on a date.
+         *         availability: Usual availability of each weekday.
+         *         facilities: Equipment and places.
+         *         preferences: Preferred long-run and rest days.
+         */
+        ConstraintsEdit: {
+            /** Weekly Commitments */
+            weekly_commitments: components["schemas"]["WeeklyCommitment-Input"][];
+            /** Dated Commitments */
+            dated_commitments: components["schemas"]["DatedCommitment-Input"][];
+            availability: components["schemas"]["Availability"];
+            facilities: components["schemas"]["Facilities"];
+            preferences: components["schemas"]["Preferences"];
+        };
+        /**
          * ConstraintsSection
          * @description The athlete's commitments, availability, facilities and preferences.
          *
@@ -1414,7 +1461,36 @@ export interface components {
          *         duration_minutes: Expected duration, None when not given.
          *         intensity: Expected intensity, None when not given.
          */
-        DatedCommitment: {
+        "DatedCommitment-Input": {
+            /** Name */
+            name: string;
+            kind: components["schemas"]["CommitmentKind"];
+            sport: components["schemas"]["Sport"];
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Start */
+            start: string | null;
+            /** Duration Minutes */
+            duration_minutes: number | null;
+            intensity: components["schemas"]["Intensity"] | null;
+        };
+        /**
+         * DatedCommitment
+         * @description A session on one date, such as a match.
+         *
+         *     Attributes:
+         *         name: The athlete's name for it.
+         *         kind: Practice, match or other.
+         *         sport: Its sport.
+         *         date: Its date.
+         *         start: Start time, None when not given.
+         *         duration_minutes: Expected duration, None when not given.
+         *         intensity: Expected intensity, None when not given.
+         */
+        "DatedCommitment-Output": {
             /** Name */
             name: string;
             kind: components["schemas"]["CommitmentKind"];
@@ -2079,7 +2155,7 @@ export interface components {
         MemoryView: {
             constraints: components["schemas"]["AthleteConstraints"];
             /** Upcoming Dated Commitments */
-            upcoming_dated_commitments: components["schemas"]["DatedCommitment"][];
+            upcoming_dated_commitments: components["schemas"]["DatedCommitment-Output"][];
             /** Pending */
             pending: components["schemas"]["MemoryProposal"][];
             /**
@@ -3567,7 +3643,36 @@ export interface components {
          *         intensity: Usual intensity, None when not given.
          *         skipped_dates: Dates it does not happen, such as holidays.
          */
-        WeeklyCommitment: {
+        "WeeklyCommitment-Input": {
+            /** Name */
+            name: string;
+            kind: components["schemas"]["CommitmentKind"];
+            sport: components["schemas"]["Sport"];
+            /** Weekdays */
+            weekdays: components["schemas"]["Weekday"][];
+            /** Start */
+            start: string | null;
+            /** Duration Minutes */
+            duration_minutes: number | null;
+            intensity: components["schemas"]["Intensity"] | null;
+            /** Skipped Dates */
+            skipped_dates: string[];
+        };
+        /**
+         * WeeklyCommitment
+         * @description A session that happens every week at a fixed time, such as a team practice.
+         *
+         *     Attributes:
+         *         name: The athlete's name for it.
+         *         kind: Practice, match or other.
+         *         sport: Its sport.
+         *         weekdays: Days it happens, at least one, each once.
+         *         start: Start time, None when not given.
+         *         duration_minutes: Usual duration, None when not given.
+         *         intensity: Usual intensity, None when not given.
+         *         skipped_dates: Dates it does not happen, such as holidays.
+         */
+        "WeeklyCommitment-Output": {
             /** Name */
             name: string;
             kind: components["schemas"]["CommitmentKind"];
@@ -5045,6 +5150,66 @@ export interface operations {
                 };
             };
             /** @description A race lacks a field, holds one that cannot be true, or is added or moved before today */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The server cannot read or write its files, or failed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Another write held the lock too long: try again */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    save_constraints_section: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConstraintsEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AthleteProfile"];
+                };
+            };
+            /** @description A file of the section cannot be read */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A commitment, a day's availability, a facility or a preferred day is missing, cannot be true, or contradicts another */
             422: {
                 headers: {
                     [name: string]: unknown;

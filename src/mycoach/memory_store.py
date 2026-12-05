@@ -198,8 +198,8 @@ class LocalMemoryStore:
         then swapped in with the permissions of the old one. The change, with the file
         before it, is recorded once the new file is in place, so the log never holds a
         change that did not happen. Under the write lock, the file is read again first:
-        if it no longer holds `before`, another writer changed it, which only a lock
-        that did not exclude that writer allows, and nothing is written.
+        if it no longer holds `before`, another writer changed it, such as a profile
+        save made after the change was read, and nothing is written.
 
         Args:
             path: The athlete's constraints file.

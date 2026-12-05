@@ -101,3 +101,25 @@ Feature: The athlete's profile
       | flaw              | field    |
       | dated yesterday   | date     |
       | with no distance  | distance |
+
+  @AC-1113 @N-03 @N-04 @poc @deterministic
+  Scenario: A water-polo practice moved to another weekday moves the plan
+    Given the week's plan is stored and today is its Wednesday
+    When the athlete moves the water-polo practice from Tuesday to Thursday and saves the Constraints and availability section
+    Then the profile holds the practice on Thursday
+    And the coach plans the rest of the week again by itself
+    And the new version passes every rule with the practice on Thursday
+
+  @AC-1114 @N-03 @poc @deterministic
+  Scenario: Less time on a weekday is respected by the next plan
+    Given the week's plan is stored and today is its Wednesday
+    And a 25-minute session is planned on Saturday
+    When the athlete sets Saturday to 20 minutes and saves the Constraints and availability section
+    Then the coach plans the rest of the week again by itself
+    And no session of the new version lasts more than 20 minutes on Saturday
+
+  @AC-1115 @N-03 @poc @deterministic
+  Scenario: A commitment that lasts no time is refused
+    Given the athlete's profile, performance references, races and constraints are stored
+    When the athlete adds a weekly commitment of 0 minutes and saves the Constraints and availability section
+    Then the Constraints and availability section is refused for its duration, and nothing is saved

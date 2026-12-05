@@ -5,6 +5,8 @@ coach now reads. Saving the Morphology section asks for no replanning: no comput
 the plan reads the weight. Saving the Performance section asks for one of the rest of
 the week when it has a plan: the efforts and the references the plan is built on changed.
 Saving the Goals section asks for one too: the season the week belongs to changed.
+Saving the Constraints and availability section does as well: the days and the time
+the week is planned in changed.
 """
 
 from functools import partial
@@ -14,10 +16,16 @@ from fastapi import APIRouter, Request
 
 from mycoach.api.jobs import runner_of
 from mycoach.api.writes import BUSY, FAILED, problems
+from mycoach.application.constraints_writes import save_constraints
 from mycoach.application.jobs import start_follow_up_replan
-from mycoach.application.profile_writes import save_goals, save_morphology, save_performance
+from mycoach.application.profile_writes import (
+    save_goals,
+    save_morphology,
+    save_performance,
+)
 from mycoach.application.replan_on_save import replan_when_planned
 from mycoach.athlete_profile import AthleteProfile
+from mycoach.constraints_edit import ConstraintsEdit
 from mycoach.goals_edit import GoalsEdit
 from mycoach.profile_edits import MorphologyEdit, PerformanceEdit
 
@@ -55,6 +63,18 @@ GOALS_ERRORS = problems(
 )
 """Error answers of saving the Goals section."""
 
+CONSTRAINTS_ERRORS = problems(
+    UNREADABLE_FILE,
+    (
+        HTTPStatus.UNPROCESSABLE_ENTITY,
+        "A commitment, a day's availability, a facility or a preferred day is missing, "
+        "cannot be true, or contradicts another",
+    ),
+    BUSY,
+    FAILED,
+)
+"""Error answers of saving the Constraints and availability section."""
+
 
 def profile_write_routes() -> APIRouter:
     """Build the routes saving a section of the profile.
@@ -83,6 +103,13 @@ def profile_write_routes() -> APIRouter:
         methods=["PUT"],
         response_model=AthleteProfile,
         responses=GOALS_ERRORS,
+    )
+    router.add_api_route(
+        "/profile/constraints",
+        save_constraints_section,
+        methods=["PUT"],
+        response_model=AthleteProfile,
+        responses=CONSTRAINTS_ERRORS,
     )
     return router
 
@@ -126,4 +153,19 @@ def save_goals_section(edit: GoalsEdit, request: Request) -> AthleteProfile:
     """
     return replan_when_planned(
         partial(save_goals, edit), partial(start_follow_up_replan, runner_of(request))
+    )
+
+
+def save_constraints_section(edit: ConstraintsEdit, request: Request) -> AthleteProfile:
+    """Save the athlete's commitments, availability and facilities, then replan the week.
+
+    Args:
+        edit: The Constraints and availability section as the athlete saves it.
+        request: The request, for the application's jobs.
+
+    Returns:
+        The profile, read again.
+    """
+    return replan_when_planned(
+        partial(save_constraints, edit), partial(start_follow_up_replan, runner_of(request))
     )
