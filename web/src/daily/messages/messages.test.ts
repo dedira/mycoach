@@ -348,6 +348,13 @@ describe("the plurals of the daily view", () => {
     expect(seasonFr.weeksBefore(2, "R")).toBe("2 semaines avant R");
   });
 
+  it("title a point of the load chart", () => {
+    expect(loadEn.weekPoint("Week of 24 Nov", "410 done")).toBe("Week of 24 Nov: 410 done");
+    expect(loadFr.weekPoint("Semaine du 24 nov.", "410 réalisé")).toBe(
+      "Semaine du 24 nov. : 410 réalisé",
+    );
+  });
+
   it("count what the load line misses", () => {
     expect(loadEn.unknownGap(1)).toMatch(/^1 session of unknown effort/);
     expect(loadEn.unknownGap(2)).toMatch(/^2 sessions of unknown effort/);

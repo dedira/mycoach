@@ -10,6 +10,7 @@ import type { components } from "@/api/schema";
 import { ProblemMessage } from "@/components/ProblemMessage";
 import { useFormat } from "@/format";
 import { useMessages } from "@/i18n/LanguageProvider";
+import { ANSWER_NAMES } from "@/names";
 
 import { DatedCommitmentsFields, WeeklyCommitmentsFields } from "./CommitmentsFields";
 import {
@@ -82,7 +83,7 @@ function YesNo({
   readonly value: boolean | null;
   readonly onChange: (value: boolean | null) => void;
 }) {
-  const messages = useMessages(CONSTRAINTS_FORM_MESSAGES);
+  const answers = useMessages(ANSWER_NAMES);
   const formMessages = useMessages(FORM_MESSAGES);
   const current = value === null ? NOT_SAID : value ? "yes" : "no";
   return (
@@ -96,8 +97,8 @@ function YesNo({
         className={INPUT_CLASS}
       >
         <option value={NOT_SAID}>{formMessages.notSaid}</option>
-        <option value="yes">{messages.yes}</option>
-        <option value="no">{messages.no}</option>
+        <option value="yes">{answers.yes}</option>
+        <option value="no">{answers.no}</option>
       </select>
     </label>
   );
