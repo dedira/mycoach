@@ -30,11 +30,11 @@ The athlete chose on 2026-12-05:
 - **The rule.** `knowledge/rules/conservative-mode.toml`, from the pain card, still `draft` and at evidence practice. It gives the days between two check-ins (2) and, for every body area of the Health section, the sports that load it. A rule file that leaves an area out is refused.
 - **The check.**
   - While an area is painful, a coached session in a sport that loads it is refused when it is hard, from the hard session cap's band up. The check is `rules/conservative-mode`, and its reason names the session, the sport and the area.
-  - An easy session in that sport passes, as does any session in a sport that spares the area. Strength sessions load no area: they carry the prevention work.
+  - An easy session in that sport passes, as does any session in a sport that spares the area. Strength sessions load no area: they carry the prevention work. A session of another sport is not mapped either, so it is not checked.
   - A hard fixed commitment that loads the area is not the coach's to move. It stays, with a notice of the same check.
   - The guardrails read the health file with the other inputs of the week, so a save of it while a version is asked for is a changed input.
 - **The check-in.**
-  - Today lists each painful area due for a check-in: on the day of its last episode, then every other day. An area said painful without its last episode is asked about every day, and the line says the day is missing.
+  - Today lists each painful area due for a check-in: on the day of its last episode, then every other day. An area said painful without its last episode, or with one still to come, is asked about every day; the line says when the day is missing.
   - The line asks how the area feels and links to the Health section, where the athlete sets it back to watch or fine once it eases.
   - It recalls the card's warning signs: pain at rest, at night or getting worse calls for a health professional.
 - **The planner** keeps the instruction of ADR 0027: no hard session that loads a painful area, and the load moves to sports that spare it. A proposal that breaks the check is repaired with the check's reason, as for any rule.

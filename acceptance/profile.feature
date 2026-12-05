@@ -202,7 +202,7 @@ Feature: The athlete's profile
     And the knee gets no sharp rise and no new hard session, and each area gets its prevention work
 
   @AC-1117 @N-11 @poc @deterministic
-  Scenario: A body area said painful keeps the hard sessions that load it out of the week
+  Scenario: A hard session that loads a body area said painful breaks the rules
     Pain told in the chat, with its questions and red flags (AC-400 to AC-402), is not
     built yet; a painful area of the Health section puts that area in conservative mode
     until the athlete sets it back to watch or fine.
@@ -212,11 +212,11 @@ Feature: The athlete's profile
     Then the plan is shown as not passing the rules, naming "rules/conservative-mode"
 
   @AC-1135 @N-11 @poc @deterministic
-  Scenario: Today asks about a painful body area every other day
+  Scenario: Today asks about a painful body area on its check-in day
     Given the week's plan is stored and today is its Wednesday
     And the athlete said their ankle is painful since Monday in the Health section
     When the athlete opens the app on that Wednesday
-    Then today asks how the ankle feels, since Monday, and points to the Health section
+    Then today asks how the ankle feels, its last episode on Monday, and points to the Health section
 
   @AC-1125 @N-11 @poc @deterministic
   Scenario: A body area without its history is refused

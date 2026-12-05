@@ -2,7 +2,7 @@
 
 The pain card asks for a check-in within 48 hours of the pain, then every 48 hours
 while it lasts. The coach counts the days from the area's last episode; an area said
-painful without that day is checked in on every day, and says the day is missing.
+painful without that day, or with a day still to come, is checked in on every day.
 """
 
 import datetime as dt
@@ -46,8 +46,22 @@ def due_check_ins(
         PainCheckIn(area=entry.area, since=entry.last_episode)
         for entry in health.areas
         if entry.status is HealthStatus.PAINFUL
-        and (
-            entry.last_episode is None
-            or (today - entry.last_episode).days % rule.check_in_every_days == 0
-        )
+        and _is_check_in_day(entry.last_episode, today, rule)
     ]
+
+
+def _is_check_in_day(episode: dt.date | None, today: dt.date, rule: ConservativeMode) -> bool:
+    """Tell whether today is a check-in day of a painful area.
+
+    Args:
+        episode: Its last episode, None when not said.
+        today: The athlete's current date.
+        rule: The conservative mode rule.
+
+    Returns:
+        True every day when the episode is not said or still to come, which cannot be
+        counted from; otherwise True on the episode's day and every few days after it.
+    """
+    if episode is None or episode > today:
+        return True
+    return (today - episode).days % rule.check_in_every_days == 0

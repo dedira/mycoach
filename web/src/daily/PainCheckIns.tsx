@@ -25,14 +25,14 @@ export function PainCheckIns({ checkIns }: { checkIns: readonly PainCheckIn[] })
     <section aria-label="Pain check-ins" className="flex flex-col gap-1">
       {checkIns.map((checkIn) => (
         <p key={checkIn.area} role="status" className="m-0 text-sm">
-          {`Check-in on your ${BODY_AREA_NAMES[checkIn.area].toLowerCase()}, said painful${
+          {`Check-in on your ${BODY_AREA_NAMES[checkIn.area]}, said painful, ${
             checkIn.since === null
-              ? ", its last episode not given"
-              : ` since ${formatDay(checkIn.since)}`
+              ? "its last episode not given"
+              : `last episode ${formatDay(checkIn.since)}`
           }: how does it feel today? Once it eases, set it to watch or fine in the `}
           <Link to="/profile">Health section</Link>
           {
-            ". Pain at rest, at night or getting worse calls for a health professional; until then, hard sessions that load it stay out of the plan."
+            ". Pain at rest, at night or getting worse calls for a health professional; while it is set to painful, hard sessions that load it stay out of the plan."
           }
         </p>
       ))}

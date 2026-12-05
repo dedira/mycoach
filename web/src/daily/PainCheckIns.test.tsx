@@ -30,7 +30,7 @@ describe("PainCheckIns", () => {
     const checkIns = await screen.findByRole("region", { name: "Pain check-ins" });
     const line = within(checkIns).getByRole("status");
     expect(line).toHaveTextContent(
-      "Check-in on your achilles tendon, said painful since Wednesday 25 November: how does it feel today?",
+      "Check-in on your Achilles tendon, said painful, last episode Wednesday 25 November: how does it feel today?",
     );
     expect(line).toHaveTextContent(
       "Pain at rest, at night or getting worse calls for a health professional",
@@ -45,7 +45,7 @@ describe("PainCheckIns", () => {
     openDailyWith([{ area: "knee", since: null }]);
 
     expect(await screen.findByRole("status")).toHaveTextContent(
-      "Check-in on your knee, said painful, its last episode not given:",
+      "Check-in on your Knee, said painful, its last episode not given:",
     );
   });
 

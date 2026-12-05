@@ -17,7 +17,7 @@ from mycoach.journal import LocalJournal
 from mycoach.load import LoadSummary
 from mycoach.pain_check_ins import PainCheckIn, due_check_ins
 from mycoach.plan_store import LocalPlanStore
-from mycoach.planning_rules import ConservativeMode, PlanningRules
+from mycoach.planning_rules import PlanningRules
 from mycoach.rules import EffortRange, RpeCategoryAnchors
 from mycoach.week_plan import week_start_of
 
@@ -57,6 +57,7 @@ def due_today() -> DueToday:
     rules_dir = rules_directory()
     bands = RpeCategoryAnchors.load(rules_dir).ranges()
     today = dt.datetime.now().astimezone().date()
+    rules = PlanningRules.load(rules_dir)
     stored = LocalPlanStore(data_directory(), write_lock()).latest(week_start_of(today))
     brief = (
         None
@@ -66,7 +67,7 @@ def due_today() -> DueToday:
             today,
             summary.sessions,
             LocalJournal(data_directory(), write_lock()).facts(),
-            PlanningRules.load(rules_dir),
+            rules,
         )
     )
     return DueToday(
@@ -74,7 +75,5 @@ def due_today() -> DueToday:
         brief=brief,
         debrief=pending_debriefs(summary),
         effort_bands=bands,
-        pain_check_ins=due_check_ins(
-            AthleteHealth.load(health_path()), today, ConservativeMode.load(rules_dir)
-        ),
+        pain_check_ins=due_check_ins(AthleteHealth.load(health_path()), today, rules.conservative),
     )

@@ -48,6 +48,9 @@ AREA_LABEL = re.compile("^Area")
 AREA_WITHOUT_HISTORY = "Each body area needs its history."
 """What the form says when an area has no history."""
 
+EPISODE_MONDAY = REPLAN_NOON.date() - dt.timedelta(days=2)
+"""The Monday of the week, the ankle's last episode, two days before the Wednesday."""
+
 HARD_ZONE: Zone = 4
 """Zone of the run stored as hard, from the cap's band up."""
 
@@ -102,10 +105,12 @@ def plan_with_a_hard_run(plan_dir: Path) -> None:
 @given("the athlete said their ankle is painful since Monday in the Health section")
 def painful_ankle_since_monday() -> None:
     """Write the ankle as painful since the Monday of the week, in the athlete's file."""
-    _write_painful_ankle(Path(os.environ[HEALTH_ENV]), REPLAN_NOON.date() - dt.timedelta(days=2))
+    _write_painful_ankle(Path(os.environ[HEALTH_ENV]), EPISODE_MONDAY)
 
 
-@then("today asks how the ankle feels, since Monday, and points to the Health section")
+@then(
+    "today asks how the ankle feels, its last episode on Monday, and points to the Health section"
+)
 def asks_about_the_ankle(page: Page) -> None:
     """The daily view holds the check-in on the ankle, with a link to the profile.
 
@@ -113,8 +118,9 @@ def asks_about_the_ankle(page: Page) -> None:
         page: The athlete's browser tab.
     """
     line = page.get_by_role("region", name="Pain check-ins").get_by_role("status")
+    episode = rf"{EPISODE_MONDAY:%A},? {EPISODE_MONDAY.day} {EPISODE_MONDAY:%B}"
     expect(line).to_contain_text(
-        re.compile(r"Check-in on your ankle, said painful since Monday,? 14 January")
+        re.compile(f"Check-in on your Ankle, said painful, last episode {episode}")
     )
     expect(line).to_contain_text("how does it feel today?")
     expect(line.get_by_role("link", name="Health section")).to_have_attribute("href", "/profile")

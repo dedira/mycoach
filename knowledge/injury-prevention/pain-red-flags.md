@@ -54,7 +54,7 @@ Some pain during loading is compatible with recovery from an overuse problem: in
   - Lower back: running, trail running, every kind of cycling and water-polo.
   - Shoulder, elbow and wrist: swimming and water-polo.
   - Neck: swimming, water-polo and road cycling, held in a low position.
-  - Strength sessions are left out: they carry the prevention work, kept easy.
+  - Strength sessions are left out: they carry the prevention work, kept easy. A session of another sport is not mapped, so it is not checked.
 - **Exit** (practice, from [1][4]): pain during walking at 2 out of 10 or less, no pain the next morning above the athlete's usual baseline, and no worsening over the last two check-ins. Load then returns step by step, still under the pain-monitoring rule.
 - **Rule to export to `rules/`:** `pain-monitoring`: maximum pain during and after loading 5 (0 to 10 scale), must settle by the next morning, no week-to-week increase. Evidence: limited [1].
 - **Rule exported to `rules/conservative-mode.toml`:** the follow-up check-in every 48 hours and the sports that load each body area. **Still to export:** walking pain for exit at most 2 out of 10; follow-up referral when there is no improvement after 7 days. Evidence: practice (48 hours comes from AC-400; walking pain from [4], expert review; 7 days is practice, to review).
