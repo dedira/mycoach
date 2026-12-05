@@ -127,7 +127,7 @@ def adds_empty_commitment(page: Page, profile_view: str) -> None:
     form.get_by_role("button", name="Save").click(force=True)
 
 
-@then("the profile page shows the practice on Thursday")
+@then("the profile holds the practice on Thursday")
 def practice_on_thursday(product: Product) -> None:
     """The profile read again holds the practice on Thursday only.
 

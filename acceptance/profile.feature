@@ -106,7 +106,7 @@ Feature: The athlete's profile
   Scenario: A water-polo practice moved to another weekday moves the plan
     Given the week's plan is stored and today is its Wednesday
     When the athlete moves the water-polo practice from Tuesday to Thursday and saves the Constraints and availability section
-    Then the profile page shows the practice on Thursday
+    Then the profile holds the practice on Thursday
     And the coach plans the rest of the week again by itself
     And the new version passes every rule with the practice on Thursday
 

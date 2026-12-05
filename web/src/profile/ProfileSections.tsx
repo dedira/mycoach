@@ -304,8 +304,8 @@ export function Constraints({ section }: { readonly section: ConstraintsSection 
 function ConstraintsContent({ constraints }: { readonly constraints: AthleteConstraints }) {
   const { facilities, preferences } = constraints;
   const commitments = [
-    ...constraints.weekly_commitments.map((commitment) => ({
-      key: `weekly-${commitment.name}`,
+    ...constraints.weekly_commitments.map((commitment, index) => ({
+      key: `weekly-${String(index)}-${commitment.name}`,
       text: `${commitment.name}: ${SPORT_NAMES[commitment.sport]} ${COMMITMENT_KIND_NAMES[commitment.kind]}, every ${formatWeekdays(commitment.weekdays)}${schedule(commitment)}${skipped(commitment.skipped_dates)}`,
     })),
     ...constraints.dated_commitments.map((commitment) => ({

@@ -256,7 +256,7 @@ export function WeeklyCommitmentsFields({
               }}
             />
             {commitment.skippedDates.map((day, dayIndex) => (
-              <span key={`${String(dayIndex)}-${day}`} className="flex items-center gap-1">
+              <span key={dayIndex} className="flex items-center gap-1">
                 <input
                   type="date"
                   aria-label={`Skipped date ${String(dayIndex + 1)}`}

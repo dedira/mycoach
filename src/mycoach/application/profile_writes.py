@@ -14,15 +14,12 @@ from pydantic import ValidationError
 
 from mycoach.application.profile import athlete_profile
 from mycoach.application.settings import (
-    constraints_path,
     heart_rate_path,
     races_path,
     references_path,
     write_lock,
 )
 from mycoach.athlete_profile import AthleteProfile
-from mycoach.constraints import AthleteConstraints
-from mycoach.constraints_edit import ConstraintsEdit, constraints_of
 from mycoach.disk import replace_private
 from mycoach.errors import (
     ConfigurationError,
@@ -137,47 +134,6 @@ def save_goals(edit: GoalsEdit) -> AthleteProfile:
     return athlete_profile()
 
 
-def save_constraints(edit: ConstraintsEdit) -> AthleteProfile:
-    """Save the Constraints and availability section: the whole constraints file.
-
-    Args:
-        edit: The section as the athlete saves it.
-
-    Returns:
-        The profile, read again after the edit.
-
-    Raises:
-        ProfileFileUnreadableError: The constraints file cannot be read.
-        ConfigurationError: The file cannot be written.
-        WriteLockTimeoutError: Another writer held the write lock too long.
-    """
-    with write_lock().held():
-        path = constraints_path()
-        _check_readable(path)
-        replace_private(path, constraints_of(edit).model_dump_json(indent=JSON_INDENT) + "\n")
-    return athlete_profile()
-
-
-def _check_readable(path: Path) -> None:
-    """Refuse to replace a constraints file the coach cannot read.
-
-    It may hold what the athlete wrote by hand and has yet to fix, which a save would
-    erase unseen.
-
-    Args:
-        path: The constraints file; one that does not exist is written new.
-
-    Raises:
-        ProfileFileUnreadableError: The file exists but the coach cannot read it.
-    """
-    if not path.exists():
-        return
-    try:
-        AthleteConstraints.model_validate_json(path.read_bytes())
-    except (OSError, ValidationError) as error:
-        raise _unreadable(path) from error
-
-
 def _recorded_races(path: Path) -> list[TargetRace]:
     """Read the races recorded before a save.
 
@@ -195,7 +151,7 @@ def _recorded_races(path: Path) -> list[TargetRace]:
     try:
         return TargetRaces.model_validate_json(path.read_bytes()).races
     except (OSError, ValidationError) as error:
-        raise _unreadable(path) from error
+        raise unreadable_file_error(path) from error
 
 
 def _write_heart_rate(path: Path, text: str | None) -> None:
@@ -244,7 +200,7 @@ def _read_object(path: Path) -> JsonObject:
     try:
         return JsonObject.model_validate_json(path.read_bytes())
     except (OSError, ValidationError) as error:
-        raise _unreadable(path) from error
+        raise unreadable_file_error(path) from error
 
 
 def _heart_rate_text(path: Path) -> str | None:
@@ -268,7 +224,7 @@ def _heart_rate_text(path: Path) -> str | None:
         text = path.read_text(encoding="utf-8")
         HeartRateProfile.model_validate_json(text)
     except (OSError, ValueError) as error:
-        raise _unreadable(path) from error
+        raise unreadable_file_error(path) from error
     return text
 
 
@@ -287,7 +243,7 @@ def _remove(path: Path) -> None:
         raise ConfigurationError(f"{path.name} cannot be removed: {error.strerror}") from error
 
 
-def _unreadable(path: Path) -> ProfileFileUnreadableError:
+def unreadable_file_error(path: Path) -> ProfileFileUnreadableError:
     """Say a file of the section cannot be read, by its name only.
 
     Args:

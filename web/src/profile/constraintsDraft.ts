@@ -97,7 +97,7 @@ export interface ConstraintsDraft {
 
 /** Said when a commitment lacks what every commitment needs. */
 export const COMMITMENT_INCOMPLETE =
-  "Each commitment needs a name and a duration above zero when one is given; a weekly one needs a weekday, a dated one its date.";
+  "Each commitment needs a name and a duration above zero when one is given; a weekly one needs a weekday and a date for each day skipped, a dated one its date.";
 
 /** Said when a number of minutes or metres is not a whole number of zero or more. */
 export const NOT_A_COUNT =
@@ -228,8 +228,12 @@ function isCommitmentComplete(commitment: CommitmentDraft): boolean {
  */
 export function areCommitmentsComplete(draft: ConstraintsDraft): boolean {
   return (
-    draft.weekly.every((c) => isCommitmentComplete(c) && c.weekdays.length > 0) &&
-    draft.dated.every((c) => isCommitmentComplete(c) && c.date !== "")
+    draft.weekly.every(
+      (c) =>
+        isCommitmentComplete(c) &&
+        c.weekdays.length > 0 &&
+        c.skippedDates.every((day) => day !== ""),
+    ) && draft.dated.every((c) => isCommitmentComplete(c) && c.date !== "")
   );
 }
 

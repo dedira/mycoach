@@ -27,14 +27,16 @@ import sys
 import tempfile
 import time
 from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import httpx2
 import time_machine
 
+from mycoach.application.constraints_writes import save_constraints
 from mycoach.application.messages import process_message, receive_message
-from mycoach.application.profile_writes import save_constraints, save_goals, save_performance
+from mycoach.application.profile_writes import save_goals, save_performance
 from mycoach.application.replanning import replan_this_week
 from mycoach.application.restore import restore_previous_version
 from mycoach.application.week_inputs import Week
@@ -90,22 +92,36 @@ AFTER_PRACTICE_MOVED = "after-practice-moved"
 AFTER_SATURDAY_SHORTENED = "after-saturday-shortened"
 """Argument that records the replanning after Saturday's available time is shortened."""
 
-PROFILE_SAVES: dict[str, tuple[Callable[[], object], Path]] = {
-    AFTER_PERFORMANCE: (
+
+@dataclass(frozen=True)
+class ProfileSave:
+    """A profile save recorded, and the file its replanning goes to.
+
+    Attributes:
+        save: Saves the section, run on Wednesday.
+        recordings: The file the replanning's recordings go to.
+    """
+
+    save: Callable[[], object]
+    recordings: Path
+
+
+PROFILE_SAVES: dict[str, ProfileSave] = {
+    AFTER_PERFORMANCE: ProfileSave(
         lambda: save_performance(PerformanceEdit.model_validate(SAVED_PERFORMANCE)),
         AFTER_PERFORMANCE_RECORDINGS_FILE,
     ),
-    AFTER_GOALS: (
+    AFTER_GOALS: ProfileSave(
         lambda: save_goals(GoalsEdit.model_validate(SAVED_GOALS)),
         AFTER_GOALS_RECORDINGS_FILE,
     ),
-    AFTER_PRACTICE_MOVED: (
+    AFTER_PRACTICE_MOVED: ProfileSave(
         lambda: save_constraints(
             ConstraintsEdit.model_validate(saved_constraints(practice_day=PRACTICE_DAY))
         ),
         AFTER_PRACTICE_MOVED_RECORDINGS_FILE,
     ),
-    AFTER_SATURDAY_SHORTENED: (
+    AFTER_SATURDAY_SHORTENED: ProfileSave(
         lambda: save_constraints(ConstraintsEdit.model_validate(saved_constraints())),
         AFTER_SATURDAY_SHORTENED_RECORDINGS_FILE,
     ),
@@ -211,7 +227,7 @@ def main_record() -> None:
                 if is_during_restore:
                     restore_then_say_saturday_off(Path(folder) / "data")
                 if profile_save is not None:
-                    profile_save[0]()
+                    profile_save.save()
                 outcome = replan_this_week()
             except MyCoachError as error:
                 print(f"the replanning failed: {error}; nothing written", file=sys.stderr)
@@ -234,7 +250,7 @@ def main_record() -> None:
     if is_during_restore:
         target = DURING_RESTORE_RECORDINGS_FILE
     if profile_save is not None:
-        target = profile_save[1]
+        target = profile_save.recordings
     target.write_text(json.dumps(captured, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 

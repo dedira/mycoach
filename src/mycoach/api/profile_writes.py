@@ -16,9 +16,9 @@ from fastapi import APIRouter, Request
 
 from mycoach.api.jobs import runner_of
 from mycoach.api.writes import BUSY, FAILED, problems
+from mycoach.application.constraints_writes import save_constraints
 from mycoach.application.jobs import start_follow_up_replan
 from mycoach.application.profile_writes import (
-    save_constraints,
     save_goals,
     save_morphology,
     save_performance,
