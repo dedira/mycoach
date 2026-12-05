@@ -28,11 +28,12 @@ from mycoach.athlete_profile import (
 )
 from mycoach.athlete_sports import AthleteSports
 from mycoach.constraints import AthleteConstraints
+from mycoach.errors import MyCoachError
 from mycoach.heart_rate import HeartRateProfile
 from mycoach.planning_rules import PlanningRules
 from mycoach.profile_performance import performance_section
 from mycoach.profile_reading import JsonObject, StoredFile
-from mycoach.profile_sports import profile_section, usual_running_km
+from mycoach.profile_sports import ProfileSection, profile_section, usual_running_km
 from mycoach.races import TargetRaces
 from mycoach.training_zones import ZoneReferences, ZoneRules, training_zones_section
 
@@ -49,7 +50,7 @@ def athlete_profile() -> AthleteProfile:
         The sections, each saying what it could not show.
 
     Raises:
-        ConfigurationError: A zone rule file is missing or invalid.
+        ConfigurationError: A zone rule or planning rule file is missing or invalid.
     """
     references = _stored(references_path(), JsonObject)
     performance = performance_section(_stored(heart_rate_path(), HeartRateProfile), references)
@@ -61,7 +62,7 @@ def athlete_profile() -> AthleteProfile:
         lacking=[m.value for m in performance.missing] + performance.unreadable_values,
     )
     return AthleteProfile(
-        profile=profile_section(_stored(sports_path(), AthleteSports), _running_volume()),
+        profile=_profile_section(),
         morphology=morphology_section(references),
         performance=performance,
         training_zones=training_zones_section(zone_references, ZoneRules.load(rules_directory())),
@@ -98,17 +99,24 @@ def _stored[T: BaseModel](path: Path, model: type[T]) -> StoredFile[T]:
     return StoredFile[T](name=path.name, content=content, is_unreadable=False)
 
 
-def _running_volume() -> float | None:
-    """Compute the usual running distance per week from the recorded activities.
+def _profile_section() -> ProfileSection:
+    """Build the Profile section, the running volume computed from the recorded activities.
+
+    Activities that cannot be read are logged and leave the running volume unreadable,
+    so the other values of the page still show.
 
     Returns:
-        Kilometres per week, None without a week of recorded history.
+        The section.
 
     Raises:
-        MyCoachError: The recorded activities or the planning rules cannot be read.
+        ConfigurationError: The planning rules cannot be read.
     """
-    return usual_running_km(
-        recorded_activities(),
-        dt.datetime.now().astimezone().date(),
-        PlanningRules.load(rules_directory()),
-    )
+    rules = PlanningRules.load(rules_directory())
+    sports = _stored(sports_path(), AthleteSports)
+    try:
+        activities = recorded_activities()
+    except MyCoachError:
+        LOGGER.exception("The profile cannot read the recorded activities")
+        return profile_section(sports, None, is_volume_unreadable=True)
+    volume = usual_running_km(activities, dt.datetime.now().astimezone().date(), rules)
+    return profile_section(sports, volume, is_volume_unreadable=False)

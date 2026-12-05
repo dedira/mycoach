@@ -5648,7 +5648,7 @@
           "running_volume_km"
         ],
         "title": "ProfileSection",
-        "description": "Who the athlete is as an athlete.\n\nAttributes:\n    sports: Each sport said with its role, and a level for a goal sport; none when\n        not saved or unreadable.\n    running_volume_km: Usual running distance per week, computed from the runs\n        recorded; None without a week of recorded runs."
+        "description": "Who the athlete is as an athlete.\n\nAttributes:\n    sports: Each sport said with its role, and a level for a goal sport; none when\n        not saved or unreadable.\n    running_volume_km: Usual running distance per week, computed from the runs\n        recorded; None without a week of recorded history, or when the activities\n        cannot be read."
       },
       "ProfileValue": {
         "type": "string",

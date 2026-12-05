@@ -224,6 +224,4 @@ class PlanningContext(BaseModel):
     heart_rate: HeartRateContext | None
     rules: RulesContext
     knowledge: list[CardRules]
-    sports: list[SportProfile] | None = Field(
-        default=None, exclude_if=lambda sports: sports is None
-    )
+    sports: list[SportProfile] | None = Field(default=None, exclude_if=_is_not_said)

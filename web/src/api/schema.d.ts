@@ -2589,7 +2589,8 @@ export interface components {
          *         sports: Each sport said with its role, and a level for a goal sport; none when
          *             not saved or unreadable.
          *         running_volume_km: Usual running distance per week, computed from the runs
-         *             recorded; None without a week of recorded runs.
+         *             recorded; None without a week of recorded history, or when the activities
+         *             cannot be read.
          */
         ProfileSection: {
             /** Missing */

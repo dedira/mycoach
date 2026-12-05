@@ -228,7 +228,8 @@ def build_context(
         spike: The run spike rule.
         history: Hard sessions, runs and history coverage before the week.
         knowledge: Decision rules of the knowledge cards.
-        sports: The sports the athlete said, None when not saved.
+        sports: The sports the athlete said, None when not saved; a file listing none
+            is given as not said, as the profile page says it.
 
     Returns:
         The context.
@@ -312,7 +313,7 @@ def build_context(
             aerobic_axis_top_zone=rules.axis.aerobic_top_zone,
         ),
         knowledge=list(knowledge),
-        sports=None if sports is None else sports.sports,
+        sports=None if sports is None or not sports.sports else sports.sports,
     )
 
 

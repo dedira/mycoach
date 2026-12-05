@@ -10,7 +10,9 @@ from mycoach.activities import Activity, SportFamily
 from mycoach.athlete_sports import AthleteSports, SportsEdit, sports_of
 from mycoach.planning_context import PlanningContext
 from mycoach.planning_rules import PlanningRules
-from mycoach.profile_sports import usual_running_km
+from mycoach.profile_reading import StoredFile
+from mycoach.profile_sports import profile_section, usual_running_km
+from mycoach.profile_value import ProfileValue
 from tests.fixtures.planning_scenario import REPOSITORY
 
 RULES = PlanningRules.load(REPOSITORY / "knowledge" / "rules")
@@ -100,3 +102,15 @@ def test_the_running_volume_is_the_weekly_mean_of_the_weeks_before() -> None:
 def test_the_running_volume_is_unknown_without_a_week_of_history() -> None:
     """Runs recorded only since this week give no usual volume."""
     assert usual_running_km([_run(TODAY, 10)], TODAY, RULES) is None
+
+
+def test_activities_that_cannot_be_read_leave_the_volume_unreadable() -> None:
+    """The running volume is said unreadable, not missing, and the sports still show."""
+    sports = AthleteSports.model_validate({"schema_version": 1, "sports": [GOAL]})
+    stored = StoredFile[AthleteSports](name="sports.json", content=sports, is_unreadable=False)
+
+    section = profile_section(stored, None, is_volume_unreadable=True)
+
+    assert section.unreadable_values == [ProfileValue.RUNNING_VOLUME]
+    assert section.missing == []
+    assert section.sports == sports.sports

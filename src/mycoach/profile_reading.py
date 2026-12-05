@@ -53,8 +53,9 @@ VALUE_USES: Mapping[ProfileValue, str] = {
         "are left out, and the athlete's level in each goal sport."
     ),
     ProfileValue.RUNNING_VOLUME: (
-        "Caps the running distance of each week. It is computed from the runs recorded "
-        "over the last four weeks, once a week of runs is recorded."
+        "Caps the running distance of the current week. It is computed from the runs "
+        "recorded over the weeks the planner looks back on, once a week of history is "
+        "recorded."
     ),
     ProfileValue.RACES: "The phases of the season and each week are planned around the A races.",
     ProfileValue.CONSTRAINTS: (

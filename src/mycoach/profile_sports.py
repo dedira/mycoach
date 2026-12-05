@@ -2,8 +2,9 @@
 
 The sports come from the sports file the section writes. The running volume is never
 typed: it is the weekly mean of the runs recorded over the weeks the planner looks back
-on, the same figure the planner caps the week with, and it is missing until a week of
-runs is recorded.
+on, the baseline the planner caps the current week with, and it is missing until a week
+of history is recorded. Activities that cannot be read leave it unreadable, and the
+other values of the page still show.
 """
 
 import datetime as dt
@@ -26,7 +27,8 @@ class ProfileSection(SectionReading):
         sports: Each sport said with its role, and a level for a goal sport; none when
             not saved or unreadable.
         running_volume_km: Usual running distance per week, computed from the runs
-            recorded; None without a week of recorded runs.
+            recorded; None without a week of recorded history, or when the activities
+            cannot be read.
     """
 
     sports: list[SportProfile]
@@ -34,13 +36,16 @@ class ProfileSection(SectionReading):
 
 
 def profile_section(
-    sports: StoredFile[AthleteSports], running_volume_km: float | None
+    sports: StoredFile[AthleteSports],
+    running_volume_km: float | None,
+    is_volume_unreadable: bool,
 ) -> ProfileSection:
     """Build the Profile section.
 
     Args:
         sports: The sports file.
         running_volume_km: The usual running distance per week, None when unknown.
+        is_volume_unreadable: True when the recorded activities cannot be read.
 
     Returns:
         The section.
@@ -49,12 +54,13 @@ def profile_section(
     written: dict[ProfileValue, object | None] = {}
     if not sports.is_unreadable:
         written[ProfileValue.SPORTS] = listed or None
-    written[ProfileValue.RUNNING_VOLUME] = running_volume_km
+    if not is_volume_unreadable:
+        written[ProfileValue.RUNNING_VOLUME] = running_volume_km
     return ProfileSection(
         sports=listed,
         running_volume_km=running_volume_km,
         missing=missing_values(written),
-        unreadable_values=[],
+        unreadable_values=[ProfileValue.RUNNING_VOLUME] if is_volume_unreadable else [],
         unreadable_files=unreadable_names(sports),
     )
 
