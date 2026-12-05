@@ -3,11 +3,11 @@
  */
 import { describe, expect, it } from "vitest";
 
+import { problem } from "../test/problems";
 import { ERROR_MESSAGES, UNREADABLE_KIND_NAMES } from "../api/messages";
 import { PROBLEM_MESSAGES, SOURCE_STEP_NAMES } from "../api/problems";
 import { formatsOf } from "../format";
 import type { Language } from "../i18n/language";
-import { problem } from "../test/problems";
 import { describeFailure, type FailureWords } from "./ProblemMessage";
 
 /**
@@ -42,18 +42,69 @@ describe("describeFailure", () => {
     );
   });
 
-  it("writes the days and the names a problem gives in the app's language", () => {
+  it("writes the days, figures and names a problem gives in the app's language", () => {
     const reversed = problem("invalid", "fetch_window_reversed", {
       first: "2020-03-10",
       last: "2020-03-02",
     });
-    const pastRaces = problem("invalid", "past_race", { names: ["Trail A", "Trail B"] });
+    const tooLong = problem("invalid", "fetch_window_too_long", {
+      first: "2019-01-01",
+      last: "2020-03-02",
+      count: 427,
+      limit: 366,
+    });
+    const afterToday = problem("invalid", "fetch_after_today", {
+      last: "2020-03-12",
+      today: "2020-03-10",
+    });
+    const unreadable = problem("conflict", "profile_file_unreadable", {
+      names: ["athlete.yaml"],
+    });
+    const spent = problem("budget_spent", "model_budget_spent", {
+      count: 1200000,
+      limit: 1000000,
+    });
+    const doneLater = problem("invalid", "future_day", { first: "2020-03-12" });
 
     expect(describeFailure(reversed, wordsIn("fr"))).toBe(
       "Le premier jour, mardi 10 mars 2020, vient après le dernier, lundi 2 mars 2020 : inversez-les ou changez-les.",
     );
-    expect(describeFailure(pastRaces, wordsIn("fr"))).toBe(
-      "Trail A et Trail B : une course ne peut pas être ajoutée ou déplacée avant aujourd'hui.",
+    expect(describeFailure(tooLong, wordsIn("en"))).toBe(
+      "From Tuesday, 1 January 2019 to Monday, 2 March 2020 is 427 days, more than 366: fetch it in parts.",
+    );
+    expect(describeFailure(tooLong, wordsIn("fr"))).toBe(
+      "Du mardi 1 janvier 2019 au lundi 2 mars 2020, il y a 427 jours, plus de 366 : récupérez-les en plusieurs fois.",
+    );
+    expect(describeFailure(afterToday, wordsIn("en"))).toBe(
+      "The last day, Thursday, 12 March 2020, is after today, Tuesday, 10 March 2020: no activity yet.",
+    );
+    expect(describeFailure(unreadable, wordsIn("fr"))).toBe(
+      "athlete.yaml est illisible : corrigez le fichier avant d'enregistrer cette section.",
+    );
+    expect(describeFailure(spent, wordsIn("en"))).toBe(
+      "The monthly token budget is spent: 1,200,000 of 1,000,000 tokens.",
+    );
+    expect(describeFailure(doneLater, wordsIn("en"))).toBe(
+      "Thursday, 12 March 2020: a day cannot be after today.",
+    );
+    expect(
+      describeFailure(problem("invalid", "past_race", { names: ["races.2.date"] }), wordsIn("fr")),
+    ).toBe("races.2.date : une course ne peut pas être ajoutée ou déplacée avant aujourd'hui.");
+  });
+
+  it("says a source failed without a step when the answer names none", () => {
+    const failed = problem("upstream", "source_failed", { source: "Garmin" });
+    const unnamed = problem("unavailable", "source_rate_limited");
+
+    expect(describeFailure(failed, wordsIn("en"))).toBe("Garmin failed: try again later.");
+    expect(describeFailure(failed, wordsIn("fr"))).toBe(
+      "Garmin a rencontré une erreur : réessayez plus tard.",
+    );
+    expect(describeFailure(unnamed, wordsIn("en"))).toBe(
+      "The activity source is asked too often: try again later.",
+    );
+    expect(describeFailure(unnamed, wordsIn("fr"))).toBe(
+      "La source des activités est trop sollicitée : réessayez plus tard.",
     );
   });
 

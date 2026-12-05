@@ -139,7 +139,9 @@ export function isProblem(value: unknown): value is Problem {
     typeof value.detail === "string" &&
     "values" in value &&
     typeof value.values === "object" &&
-    value.values !== null
+    value.values !== null &&
+    "names" in value.values &&
+    Array.isArray(value.values.names)
   );
 }
 

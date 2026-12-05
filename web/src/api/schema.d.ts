@@ -1813,7 +1813,7 @@ export interface components {
          *     Each error class says in its docstring which values it gives; the others stay empty.
          *
          *     Attributes:
-         *         names: The things concerned, by the athlete's or a service's name.
+         *         names: The things concerned: a file, or the fields of a profile section refused.
          *         first: The first day concerned.
          *         last: The last day concerned.
          *         today: The day the error was met on.

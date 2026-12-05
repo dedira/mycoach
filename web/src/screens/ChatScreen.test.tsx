@@ -3,10 +3,10 @@
  * records.
  */
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { problem } from "../test/problems";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
 
+import { problem } from "../test/problems";
 import { App } from "../App";
 import { POLL_MS } from "../chat/Exchange";
 import type { Problem } from "../api/errors";
@@ -671,7 +671,7 @@ describe("ChatScreen", () => {
     write("Bonjour");
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "The monthly token budget is spent: 1200 of 1000 tokens.",
+      "The monthly token budget is spent: 1,200 of 1,000 tokens.",
     );
   });
 });

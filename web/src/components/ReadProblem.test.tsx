@@ -2,9 +2,9 @@
  * Tests of what a failed read says, rendered with the reads as the query hooks give them.
  */
 import { render, screen } from "@testing-library/react";
-import { problem, wordsOf } from "../test/problems";
 import { describe, expect, it } from "vitest";
 
+import { problem, wordsOf } from "../test/problems";
 import type { Problem } from "../api/errors";
 import { LanguageProvider } from "../i18n/LanguageProvider";
 import { ReadProblem } from "./ReadProblem";

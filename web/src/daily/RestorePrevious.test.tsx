@@ -3,10 +3,10 @@
  * version, against a simulated API answering with the contract's records.
  */
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { problem, wordsOf } from "../test/problems";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
+import { problem, wordsOf } from "../test/problems";
 import { App } from "../App";
 import { apiServer } from "../test/setup";
 import { plannedSession, plannedWeek, restoredWeek, weekAtVersion } from "../test/records";

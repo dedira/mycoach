@@ -2,8 +2,8 @@
  * Tests of how the app tells which failure of a read to show and when to read again.
  */
 import { describe, expect, it } from "vitest";
-import { problem } from "../test/problems";
 
+import { problem } from "../test/problems";
 import { ServerFailure, Unreachable, type Problem } from "./errors";
 import { lastingError, retryWhilePassing } from "./jobs";
 

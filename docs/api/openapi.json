@@ -4009,7 +4009,7 @@
         },
         "type": "object",
         "title": "ErrorValues",
-        "description": "What an error names, typed, so a client words it in its own language.\n\nEach error class says in its docstring which values it gives; the others stay empty.\n\nAttributes:\n    names: The things concerned, by the athlete's or a service's name.\n    first: The first day concerned.\n    last: The last day concerned.\n    today: The day the error was met on.\n    count: A count, such as the days of a window or the tokens spent.\n    limit: The limit the count breaks.\n    source: The name of the activity source.\n    step: The step of a fetch it failed at."
+        "description": "What an error names, typed, so a client words it in its own language.\n\nEach error class says in its docstring which values it gives; the others stay empty.\n\nAttributes:\n    names: The things concerned: a file, or the fields of a profile section refused.\n    first: The first day concerned.\n    last: The last day concerned.\n    today: The day the error was met on.\n    count: A count, such as the days of a window or the tokens spent.\n    limit: The limit the count breaks.\n    source: The name of the activity source.\n    step: The step of a fetch it failed at."
       },
       "Facilities": {
         "properties": {

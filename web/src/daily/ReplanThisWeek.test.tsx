@@ -3,7 +3,6 @@
  * simulated API answering with the contract's records.
  */
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { problem, wordsOf } from "../test/problems";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
@@ -11,6 +10,7 @@ import { App } from "../App";
 import type { Problem } from "../api/errors";
 import { apiServer, NEVER_REPLANNED } from "../test/setup";
 import { showTab } from "../test/tabs";
+import { problem, wordsOf } from "../test/problems";
 import {
   fetchJob,
   memoryView,

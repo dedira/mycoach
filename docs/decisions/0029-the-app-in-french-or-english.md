@@ -39,7 +39,7 @@ The athlete chose on 2026-12-05:
 - **Catalogues.** Each feature folder of `web/src` holds a catalogue with an `en` and an `fr` record of the same keys, typed so that the French record must have every key of the English one, each of a compatible type. A message is either a text or a function of typed values, for figures and plurals. Components read their catalogue through a hook that gives the record of the current language.
 - **Dates and numbers.** Formatted with `Intl` in the locale of the language, through a hook. Nothing in the app keeps a fixed locale.
 - **API sentences.** Each one becomes a typed code in the contract, worded by the app in both languages. The daily view and the chat come first. What is left gets its own issue, and keeps its English sentence until then.
-  - An error answers its `code` with only the values useful to the athlete: the activity source and the step it failed at, the days, the names concerned, a count and its limit. Technical details stay in the server log. A request the server cannot read keeps its English detail, which names the field.
+  - An error answers its `code` with only the values useful to the athlete: the activity source and the step it failed at, the days, the names concerned, a count and its limit. Its English `detail` is still sent, for the developer and the log; the app shows it only for a request the server cannot read, where it names the field.
   - A version of the week refused at restore is worded by each rule it breaks, with the session and the day concerned, without the figures (decided by the athlete on 2026-12-05).
 - **Tests.**
   - The web tests and the browser scenarios run in English, set before the app opens, so that they assert behaviour and not language.

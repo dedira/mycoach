@@ -73,7 +73,7 @@ export const PROBLEM_MESSAGES = catalogue<ProblemMessages>(
     busy: "The coach is busy writing: try again in a moment.",
     configuration: "The server cannot read its files or settings: see its log.",
     constraints_changed: "The constraints changed while they were being written: try again.",
-    debrief_activity_unknown: "No recorded activity a rating can reach is this one.",
+    debrief_activity_unknown: "This activity cannot be rated: it is not recorded.",
     fact_reference_unknown: "This reference names no single recorded fact.",
     /**
      * @param values - What the problem names, written.
@@ -124,6 +124,10 @@ export const PROBLEM_MESSAGES = catalogue<ProblemMessages>(
      * @param values - What the problem names, written.
      * @returns The text.
      */
+    /**
+     * @param values - What the problem names, written.
+     * @returns The text.
+     */
     past_race: (values) => `${values.names}: a race cannot be added or moved before today.`,
     plan_restored:
       "You restored a version of this week meanwhile: the coach's new one is not stored, ask again to replan it.",
@@ -141,19 +145,21 @@ export const PROBLEM_MESSAGES = catalogue<ProblemMessages>(
      * @returns The text.
      */
     source_failed: (values) =>
-      `${values.source} failed during the ${values.step}: try again later.`,
+      values.step === ""
+        ? `${sourceOf(values, "The activity source")} failed: try again later.`
+        : `${sourceOf(values, "The activity source")} failed during the ${values.step}: try again later.`,
     /**
      * @param values - What the problem names, written.
      * @returns The text.
      */
     source_key_refused: (values) =>
-      `${values.source} refused the personal API key during the ${values.step}: create a new key and put it in the settings.`,
+      `${sourceOf(values, "The activity source")} refused the personal API key${values.step === "" ? "" : ` during the ${values.step}`}: create a new key and put it in the settings.`,
     /**
      * @param values - What the problem names, written.
      * @returns The text.
      */
     source_rate_limited: (values) =>
-      `${values.source} is asked too often (${values.step}): try again later.`,
+      `${sourceOf(values, "The activity source")} is asked too often${values.step === "" ? "" : ` (${values.step})`}: try again later.`,
     tap_reused: "This tap already recorded something else: tap again.",
     version_changed: "The plan of this week changed meanwhile: read the week again.",
     version_unknown: "This version of the week does not exist.",
@@ -164,16 +170,17 @@ export const PROBLEM_MESSAGES = catalogue<ProblemMessages>(
     activity_unknown: "Cette activité n'est plus enregistrée : relisez la liste.",
     brief_session_unknown: "Cette séance n'est plus dans le plan du jour : relisez la journée.",
     busy: "Le coach est occupé à écrire : réessayez dans un instant.",
-    configuration: "Le serveur ne peut pas lire ses fichiers ou ses réglages : voyez son journal.",
+    configuration:
+      "Le serveur ne peut pas lire ses fichiers ou ses réglages : consultez son journal.",
     constraints_changed: "Les contraintes ont changé pendant leur écriture : réessayez.",
-    debrief_activity_unknown: "Aucune activité enregistrée que vous pouvez noter ne correspond.",
+    debrief_activity_unknown: "Cette activité ne peut pas être notée : elle n'est pas enregistrée.",
     fact_reference_unknown: "Cette référence ne désigne aucune information enregistrée unique.",
     /**
      * @param values - What the problem names, written.
      * @returns The text.
      */
     fetch_after_today: (values) =>
-      `Le dernier jour, ${values.last}, est après aujourd'hui, ${values.today} : aucune activité encore.`,
+      `Le dernier jour, ${values.last}, est après aujourd'hui, ${values.today} : aucune activité pour l'instant.`,
     fetch_window_invalid: "Ces jours ne peuvent pas être récupérés.",
     /**
      * @param values - What the problem names, written.
@@ -186,18 +193,18 @@ export const PROBLEM_MESSAGES = catalogue<ProblemMessages>(
      * @returns The text.
      */
     fetch_window_too_long: (values) =>
-      `Du ${values.first} au ${values.last}, il y a ${values.count} jours, plus que ${values.limit} : récupérez-les en plusieurs fois.`,
+      `Du ${values.first} au ${values.last}, il y a ${values.count} jours, plus de ${values.limit} : récupérez-les en plusieurs fois.`,
     /**
      * @param values - What the problem names, written.
      * @returns The text.
      */
     future_day: (values) =>
       `${values.names || values.first} : une date ne peut pas être après aujourd'hui.`,
-    internal: "Le serveur a échoué : voyez son journal.",
+    internal: "Le serveur a rencontré une erreur : consultez son journal.",
     job_identifier_taken: "Une autre demande a déjà cet identifiant.",
     job_interrupted: "Le serveur s'est arrêté avant la fin de cette demande : redemandez.",
     job_pending:
-      "Une demande de ce type pour d'autres données est en cours : redemandez une fois terminée.",
+      "Une demande de ce type pour d'autres données est en cours : redemandez une fois qu'elle sera terminée.",
     job_unknown: "Aucune demande de ce type n'a encore été faite.",
     journal_changed: "Les informations enregistrées ont changé entre-temps : relisez-les.",
     memory_conflict: "Ce changement contredit le reste de la mémoire.",
@@ -220,6 +227,10 @@ export const PROBLEM_MESSAGES = catalogue<ProblemMessages>(
      * @param values - What the problem names, written.
      * @returns The text.
      */
+    /**
+     * @param values - What the problem names, written.
+     * @returns The text.
+     */
     past_race: (values) =>
       `${values.names} : une course ne peut pas être ajoutée ou déplacée avant aujourd'hui.`,
     plan_restored:
@@ -238,19 +249,19 @@ export const PROBLEM_MESSAGES = catalogue<ProblemMessages>(
      * @returns The text.
      */
     source_failed: (values) =>
-      `${values.source} a échoué pendant l'étape « ${values.step} » : réessayez plus tard.`,
+      `${sourceOf(values, "La source des activités")} a rencontré une erreur${values.step === "" ? "" : ` pendant l'étape « ${values.step} »`} : réessayez plus tard.`,
     /**
      * @param values - What the problem names, written.
      * @returns The text.
      */
     source_key_refused: (values) =>
-      `${values.source} a refusé la clé d'API personnelle pendant l'étape « ${values.step} » : créez une nouvelle clé et mettez-la dans les réglages.`,
+      `${sourceOf(values, "La source des activités")} a refusé la clé d'API personnelle${values.step === "" ? "" : ` pendant l'étape « ${values.step} »`} : créez une nouvelle clé et mettez-la dans les réglages.`,
     /**
      * @param values - What the problem names, written.
      * @returns The text.
      */
     source_rate_limited: (values) =>
-      `${values.source} est trop sollicité (${values.step}) : réessayez plus tard.`,
+      `${sourceOf(values, "La source des activités")} est trop sollicitée${values.step === "" ? "" : ` (${values.step})`} : réessayez plus tard.`,
     tap_reused: "Cette saisie a déjà enregistré autre chose : recommencez.",
     version_changed: "Le plan de cette semaine a changé entre-temps : relisez la semaine.",
     version_unknown: "Cette version de la semaine n'existe pas.",
@@ -279,10 +290,10 @@ export function writtenValues(
     first: dayOf(values.first, formats),
     last: dayOf(values.last, formats),
     today: dayOf(values.today, formats),
-    count: figureOf(values.count),
-    limit: figureOf(values.limit),
+    count: figureOf(values.count, formats),
+    limit: figureOf(values.limit, formats),
     source: values.source ?? "",
-    step: values.step == null ? "" : steps[values.step],
+    step: values.step == null || !Object.hasOwn(steps, values.step) ? "" : steps[values.step],
   };
 }
 
@@ -301,8 +312,21 @@ function dayOf(day: string | null | undefined, formats: Formats): string {
  * Write a figure the problem names, none when it names no figure.
  *
  * @param figure - The figure, when given.
+ * @param formats - The formats of the app's language.
  * @returns The figure, empty when not given.
  */
-function figureOf(figure: number | null | undefined): string {
-  return figure == null ? "" : String(figure);
+function figureOf(figure: number | null | undefined, formats: Formats): string {
+  return figure == null ? "" : formats.formatCount(figure);
+}
+
+/**
+ * Name the activity source a problem names, or say it in general when an older answer
+ * does not name it.
+ *
+ * @param values - What the problem names, written.
+ * @param general - The activity source in general, in the app's language.
+ * @returns The source's name.
+ */
+function sourceOf(values: WrittenValues, general: string): string {
+  return values.source === "" ? general : values.source;
 }

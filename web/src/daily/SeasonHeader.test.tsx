@@ -3,10 +3,10 @@
  * with the contract's records.
  */
 import { render, screen } from "@testing-library/react";
-import { problem, wordsOf } from "../test/problems";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
+import { problem, wordsOf } from "../test/problems";
 import { App } from "../App";
 import type { Problem } from "../api/errors";
 import { seasonOutline } from "../test/records";

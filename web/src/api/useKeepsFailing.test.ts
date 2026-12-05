@@ -2,9 +2,9 @@
  * Tests of when a read counts as failing again and again for a reason that may pass.
  */
 import { renderHook } from "@testing-library/react";
-import { problem } from "../test/problems";
 import { describe, expect, it } from "vitest";
 
+import { problem } from "../test/problems";
 import type { Problem } from "./errors";
 import { FAILURES_BEFORE_HINT, useKeepsFailing } from "./useKeepsFailing";
 

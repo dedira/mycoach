@@ -197,15 +197,16 @@ def test_every_domain_error_is_answered_on_purpose() -> None:
 
 def test_a_domain_error_answers_its_code_and_what_it_names() -> None:
     """The body gives the error's own code and its typed values, for the app to word."""
-    values = errors.ErrorValues(names=("Spring trail",))
+    values = errors.ErrorValues(names=("athlete.yaml",))
+    error = errors.ProfileFileUnreadableError("unreadable", values=values)
 
-    response = problem_response(
-        answer_for(errors.PastRaceError("too early", values=values)),
-        errors.PastRaceError("too early", values=values),
-    )
+    response = problem_response(answer_for(error), error)
 
     assert json.loads(bytes(response.body)) == Problem(
-        kind=ErrorKind.INVALID, code=ProblemCode.PAST_RACE, detail="too early", values=values
+        kind=ErrorKind.CONFLICT,
+        code=ProblemCode.PROFILE_FILE_UNREADABLE,
+        detail="unreadable",
+        values=values,
     ).model_dump(mode="json")
 
 

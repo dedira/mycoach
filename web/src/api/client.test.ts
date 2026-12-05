@@ -3,9 +3,9 @@
  * records.
  */
 import { http, HttpResponse } from "msw";
-import { problem } from "../test/problems";
 import { describe, expect, it } from "vitest";
 
+import { problem } from "../test/problems";
 import { apiServer } from "../test/setup";
 import { createApiClient } from "./client";
 import type { components } from "./schema";

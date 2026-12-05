@@ -94,6 +94,8 @@ export interface Formats {
   readonly formatDayMonth: (isoDay: string) => string;
   /** Write a value of a chart's axis, at most one decimal and no grouping, such as "2.5". */
   readonly formatAxisValue: (value: number) => string;
+  /** Write a count, whole and grouped, such as "1,200,000". */
+  readonly formatCount: (count: number) => string;
   /** Write a number with a fixed count of decimals and no grouping, such as "9.0". */
   readonly formatNumber: (value: number, digits: number) => string;
 }
@@ -123,6 +125,7 @@ function buildFormats(language: Language): Formats {
     maximumFractionDigits: 1,
   });
   const wholes = new Intl.NumberFormat(locale, { maximumFractionDigits: 0, useGrouping: false });
+  const counts = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
   const weekdayDate = new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric" });
   const dayMonth = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" });
   const axisValue = new Intl.NumberFormat(locale, { maximumFractionDigits: 1, useGrouping: false });
@@ -192,6 +195,11 @@ function buildFormats(language: Language): Formats {
      * @returns The value in figures.
      */
     formatAxisValue: (value) => axisValue.format(value),
+    /**
+     * @param count - The count.
+     * @returns The count in figures, grouped.
+     */
+    formatCount: (count) => counts.format(count),
     /**
      * @param value - The number.
      * @param digits - Its decimals.

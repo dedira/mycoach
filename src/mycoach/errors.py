@@ -20,7 +20,7 @@ class ErrorValues(BaseModel):
     Each error class says in its docstring which values it gives; the others stay empty.
 
     Attributes:
-        names: The things concerned, by the athlete's or a service's name.
+        names: The things concerned: a file, or the fields of a profile section refused.
         first: The first day concerned.
         last: The last day concerned.
         today: The day the error was met on.
@@ -168,7 +168,7 @@ class JobIdentifierTakenError(MyCoachError):
 
 
 class FetchWindowError(MyCoachError):
-    """The days asked for a fetch cannot be fetched."""
+    """The days asked for a fetch cannot be fetched; raised as one of its subclasses."""
 
 
 class FetchAfterTodayError(FetchWindowError):
@@ -218,12 +218,16 @@ class BriefSessionNotFoundError(MyCoachError):
 class FutureDayError(MyCoachError):
     """A day given is after today: a session reported done, a test or a last episode.
 
-    Values: `names`, what each day dates, or `first`, the day of a session reported done.
+    Values: `names`, the field of each day in a profile section, or `first`, the day of a
+    session reported done.
     """
 
 
 class PastRaceError(MyCoachError):
-    """A race added or moved on the profile page is dated before today. Values: `names`."""
+    """A race added or moved on the profile page is dated before today.
+
+    Values: `names`, the field of each race's date, such as `races.2.date`.
+    """
 
 
 class ReportedSessionNotFoundError(MyCoachError):

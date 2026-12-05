@@ -5,10 +5,10 @@
  * the section's contradictions said before saving.
  */
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { problem } from "../test/problems";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
+import { problem } from "../test/problems";
 import { App } from "../App";
 import { athleteConstraints, athleteProfile } from "../test/records";
 import { apiServer } from "../test/setup";

@@ -4,7 +4,6 @@
  * the recent facts.
  */
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { problem, wordsOf } from "../test/problems";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 
@@ -13,6 +12,7 @@ import type { components } from "../api/schema";
 import type { Problem } from "../api/errors";
 import { apiServer } from "../test/setup";
 import { showTab } from "../test/tabs";
+import { problem, wordsOf } from "../test/problems";
 import {
   activityPage,
   dueToday,
