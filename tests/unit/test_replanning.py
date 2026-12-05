@@ -213,7 +213,7 @@ def _replan(
         Returns:
             The report.
         """
-        return check_week(plan, CONSTRAINTS, RULES, SPIKE, HISTORY, [])
+        return check_week(plan, CONSTRAINTS, RULES, SPIKE, HISTORY, [], [])
 
     commitments = commitments_on(CONSTRAINTS, week_days(MONDAY))
     proposal = replan_week(_context(extra), WEDNESDAY, PREVIOUS, commitments, gateway, check)
@@ -313,7 +313,7 @@ def test_a_week_without_plan_keeps_the_commitments_of_its_days_past(tmp_path: Pa
         None,
         commitments,
         gateway,
-        lambda plan: check_week(plan, CONSTRAINTS, RULES, SPIKE, HISTORY, []),
+        lambda plan: check_week(plan, CONSTRAINTS, RULES, SPIKE, HISTORY, [], []),
     )
 
     assert proposal.plan is not None

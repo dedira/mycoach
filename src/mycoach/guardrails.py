@@ -13,47 +13,20 @@ import datetime as dt
 from collections.abc import Sequence
 
 from mycoach.activities import SportFamily
+from mycoach.athlete_health import BodyArea
 from mycoach.axis_guardrails import axis_supported
+from mycoach.conservative_mode import on_painful_areas
 from mycoach.constraints import AthleteConstraints, CommitmentKind
 from mycoach.days import WEEKDAY_ORDER
 from mycoach.facts import Sport
 from mycoach.guardrail_report import Check, Finding, GuardrailReport, History
+from mycoach.hardness import commitment_is_hard, session_is_hard
 from mycoach.planning_rules import PlanningRules, at_least
 from mycoach.report_matching import FACT_SPORT_FAMILIES
 from mycoach.rules import RunningSessionSpike
 from mycoach.running_guardrails import run_spikes, weekly_volume
 from mycoach.sport_guardrails import in_sports_not_practised
-from mycoach.week_plan import PlannedCommitment, PlannedSession, WeekPlan, commitments_on
-
-
-def commitment_is_hard(commitment: PlannedCommitment, rules: PlanningRules) -> bool:
-    """Tell whether a commitment counts as hard.
-
-    Args:
-        commitment: The commitment.
-        rules: The planning rules.
-
-    Returns:
-        True for a match whatever its declared intensity, since a match is assumed hard
-        for planning, as the water-polo card says; otherwise True from the cap's band up,
-        and True when the intensity is not declared, the cautious side.
-    """
-    if commitment.kind is CommitmentKind.MATCH or commitment.intensity is None:
-        return True
-    return at_least(commitment.intensity, rules.hard_cap.hard_from_band)
-
-
-def session_is_hard(session: PlannedSession, rules: PlanningRules) -> bool:
-    """Tell whether a coached session counts as hard.
-
-    Args:
-        session: The session.
-        rules: The planning rules.
-
-    Returns:
-        True when its zone's band reaches the cap's band.
-    """
-    return at_least(rules.zone_bands.band(session.zone), rules.hard_cap.hard_from_band)
+from mycoach.week_plan import PlannedCommitment, WeekPlan, commitments_on
 
 
 def check_week(
@@ -63,6 +36,7 @@ def check_week(
     spike: RunningSessionSpike,
     history: History,
     refused_sports: Sequence[Sport],
+    painful_areas: Sequence[BodyArea],
 ) -> GuardrailReport:
     """Check a planned week against the athlete's constraints and the coaching rules.
 
@@ -79,6 +53,8 @@ def check_week(
         history: Hard sessions and runs of the days before the week.
         refused_sports: The sports the athlete said they do not practise; none when
             nothing is said, given explicitly so no caller skips the check unseen.
+        painful_areas: The body areas the athlete said painful, in conservative mode;
+            none when nothing is said, given explicitly for the same reason.
 
     Returns:
         The violations and the notices, by day.
@@ -92,6 +68,9 @@ def check_week(
     violations.extend(_over_availability(planned, constraints))
     violations.extend(_on_unavailable_days(planned, history))
     violations.extend(in_sports_not_practised(planned, refused_sports))
+    conservative = on_painful_areas(planned, painful_areas, rules)
+    violations.extend(conservative.violations)
+    notices.extend(conservative.notices)
     hard = _hard_sessions(planned, rules, history, days)
     violations.extend(hard.violations)
     notices.extend(hard.notices)

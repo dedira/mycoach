@@ -170,7 +170,7 @@ def _propose(tmp_path: Path, contents: Sequence[str]) -> tuple[Any, ScriptedMode
         Returns:
             The report.
         """
-        return check_week(plan, CONSTRAINTS, RULES, SPIKE, HISTORY, [])
+        return check_week(plan, CONSTRAINTS, RULES, SPIKE, HISTORY, [], [])
 
     return propose_week(_context(), COMMITMENTS, gateway, check), model
 

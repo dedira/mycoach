@@ -10,7 +10,8 @@ from typing import Literal, Self, get_args
 
 from pydantic import BaseModel, ConfigDict, Field, NonNegativeInt, PositiveInt, model_validator
 
-from mycoach.facts import INTENSITY_ORDER, Intensity
+from mycoach.athlete_health import BodyArea
+from mycoach.facts import INTENSITY_ORDER, Intensity, Sport
 from mycoach.rules import Rule
 
 Zone = Literal[1, 2, 3, 4, 5, 6, 7]
@@ -165,6 +166,30 @@ class WeekAxisSessions(Rule):
         return self
 
 
+class ConservativeMode(Rule):
+    """What a painful body area asks: no hard session that loads it, and a check-in."""
+
+    FILE_NAME = "conservative-mode"
+
+    check_in_every_days: PositiveInt
+    loaded_by: dict[BodyArea, frozenset[Sport]]
+
+    @model_validator(mode="after")
+    def _every_area(self) -> Self:
+        """Require the sports that load every body area, so none is left unchecked.
+
+        Returns:
+            The rule, unchanged.
+
+        Raises:
+            ValueError: A body area is not listed.
+        """
+        missing = [area.value for area in BodyArea if area not in self.loaded_by]
+        if missing:
+            raise ValueError(f"loaded_by lacks: {', '.join(missing)}")
+        return self
+
+
 class PlanningRules(BaseModel):
     """Every rule the weekly planner applies.
 
@@ -176,6 +201,7 @@ class PlanningRules(BaseModel):
         rest_days: Days without any session.
         strength: Strength or mobility sessions for the injury areas.
         axis: Zones the sessions must reach for the week's axis.
+        conservative: What a painful body area asks of the week.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -187,6 +213,7 @@ class PlanningRules(BaseModel):
     rest_days: RestDays
     strength: InjuryPreventionStrength
     axis: WeekAxisSessions
+    conservative: ConservativeMode
 
     @classmethod
     def load(cls, rules_dir: Path) -> PlanningRules:
@@ -209,4 +236,5 @@ class PlanningRules(BaseModel):
             rest_days=RestDays.load(rules_dir),
             strength=InjuryPreventionStrength.load(rules_dir),
             axis=WeekAxisSessions.load(rules_dir),
+            conservative=ConservativeMode.load(rules_dir),
         )

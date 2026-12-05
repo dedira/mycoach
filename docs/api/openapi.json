@@ -3198,7 +3198,8 @@
           "facts",
           "activities",
           "plan",
-          "sports"
+          "sports",
+          "health"
         ],
         "title": "ChangedInput",
         "description": "An input of the week that changed while a version of it was asked for."
@@ -3215,6 +3216,7 @@
           "rules/weekly-running-volume",
           "rules/rest-days",
           "rules/injury-prevention-strength",
+          "rules/conservative-mode",
           "rules/week-axis-sessions",
           "plan/shape"
         ],
@@ -3781,6 +3783,13 @@
             },
             "type": "array",
             "title": "Effort Bands"
+          },
+          "pain_check_ins": {
+            "items": {
+              "$ref": "#/components/schemas/PainCheckIn"
+            },
+            "type": "array",
+            "title": "Pain Check Ins"
           }
         },
         "type": "object",
@@ -3788,10 +3797,11 @@
           "summary",
           "brief",
           "debrief",
-          "effort_bands"
+          "effort_bands",
+          "pain_check_ins"
         ],
         "title": "DueToday",
-        "description": "What is due today.\n\nAttributes:\n    summary: The load up to today.\n    brief: Today's sessions in the latest version of the week, and why; None when\n        the current week has no plan.\n    debrief: The activities waiting for an effort.\n    effort_bands: The efforts of the 0 to 10 scale each level covers, so a client\n        shows an effort's level as the coach counts it."
+        "description": "What is due today.\n\nAttributes:\n    summary: The load up to today.\n    brief: Today's sessions in the latest version of the week, and why; None when\n        the current week has no plan.\n    debrief: The activities waiting for an effort.\n    effort_bands: The efforts of the 0 to 10 scale each level covers, so a client\n        shows an effort's level as the coach counts it.\n    pain_check_ins: The painful body areas the coach asks about today."
       },
       "EffortQuestion": {
         "properties": {
@@ -5312,6 +5322,32 @@
         ],
         "title": "PaceRange",
         "description": "The pace range of one speed zone, in seconds per kilometre.\n\nAttributes:\n    fastest_s_per_km: The fastest pace; None when the zone has no upper speed.\n    slowest_s_per_km: The slowest pace; None when the zone starts from a stop."
+      },
+      "PainCheckIn": {
+        "properties": {
+          "area": {
+            "$ref": "#/components/schemas/BodyArea"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since"
+          }
+        },
+        "type": "object",
+        "required": [
+          "area",
+          "since"
+        ],
+        "title": "PainCheckIn",
+        "description": "A painful body area the coach asks about today.\n\nAttributes:\n    area: The body area.\n    since: Its last episode, None when the athlete did not say it."
       },
       "PerformanceEdit": {
         "properties": {

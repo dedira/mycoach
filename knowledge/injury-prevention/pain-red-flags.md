@@ -47,9 +47,17 @@ Some pain during loading is compatible with recovery from an overuse problem: in
   - Running is kept, if at all, at light level in the sense of [4]: flat, easy pace, short, no technical descent. Running impact load is lower than in the previous plan.
   - Low-impact work (cycling, swimming, deep-water running) keeps the systemic load, unless it hurts the same area.
   - A check-in is scheduled within 48 hours, then at each 48 hours while the mode is on.
+- **Sessions that load an area** (practice, to review): conservative mode removes the hard sessions in the sports that load the affected area, and keeps the others.
+  - Foot, ankle, Achilles tendon, calf and shin: running, trail running and hiking, all impact or push-off on the lower leg.
+  - Knee, hamstring and quadriceps: running, trail running, hiking and every kind of cycling; the knee also water-polo, whose eggbeater kick loads it.
+  - Hip: running, trail running, hiking and water-polo.
+  - Lower back: running, trail running, every kind of cycling and water-polo.
+  - Shoulder, elbow and wrist: swimming and water-polo.
+  - Neck: swimming, water-polo and road cycling, held in a low position.
+  - Strength sessions are left out: they carry the prevention work, kept easy.
 - **Exit** (practice, from [1][4]): pain during walking at 2 out of 10 or less, no pain the next morning above the athlete's usual baseline, and no worsening over the last two check-ins. Load then returns step by step, still under the pain-monitoring rule.
 - **Rule to export to `rules/`:** `pain-monitoring`: maximum pain during and after loading 5 (0 to 10 scale), must settle by the next morning, no week-to-week increase. Evidence: limited [1].
-- **Rule to export to `rules/`:** `conservative-mode`: follow-up check-in at most 48 hours after the report, then every 48 hours; walking pain for exit at most 2 out of 10; follow-up referral when there is no improvement after 7 days. Evidence: practice (48 hours comes from AC-400; walking pain from [4], expert review; 7 days is practice, to review).
+- **Rule exported to `rules/conservative-mode.toml`:** the follow-up check-in every 48 hours and the sports that load each body area. **Still to export:** walking pain for exit at most 2 out of 10; follow-up referral when there is no improvement after 7 days. Evidence: practice (48 hours comes from AC-400; walking pain from [4], expert review; 7 days is practice, to review).
 - **Rule to export to `rules/`:** `red-flags`: the triage table in Safety notes, one row per sign with its tier (emergency, same day, before next session, follow-up) and its restriction (all training, or hard sessions plus loading of the affected area). Each row states how it lifts: "clearance only" (every tier 1 and tier 2 row, every "all training" row, the bone row and the fluoroquinolone row) or "clearance or resolution". When several rows match, the highest tier applies and the restrictions add up. Evidence: practice, with [5][6][8] for the cardiac, systemic, urine and bone rows.
 
 ## Safety notes

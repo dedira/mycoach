@@ -12,7 +12,6 @@ from pydantic import BaseModel, ConfigDict, model_validator
 from mycoach.application.model import model_gateway
 from mycoach.application.settings import (
     data_directory,
-    health_path,
     heart_rate_path,
     interaction_path,
     knowledge_directory,
@@ -29,7 +28,6 @@ from mycoach.application.week_inputs import (
     store_if_still_passing,
     week_start,
 )
-from mycoach.athlete_health import AthleteHealth
 from mycoach.athlete_interaction import AthleteInteraction
 from mycoach.guardrail_report import GuardrailReport
 from mycoach.heart_rate import HeartRateProfile
@@ -148,7 +146,7 @@ def propose_next_week() -> WeekProposal:
         inputs.history,
         planning_knowledge(knowledge_directory()),
         inputs.sports,
-        AthleteHealth.load(health_path()),
+        inputs.health,
         AthleteInteraction.load(interaction_path()),
     )
     proposal = propose_week(context, commitments, model_gateway(), inputs.check)

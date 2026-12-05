@@ -21,6 +21,7 @@ import { formatClock, formatDay, formatKilometres, formatMinutes } from "@/forma
 import { SPORT_NAMES, sportName } from "@/sports";
 
 import { effortsOf } from "./effortBands";
+import { PainCheckIns } from "./PainCheckIns";
 import { useReadAgain } from "./tableReads";
 
 type Brief = components["schemas"]["TodayBrief"];
@@ -51,6 +52,7 @@ export function TodayBrief() {
       </h2>
       {due.isPending && <p className="m-0 text-sm text-muted-foreground">Loading today.</p>}
       <ReadProblem read={due} />
+      {due.data !== undefined && <PainCheckIns checkIns={due.data.pain_check_ins} />}
       {due.data !== undefined && brief === null && (
         <p className="m-0 text-sm text-muted-foreground">
           This week has no plan yet: ask for one in the week below.

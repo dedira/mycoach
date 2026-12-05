@@ -1,0 +1,22 @@
+id = "conservative-mode"
+card = "injury-prevention/pain-red-flags"
+evidence = "practice"
+summary = "While a body area is painful, no hard session in a sport that loads it, and a check-in on it every this many days, counted from its last episode."
+
+check_in_every_days = 2
+
+[loaded_by]
+foot = ["running", "trail_running", "hiking"]
+ankle = ["running", "trail_running", "hiking"]
+achilles_tendon = ["running", "trail_running", "hiking"]
+calf = ["running", "trail_running", "hiking"]
+shin = ["running", "trail_running", "hiking"]
+knee = ["running", "trail_running", "hiking", "road_cycling", "mountain_biking", "indoor_cycling", "water_polo"]
+hamstring = ["running", "trail_running", "hiking", "road_cycling", "mountain_biking", "indoor_cycling"]
+quadriceps = ["running", "trail_running", "hiking", "road_cycling", "mountain_biking", "indoor_cycling"]
+hip = ["running", "trail_running", "hiking", "water_polo"]
+lower_back = ["running", "trail_running", "road_cycling", "mountain_biking", "indoor_cycling", "water_polo"]
+shoulder = ["swimming", "water_polo"]
+elbow = ["swimming", "water_polo"]
+wrist = ["swimming", "water_polo"]
+neck = ["swimming", "water_polo", "road_cycling"]
