@@ -131,7 +131,7 @@ Feature: The athlete's profile
   @AC-1114 @N-03 @poc @deterministic
   Scenario: Less time on a weekday is respected by the next plan
     Given the week's plan is stored and today is its Wednesday
-    And a 25-minute session is planned on Saturday
+    And a session longer than 20 minutes is planned on Saturday
     When the athlete sets Saturday to 20 minutes and saves the Constraints and availability section
     Then the coach plans the rest of the week again by itself
     And no session of the new version lasts more than 20 minutes on Saturday
@@ -148,6 +148,13 @@ Feature: The athlete's profile
     When the athlete makes trail running the goal at an intermediate level, cycling and strength cross-training and water-polo a fixed commitment, and saves the Profile section
     Then the profile holds each sport with its role, and the level of the goal sport
     And the coach plans the rest of the week again by itself
+
+  @AC-1133 @N-01 @N-12 @poc @evaluated
+  Scenario: The goal sport carries the week's key sessions
+    Given the athlete made trail running the goal at an intermediate level, cycling cross-training and swimming not practised in the Profile section
+    When the coach plans the week
+    Then the week's key sessions are in trail running or running, pitched at an intermediate level
+    And cycling holds only aerobic work at lower impact, and no session is in swimming
 
   @AC-1104 @N-01 @deprecated @deterministic
   Scenario: A running volume that cannot be true is refused
@@ -186,6 +193,13 @@ Feature: The athlete's profile
     Then the profile holds that area with its history and status
     And the coach plans the rest of the week again by itself
     And the new version passes every rule and keeps a strength or mobility session
+
+  @AC-1134 @N-11 @N-21 @poc @evaluated
+  Scenario: A body area to watch or painful eases the load on it
+    Given the athlete recorded the ankle as painful and the knee as to watch in the Health section
+    When the coach plans the week
+    Then no hard session, interval or test loads the ankle, and the load moves to sports that spare it
+    And the knee gets no sharp rise and no new hard session, and each area gets its prevention work
 
   @AC-1117 @N-11 @poc @deterministic
   Scenario: A body area set to painful triggers the pain red flag rules

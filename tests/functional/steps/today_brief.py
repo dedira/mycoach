@@ -16,7 +16,6 @@ from mycoach.application.settings import DEFAULT_WEB_DIR, WEB_DIR_ENV
 from mycoach.facts import SessionFact, SessionStatus, SkippedSessionFact
 from mycoach.journal import LocalJournal
 from mycoach.plan_store import LocalPlanStore
-from mycoach.report_matching import FACT_SPORT_FAMILIES
 from mycoach.write_lock import WriteLock
 from tests.fixtures.replanning_scenario import REPLAN_NOON, WEEK_START, wednesday_session
 from tests.fixtures.simulated_mistral import SimulatedMistral
@@ -186,7 +185,9 @@ def strip_replanned(page: Page, mistral: SimulatedMistral) -> None:
 
 @then("the new version does not plan that session again on Wednesday")
 def not_again(tmp_path: Path) -> None:
-    """No session of the skipped one's sport family is on Wednesday in the new version.
+    """No session of the skipped one's sport is in its part of Wednesday in the new version.
+
+    The rest of the day stays available for another session, as the replanning says.
 
     Args:
         tmp_path: Temporary directory of the test.
@@ -194,11 +195,11 @@ def not_again(tmp_path: Path) -> None:
     data = _data(tmp_path)
     latest = LocalPlanStore(data, WriteLock(data)).latest(WEEK_START)
     assert latest is not None
-    family = FACT_SPORT_FAMILIES[wednesday_session().sport]
+    skipped = wednesday_session()
     again = [
         s
         for s in latest.plan.sessions
-        if s.day == REPLAN_NOON.date() and FACT_SPORT_FAMILIES[s.sport] is family
+        if s.day == REPLAN_NOON.date() and s.sport is skipped.sport and s.slot is skipped.slot
     ]
     assert again == []
 

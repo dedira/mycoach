@@ -288,19 +288,20 @@ def _prepare(
 
 @given(
     "while the coach works, the athlete accepts a memory change: "
-    "on Monday, only the morning is free"
+    "on Monday, only that part of the day is free"
 )
-def accepts_monday_morning_only(mistral: SimulatedMistral, product: Product) -> None:
-    """Propose that only Monday morning is free now, and accept it while the model answers.
+def accepts_monday_slot_only(mistral: SimulatedMistral, product: Product) -> None:
+    """Propose that only the part of Monday the proposed sessions take is free now.
 
-    The availability is what the guardrails read, so the week is really checked against it.
+    The availability is what the guardrails read, so the week is really checked against
+    it; it is accepted while the model answers.
 
     Args:
         mistral: The simulated Mistral.
         product: The product's API.
     """
     update = AvailabilityUpdate(
-        weekday=Weekday.MONDAY, minutes=AVAILABLE_MINUTES, slots=[Slot.MORNING]
+        weekday=Weekday.MONDAY, minutes=AVAILABLE_MINUTES, slots=[_monday_slot()]
     )
     (outcome,) = propose_changes([update], MESSAGE_ID, SCENARIO_NOON)
     assert outcome.proposal is not None
@@ -360,12 +361,21 @@ def told_the_week_started(plan_run: PlanRun) -> None:
     assert ASK_FOR_NEXT_WEEK in job["failure"]["detail"]
 
 
-@given("the proposed week has its Monday session in the morning")
-def monday_session_in_the_morning() -> None:
-    """The recorded answer of the model places every Monday session in the morning."""
-    monday = [slot for day, _, slot in _recorded_sessions() if day is Weekday.MONDAY]
-    assert monday
-    assert set(monday) == {Slot.MORNING}
+@given("the proposed week has its Monday sessions in one part of the day")
+def monday_sessions_in_one_slot() -> None:
+    """The recorded answer of the model places every Monday session in one part of the day."""
+    _monday_slot()
+
+
+def _monday_slot() -> Slot:
+    """Read the one part of Monday the recorded answer of the model plans sessions in.
+
+    Returns:
+        That part of the day.
+    """
+    slots = {slot for day, _, slot in _recorded_sessions() if day is Weekday.MONDAY}
+    assert len(slots) == 1, slots
+    return slots.pop()
 
 
 @given("the proposed week has a run on that Saturday")

@@ -25,7 +25,7 @@ RATIONALE_LINES: dict[RationaleMode, str] = {
     ),
     RationaleMode.ON_DEMAND: (
         "- The athlete asks for the reasons when they want them: rationale says only its "
-        "main point, in one or two sentences."
+        "main point and why, in one or two sentences."
     ),
 }
 """The line said for each rationale mode."""

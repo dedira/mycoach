@@ -35,9 +35,6 @@ CONSTRAINTS_PATH = "/profile/constraints"
 SECTION = "Constraints and availability"
 """Name of the section on the page."""
 
-SATURDAY_SESSION_MINUTES = 25
-"""Duration of the session the stored plan holds on Saturday."""
-
 COMMITMENT_INCOMPLETE = "a duration above zero"
 """Part of what the form says when a commitment lasts no time."""
 
@@ -68,7 +65,7 @@ def _sessions_on(plan: dict[str, Any], day: dt.date) -> list[dict[str, Any]]:
     return [s for s in plan["sessions"] if s["day"] == f"{day:%Y-%m-%d}"]
 
 
-@given("a 25-minute session is planned on Saturday")
+@given("a session longer than 20 minutes is planned on Saturday")
 def saturday_session(product: Product) -> None:
     """The stored week holds the session on Saturday that the shorter day leaves no room for.
 
@@ -77,7 +74,8 @@ def saturday_session(product: Product) -> None:
     """
     plan = product.get(CURRENT_WEEK)["checked"]["stored"]["plan"]
     minutes = [s["duration_minutes"] for s in _sessions_on(plan, SATURDAY)]
-    assert minutes == [SATURDAY_SESSION_MINUTES]
+    assert minutes
+    assert all(m > SHORT_DAY_MINUTES for m in minutes)
 
 
 @when(
