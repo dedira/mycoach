@@ -135,6 +135,16 @@ describe("ConstraintsForm", () => {
     expect(within(form).getByText(TIME_WITHOUT_PARTS)).toBeVisible();
   });
 
+  it("cannot save a day with minutes and no part of the day, and says why", async () => {
+    savedSection();
+    const form = await openConstraintsForm();
+
+    fireEvent.change(within(form).getByLabelText("Saturday (min)"), { target: { value: "30" } });
+
+    expect(within(form).getByRole("button", { name: "Save" })).toBeDisabled();
+    expect(within(form).getByText(TIME_WITHOUT_PARTS)).toBeVisible();
+  });
+
   it("cannot save a skipped date off the commitment's weekdays, and says why", async () => {
     savedSection();
     const form = await openConstraintsForm();
