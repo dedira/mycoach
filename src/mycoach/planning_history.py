@@ -13,7 +13,7 @@ from collections.abc import Sequence
 from mycoach.activities import Activity, SportFamily
 from mycoach.facts import Sport
 from mycoach.guardrail_report import History, WeekSoFar
-from mycoach.guardrails import commitment_is_hard, session_is_hard
+from mycoach.hardness import commitment_is_hard, session_is_hard
 from mycoach.load import SessionLoad
 from mycoach.planning_rules import PlanningRules, at_least
 from mycoach.recorded_runs import history_start, recorded_runs

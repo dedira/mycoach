@@ -36,7 +36,7 @@ def test_today_gives_the_load_the_brief_and_the_debrief(client: TestClient) -> N
     response = client.get(f"{API_PREFIX}/today")
 
     assert response.status_code == HTTPStatus.OK
-    assert set(response.json()) == {"summary", "brief", "debrief", "effort_bands"}
+    assert set(response.json()) == {"summary", "brief", "debrief", "effort_bands", "pain_check_ins"}
     assert response.json()["brief"] is None
     assert [r["band"] for r in response.json()["effort_bands"]] == [
         "easy",

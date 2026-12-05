@@ -12,7 +12,6 @@ from pydantic import BaseModel, ConfigDict
 from mycoach.application.model import model_gateway
 from mycoach.application.settings import (
     data_directory,
-    health_path,
     heart_rate_path,
     interaction_path,
     knowledge_directory,
@@ -27,7 +26,6 @@ from mycoach.application.week_inputs import (
     WeekInputs,
     store_if_still_passing,
 )
-from mycoach.athlete_health import AthleteHealth
 from mycoach.athlete_interaction import AthleteInteraction
 from mycoach.errors import WeekOverError
 from mycoach.guardrail_report import GuardrailReport
@@ -98,7 +96,7 @@ def replan_this_week() -> WeekReplan:
         inputs.history,
         planning_knowledge(knowledge_directory()),
         inputs.sports,
-        AthleteHealth.load(health_path()),
+        inputs.health,
         AthleteInteraction.load(interaction_path()),
     )
     replanning = build_replanning_context(

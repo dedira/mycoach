@@ -39,6 +39,11 @@ class BodyArea(StrEnum):
     WRIST = "wrist"
     NECK = "neck"
 
+    @property
+    def label(self) -> str:
+        """Name the area in words, such as "achilles tendon"."""
+        return self.value.replace("_", " ")
+
 
 class HealthStatus(StrEnum):
     """How a body area at risk is now."""

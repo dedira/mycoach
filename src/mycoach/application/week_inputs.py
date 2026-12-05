@@ -14,12 +14,15 @@ from pydantic import BaseModel, ConfigDict
 from mycoach.application.settings import (
     constraints_path,
     data_directory,
+    health_path,
     rules_directory,
     sports_path,
     write_lock,
 )
 from mycoach.application.training import current_summary, recorded_activities
+from mycoach.athlete_health import AthleteHealth
 from mycoach.athlete_sports import AthleteSports
+from mycoach.conservative_mode import painful_areas
 from mycoach.constraints import AthleteConstraints
 from mycoach.days import DAYS_IN_WEEK
 from mycoach.errors import PlanRestoredError, WeekStartedError
@@ -51,6 +54,7 @@ class ChangedInput(StrEnum):
     ACTIVITIES = "activities"
     PLAN = "plan"
     SPORTS = "sports"
+    HEALTH = "health"
 
 
 class CheckedPlan(BaseModel):
@@ -110,6 +114,7 @@ class WeekInputs:
             past, and so is today once a session is done.
         constraints: The athlete's constraints.
         sports: The sports the athlete said, None when not saved.
+        health: The body areas at risk the athlete said, None when not saved.
         rules: The planning rules.
         spike: The run spike rule.
         summary: The load up to today.
@@ -137,6 +142,7 @@ class WeekInputs:
         rules_dir = rules_directory()
         self.constraints = AthleteConstraints.load(constraints_path())
         self.sports = AthleteSports.load(sports_path())
+        self.health = AthleteHealth.load(health_path())
         self.rules = PlanningRules.load(rules_dir)
         self.spike = RunningSessionSpike.load(rules_dir)
         self.summary: LoadSummary = current_summary()
@@ -190,6 +196,7 @@ class WeekInputs:
             ChangedInput.ACTIVITIES: self.activities != earlier.activities,
             ChangedInput.PLAN: self.this_week_version != earlier.this_week_version,
             ChangedInput.SPORTS: self.sports != earlier.sports,
+            ChangedInput.HEALTH: self.health != earlier.health,
         }
         return tuple(kind for kind in ChangedInput if is_changed[kind])
 
@@ -209,6 +216,7 @@ class WeekInputs:
             self.spike,
             self.history,
             not_practised(self.sports),
+            painful_areas(self.health),
         )
 
 

@@ -135,6 +135,7 @@ Your fixed commitments are placed by code from `private/constraints.json`, at th
 - the commitments are exactly the declared ones;
 - coached sessions fit the minutes and the slots available each day, and leave free the days you said you cannot train;
 - no coached session in a sport you said you do not practise in the Profile section (`constraints/sports`); your fixed commitments stay as declared;
+- no hard coached session in a sport that loads a body area you said painful in the Health section, `rules/conservative-mode.toml`; a hard commitment that loads it stays, and is shown;
 - hard sessions stay within `rules/hard-session-cap.toml` in every 7-day window, counting the days before the week; a match always counts as hard, and a commitment without declared intensity too. When your commitments alone exceed it, it is shown, not refused;
 - no hard run comes less than `rules/water-polo-match-recovery.toml` after a match ends, including a match the day before the week; the end of the match day is used when its time is unknown;
 - no planned run exceeds `rules/running-session-spike.toml`, against your recorded runs and the runs planned before it;

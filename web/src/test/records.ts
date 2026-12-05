@@ -98,11 +98,13 @@ export function unratedSession(changes: Partial<SessionLoad> = {}): SessionLoad 
  *
  * @param debrief - The debrief; nothing to ask when left out.
  * @param brief - The brief of the day; none, as for a week without plan, when left out.
+ * @param painCheckIns - The painful body areas asked about today; none when left out.
  * @returns What is due.
  */
 export function dueToday(
   debrief: Partial<DueToday["debrief"]> = {},
   brief: DueToday["brief"] = null,
+  painCheckIns: DueToday["pain_check_ins"] = [],
 ): DueToday {
   return {
     summary: {
@@ -131,6 +133,7 @@ export function dueToday(
       { band: "high", lowest: 7, highest: 8 },
       { band: "maximal", lowest: 9, highest: 10 },
     ],
+    pain_check_ins: painCheckIns,
   };
 }
 
