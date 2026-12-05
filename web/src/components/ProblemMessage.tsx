@@ -3,8 +3,8 @@
  */
 import { useEffect } from "react";
 
-import { AppError, isProblem, ServerFailure, Unreachable, UnreadableRecord } from "../api/errors";
-import { ERROR_MESSAGES, type ErrorMessages } from "../api/messages";
+import { isProblem, ServerFailure, Unreachable, UnreadableRecord } from "../api/errors";
+import { ERROR_MESSAGES, type ErrorMessages, UNREADABLE_KIND_NAMES } from "../api/messages";
 import { useMessages } from "../i18n/LanguageProvider";
 import { COMPONENT_MESSAGES } from "./messages";
 
@@ -19,8 +19,10 @@ import { COMPONENT_MESSAGES } from "./messages";
  */
 export function ProblemMessage({ error }: { readonly error: unknown }) {
   const errorMessages = useMessages(ERROR_MESSAGES);
+  const kindNames = useMessages(UNREADABLE_KIND_NAMES);
   const { unexpected } = useMessages(COMPONENT_MESSAGES);
-  const isExpected = isProblem(error) || error instanceof AppError;
+  const described = describeFailure(error, errorMessages, kindNames);
+  const isExpected = described !== null;
   useEffect(() => {
     if (!isExpected) {
       console.error(error);
@@ -28,20 +30,25 @@ export function ProblemMessage({ error }: { readonly error: unknown }) {
   }, [error, isExpected]);
   return (
     <p role="alert" className="m-0 text-sm text-maximal-ink">
-      {describeFailure(error, errorMessages) ?? unexpected}
+      {described ?? unexpected}
     </p>
   );
 }
 
 /**
  * Say in words what a call failed with: a problem in the API's own words, an error of
- * the app by its class, in the language of the app.
+ * the app the athlete can act on by its class, in the language of the app.
  *
  * @param error - What the call failed with.
  * @param messages - The words of the app's own errors, in the language of the app.
+ * @param kindNames - What an unreadable value was meant to be, in the language of the app.
  * @returns The words, or `null` for a failure the app did not expect.
  */
-export function describeFailure(error: unknown, messages: ErrorMessages): string | null {
+export function describeFailure(
+  error: unknown,
+  messages: ErrorMessages,
+  kindNames: (typeof UNREADABLE_KIND_NAMES)["en"],
+): string | null {
   if (isProblem(error)) {
     return error.detail;
   }
@@ -52,10 +59,7 @@ export function describeFailure(error: unknown, messages: ErrorMessages): string
     return messages.unreachable;
   }
   if (error instanceof UnreadableRecord) {
-    return messages.unreadable(error.kind, error.value);
-  }
-  if (error instanceof AppError) {
-    return messages.appFault(error.message);
+    return messages.unreadable(kindNames[error.kind], error.value);
   }
   return null;
 }

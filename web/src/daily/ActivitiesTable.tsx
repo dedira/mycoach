@@ -26,6 +26,7 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { type Formats, useFormat } from "@/format";
 import { useMessages } from "@/i18n/LanguageProvider";
 import { cn } from "@/lib/utils";
+import { sportName, useSportNames } from "@/sports";
 
 import { type Removed, RemoveActivity, UndoRemoval } from "./ActivityRemoval";
 import { bandOf, effortsOf, RATED, UNKNOWN_LOOK } from "./effortBands";
@@ -135,6 +136,7 @@ export function ActivitiesPanel({
 export function ActivitiesTable() {
   const { formatDay } = useFormat();
   const messages = useMessages(ACTIVITIES_MESSAGES);
+  const unnamed = useUnnamed();
   const [page, setPage] = useState(1);
   const [openId, setOpenId] = useState<string | null>(null);
   const [saved, setSaved] = useState<Saved | null>(null);
@@ -291,7 +293,7 @@ export function ActivitiesTable() {
                       setOpenId((open) => (open === activity.activity_id ? null : open));
                       lines.clear();
                       setSaved({
-                        activity: describe(activity, formatDay, messages.unnamed),
+                        activity: describe(activity, formatDay, unnamed),
                         effort,
                       });
                     }}
@@ -421,10 +423,11 @@ function ActivityRow({
 }) {
   const { formatDay, formatKilometres, formatMinutes, formatShortDay } = useFormat();
   const messages = useMessages(ACTIVITIES_MESSAGES);
+  const unnamed = useUnnamed();
   const efforts = useMessages(EFFORT_MESSAGES);
   const toneNames = useToneNames();
   const sourceNames = useMessages(EFFORT_SOURCE_NAMES);
-  const label = describe(activity, formatDay, messages.unnamed);
+  const label = describe(activity, formatDay, unnamed);
   const day = activity.start_local.slice(0, 10);
   const { effort } = activity;
   const band = effort === null ? undefined : bandOf(effort, ranges);
@@ -449,7 +452,7 @@ function ActivityRow({
           {formatShortDay(day)}
         </span>
         <span role="cell" className="truncate font-medium">
-          {nameOf(activity, messages.unnamed)}
+          {nameOf(activity, unnamed)}
         </span>
         <span role="cell" className="text-zinc-700">
           {formatMinutes(activity.duration_minutes)}
@@ -674,6 +677,17 @@ function describe(
   unnamed: (sport: string) => string,
 ): string {
   return `${nameOf(activity, unnamed)}, ${formatDay(activity.start_local.slice(0, 10))}`;
+}
+
+/**
+ * Read how an activity without a name is named, by its sport in the language of the app.
+ *
+ * @returns The namer, such as "Running (no name)".
+ */
+function useUnnamed(): (sport: string) => string {
+  const { unnamed } = useMessages(ACTIVITIES_MESSAGES);
+  const sportNames = useSportNames();
+  return (sport) => unnamed(sportName(sport, sportNames));
 }
 
 /**

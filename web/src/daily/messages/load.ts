@@ -46,6 +46,12 @@ export const LOAD_MESSAGES = catalogue(
      * @returns The text.
      */
     weekOf: (firstDay: string) => `Week of ${firstDay}`,
+    /**
+     * @param week - The week, named.
+     * @param value - Its point, written.
+     * @returns The title of the point.
+     */
+    weekPoint: (week: string, value: string) => `${week}: ${value}`,
     inProgressSuffix: ", in progress",
     noPlan: "no plan",
     /**
@@ -102,6 +108,12 @@ export const LOAD_MESSAGES = catalogue(
      * @returns The text.
      */
     weekOf: (firstDay: string) => `Semaine du ${firstDay}`,
+    /**
+     * @param week - The week, named.
+     * @param value - Its point, written.
+     * @returns The title of the point.
+     */
+    weekPoint: (week: string, value: string) => `${week} : ${value}`,
     inProgressSuffix: ", en cours",
     noPlan: "pas de plan",
     /**

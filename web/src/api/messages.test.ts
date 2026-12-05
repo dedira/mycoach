@@ -15,16 +15,9 @@ describe("ERROR_MESSAGES", () => {
   });
 
   it("says a value cannot be read", () => {
-    expect(ERROR_MESSAGES.en.unreadable("day", "2026-02-30")).toBe(LOGGED);
-    expect(ERROR_MESSAGES.fr.unreadable("fact", "{}")).toBe(
+    expect(ERROR_MESSAGES.en.unreadable("a day", "2026-02-30")).toBe(LOGGED);
+    expect(ERROR_MESSAGES.fr.unreadable("une information", "{}")).toBe(
       "Le coach a envoyé une information que l'application ne sait pas lire : {}",
-    );
-  });
-
-  it("says the app failed", () => {
-    expect(ERROR_MESSAGES.en.appFault(LOGGED)).toBe(LOGGED);
-    expect(ERROR_MESSAGES.fr.appFault(LOGGED)).toBe(
-      "Un problème est survenu dans l'application. Rechargez la page.",
     );
   });
 });

@@ -90,7 +90,7 @@ export const TODAY_MESSAGES = catalogue(
      * @returns The text.
      */
     thisWeek: (rationale: string) => `Cette semaine : ${rationale}`,
-    key: "Clé",
+    key: "Séance clé",
     done: "Faite",
     skipped: "Sautée",
     /**

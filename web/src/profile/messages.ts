@@ -236,7 +236,7 @@ export const SECTION_MESSAGES = catalogue(
      * @returns The text.
      */
     weeklyCommitment: (name: string, sport: string, kind: string, weekdays: string) =>
-      `${name} : ${kind} de ${sport}, chaque ${weekdays}`,
+      `${name} : ${kind} (${sport}), chaque ${weekdays}`,
     /**
      * @param name - The name.
      * @param sport - The sport.
@@ -245,7 +245,7 @@ export const SECTION_MESSAGES = catalogue(
      * @returns The text.
      */
     datedCommitment: (name: string, sport: string, kind: string, day: string) =>
-      `${name} : ${kind} de ${sport}, ${day}`,
+      `${name} : ${kind} (${sport}), ${day}`,
     /**
      * @param days - The days.
      * @returns The text.

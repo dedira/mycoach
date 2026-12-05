@@ -310,3 +310,54 @@ describe("the memory's texts", () => {
     expect(memoryFr.removeFact("point du jour")).toBe("Supprimer : point du jour");
   });
 });
+
+describe("the plurals of the daily view", () => {
+  it("count activities, one in the singular and none or several as French and English do", () => {
+    expect(activitiesEn.count(0, null)).toBe("0 activities");
+    expect(activitiesEn.count(1, null)).toBe("1 activity");
+    expect(activitiesEn.count(2, null)).toBe("2 activities");
+    expect(activitiesFr.count(0, null)).toBe("0 activité");
+    expect(activitiesFr.count(1, null)).toBe("1 activité");
+    expect(activitiesFr.count(2, null)).toBe("2 activités");
+  });
+
+  it("count activities fetched and set aside", () => {
+    expect(activitiesEn.fetched(1, "a", "b", 0)).toBe("Fetched 1 activity from a to b.");
+    expect(activitiesEn.fetched(0, "a", "b", 0)).toBe("Fetched 0 activities from a to b.");
+    expect(activitiesFr.fetched(1, "a", "b", 1)).toBe(
+      "1 activité récupérée du a au b, 1 écartée pour des mesures impossibles.",
+    );
+    expect(activitiesFr.fetched(2, "a", "b", 2)).toBe(
+      "2 activités récupérées du a au b, 2 écartées pour des mesures impossibles.",
+    );
+  });
+
+  it("count the rules a week breaks", () => {
+    expect(weekEn.breaks(1)).toBe("Breaks 1 rule");
+    expect(weekEn.breaks(2)).toBe("Breaks 2 rules");
+    expect(weekFr.breaks(1)).toBe("Enfreint 1 règle");
+    expect(weekFr.breaks(2)).toBe("Enfreint 2 règles");
+  });
+
+  it("count the days and weeks before a race", () => {
+    expect(seasonEn.daysBefore(1, "R")).toBe("1 day before R");
+    expect(seasonEn.daysBefore(2, "R")).toBe("2 days before R");
+    expect(seasonFr.daysBefore(1, "R")).toBe("1 jour avant R");
+    expect(seasonFr.daysBefore(2, "R")).toBe("2 jours avant R");
+    expect(seasonEn.weeksBefore(1, "R")).toBe("1 week before R");
+    expect(seasonFr.weeksBefore(2, "R")).toBe("2 semaines avant R");
+  });
+
+  it("count what the load line misses", () => {
+    expect(loadEn.unknownGap(1)).toMatch(/^1 session of unknown effort/);
+    expect(loadEn.unknownGap(2)).toMatch(/^2 sessions of unknown effort/);
+    expect(loadFr.unknownGap(1)).toMatch(/^1 séance d'effort inconnu : sa charge/);
+    expect(loadFr.unknownGap(2)).toMatch(/^2 séances d'effort inconnu : leur charge/);
+    expect(loadEn.untargetedGap(2)).toMatch(/^2 commitments without/);
+    expect(loadFr.untargetedGap(1)).toMatch(/^1 engagement sans durée ni intensité : absent /);
+    expect(loadEn.doneWithoutDistanceGap(1)).toMatch(/^1 session on foot done/);
+    expect(loadFr.doneWithoutDistanceGap(2)).toMatch(/^2 séances à pied réalisées/);
+    expect(loadEn.plannedWithoutDistanceGap(2)).toMatch(/^2 sessions on foot planned/);
+    expect(loadFr.plannedWithoutDistanceGap(1)).toMatch(/^1 séance à pied prévue/);
+  });
+});

@@ -529,7 +529,12 @@ function TwoAxesChart({ weeks }: { readonly weeks: readonly WeekLoad[] }) {
               />
               {weeks.map((week, place) => (
                 <g key={week.week_start}>
-                  <title>{`${messages.weekOf(formatDayMonth(week.week_start))}: ${doneAgainstTarget(week, series, messages.doneAgainstTarget)}`}</title>
+                  <title>
+                    {messages.weekPoint(
+                      messages.weekOf(formatDayMonth(week.week_start)),
+                      doneAgainstTarget(week, series, messages.doneAgainstTarget),
+                    )}
+                  </title>
                   <Point
                     series={series}
                     cx={x(place)}

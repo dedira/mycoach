@@ -20,6 +20,12 @@ const DAY = "Thursday 26 November";
 /** Another day, as the app writes it. */
 const OTHER_DAY = "Thursday 3 December";
 
+/** A day, as the app writes it in French. */
+const FRENCH_DAY = "jeudi 26 novembre";
+
+/** Another day, as the app writes it in French. */
+const FRENCH_OTHER_DAY = "jeudi 3 décembre";
+
 /** A sport, as the app names it. */
 const SPORT = "Water-polo";
 
@@ -38,7 +44,7 @@ describe("FORM_MESSAGES", () => {
 describe("SECTION_MESSAGES", () => {
   it("says when a value was tested", () => {
     expect(SECTION_MESSAGES.en.testedOn(DAY)).toBe(", tested Thursday 26 November");
-    expect(SECTION_MESSAGES.fr.testedOn(DAY)).toBe(", mesurée le Thursday 26 November");
+    expect(SECTION_MESSAGES.fr.testedOn(FRENCH_DAY)).toBe(", mesurée le jeudi 26 novembre");
   });
 
   it("says a file cannot be read", () => {
@@ -87,8 +93,8 @@ describe("SECTION_MESSAGES", () => {
     expect(SECTION_MESSAGES.en.race("A", "Trail running", DAY)).toBe(
       ", A race: Trail running, Thursday 26 November",
     );
-    expect(SECTION_MESSAGES.fr.race("A", "Trail", DAY)).toBe(
-      ", course A : Trail, Thursday 26 November",
+    expect(SECTION_MESSAGES.fr.race("A", "Trail", FRENCH_DAY)).toBe(
+      ", course A : Trail, jeudi 26 novembre",
     );
   });
 
@@ -107,7 +113,7 @@ describe("SECTION_MESSAGES", () => {
       "Club: Water-polo practice, every Tuesday",
     );
     expect(SECTION_MESSAGES.fr.weeklyCommitment("Club", SPORT, "entraînement", "mardi")).toBe(
-      "Club : entraînement de Water-polo, chaque mardi",
+      "Club : entraînement (Water-polo), chaque mardi",
     );
   });
 
@@ -115,8 +121,8 @@ describe("SECTION_MESSAGES", () => {
     expect(SECTION_MESSAGES.en.datedCommitment("Cup", SPORT, "match", DAY)).toBe(
       "Cup: Water-polo match, Thursday 26 November",
     );
-    expect(SECTION_MESSAGES.fr.datedCommitment("Cup", SPORT, "match", DAY)).toBe(
-      "Cup : match de Water-polo, Thursday 26 November",
+    expect(SECTION_MESSAGES.fr.datedCommitment("Coupe", SPORT, "match", "jeudi 26 novembre")).toBe(
+      "Coupe : match (Water-polo), jeudi 26 novembre",
     );
   });
 
@@ -124,8 +130,8 @@ describe("SECTION_MESSAGES", () => {
     expect(SECTION_MESSAGES.en.skippedOn([DAY, OTHER_DAY])).toBe(
       ", skipped on Thursday 26 November, Thursday 3 December",
     );
-    expect(SECTION_MESSAGES.fr.skippedOn([DAY, OTHER_DAY])).toBe(
-      ", sauf le Thursday 26 November, le Thursday 3 December",
+    expect(SECTION_MESSAGES.fr.skippedOn([FRENCH_DAY, FRENCH_OTHER_DAY])).toBe(
+      ", sauf le jeudi 26 novembre, le jeudi 3 décembre",
     );
   });
 
@@ -138,7 +144,9 @@ describe("SECTION_MESSAGES", () => {
 
   it("gives the last episode of a body area", () => {
     expect(SECTION_MESSAGES.en.lastEpisode(DAY)).toBe(", last episode Thursday 26 November");
-    expect(SECTION_MESSAGES.fr.lastEpisode(DAY)).toBe(", dernier épisode le Thursday 26 November");
+    expect(SECTION_MESSAGES.fr.lastEpisode(FRENCH_DAY)).toBe(
+      ", dernier épisode le jeudi 26 novembre",
+    );
   });
 });
 
