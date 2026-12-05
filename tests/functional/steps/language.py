@@ -132,7 +132,7 @@ def never_chose(language_view: str) -> None:
     """
 
 
-@when("the athlete opens the app")
+@when("the athlete opens the app for the first time")
 def opens_app(page: Page, language_view: str) -> None:
     """Open the app.
 
