@@ -7,10 +7,11 @@ import type { ReactNode } from "react";
 import type { components } from "@/api/schema";
 import { Button } from "@/components/ui/button";
 import { useMessages } from "@/i18n/LanguageProvider";
+import { INTENSITY_NAMES } from "@/names";
 import { isSport, SPORTS, useSportNames } from "@/sports";
 
 import type { CommitmentDraft, DatedDraft, WeeklyDraft } from "./constraintsDraft";
-import { COMMITMENT_KIND_NAMES, INTENSITY_NAMES } from "./labels";
+import { COMMITMENT_KIND_NAMES } from "./labels";
 import { CONSTRAINTS_FORM_MESSAGES, FORM_MESSAGES } from "./messages";
 import { WeekdayChoice } from "./WeekdayChoice";
 

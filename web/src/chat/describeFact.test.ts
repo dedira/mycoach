@@ -4,14 +4,23 @@
 import { describe, expect, it } from "vitest";
 
 import { formatsOf } from "../format";
-import { describeFact } from "./describeFact";
-import { FACT_MESSAGES } from "./messages";
+import { describeFact, type FactWords } from "./describeFact";
+import { ANSWER_NAMES, INTENSITY_NAMES } from "../names";
+import { SPORT_NAMES } from "../sports";
+import { FACT_MESSAGES, SESSION_STATUS_NAMES, SLEEP_QUALITY_NAMES } from "./messages";
 
 /** The formats of English, in which these cases are written. */
 const ENGLISH = formatsOf("en");
 
 /** How a fact is written in English, in which these cases are written. */
-const ENGLISH_FACTS = FACT_MESSAGES.en;
+const ENGLISH_FACTS: FactWords = {
+  messages: FACT_MESSAGES.en,
+  sports: SPORT_NAMES.en,
+  intensities: INTENSITY_NAMES.en,
+  answers: ANSWER_NAMES.en,
+  sessions: SESSION_STATUS_NAMES.en,
+  sleeps: SLEEP_QUALITY_NAMES.en,
+};
 
 /** Message every fact of these tests comes from. */
 const MESSAGE_ID = "8f14e45f-ceea-467f-a1f0-7a9e5c1b2d3e";
@@ -36,7 +45,7 @@ describe("describeFact", () => {
         ENGLISH_FACTS,
       ),
     ).toBe(
-      "reported session (group ride), Thursday 26 November: road_cycling, 180 min, moderate intensity, effort unknown, group: yes",
+      "reported session (group ride), Thursday 26 November: Road cycling, 180 min, moderate intensity, effort unknown, group: yes",
     );
     expect(
       describeFact(

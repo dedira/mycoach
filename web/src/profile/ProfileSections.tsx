@@ -9,6 +9,7 @@ import type { components } from "@/api/schema";
 import { Card, CardTitle } from "@/components/ui/card";
 import { formatClock, type Formats, useFormat } from "@/format";
 import { useMessages } from "@/i18n/LanguageProvider";
+import { INTENSITY_NAMES } from "@/names";
 import { useSportNames } from "@/sports";
 
 import { WEEK } from "./constraintsDraft";
@@ -16,7 +17,6 @@ import {
   COEFFICIENT_SET_NAMES,
   COMMITMENT_KIND_NAMES,
   HILL_ACCESS_NAMES,
-  INTENSITY_NAMES,
   POOL_LENGTH_NAMES,
   SLOT_NAMES,
   SPORT_LEVEL_NAMES,

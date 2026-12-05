@@ -14,8 +14,7 @@ import {
   WEEK_REPLANS_LATEST_PATH,
 } from "@/api/client";
 import type { components } from "@/api/schema";
-import { describeFact, SESSION_FACT } from "@/chat/describeFact";
-import { FACT_MESSAGES } from "@/chat/messages";
+import { describeFact, SESSION_FACT, useFactWords } from "@/chat/describeFact";
 import { useFormat } from "@/format";
 import { useMessages } from "@/i18n/LanguageProvider";
 import { ProblemMessage } from "@/components/ProblemMessage";
@@ -178,7 +177,7 @@ function Remembered({ memory }: { readonly memory: MemoryView }) {
 export function RecentFacts() {
   const formats = useFormat();
   const messages = useMessages(MEMORY_MESSAGES);
-  const factMessages = useMessages(FACT_MESSAGES);
+  const factWords = useFactWords();
   const queryClient = useQueryClient();
   const facts = api.useQuery("get", FACTS_PATH);
   const remove = api.useMutation("post", "/api/v1/facts/removals", { onSettled: refreshFacts });
@@ -210,13 +209,13 @@ export function RecentFacts() {
           return (
             <li key={listed.reference} className="flex items-center justify-between gap-2">
               <div className="flex min-w-0 flex-col gap-1">
-                <span className="text-[13px]">{describeFact(fact, formats, factMessages)}</span>
+                <span className="text-[13px]">{describeFact(fact, formats, factWords)}</span>
                 {intensity !== null && <EffortBadge tone={intensity} />}
               </div>
               <Button
                 size="sm"
                 variant="destructive"
-                aria-label={messages.removeFact(describeFact(fact, formats, factMessages))}
+                aria-label={messages.removeFact(describeFact(fact, formats, factWords))}
                 disabled={remove.isPending}
                 onClick={() => {
                   remove.mutate({ body: { facts: [{ index: listed.index, fact }] } });

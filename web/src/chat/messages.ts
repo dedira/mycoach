@@ -5,40 +5,8 @@
 import type { components } from "../api/schema";
 import { catalogue } from "../i18n/catalogue";
 
-type Intensity = components["schemas"]["Intensity"];
 type SessionStatus = components["schemas"]["SessionStatus"];
 type SleepQuality = components["schemas"]["SleepQuality"];
-
-/** The French word of each intensity, after "intensité". */
-const FRENCH_INTENSITIES: Readonly<Record<Intensity, string>> = {
-  easy: "facile",
-  moderate: "modérée",
-  high: "élevée",
-  maximal: "maximale",
-};
-
-/** The French words of a session of each status. */
-const FRENCH_SESSIONS: Readonly<Record<SessionStatus, string>> = {
-  announced: "séance annoncée",
-  reported: "séance réalisée",
-};
-
-/** The French words of each sleep quality. */
-const FRENCH_SLEEPS: Readonly<Record<SleepQuality, string>> = {
-  poor: "mauvais sommeil",
-  average: "sommeil moyen",
-  good: "bon sommeil",
-};
-
-/**
- * Write a yes or no answer in French.
- *
- * @param answer - The answer.
- * @returns "oui" or "non".
- */
-function frenchYesNo(answer: boolean): string {
-  return answer ? "oui" : "non";
-}
 
 /** What the chat says, in each language. */
 export const CHAT_MESSAGES = catalogue(
@@ -101,6 +69,18 @@ export const CHAT_MESSAGES = catalogue(
 /** What the chat says, in one language. */
 export type ChatMessages = (typeof CHAT_MESSAGES)["en"];
 
+/** The words of a session of each status, in each language. */
+export const SESSION_STATUS_NAMES = catalogue<Readonly<Record<SessionStatus, string>>>(
+  { announced: "announced session", reported: "reported session" },
+  { announced: "séance annoncée", reported: "séance réalisée" },
+);
+
+/** The words of each sleep quality, in each language. */
+export const SLEEP_QUALITY_NAMES = catalogue<Readonly<Record<SleepQuality, string>>>(
+  { poor: "poor sleep", average: "average sleep", good: "good sleep" },
+  { poor: "mauvais sommeil", average: "sommeil moyen", good: "bon sommeil" },
+);
+
 /** How a fact recorded from a message is written, in each language. */
 export const FACT_MESSAGES = catalogue(
   {
@@ -113,39 +93,34 @@ export const FACT_MESSAGES = catalogue(
     sleepUnknown: "sleep unknown",
     heavyLegsUnknown: "heavy legs unknown",
     /**
-     * @param intensity - The intensity.
+     * @param intensity - The intensity, in words.
      * @returns The detail.
      */
-    intensity: (intensity: Intensity) => `${intensity} intensity`,
+    intensity: (intensity: string) => `${intensity} intensity`,
     /**
      * @param effort - The effort, out of 10.
      * @returns The detail.
      */
     effort: (effort: number) => `${String(effort)}/10 effort`,
     /**
-     * @param inGroup - Whether the session was in a group.
+     * @param answer - Whether the session was in a group, in words.
      * @returns The detail.
      */
-    group: (inGroup: boolean) => `group: ${inGroup ? "yes" : "no"}`,
+    group: (answer: string) => `group: ${answer}`,
     /**
-     * @param quality - How the athlete slept.
+     * @param answer - Whether the athlete's legs feel heavy, in words.
      * @returns The detail.
      */
-    sleep: (quality: SleepQuality) => `${quality} sleep`,
+    heavyLegs: (answer: string) => `heavy legs: ${answer}`,
     /**
-     * @param heavy - Whether the athlete's legs feel heavy.
-     * @returns The detail.
-     */
-    heavyLegs: (heavy: boolean) => `heavy legs: ${heavy ? "yes" : "no"}`,
-    /**
-     * @param status - Whether the session is announced or reported.
+     * @param session - The session, in words, by its status.
      * @param label - The athlete's name for it, `null` when none.
      * @param day - The day, written.
      * @param details - Its details, written.
      * @returns The line.
      */
-    session: (status: SessionStatus, label: string | null, day: string, details: string) =>
-      `${status} session${label === null ? "" : ` (${label})`}, ${day}: ${details}`,
+    session: (session: string, label: string | null, day: string, details: string) =>
+      `${session}${label === null ? "" : ` (${label})`}, ${day}: ${details}`,
     /**
      * @param day - The day, written.
      * @param details - How the athlete feels, written.
@@ -159,7 +134,7 @@ export const FACT_MESSAGES = catalogue(
     unavailable: (day: string) => `unavailable, ${day}`,
     /**
      * @param day - The day, written.
-     * @param sport - The sport of the session skipped.
+     * @param sport - The sport of the session skipped, in words.
      * @returns The line.
      */
     skippedSession: (day: string, sport: string) => `skipped session, ${day}: ${sport}`,
@@ -174,39 +149,34 @@ export const FACT_MESSAGES = catalogue(
     sleepUnknown: "sommeil inconnu",
     heavyLegsUnknown: "jambes lourdes : inconnu",
     /**
-     * @param intensity - The intensity.
+     * @param intensity - The intensity, in words.
      * @returns The detail.
      */
-    intensity: (intensity: Intensity) => `intensité ${FRENCH_INTENSITIES[intensity]}`,
+    intensity: (intensity: string) => `intensité ${intensity}`,
     /**
      * @param effort - The effort, out of 10.
      * @returns The detail.
      */
     effort: (effort: number) => `effort ${String(effort)}/10`,
     /**
-     * @param inGroup - Whether the session was in a group.
+     * @param answer - Whether the session was in a group, in words.
      * @returns The detail.
      */
-    group: (inGroup: boolean) => `en groupe : ${frenchYesNo(inGroup)}`,
+    group: (answer: string) => `en groupe : ${answer}`,
     /**
-     * @param quality - How the athlete slept.
+     * @param answer - Whether the athlete's legs feel heavy, in words.
      * @returns The detail.
      */
-    sleep: (quality: SleepQuality) => FRENCH_SLEEPS[quality],
+    heavyLegs: (answer: string) => `jambes lourdes : ${answer}`,
     /**
-     * @param heavy - Whether the athlete's legs feel heavy.
-     * @returns The detail.
-     */
-    heavyLegs: (heavy: boolean) => `jambes lourdes : ${frenchYesNo(heavy)}`,
-    /**
-     * @param status - Whether the session is announced or reported.
+     * @param session - The session, in words, by its status.
      * @param label - The athlete's name for it, `null` when none.
      * @param day - The day, written.
      * @param details - Its details, written.
      * @returns The line.
      */
-    session: (status: SessionStatus, label: string | null, day: string, details: string) =>
-      `${FRENCH_SESSIONS[status]}${label === null ? "" : ` (${label})`}, ${day} : ${details}`,
+    session: (session: string, label: string | null, day: string, details: string) =>
+      `${session}${label === null ? "" : ` (${label})`}, ${day} : ${details}`,
     /**
      * @param day - The day, written.
      * @param details - How the athlete feels, written.
@@ -220,7 +190,7 @@ export const FACT_MESSAGES = catalogue(
     unavailable: (day: string) => `indisponible, ${day}`,
     /**
      * @param day - The day, written.
-     * @param sport - The sport of the session skipped.
+     * @param sport - The sport of the session skipped, in words.
      * @returns The line.
      */
     skippedSession: (day: string, sport: string) => `séance sautée, ${day} : ${sport}`,

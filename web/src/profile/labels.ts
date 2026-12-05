@@ -8,7 +8,6 @@ import { useMessages } from "@/i18n/LanguageProvider";
 
 type ProfileValue = components["schemas"]["ProfileValue"];
 type CommitmentKind = components["schemas"]["CommitmentKind"];
-type Intensity = components["schemas"]["Intensity"];
 type Slot = components["schemas"]["Slot"];
 type HillAccess = components["schemas"]["HillAccess"];
 type PoolLength = components["schemas"]["PoolLength"];
@@ -73,12 +72,6 @@ export const VALUE_NAMES = catalogue<ValueNames>(
 export const COMMITMENT_KIND_NAMES = catalogue<Readonly<Record<CommitmentKind, string>>>(
   { practice: "practice", match: "match", other: "commitment" },
   { practice: "entraînement", match: "match", other: "engagement" },
-);
-
-/** The name of each intensity a commitment may have, in each language. */
-export const INTENSITY_NAMES = catalogue<Readonly<Record<Intensity, string>>>(
-  { easy: "easy", moderate: "moderate", high: "high", maximal: "maximal" },
-  { easy: "facile", moderate: "modérée", high: "élevée", maximal: "maximale" },
 );
 
 /** The name of each part of the day the athlete is available in, in each language. */

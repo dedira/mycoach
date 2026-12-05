@@ -18,9 +18,9 @@ import { FAILED, freshUntilFinished, isFinished, pollUntilFinished, SUCCEEDED } 
 import type { components } from "../api/schema";
 import { ProblemMessage } from "../components/ProblemMessage";
 import { useMessages } from "../i18n/LanguageProvider";
-import { describeFact } from "./describeFact";
+import { describeFact, useFactWords } from "./describeFact";
 import { useFormat } from "../format";
-import { CHAT_MESSAGES, type ChatMessages, FACT_MESSAGES } from "./messages";
+import { CHAT_MESSAGES, type ChatMessages } from "./messages";
 
 type MessageJob = components["schemas"]["MessageJobAnswer"];
 type MessageReply = components["schemas"]["MessageReply"];
@@ -153,7 +153,7 @@ function JobView({ job, isStopped }: { readonly job: MessageJob; readonly isStop
 function ReplyView({ reply }: { readonly reply: MessageReply }) {
   const formats = useFormat();
   const messages = useMessages(CHAT_MESSAGES);
-  const factMessages = useMessages(FACT_MESSAGES);
+  const factWords = useFactWords();
   const { outcome } = reply;
   const isUnderstood = outcome === UNDERSTOOD;
   if (!isUnderstood) {
@@ -168,7 +168,7 @@ function ReplyView({ reply }: { readonly reply: MessageReply }) {
           <p>{messages.recorded}</p>
           <ul>
             {reply.facts.map((fact, position) => (
-              <li key={position}>{describeFact(fact, formats, factMessages)}</li>
+              <li key={position}>{describeFact(fact, formats, factWords)}</li>
             ))}
           </ul>
         </>

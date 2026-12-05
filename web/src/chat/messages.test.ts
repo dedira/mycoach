@@ -37,7 +37,7 @@ describe("CHAT_MESSAGES", () => {
 describe("FACT_MESSAGES", () => {
   it("writes an intensity", () => {
     expect(FACT_MESSAGES.en.intensity("moderate")).toBe("moderate intensity");
-    expect(FACT_MESSAGES.fr.intensity("moderate")).toBe("intensité modérée");
+    expect(FACT_MESSAGES.fr.intensity("modérée")).toBe("intensité modérée");
   });
 
   it("writes an effort", () => {
@@ -46,25 +46,20 @@ describe("FACT_MESSAGES", () => {
   });
 
   it("writes whether a session was in a group", () => {
-    expect(FACT_MESSAGES.en.group(true)).toBe("group: yes");
-    expect(FACT_MESSAGES.fr.group(false)).toBe("en groupe : non");
-  });
-
-  it("writes how the athlete slept", () => {
-    expect(FACT_MESSAGES.en.sleep("poor")).toBe("poor sleep");
-    expect(FACT_MESSAGES.fr.sleep("poor")).toBe("mauvais sommeil");
+    expect(FACT_MESSAGES.en.group("yes")).toBe("group: yes");
+    expect(FACT_MESSAGES.fr.group("non")).toBe("en groupe : non");
   });
 
   it("writes whether the legs feel heavy", () => {
-    expect(FACT_MESSAGES.en.heavyLegs(false)).toBe("heavy legs: no");
-    expect(FACT_MESSAGES.fr.heavyLegs(true)).toBe("jambes lourdes : oui");
+    expect(FACT_MESSAGES.en.heavyLegs("no")).toBe("heavy legs: no");
+    expect(FACT_MESSAGES.fr.heavyLegs("oui")).toBe("jambes lourdes : oui");
   });
 
   it("writes a session, with its label", () => {
-    expect(FACT_MESSAGES.en.session("reported", "group ride", DAY, DETAILS)).toBe(
+    expect(FACT_MESSAGES.en.session("reported session", "group ride", DAY, DETAILS)).toBe(
       "reported session (group ride), Thursday 26 November: 45 min",
     );
-    expect(FACT_MESSAGES.fr.session("announced", null, "jeudi 26 novembre", DETAILS)).toBe(
+    expect(FACT_MESSAGES.fr.session("séance annoncée", null, "jeudi 26 novembre", DETAILS)).toBe(
       "séance annoncée, jeudi 26 novembre : 45 min",
     );
   });
