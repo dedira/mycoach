@@ -1348,7 +1348,7 @@
             }
           },
           "409": {
-            "description": "The section's file cannot be read, or changed while it was being saved",
+            "description": "A file of the section cannot be read",
             "content": {
               "application/json": {
                 "schema": {
@@ -1359,6 +1359,75 @@
           },
           "422": {
             "description": "The weight is missing or not a plausible weight",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Another write held the lock too long: try again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server cannot read or write its files, or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/profile/performance": {
+      "put": {
+        "summary": "Save Performance Section",
+        "description": "Save the athlete's performance references, then replan the rest of the week.\n\nArgs:\n    edit: The Performance section as the athlete saves it.\n    request: The request, for the application's jobs.\n\nReturns:\n    The profile, read again.",
+        "operationId": "save_performance_section",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PerformanceEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AthleteProfile"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A file of the section cannot be read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A reference is not plausible or tested after today, or the heart rates cannot be true together",
             "content": {
               "application/json": {
                 "schema": {
@@ -2828,6 +2897,15 @@
         ],
         "title": "CheckedPlan",
         "description": "A stored plan and what the guardrails say of it.\n\nAttributes:\n    stored: The plan, with its version and author.\n    report: Its guardrail report."
+      },
+      "CoefficientSet": {
+        "type": "string",
+        "enum": [
+          "male",
+          "female"
+        ],
+        "title": "CoefficientSet",
+        "description": "Which Banister coefficient set applies to the athlete."
       },
       "CommitmentKind": {
         "type": "string",
@@ -4587,6 +4665,82 @@
         "title": "PaceRange",
         "description": "The pace range of one speed zone, in seconds per kilometre.\n\nAttributes:\n    fastest_s_per_km: The fastest pace; None when the zone has no upper speed.\n    slowest_s_per_km: The slowest pace; None when the zone starts from a stop."
       },
+      "PerformanceEdit": {
+        "properties": {
+          "max_heart_rate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TestedHeartRate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "resting_heart_rate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TestedHeartRate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lactate_threshold_heart_rate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TestedHeartRate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "coefficient_set": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CoefficientSet"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "threshold_power": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TestedPower"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "maximal_aerobic_speed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TestedSpeed"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "max_heart_rate",
+          "resting_heart_rate",
+          "lactate_threshold_heart_rate",
+          "coefficient_set",
+          "threshold_power",
+          "maximal_aerobic_speed"
+        ],
+        "title": "PerformanceEdit",
+        "description": "The Performance section as the athlete saves it; a reference left out is removed.\n\nAttributes:\n    max_heart_rate: Maximal heart rate.\n    resting_heart_rate: Resting heart rate.\n    lactate_threshold_heart_rate: Heart rate at the lactate threshold.\n    coefficient_set: Banister coefficient set of the heart rate impulse.\n    threshold_power: Functional threshold power.\n    maximal_aerobic_speed: Maximal aerobic speed."
+      },
       "PerformanceSection": {
         "properties": {
           "missing": {
@@ -4633,6 +4787,18 @@
             ],
             "title": "Max Heart Rate Bpm"
           },
+          "max_heart_rate_tested_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Heart Rate Tested On"
+          },
           "resting_heart_rate_bpm": {
             "anyOf": [
               {
@@ -4643,6 +4809,18 @@
               }
             ],
             "title": "Resting Heart Rate Bpm"
+          },
+          "resting_heart_rate_tested_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resting Heart Rate Tested On"
           },
           "lactate_threshold_bpm": {
             "anyOf": [
@@ -4655,6 +4833,28 @@
             ],
             "title": "Lactate Threshold Bpm"
           },
+          "lactate_threshold_tested_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lactate Threshold Tested On"
+          },
+          "coefficient_set": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CoefficientSet"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "threshold_power_w": {
             "anyOf": [
               {
@@ -4666,6 +4866,18 @@
             ],
             "title": "Threshold Power W"
           },
+          "threshold_power_tested_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold Power Tested On"
+          },
           "maximal_aerobic_speed_kmh": {
             "anyOf": [
               {
@@ -4676,6 +4888,18 @@
               }
             ],
             "title": "Maximal Aerobic Speed Kmh"
+          },
+          "maximal_aerobic_speed_tested_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maximal Aerobic Speed Tested On"
           }
         },
         "type": "object",
@@ -4685,13 +4909,19 @@
           "unreadable_files",
           "tested_on",
           "max_heart_rate_bpm",
+          "max_heart_rate_tested_on",
           "resting_heart_rate_bpm",
+          "resting_heart_rate_tested_on",
           "lactate_threshold_bpm",
+          "lactate_threshold_tested_on",
+          "coefficient_set",
           "threshold_power_w",
-          "maximal_aerobic_speed_kmh"
+          "threshold_power_tested_on",
+          "maximal_aerobic_speed_kmh",
+          "maximal_aerobic_speed_tested_on"
         ],
         "title": "PerformanceSection",
-        "description": "The athlete's performance references.\n\nAttributes:\n    tested_on: When the training references were tested.\n    max_heart_rate_bpm: Maximal heart rate.\n    resting_heart_rate_bpm: Resting heart rate.\n    lactate_threshold_bpm: Heart rate at the lactate threshold.\n    threshold_power_w: Functional threshold power, in watts.\n    maximal_aerobic_speed_kmh: Maximal aerobic speed, in kilometres per hour."
+        "description": "The athlete's performance references.\n\nAttributes:\n    tested_on: One date for all the tests, from training references not yet saved\n        from the section; None when not written or not readable.\n    max_heart_rate_bpm: Maximal heart rate.\n    max_heart_rate_tested_on: The day it was tested.\n    resting_heart_rate_bpm: Resting heart rate.\n    resting_heart_rate_tested_on: The day it was measured.\n    lactate_threshold_bpm: Heart rate at the lactate threshold.\n    lactate_threshold_tested_on: The day it was tested.\n    coefficient_set: Banister coefficient set of the heart rate impulse.\n    threshold_power_w: Functional threshold power, in watts.\n    threshold_power_tested_on: The day it was tested.\n    maximal_aerobic_speed_kmh: Maximal aerobic speed, in kilometres per hour.\n    maximal_aerobic_speed_tested_on: The day it was tested."
       },
       "PhaseKind": {
         "type": "string",
@@ -5044,6 +5274,8 @@
           "lactate_threshold_heart_rate",
           "threshold_power",
           "maximal_aerobic_speed",
+          "threshold_power_tested_on",
+          "maximal_aerobic_speed_tested_on",
           "races",
           "constraints"
         ],
@@ -6189,6 +6421,75 @@
         ],
         "title": "TargetRace",
         "description": "One race of the season.\n\nAttributes:\n    name: The athlete's name for it.\n    sport: Its sport, such as trail_running.\n    date: Race day.\n    start: Start time, None when not known.\n    distance_km: Distance.\n    climb_m: Total climbing, None when not known.\n    priority: How much it matters."
+      },
+      "TestedHeartRate": {
+        "properties": {
+          "bpm": {
+            "type": "integer",
+            "maximum": 250.0,
+            "minimum": 25.0,
+            "title": "Bpm"
+          },
+          "tested_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Tested On"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "bpm",
+          "tested_on"
+        ],
+        "title": "TestedHeartRate",
+        "description": "A heart rate reference, with the day it was tested.\n\nAttributes:\n    bpm: The heart rate, in beats per minute.\n    tested_on: The day it was tested or measured."
+      },
+      "TestedPower": {
+        "properties": {
+          "watts": {
+            "type": "number",
+            "maximum": 700.0,
+            "minimum": 30.0,
+            "title": "Watts"
+          },
+          "tested_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Tested On"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "watts",
+          "tested_on"
+        ],
+        "title": "TestedPower",
+        "description": "The threshold power, with the day it was tested.\n\nAttributes:\n    watts: The power, in watts.\n    tested_on: The day it was tested."
+      },
+      "TestedSpeed": {
+        "properties": {
+          "kmh": {
+            "type": "number",
+            "maximum": 30.0,
+            "minimum": 5.0,
+            "title": "Kmh"
+          },
+          "tested_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Tested On"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kmh",
+          "tested_on"
+        ],
+        "title": "TestedSpeed",
+        "description": "The maximal aerobic speed, with the day it was tested.\n\nAttributes:\n    kmh: The speed, in kilometres per hour.\n    tested_on: The day it was tested."
       },
       "TodayBrief": {
         "properties": {

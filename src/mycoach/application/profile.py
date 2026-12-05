@@ -19,15 +19,14 @@ from mycoach.application.settings import (
 )
 from mycoach.athlete_profile import (
     AthleteProfile,
-    JsonObject,
-    StoredFile,
     constraints_section,
     goals_section,
     morphology_section,
-    performance_section,
 )
 from mycoach.constraints import AthleteConstraints
 from mycoach.heart_rate import HeartRateProfile
+from mycoach.profile_performance import performance_section
+from mycoach.profile_reading import JsonObject, StoredFile
 from mycoach.races import TargetRaces
 from mycoach.training_zones import ZoneReferences, ZoneRules, training_zones_section
 

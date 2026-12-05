@@ -14,5 +14,7 @@ class ProfileValue(StrEnum):
     LACTATE_THRESHOLD_HEART_RATE = "lactate_threshold_heart_rate"
     THRESHOLD_POWER = "threshold_power"
     MAXIMAL_AEROBIC_SPEED = "maximal_aerobic_speed"
+    THRESHOLD_POWER_TESTED_ON = "threshold_power_tested_on"
+    MAXIMAL_AEROBIC_SPEED_TESTED_ON = "maximal_aerobic_speed_tested_on"
     RACES = "races"
     CONSTRAINTS = "constraints"

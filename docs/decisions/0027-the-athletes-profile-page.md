@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-04
 - **Related needs:** N-06, N-08, N-12, N-14
-- **Related:** AC-1100 to AC-1102, AC-1105, AC-1106, AC-1123, AC-1120 to AC-1122; issues #158 (this page), #162 (training zones), #159 to #166 (one edit per section), #174 (the effort bands of power and speed follow the zones); ADR 0002 (data storage location), ADR 0022 (the coach replans by itself)
+- **Related:** AC-1100 to AC-1102, AC-1105 to AC-1109, AC-1123, AC-1120 to AC-1122, AC-125; issues #158 (this page), #162 (training zones), #159 to #166 (one edit per section), #174 (the effort bands of power and speed follow the zones); ADR 0002 (data storage location), ADR 0022 (the coach replans by itself)
 
 > **TL;DR**
 > - A Profile link in the header opens `/profile`: what the coach reads about the athlete, in eight sections; each section is edited in place, one section per issue.
@@ -41,8 +41,8 @@ The athlete chose on 2026-12-03 (one issue for the page, one per section to edit
   | Section | Values | File |
   | --- | --- | --- |
   | Morphology | Weight (`weight_kg`) | `training-references.json` |
-  | Performance | Maximal, resting and lactate threshold heart rate | `heart_rate.json` |
-  | Performance | Threshold power (`ftp_w`), maximal aerobic speed (`vma_kmh`), date of the tests (`tested_on`, `YYYY-MM-DD`) | `training-references.json` |
+  | Performance | Maximal, resting and lactate threshold heart rate, each with the day it was tested; coefficient set of the heart rate impulse | `heart_rate.json` |
+  | Performance | Threshold power (`ftp_w`) and maximal aerobic speed (`vma_kmh`), each with the day it was tested (`ftp_tested_on`, `vma_tested_on`, `YYYY-MM-DD`); a date of all the tests (`tested_on`) written by hand before the first save | `training-references.json` |
   | Training zones | Computed from the Performance references and the zone rules | none |
   | Goals | The target races | `races.json` |
   | Constraints and availability | Weekly and dated commitments, availability by day, facilities, preferences | `constraints.json` |
@@ -60,16 +60,18 @@ The athlete chose on 2026-12-03 (one issue for the page, one per section to edit
   - The write takes the write lock, reads the file, applies the edit and replaces it atomically, keeping its permissions (a new file is readable by its owner only). A file the coach cannot read is never overwritten: the save is refused and names the file.
   - Every value is validated by the API into a typed record; a refused value is answered with the field it concerns and nothing is written.
   - Each value keeps only its latest figure, with the date it was set; there is no history of past values.
-  - Saving a section that shapes the plan (Profile roles, Performance, Goals, Constraints and availability, Health) replans the rest of the current week (a fifth trigger of ADR 0022). Saving Morphology or Interaction preferences never replans.
+  - Saving a section that shapes the plan (Profile roles, Performance, Goals, Constraints and availability, Health) replans the rest of the current week when it has a plan and a day left (a sixth trigger of ADR 0022). Saving Morphology or Interaction preferences never replans.
   - `heart_rate.json` stays the one heart rate source: the first Performance save removes the `heart_rate` block from the training references.
   - `constraints.json` stays one file, written by both the edit and the coach's memory under the lock; the last write wins.
+- **Performance edit** (issue #161). Each reference is typed with the day it was tested, never after today: a reference typed new starts dated today; one already recorded keeps its day, the threshold power and the aerobic speed taking the one date of all the tests when they have none of their own, and a heart rate recorded without its day starts with none, for the athlete to type, so a save never puts today in place of a real test day. A reference left empty is removed. The maximal and resting heart rates and the coefficient set (male or female, shown and editable) are saved together or not at all, which the form says before it lets the athlete save; a lactate threshold needs them, and the heart rates must stand resting, threshold, maximal. Plausible bounds: 25 to 250 bpm, 30 to 700 W, 5 to 30 km/h. The heart rate goes to `heart_rate.json`, removed when the section gives none; power and speed go to the training references, and the save removes their copy of the heart rate and their one date of all the tests. When the training references cannot be written, the heart rate file is put back as it was. The planner gets the heart rate from `heart_rate.json` in a context field of its own. The cycling power bests are left out. The efforts, the load and the zones follow at once.
 - **Morphology edit** (issue #160). The weight, in kilograms from 30 to 250, is written to `weight_kg` of the training references with the day it was set in `weight_set_on` (`YYYY-MM-DD`), shown beside it. The other keys of the file are kept as they are. No replanning.
 
 ## Consequences
 
 - The private folder keeps its files and formats: the page reads what the coach reads, so a value the athlete wrote but no code reads is not shown.
-- The `heart_rate` block of the training references is no longer shown anywhere; it still reaches the planner with the rest of the training references until the Performance edit (#161) leaves each value in one file.
+- The `heart_rate` block of the training references is no longer shown anywhere; it still reaches the planner with the rest of the training references until the first Performance save removes it (#161). From then on each value lives in one file.
 - Where the private files finally live stays open with ADR 0002.
 - A ride's power and a flat run's speed are placed in the zones the profile shows, and the zone gives the effort band (`rules/zone-effort-bands.toml`); `rules/threshold-power-effort-bands.toml` is removed and `rules/aerobic-speed-effort-bands.toml` keeps only its flat bound, as `rules/flat-run.toml` (issue #174, ADR 0017 amended). Estimates are recomputed when the load is read, so the load of past unrated sessions follows. Heart rate keeps its own bands (`rules/heart-rate-reserve-effort-bands.toml`): a session averaging zone 3 of heart rate may still be estimated moderate or high from its own bounds.
-- The zone table the athlete keeps by hand in the training references is no longer needed by the page; it stays the athlete's own notes until the Performance edit (#161).
-- The zones follow a changed reference at once (AC-1121) once the Performance section can be edited (#161); until then that scenario is not built.
+- The zone table the athlete keeps by hand in the training references is no longer needed by the page; it stays the athlete's own notes, kept by every save, which edits only its own keys.
+- The zones follow a changed reference at once (AC-1121).
+- Every planning and replanning request now carries the heart rate field, so their recorded answers were recorded again (#161).

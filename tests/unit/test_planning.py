@@ -17,12 +17,12 @@ from mycoach.load import EffortSource, LoadOrigin, SessionLoad
 from mycoach.model_gateway import ModelGateway
 from mycoach.planning import (
     MAX_PROPOSALS,
-    PlanningContext,
     ProposedWeek,
     build_context,
     propose_week,
     to_plan,
 )
+from mycoach.planning_context import PlanningContext
 from mycoach.planning_rules import PlanningRules
 from mycoach.privacy import PersonalIdentifiers
 from mycoach.races import RacePriority, TargetRace
@@ -130,6 +130,7 @@ def _context() -> PlanningContext:
         [race],
         [],
         {"note": "Coached by Camille Exemple"},
+        None,
         RULES,
         SPIKE,
         HISTORY,
@@ -308,6 +309,7 @@ def test_the_model_is_told_whether_a_recent_effort_was_given_or_estimated() -> N
         [],
         sessions,
         {},
+        None,
         RULES,
         SPIKE,
         HISTORY,

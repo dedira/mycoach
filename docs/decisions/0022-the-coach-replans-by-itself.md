@@ -41,6 +41,7 @@ The athlete chose on 2026-12-02.
 - A replanning that stores a version between the two reads of a change of another kind compares two plans: at most one extra replanning, or rarely a missed one.
 - Update, 2026-12-02 (#97, ADR 0024): a session to come skipped from the brief of the day is a fifth trigger.
 - Update, 2026-12-03 (#137, decided by the athlete): a change made while the athlete restores a version replans over the restore when it brings a deviation to the restored version. The restored version is read again on the inputs as they were before the change; only what the inputs after it add counts, so the restore alone never asks for anything. The athlete preferred this to asking before replanning over a restore, and to keeping the deviations pending until a later read. AC-124.
+- Update, 2026-12-04 (#161, ADR 0027, decided by the athlete): saving a profile section the plan is built from (sport roles, performance references, goals, constraints and availability, health) is a sixth trigger. It always asks for a replanning of the rest of the week when the week has a plan and a day left, with no comparison of deviations: the references the whole plan rests on changed. Saving Morphology or Interaction preferences never does. AC-125.
 - No coaching threshold is added: the bands come from existing rules.
 - A change may now cost one paid call without the athlete asking; the log names the deviations that caused it.
 - The replanning request is unchanged: the model sees the new inputs, not the trigger.

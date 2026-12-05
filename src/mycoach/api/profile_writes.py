@@ -2,22 +2,24 @@
 
 Each answers the whole profile, read again after the edit, so the page shows what the
 coach now reads. Saving the Morphology section asks for no replanning: no computation of
-the plan reads the weight.
+the plan reads the weight. Saving the Performance section asks for one of the rest of
+the week when it has a plan: the efforts and the references the plan is built on changed.
 """
 
+from functools import partial
 from http import HTTPStatus
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 
+from mycoach.api.jobs import runner_of
 from mycoach.api.writes import BUSY, FAILED, problems
-from mycoach.application.profile_writes import save_morphology
+from mycoach.application.jobs import start_follow_up_replan
+from mycoach.application.profile_writes import save_morphology, save_performance
+from mycoach.application.replan_on_save import replan_when_planned
 from mycoach.athlete_profile import AthleteProfile
-from mycoach.profile_edits import MorphologyEdit
+from mycoach.profile_edits import MorphologyEdit, PerformanceEdit
 
-UNREADABLE_FILE = (
-    HTTPStatus.CONFLICT,
-    "The section's file cannot be read, or changed while it was being saved",
-)
+UNREADABLE_FILE = (HTTPStatus.CONFLICT, "A file of the section cannot be read")
 """Answer of a save whose private file cannot be read."""
 
 MORPHOLOGY_ERRORS = problems(
@@ -27,6 +29,18 @@ MORPHOLOGY_ERRORS = problems(
     FAILED,
 )
 """Error answers of saving the Morphology section."""
+
+PERFORMANCE_ERRORS = problems(
+    UNREADABLE_FILE,
+    (
+        HTTPStatus.UNPROCESSABLE_ENTITY,
+        "A reference is not plausible or tested after today, "
+        "or the heart rates cannot be true together",
+    ),
+    BUSY,
+    FAILED,
+)
+"""Error answers of saving the Performance section."""
 
 
 def profile_write_routes() -> APIRouter:
@@ -43,6 +57,13 @@ def profile_write_routes() -> APIRouter:
         response_model=AthleteProfile,
         responses=MORPHOLOGY_ERRORS,
     )
+    router.add_api_route(
+        "/profile/performance",
+        save_performance_section,
+        methods=["PUT"],
+        response_model=AthleteProfile,
+        responses=PERFORMANCE_ERRORS,
+    )
     return router
 
 
@@ -56,3 +77,18 @@ def save_morphology_section(edit: MorphologyEdit) -> AthleteProfile:
         The profile, read again.
     """
     return save_morphology(edit)
+
+
+def save_performance_section(edit: PerformanceEdit, request: Request) -> AthleteProfile:
+    """Save the athlete's performance references, then replan the rest of the week.
+
+    Args:
+        edit: The Performance section as the athlete saves it.
+        request: The request, for the application's jobs.
+
+    Returns:
+        The profile, read again.
+    """
+    return replan_when_planned(
+        partial(save_performance, edit), partial(start_follow_up_replan, runner_of(request))
+    )

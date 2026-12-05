@@ -18,13 +18,13 @@ from mycoach.guardrail_report import GuardrailReport, WeekSoFar
 from mycoach.model_gateway import ModelGateway
 from mycoach.planning import (
     PLANNING_INSTRUCTIONS,
-    PlanningContext,
     Proposal,
     ProposedSession,
     ProposedWeek,
     ask_for_week,
     to_plan,
 )
+from mycoach.planning_context import PlanningContext
 from mycoach.week_plan import PlannedCommitment, PlannedSession, WeekGoal, WeekPlan, week_days
 
 REPLANNING_INSTRUCTIONS = (

@@ -23,7 +23,7 @@ from mycoach.application.settings import (
     REFERENCES_ENV,
     WEB_DIR_ENV,
 )
-from mycoach.athlete_profile import VALUE_USES
+from mycoach.profile_reading import VALUE_USES
 from mycoach.profile_value import ProfileValue
 from mycoach.races import TargetRaces
 from tests.fixtures.planning_scenario import RACES, REFERENCES, prepare
@@ -96,7 +96,7 @@ RACE_NAME = TargetRaces.model_validate(RACES).races[0].name
 """Name of the invented race."""
 
 
-def _store(
+def store_profile(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     heart_rate: dict[str, Any],
@@ -128,7 +128,7 @@ def profile_stored(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         tmp_path: Temporary directory of the test.
         monkeypatch: Pytest helper to change the environment.
     """
-    _store(tmp_path, monkeypatch, HEART_RATE)
+    store_profile(tmp_path, monkeypatch, HEART_RATE)
 
 
 @given("the athlete gave no resting heart rate")
@@ -139,7 +139,7 @@ def no_resting_heart_rate(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> No
         tmp_path: Temporary directory of the test.
         monkeypatch: Pytest helper to change the environment.
     """
-    _store(tmp_path, monkeypatch, {"max_bpm": HEART_RATE["max_bpm"]})
+    store_profile(tmp_path, monkeypatch, {"max_bpm": HEART_RATE["max_bpm"]})
 
 
 @given(
@@ -153,7 +153,7 @@ def zone_references(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         tmp_path: Temporary directory of the test.
         monkeypatch: Pytest helper to change the environment.
     """
-    _store(tmp_path, monkeypatch, HEART_RATE, ZONE_REFERENCES)
+    store_profile(tmp_path, monkeypatch, HEART_RATE, ZONE_REFERENCES)
 
 
 @given("the athlete gave no VMA")
@@ -165,7 +165,7 @@ def no_vma(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch: Pytest helper to change the environment.
     """
     without = {key: value for key, value in ZONE_REFERENCES.items() if key != "vma_kmh"}
-    _store(tmp_path, monkeypatch, HEART_RATE, without)
+    store_profile(tmp_path, monkeypatch, HEART_RATE, without)
 
 
 @given("the races file is not valid")
@@ -176,7 +176,7 @@ def races_not_valid(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         tmp_path: Temporary directory of the test.
         monkeypatch: Pytest helper to change the environment.
     """
-    _store(tmp_path, monkeypatch, HEART_RATE)
+    store_profile(tmp_path, monkeypatch, HEART_RATE)
     (tmp_path / "races.json").write_text(BROKEN_JSON, encoding="utf-8")
 
 
@@ -346,7 +346,7 @@ def weight_recorded(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         tmp_path: Temporary directory of the test.
         monkeypatch: Pytest helper to change the environment.
     """
-    _store(tmp_path, monkeypatch, HEART_RATE)
+    store_profile(tmp_path, monkeypatch, HEART_RATE)
 
 
 @given("the training references file is not valid")
@@ -357,7 +357,7 @@ def references_not_valid(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Non
         tmp_path: Temporary directory of the test.
         monkeypatch: Pytest helper to change the environment.
     """
-    _store(tmp_path, monkeypatch, HEART_RATE)
+    store_profile(tmp_path, monkeypatch, HEART_RATE)
     (tmp_path / REFERENCES_FILE).write_text(BROKEN_JSON, encoding="utf-8")
 
 

@@ -5,13 +5,14 @@ import datetime as dt
 import pytest
 from pydantic import JsonValue, ValidationError
 
-from mycoach.athlete_profile import JsonObject, StoredFile, morphology_section
+from mycoach.athlete_profile import morphology_section
 from mycoach.profile_edits import (
     HEAVIEST_WEIGHT_KG,
     LIGHTEST_WEIGHT_KG,
     MorphologyEdit,
     with_weight,
 )
+from mycoach.profile_reading import JsonObject, StoredFile
 
 TODAY = dt.date(2030, 3, 4)
 """Invented day of the edit."""

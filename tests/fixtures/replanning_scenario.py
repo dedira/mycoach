@@ -32,6 +32,7 @@ from tests.fixtures.planning import constraints_document
 from tests.fixtures.planning_scenario import (
     MATCH_OFFSET,
     MOUNTAIN_BIKE_RIDE,
+    REFERENCES,
     SCENARIO_NOON,
     load_planning_recordings,
 )
@@ -48,6 +49,9 @@ AFTER_SKIP_RECORDINGS_FILE = FIXTURES_DIR / "mistral" / "replanning_after_skip.j
 DURING_RESTORE_RECORDINGS_FILE = FIXTURES_DIR / "mistral" / "replanning_during_restore.json"
 """Recorded pairs of the replanning the coach asks by itself over a restore."""
 
+AFTER_PERFORMANCE_RECORDINGS_FILE = FIXTURES_DIR / "mistral" / "replanning_after_performance.json"
+"""Recorded pairs of the replanning the coach asks by itself after a Performance save."""
+
 SATURDAY_OFF_MESSAGE = "slept badly, RPE 7 on yesterday's intervals, and I can't train on Saturday"
 """Message saying Saturday is unavailable, whose extraction is recorded."""
 
@@ -56,6 +60,24 @@ WEEK_START = SCENARIO_NOON.date() + dt.timedelta(days=1)
 
 REPLAN_NOON = dt.datetime.combine(WEEK_START + dt.timedelta(days=2), dt.time(12), tzinfo=dt.UTC)
 """When the athlete asks to replan: the Wednesday of that week, at noon."""
+
+NEW_THRESHOLD_POWER_W = 250
+"""Threshold power the athlete saves from the Performance section."""
+
+SAVED_PERFORMANCE: dict[str, Any] = {
+    "max_heart_rate": None,
+    "resting_heart_rate": None,
+    "lactate_threshold_heart_rate": None,
+    "coefficient_set": None,
+    "threshold_power": {
+        "watts": NEW_THRESHOLD_POWER_W,
+        "tested_on": f"{REPLAN_NOON.date():%Y-%m-%d}",
+    },
+    "maximal_aerobic_speed": {"kmh": REFERENCES["vma_kmh"], "tested_on": REFERENCES["tested_on"]},
+}
+"""The Performance section as the athlete saves it on Wednesday: a new threshold power,
+tested that day, the aerobic speed kept, and no heart rate, as the invented athlete has no
+heart rate file."""
 
 TUESDAY = WEEK_START + dt.timedelta(days=1)
 """The day of the ride the plan does not hold."""
@@ -196,6 +218,7 @@ def load_replanning_recordings() -> list[dict[str, Any]]:
         AFTER_IMPORT_RECORDINGS_FILE,
         AFTER_SKIP_RECORDINGS_FILE,
         DURING_RESTORE_RECORDINGS_FILE,
+        AFTER_PERFORMANCE_RECORDINGS_FILE,
     ):
         recordings += json.loads(path.read_text(encoding="utf-8"))
     return recordings

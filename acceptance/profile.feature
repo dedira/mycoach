@@ -30,7 +30,7 @@ Feature: The athlete's profile
 
   @AC-1121 @N-12 @poc @deterministic
   Scenario: The zones follow a reference changed in the Performance section
-    Given the athlete's threshold power is 230 watts
+    Given the athlete's performance references are recorded with a threshold power of 230 watts
     When the athlete sets the threshold power to 250 watts and saves the Performance section
     Then the power ranges of the Training zones section are computed from 250 watts
 
@@ -57,3 +57,22 @@ Feature: The athlete's profile
     Given the training references file is not valid
     When the athlete sets the weight to 71 kg and saves the Morphology section
     Then the save is refused naming the training references file, which is left as it was
+
+  @AC-1107 @N-02 @N-06 @poc @deterministic
+  Scenario: A new threshold power changes the efforts estimated from power at once
+    Given the athlete's threshold power is 230 watts
+    And a virtual ride with power and without heart rate was imported for Saturday
+    When the athlete saves the Performance section with a threshold power of 250 watts
+    Then the ride counts with a moderate effort estimated from its power
+
+  @AC-1108 @N-06 @poc @deterministic
+  Scenario: A resting heart rate above the maximal one is refused
+    Given the athlete's performance references are recorded with a maximal heart rate of 190 bpm
+    When the athlete sets the resting heart rate to 195 bpm and saves the Performance section
+    Then the Performance section is refused for its resting heart rate, and nothing is saved
+
+  @AC-1109 @N-06 @N-12 @poc @deterministic
+  Scenario: Each reference says when it was tested
+    Given the athlete's performance references are recorded, each with the day it was tested
+    When the athlete opens the profile page
+    Then the Performance section shows each reference with the day it was tested

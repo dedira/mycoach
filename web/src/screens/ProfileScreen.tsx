@@ -15,6 +15,7 @@ import {
 import { TrainingZones } from "@/profile/TrainingZones";
 import { EditableSection } from "@/profile/EditableSection";
 import { MorphologyForm } from "@/profile/MorphologyForm";
+import { PerformanceForm } from "@/profile/PerformanceForm";
 
 /**
  * Show every section of the profile, in order.
@@ -44,9 +45,11 @@ export function ProfileScreen() {
             view={<Morphology section={data.morphology} />}
             form={(close) => <MorphologyForm section={data.morphology} onClose={close} />}
           />
-          <ProfileSection title="Performance">
-            <Performance section={data.performance} />
-          </ProfileSection>
+          <EditableSection
+            title="Performance"
+            view={<Performance section={data.performance} />}
+            form={(close) => <PerformanceForm section={data.performance} onClose={close} />}
+          />
           <ProfileSection title="Training zones">
             <TrainingZones section={data.training_zones} />
           </ProfileSection>

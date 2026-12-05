@@ -72,7 +72,7 @@ sequenceDiagram
     participant Store as plan_store
 
     Plan->>Planning: context built by code
-    Note over Planning: days, slots, minutes, commitments placed,<br/>unavailable days, recent sessions with where each effort<br/>comes from, races without names,<br/>references, rules with numbers, card decision rules
+    Note over Planning: days, slots, minutes, commitments placed,<br/>unavailable days, recent sessions with where each effort<br/>comes from, races without names,<br/>training references, heart rate from its own file,<br/>rules with numbers, card decision rules
     loop at most 3 proposals
         Planning->>Gateway: REASONING, ProposedWeek
         Gateway-->>Planning: sessions by weekday, rationale

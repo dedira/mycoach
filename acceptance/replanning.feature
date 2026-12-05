@@ -8,8 +8,8 @@ Feature: Replanning when life changes
   which deprecates AC-113 and AC-114). The days already past, and today once a session is
   done, stay as they were. The coach plans the rest of the week again by itself when a
   change departs from the plan: a day said unavailable that holds a session, a session
-  the plan does not hold, an effort outside the planned band, or a memory change after
-  which the plan breaks a rule (ADR 0022). Which evening out lightens the next day comes from a rule still
+  the plan does not hold, an effort outside the planned band, a memory change after
+  which the plan breaks a rule, or a profile section the plan is built from saved (ADR 0022). Which evening out lightens the next day comes from a rule still
   to write (Q-26): the scenarios that depend on it stay draft until then.
 
   @AC-100 @N-03 @J-02 @poc @deterministic
@@ -198,3 +198,9 @@ Feature: Replanning when life changes
     When the message is processed
     Then the coach plans the rest of the week again by itself, over the restored version
     And the coach's version is planned with Saturday unavailable, so it holds no session on Saturday
+
+  @AC-125 @N-03 @N-06 @poc @deterministic
+  Scenario: Saving the performance references replans the rest of the week
+    Given the week's plan is stored and today is its Wednesday
+    When the athlete saves a new threshold power from the Performance section
+    Then the coach plans the rest of the week again by itself
