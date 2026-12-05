@@ -143,11 +143,17 @@ export function Shortfalls({ reading }: { readonly reading: SectionReading }) {
  *
  * @param value - The number.
  * @param unit - Its unit.
+ * @param formatNumber - How the app's language writes a number.
  * @param digits - Digits after the point.
  * @returns The value, such as "230 W".
  */
-function measure(value: number | null, unit: string, digits = 0): string | null {
-  return value === null ? null : `${value.toFixed(digits)} ${unit}`;
+function measure(
+  value: number | null,
+  unit: string,
+  formatNumber: Formats["formatNumber"],
+  digits = 0,
+): string | null {
+  return value === null ? null : `${formatNumber(value, digits)} ${unit}`;
 }
 
 /**
@@ -158,12 +164,12 @@ function measure(value: number | null, unit: string, digits = 0): string | null 
  * @returns The content.
  */
 export function Morphology({ section }: { readonly section: MorphologySection }) {
-  const { formatDay } = useFormat();
+  const { formatDay, formatNumber } = useFormat();
   return (
     <>
       <Fields
         fields={[
-          { label: "Weight", value: measure(section.weight_kg, "kg", 1) },
+          { label: "Weight", value: measure(section.weight_kg, "kg", formatNumber, 1) },
           {
             label: "Set on",
             value: section.weight_set_on === null ? null : formatDay(section.weight_set_on),
@@ -221,23 +227,24 @@ export function AthleteSports({ section }: { readonly section: AthleteSection })
  * @returns The content.
  */
 export function Performance({ section }: { readonly section: PerformanceSection }) {
+  const { formatNumber } = useFormat();
   return (
     <>
       <Fields
         fields={[
           {
             label: "Maximal heart rate",
-            value: measure(section.max_heart_rate_bpm, "bpm"),
+            value: measure(section.max_heart_rate_bpm, "bpm", formatNumber),
             testedOn: section.max_heart_rate_tested_on,
           },
           {
             label: "Resting heart rate",
-            value: measure(section.resting_heart_rate_bpm, "bpm"),
+            value: measure(section.resting_heart_rate_bpm, "bpm", formatNumber),
             testedOn: section.resting_heart_rate_tested_on,
           },
           {
             label: "Lactate threshold heart rate",
-            value: measure(section.lactate_threshold_bpm, "bpm"),
+            value: measure(section.lactate_threshold_bpm, "bpm", formatNumber),
             testedOn: section.lactate_threshold_tested_on,
           },
           {
@@ -249,12 +256,12 @@ export function Performance({ section }: { readonly section: PerformanceSection 
           },
           {
             label: "Threshold power (FTP)",
-            value: measure(section.threshold_power_w, "W"),
+            value: measure(section.threshold_power_w, "W", formatNumber),
             testedOn: section.threshold_power_tested_on,
           },
           {
             label: "Maximal aerobic speed (VMA)",
-            value: measure(section.maximal_aerobic_speed_kmh, "km/h", 1),
+            value: measure(section.maximal_aerobic_speed_kmh, "km/h", formatNumber, 1),
             testedOn: section.maximal_aerobic_speed_tested_on,
           },
         ]}
@@ -332,7 +339,7 @@ export function Constraints({ section }: { readonly section: ConstraintsSection 
  * @returns The content.
  */
 function ConstraintsContent({ constraints }: { readonly constraints: AthleteConstraints }) {
-  const { formatDay, formatMinutes, formatWeekdays } = useFormat();
+  const { formatDay, formatMinutes, formatNumber, formatWeekdays } = useFormat();
   const { facilities, preferences } = constraints;
   const commitments = [
     ...constraints.weekly_commitments.map((commitment, index) => ({
@@ -399,7 +406,7 @@ function ConstraintsContent({ constraints }: { readonly constraints: AthleteCons
             },
             {
               label: "Climb per hill session",
-              value: measure(facilities.hills.climb_m_per_session, "m"),
+              value: measure(facilities.hills.climb_m_per_session, "m", formatNumber),
             },
             {
               label: "Long run on",

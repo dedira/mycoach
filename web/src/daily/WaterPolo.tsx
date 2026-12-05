@@ -286,7 +286,7 @@ function WaterPoloForm({
   readonly onSaved: (said: string, sessionId: string) => void;
   readonly disabled: boolean;
 }) {
-  const { formatDay } = useFormat();
+  const { formatDay, formatMinutes } = useFormat();
   const readAgain = useReadAgain();
   const [sessionId] = useState(newClientId);
   const [day, setDay] = useState(today);
@@ -306,7 +306,7 @@ function WaterPoloForm({
       const name = waterPoloName(added.water_polo_kind ?? null);
       const day = added.day === null ? "" : `, ${formatDay(added.day)}`;
       onSaved(
-        `Saved ${name}${day}: ${String(added.duration_minutes)} min, effort ${String(added.effort)}/10.`,
+        `Saved ${name}${day}: ${added.duration_minutes === null ? "unknown duration" : formatMinutes(added.duration_minutes)}, effort ${String(added.effort)}/10.`,
         sessionId,
       );
     },
@@ -544,7 +544,7 @@ function WaterPoloCorrection({
   readonly onClose: (said: string | null) => void;
   readonly disabled: boolean;
 }) {
-  const { formatDay } = useFormat();
+  const { formatDay, formatMinutes } = useFormat();
   const readAgain = useReadAgain();
   const [correctionId] = useState(newClientId);
   const [duration, setDuration] = useState<number | null>(
@@ -562,7 +562,7 @@ function WaterPoloCorrection({
     onSuccess: (answer) => {
       const fact = answer.fact;
       onClose(
-        `Saved ${describeWaterPolo(session, formatDay)}: ${String(fact.duration_minutes)} min, effort ${String(fact.effort)}/10.`,
+        `Saved ${describeWaterPolo(session, formatDay)}: ${fact.duration_minutes === null ? "unknown duration" : formatMinutes(fact.duration_minutes)}, effort ${String(fact.effort)}/10.`,
       );
     },
     onSettled: readAgain,

@@ -11,16 +11,18 @@ import {
   type ReactNode,
 } from "react";
 
+import { AppError } from "@/api/errors";
+
 import type { Catalogue, Messages } from "./catalogue";
-import { keepLanguage, LOCALES, storedLanguage, type Language } from "./language";
+import { keepLanguage, storedLanguage, type Language } from "./language";
 
 /** The language and how to change it. */
 interface LanguageChoice {
   readonly language: Language;
-  readonly locale: string;
   readonly choose: (language: Language) => void;
 }
 
+/** The language given to the app, missing outside the provider. */
 const LanguageContext = createContext<LanguageChoice | null>(null);
 
 /**
@@ -39,23 +41,20 @@ export function LanguageProvider({ children }: { readonly children: ReactNode })
   useEffect(() => {
     document.documentElement.lang = language;
   }, [language]);
-  const choice = useMemo(
-    () => ({ language, locale: LOCALES[language], choose }),
-    [language, choose],
-  );
+  const choice = useMemo(() => ({ language, choose }), [language, choose]);
   return <LanguageContext value={choice}>{children}</LanguageContext>;
 }
 
 /**
  * Read the language of the app.
  *
- * @returns The language, its locale, and how to change it.
- * @throws {Error} When used outside the provider, a fault of the app's wiring.
+ * @returns The language and how to change it.
+ * @throws {AppError} When used outside the provider, a fault of the app's wiring.
  */
 export function useLanguage(): LanguageChoice {
   const choice = useContext(LanguageContext);
   if (choice === null) {
-    throw new Error("useLanguage is used outside LanguageProvider");
+    throw new AppError("useLanguage is used outside LanguageProvider");
   }
   return choice;
 }

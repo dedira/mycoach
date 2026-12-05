@@ -1,7 +1,7 @@
 /**
  * Set up every test: DOM assertions, a simulated API server that fails any request a
  * test did not expect, so no test reaches a real server, and the app in English, so the
- * tests assert behaviour and not language (ADR 0029).
+ * tests assert behaviour and not language.
  */
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";

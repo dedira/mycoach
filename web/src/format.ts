@@ -1,6 +1,6 @@
 /**
  * How the app reads the days the API gives and writes the values it returns: days,
- * weekdays, durations and distances, in the locale of the app's language (ADR 0029). It
+ * weekdays, durations, distances and numbers, in the locale of the app's language. It
  * only reads and formats, it never computes.
  */
 import { UnreadableRecord } from "./api/errors";
@@ -50,7 +50,7 @@ export function formatClock(time: string): string {
 type Weekday = components["schemas"]["Weekday"];
 
 /** Every weekday the API names, Monday first. */
-const WEEKDAYS: readonly Weekday[] = [
+export const WEEKDAYS: readonly Weekday[] = [
   "monday",
   "tuesday",
   "wednesday",
@@ -65,8 +65,6 @@ const A_MONDAY = new Date(2024, 0, 1);
 
 /** How the app writes days, durations, distances and weekdays in one language. */
 export interface Formats {
-  /** The locale of the language, for a component's own `Intl` formats. */
-  readonly locale: string;
   /**
    * Write a day the API gives as `YYYY-MM-DD`, with its year when it is not the current
    * one, so a day of last year never reads as one of this year.
@@ -94,6 +92,8 @@ export interface Formats {
   readonly formatDayMonth: (isoDay: string) => string;
   /** Write a value of a chart's axis, at most one decimal and no grouping, such as "2.5". */
   readonly formatAxisValue: (value: number) => string;
+  /** Write a number with a fixed count of decimals and no grouping, such as "9.0". */
+  readonly formatNumber: (value: number, digits: number) => string;
 }
 
 /**
@@ -120,7 +120,7 @@ function buildFormats(language: Language): Formats {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
   });
-  const wholes = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
+  const wholes = new Intl.NumberFormat(locale, { maximumFractionDigits: 0, useGrouping: false });
   const weekdayDate = new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric" });
   const dayMonth = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" });
   const axisValue = new Intl.NumberFormat(locale, { maximumFractionDigits: 1, useGrouping: false });
@@ -134,7 +134,6 @@ function buildFormats(language: Language): Formats {
     ]),
   ) as Record<Weekday, string>;
   return {
-    locale,
     /**
      * @param isoDay - The day.
      * @param today - The athlete's today, now by default.
@@ -185,6 +184,17 @@ function buildFormats(language: Language): Formats {
      * @returns The value in figures.
      */
     formatAxisValue: (value) => axisValue.format(value),
+    /**
+     * @param value - The number.
+     * @param digits - Its decimals.
+     * @returns The number in figures.
+     */
+    formatNumber: (value, digits) =>
+      new Intl.NumberFormat(locale, {
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits,
+        useGrouping: false,
+      }).format(value),
   };
 }
 

@@ -1,6 +1,6 @@
 /**
- * The languages of the app's own texts, and the one the browser keeps (ADR 0029). The
- * coach's words, written by the model, are not translated.
+ * The languages of the app's own texts, and the one the browser keeps. The coach's
+ * words, written by the model, are not translated.
  */
 
 /** A language of the app. */

@@ -6,8 +6,8 @@ definition yet is reported as an expected failure, "not built yet", so the gap s
 visible in every run instead of failing the build or disappearing. A scenario declared
 built by a step module fails instead, so a broken step wording cannot hide it.
 
-The browser opens the app in English, so a scenario asserts behaviour and not language
-(ADR 0029); the scenarios of the app's language open it as the athlete's browser does.
+The browser opens the app in English, so a scenario asserts behaviour and not language;
+the scenarios of the app's language open it as the athlete's browser does.
 """
 
 from collections.abc import Callable
@@ -40,8 +40,12 @@ CRITERION_MARKER = "acceptance_criterion"
 LANGUAGE_SCENARIOS = frozenset({"AC-1200", "AC-1201"})
 """Scenarios of the app's language, which open the app with no language chosen."""
 
-IN_ENGLISH = "localStorage.setItem('mycoach.language', 'en');"
-"""Script run before the app on every page, choosing English as the athlete would."""
+IN_ENGLISH = "try { localStorage.setItem('mycoach.language', 'en'); } catch {}"
+"""Script run before the app on every page, choosing English as the athlete would.
+
+The key mirrors `LANGUAGE_STORAGE_KEY` of the web app. A page with no storage, such as
+`about:blank`, refuses it, and the script then leaves that page as it is.
+"""
 
 
 @pytest.fixture

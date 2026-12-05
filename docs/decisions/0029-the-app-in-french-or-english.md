@@ -36,13 +36,13 @@ The athlete chose on 2026-12-05:
 
 - **Languages.** French (`fr`, dates and numbers `fr-FR`) and English (`en`, `en-GB`). French is the default when the browser holds no choice, or holds one the app does not know. The page's `lang` attribute follows the language.
 - **The switch.** A choice in the header, Français or English. It is kept in the browser's local storage and read when the app opens.
-- **Catalogues.** Each feature folder of `web/src` holds a catalogue with an `en` and an `fr` record of the same keys, typed so that the French record must have every key of the English one, with the same signature. A message is either a text or a function of typed values, for figures and plurals. Components read their catalogue through a hook that gives the record of the current language.
+- **Catalogues.** Each feature folder of `web/src` holds a catalogue with an `en` and an `fr` record of the same keys, typed so that the French record must have every key of the English one, each of a compatible type. A message is either a text or a function of typed values, for figures and plurals. Components read their catalogue through a hook that gives the record of the current language.
 - **Dates and numbers.** Formatted with `Intl` in the locale of the language, through a hook. Nothing in the app keeps a fixed locale.
 - **API sentences.** Each one becomes a typed code with its values in the contract, for example a guardrail finding's check and its figures, worded by the app in both languages. The daily view and the chat come first. What is left gets its own issue, and keeps its English sentence until then.
 - **Tests.**
   - The web tests and the browser scenarios run in English, set before the app opens, so that they assert behaviour and not language.
   - The scenarios of this record open the app with no choice, to check the default.
-  - The type check is the test of the catalogues: the French record of a catalogue built from an object literal must have every key of the English one, with the same signature, and no other.
+  - The type check is the main test of the catalogues: the French record must have every key of the English one, each of a compatible type, and an extra key written in the literal is refused. It does not catch a function that takes fewer values than the English one, so a unit test covers each message with values.
 
 ## Consequences
 
