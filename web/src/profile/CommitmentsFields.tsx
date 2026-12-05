@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 
 import type { components } from "@/api/schema";
 import { Button } from "@/components/ui/button";
-import { SPORT_NAMES } from "@/sports";
+import { isSport, SPORTS, useSportNames } from "@/sports";
 
 import type { CommitmentDraft, DatedDraft, WeeklyDraft } from "./constraintsDraft";
 import { COMMITMENT_KIND_NAMES, INTENSITY_NAMES } from "./labels";
@@ -30,16 +30,6 @@ const INPUT_CLASS = "h-8 rounded-md border border-border bg-card px-2 text-sm";
  */
 function isKind(value: string): value is CommitmentKind {
   return Object.hasOwn(COMMITMENT_KIND_NAMES, value);
-}
-
-/**
- * Tell whether a value of a select names a sport.
- *
- * @param value - The value chosen.
- * @returns True for a sport.
- */
-function isSport(value: string): value is Sport {
-  return Object.hasOwn(SPORT_NAMES, value);
 }
 
 /**
@@ -67,6 +57,7 @@ function CommonFields({
   readonly commitment: CommitmentDraft;
   readonly onChange: (part: Partial<CommitmentDraft>) => void;
 }) {
+  const sportNames = useSportNames();
   return (
     <>
       <label className="flex items-center gap-1">
@@ -111,9 +102,9 @@ function CommonFields({
           }}
           className={INPUT_CLASS}
         >
-          {Object.entries(SPORT_NAMES).map(([sport, name]) => (
+          {SPORTS.map((sport) => (
             <option key={sport} value={sport}>
-              {name}
+              {sportNames[sport]}
             </option>
           ))}
         </select>

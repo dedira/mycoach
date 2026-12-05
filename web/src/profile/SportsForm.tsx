@@ -8,7 +8,7 @@ import { useState } from "react";
 import { api, PROFILE_PATH, PROFILE_SPORTS_PATH } from "@/api/client";
 import type { components } from "@/api/schema";
 import { ProblemMessage } from "@/components/ProblemMessage";
-import { SPORT_NAMES } from "@/sports";
+import { SPORTS, useSportNames } from "@/sports";
 
 import { SaveOrCancel } from "./EditableSection";
 import { GOAL_ROLE, SPORT_LEVEL_NAMES, SPORT_ROLE_NAMES } from "./labels";
@@ -60,7 +60,7 @@ function isLevel(value: string): value is SportLevel {
  * @returns The sports said.
  */
 function sportsOf(chosen: Readonly<Record<Sport, Chosen>>): SportProfile[] {
-  return (Object.keys(SPORT_NAMES) as Sport[]).flatMap((sport) => {
+  return SPORTS.flatMap((sport) => {
     const { role, level } = chosen[sport];
     if (role === null) {
       return [];
@@ -84,11 +84,12 @@ export function SportsForm({
   readonly section: AthleteSection;
   readonly onClose: () => void;
 }) {
+  const sportNames = useSportNames();
   const queryClient = useQueryClient();
   const [chosen, setChosen] = useState<Readonly<Record<Sport, Chosen>>>(() => {
     const said = new Map(section.sports.map((entry) => [entry.sport, entry]));
     return Object.fromEntries(
-      (Object.keys(SPORT_NAMES) as Sport[]).map((sport) => {
+      SPORTS.map((sport) => {
         const entry = said.get(sport);
         return [sport, { role: entry?.role ?? null, level: entry?.level ?? null }];
       }),
@@ -129,7 +130,8 @@ export function SportsForm({
       }}
     >
       <div className="grid grid-cols-[max-content_max-content_max-content] items-center gap-x-3 gap-y-2 text-sm">
-        {(Object.entries(SPORT_NAMES) as [Sport, string][]).map(([sport, name]) => {
+        {SPORTS.map((sport) => {
+          const name = sportNames[sport];
           const { role, level } = chosen[sport];
           return (
             <div key={sport} className="contents">

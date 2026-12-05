@@ -10,7 +10,7 @@ import type { components } from "@/api/schema";
 import { Button } from "@/components/ui/button";
 import { ProblemMessage } from "@/components/ProblemMessage";
 import { formatClock } from "@/format";
-import { SPORT_NAMES } from "@/sports";
+import { isSport, SPORTS, useSportNames } from "@/sports";
 
 import { SaveOrCancel } from "./EditableSection";
 import { RACE_PRIORITIES } from "./labels";
@@ -52,16 +52,6 @@ const DISTANCE_STEP_KM = 0.1;
 /** Said when a race lacks what every race needs. */
 const RACE_INCOMPLETE =
   "Each race needs a name, a date and a distance above zero; the climb is a whole number of metres.";
-
-/**
- * Tell whether a value of the select names a sport.
- *
- * @param value - The value chosen.
- * @returns True for a sport.
- */
-function isSport(value: string): value is Sport {
-  return Object.hasOwn(SPORT_NAMES, value);
-}
 
 /**
  * Tell whether a value of the select names a priority.
@@ -122,6 +112,7 @@ export function GoalsForm({
   readonly section: GoalsSection;
   readonly onClose: () => void;
 }) {
+  const sportNames = useSportNames();
   const queryClient = useQueryClient();
   const [races, setRaces] = useState<readonly TypedRace[]>(() =>
     section.races.map((race, index) => ({
@@ -217,9 +208,9 @@ export function GoalsForm({
                 }}
                 className={inputClass}
               >
-                {Object.entries(SPORT_NAMES).map(([sport, name]) => (
+                {SPORTS.map((sport) => (
                   <option key={sport} value={sport}>
-                    {name}
+                    {sportNames[sport]}
                   </option>
                 ))}
               </select>

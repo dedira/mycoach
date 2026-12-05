@@ -18,7 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { formatClock, useFormat } from "@/format";
-import { SPORT_NAMES, sportName } from "@/sports";
+import { sportName, useSportNames } from "@/sports";
 
 import { effortsOf } from "./effortBands";
 import { PainCheckIns } from "./PainCheckIns";
@@ -81,6 +81,7 @@ function BriefBody({
   readonly brief: Brief;
   readonly ranges: readonly EffortRange[];
 }) {
+  const sportNames = useSportNames();
   const { formatMinutes } = useFormat();
   const isRestDay = brief.sessions.length === 0 && brief.commitments.length === 0;
   return (
@@ -108,7 +109,7 @@ function BriefBody({
           {brief.done
             .map(
               (done) =>
-                `${done.sport === null ? "a session" : sportName(done.sport)}${
+                `${done.sport === null ? "a session" : sportName(done.sport, sportNames)}${
                   done.duration_minutes === null ? "" : `, ${formatMinutes(done.duration_minutes)}`
                 }${done.effort === null ? "" : `, effort ${String(done.effort)}/10`}`,
             )
@@ -122,7 +123,7 @@ function BriefBody({
           {brief.announced
             .map(
               (announced) =>
-                `${announced.sport === null ? "a session" : SPORT_NAMES[announced.sport]}${
+                `${announced.sport === null ? "a session" : sportNames[announced.sport]}${
                   announced.duration_minutes === null
                     ? ""
                     : `, ${formatMinutes(announced.duration_minutes)}`

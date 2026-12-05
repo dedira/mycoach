@@ -16,7 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { type Formats, useFormat } from "@/format";
 import { cn } from "@/lib/utils";
-import { SPORT_NAMES } from "@/sports";
+import { useSportNames } from "@/sports";
 
 import { isoDay, weekDays } from "./days";
 import { PlanNextWeek } from "./PlanNextWeek";
@@ -147,6 +147,7 @@ function Verdict({ week }: { readonly week: PlannedWeek }) {
  * @returns The goal.
  */
 function Goal({ goal }: { readonly goal: WeekGoal | null }) {
+  const sportNames = useSportNames();
   if (goal === null) {
     return (
       <p className="m-0 text-sm text-muted-foreground">
@@ -154,7 +155,7 @@ function Goal({ goal }: { readonly goal: WeekGoal | null }) {
       </p>
     );
   }
-  const scope = goal.sport === null ? GENERAL : `${SPORT_NAMES[goal.sport]} only`;
+  const scope = goal.sport === null ? GENERAL : `${sportNames[goal.sport]} only`;
   return (
     <div
       role="group"

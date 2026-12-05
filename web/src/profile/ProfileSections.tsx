@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import type { components } from "@/api/schema";
 import { Card, CardTitle } from "@/components/ui/card";
 import { formatClock, type Formats, useFormat } from "@/format";
-import { SPORT_NAMES } from "@/sports";
+import { useSportNames } from "@/sports";
 
 import { WEEK } from "./constraintsDraft";
 import {
@@ -189,6 +189,7 @@ export function Morphology({ section }: { readonly section: MorphologySection })
  * @returns The content.
  */
 export function AthleteSports({ section }: { readonly section: AthleteSection }) {
+  const sportNames = useSportNames();
   const { formatKilometres } = useFormat();
   return (
     <>
@@ -196,7 +197,7 @@ export function AthleteSports({ section }: { readonly section: AthleteSection })
         <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-sm">
           {section.sports.map((entry) => (
             <li key={entry.sport}>
-              <span className="font-medium">{SPORT_NAMES[entry.sport]}</span>
+              <span className="font-medium">{sportNames[entry.sport]}</span>
               {`: ${SPORT_ROLE_NAMES[entry.role]}`}
               {entry.level === null ? "" : `, ${SPORT_LEVEL_NAMES[entry.level]}`}
             </li>
@@ -279,6 +280,7 @@ export function Performance({ section }: { readonly section: PerformanceSection 
  * @returns The content.
  */
 export function Goals({ section }: { readonly section: GoalsSection }) {
+  const sportNames = useSportNames();
   const { formatDay, formatKilometres } = useFormat();
   const isReadable = section.unreadable_files.length === 0;
   return (
@@ -288,7 +290,7 @@ export function Goals({ section }: { readonly section: GoalsSection }) {
           {section.races.map((race) => (
             <li key={`${race.name}-${race.date}`}>
               <span className="font-medium">{race.name}</span>
-              {`, ${race.priority} race: ${SPORT_NAMES[race.sport]}, ${formatDay(race.date)}`}
+              {`, ${race.priority} race: ${sportNames[race.sport]}, ${formatDay(race.date)}`}
               {race.start === null ? "" : ` at ${formatClock(race.start)}`}
               {`, ${formatKilometres(race.distance_km)}`}
               {race.climb_m === null ? "" : `, ${String(race.climb_m)} m of climbing`}
@@ -339,16 +341,17 @@ export function Constraints({ section }: { readonly section: ConstraintsSection 
  * @returns The content.
  */
 function ConstraintsContent({ constraints }: { readonly constraints: AthleteConstraints }) {
+  const sportNames = useSportNames();
   const { formatDay, formatMinutes, formatNumber, formatWeekdays } = useFormat();
   const { facilities, preferences } = constraints;
   const commitments = [
     ...constraints.weekly_commitments.map((commitment, index) => ({
       key: `weekly-${String(index)}-${commitment.name}`,
-      text: `${commitment.name}: ${SPORT_NAMES[commitment.sport]} ${COMMITMENT_KIND_NAMES[commitment.kind]}, every ${formatWeekdays(commitment.weekdays)}${schedule(commitment, formatMinutes)}${skipped(commitment.skipped_dates, formatDay)}`,
+      text: `${commitment.name}: ${sportNames[commitment.sport]} ${COMMITMENT_KIND_NAMES[commitment.kind]}, every ${formatWeekdays(commitment.weekdays)}${schedule(commitment, formatMinutes)}${skipped(commitment.skipped_dates, formatDay)}`,
     })),
     ...constraints.dated_commitments.map((commitment) => ({
       key: `dated-${commitment.name}-${commitment.date}`,
-      text: `${commitment.name}: ${SPORT_NAMES[commitment.sport]} ${COMMITMENT_KIND_NAMES[commitment.kind]}, ${formatDay(commitment.date)}${schedule(commitment, formatMinutes)}`,
+      text: `${commitment.name}: ${sportNames[commitment.sport]} ${COMMITMENT_KIND_NAMES[commitment.kind]}, ${formatDay(commitment.date)}${schedule(commitment, formatMinutes)}`,
     })),
   ];
   return (
