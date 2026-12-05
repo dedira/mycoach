@@ -117,7 +117,7 @@ def save_goals(edit: GoalsEdit) -> AthleteProfile:
         The profile, read again after the edit.
 
     Raises:
-        PastRaceError: A race added or changed is dated before today.
+        PastRaceError: A race added or moved is dated before today.
         ProfileFileUnreadableError: The races file cannot be read.
         ConfigurationError: The file cannot be written.
         WriteLockTimeoutError: Another writer held the write lock too long.
@@ -127,7 +127,9 @@ def save_goals(edit: GoalsEdit) -> AthleteProfile:
         path = races_path()
         before = edit.new_races_before(today, _recorded_races(path))
         if before:
-            raise PastRaceError(f"{', '.join(before)}: a new race cannot be before today")
+            raise PastRaceError(
+                f"{', '.join(before)}: a race cannot be added or moved before today"
+            )
         replace_private(path, races_of(edit).model_dump_json(indent=JSON_INDENT) + "\n")
     return athlete_profile()
 

@@ -53,13 +53,13 @@ def test_every_race_may_be_removed() -> None:
     assert races_of(GoalsEdit(races=[])).races == []
 
 
-def test_a_new_race_before_today_is_named_and_a_kept_one_is_not() -> None:
-    """A recorded race kept unchanged stays; a new or changed one before today does not."""
+def test_a_new_race_before_today_is_named_and_a_recorded_one_is_not() -> None:
+    """A race on a recorded past day stays, even renamed; a race added or moved there does not."""
     kept = TargetRace.model_validate(_race("2030-01-05", "just run"))
     edit = GoalsEdit.model_validate(
         {
             "races": [
-                _race("2030-01-05", "just run"),
+                _race("2030-01-05", "just run, renamed", priority="B"),
                 _race("2030-01-15", "yesterday"),
                 _race("2030-01-16", "today"),
             ]

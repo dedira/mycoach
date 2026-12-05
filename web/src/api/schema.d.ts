@@ -5044,7 +5044,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description A race lacks a field, holds one that cannot be true, or is new and before today */
+            /** @description A race lacks a field, holds one that cannot be true, or is added or moved before today */
             422: {
                 headers: {
                     [name: string]: unknown;

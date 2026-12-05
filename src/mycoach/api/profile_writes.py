@@ -48,7 +48,7 @@ GOALS_ERRORS = problems(
     UNREADABLE_FILE,
     (
         HTTPStatus.UNPROCESSABLE_ENTITY,
-        "A race lacks a field, holds one that cannot be true, or is new and before today",
+        "A race lacks a field, holds one that cannot be true, or is added or moved before today",
     ),
     BUSY,
     FAILED,

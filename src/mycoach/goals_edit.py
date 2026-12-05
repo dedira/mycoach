@@ -2,8 +2,9 @@
 
 The section is saved whole, so a race left out is removed, the last A race included: the
 season then has no phases until another A race is added. A race may not be added or
-changed to a day before today; one already recorded and kept unchanged stays, as a race
-just run stays in the file until the athlete removes it.
+moved to a day before today; a race recorded on a past day stays, and may still be
+renamed or reprioritised, as a race just run stays in the file until the athlete removes
+it.
 """
 
 import datetime as dt
@@ -29,7 +30,10 @@ class GoalsEdit(BaseModel):
     races: list[TargetRace]
 
     def new_races_before(self, today: dt.date, recorded: list[TargetRace]) -> list[str]:
-        """Name the races added or changed to a day before today, which cannot be goals.
+        """Name the races added or moved to a day before today, which cannot be goals.
+
+        A race on a past day is kept when a recorded race holds that day: it is the race
+        just run, whatever else the athlete changed about it.
 
         Args:
             today: The athlete's today.
@@ -38,10 +42,11 @@ class GoalsEdit(BaseModel):
         Returns:
             The field of each, such as `races.2.date`, in the order of the section.
         """
+        recorded_days = {race.date for race in recorded}
         return [
             f"races.{index}.date"
             for index, race in enumerate(self.races)
-            if race.date < today and race not in recorded
+            if race.date < today and race.date not in recorded_days
         ]
 
 

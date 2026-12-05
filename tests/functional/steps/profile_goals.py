@@ -7,6 +7,7 @@ the form sends it, over the invented athlete of the replanning scenarios on its 
 
 import datetime as dt
 import json
+import re
 from http import HTTPStatus
 from pathlib import Path
 from typing import Any
@@ -61,6 +62,15 @@ LISTED_IN_ORDER = [
     "Invented spring trail, A race",
 ]
 """How the Goals section lists the races once the B race is added, by date."""
+
+DISTANCE_FIELD = "distance"
+"""The field of a race the form refuses before sending it, when it is left empty."""
+
+REFUSALS: dict[str, str | re.Pattern[str]] = {
+    "date": "races.2.date: a race cannot be added or moved before today",
+    DISTANCE_FIELD: re.compile("a distance above zero"),
+}
+"""What the form says when it refuses each field of the race added, the third one."""
 
 
 def _goals(page: Page) -> Locator:
@@ -212,7 +222,10 @@ def goals_refused(page: Page, profile_view: str, field: str) -> None:
         profile_view: Address of the daily view.
         field: The field named.
     """
-    expect(page.get_by_role("form", name="Goals")).to_contain_text(field)
+    form = page.get_by_role("form", name="Goals")
+    expect(form.get_by_text(REFUSALS[field])).to_be_visible()
+    if field == DISTANCE_FIELD:
+        expect(form.get_by_role("button", name="Save")).to_be_disabled()
     page.goto(f"{profile_view}{PROFILE_PAGE}")
     expect(_goals(page).get_by_role("listitem")).to_have_count(len(RECORDED_RACES))
     expect(_goals(page).get_by_text(ADDED_RACE)).to_have_count(0)

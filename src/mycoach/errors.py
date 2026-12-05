@@ -146,7 +146,7 @@ class FutureDayError(MyCoachError):
 
 
 class PastRaceError(MyCoachError):
-    """A race added or changed on the profile page is dated before today."""
+    """A race added or moved on the profile page is dated before today."""
 
 
 class ReportedSessionNotFoundError(MyCoachError):

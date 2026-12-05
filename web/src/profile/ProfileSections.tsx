@@ -15,6 +15,7 @@ import {
   COMMITMENT_KIND_NAMES,
   HILL_ACCESS_NAMES,
   INTENSITY_NAMES,
+  PEAK_PRIORITY,
   SLOT_NAMES,
   VALUE_NAMES,
 } from "./labels";
@@ -256,7 +257,7 @@ export function Performance({ section }: { readonly section: PerformanceSection 
  */
 export function Goals({ section }: { readonly section: GoalsSection }) {
   const isReadable = section.unreadable_files.length === 0;
-  const hasARace = section.races.some((race) => race.priority === "A");
+  const hasARace = section.races.some((race) => race.priority === PEAK_PRIORITY);
   return (
     <>
       {section.races.length > 0 && (
