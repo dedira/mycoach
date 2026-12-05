@@ -65,6 +65,20 @@ export function waterPoloName(kind: WaterPoloKind | null): string {
   return `Water-polo ${KIND_NAMES[kind].toLowerCase()}`;
 }
 
+/** What a saved session without its duration says in its place. */
+const UNKNOWN_DURATION = "duration unknown";
+
+/**
+ * Write the duration of a saved session.
+ *
+ * @param minutes - Its minutes, none when unknown.
+ * @param formatMinutes - How the app's language writes minutes.
+ * @returns The duration, such as "90 min", or that it is unknown.
+ */
+function savedDuration(minutes: number | null, formatMinutes: Formats["formatMinutes"]): string {
+  return minutes === null ? UNKNOWN_DURATION : formatMinutes(minutes);
+}
+
 /**
  * Describe a water-polo session in a few words: its name and its day.
  *
@@ -306,7 +320,7 @@ function WaterPoloForm({
       const name = waterPoloName(added.water_polo_kind ?? null);
       const day = added.day === null ? "" : `, ${formatDay(added.day)}`;
       onSaved(
-        `Saved ${name}${day}: ${added.duration_minutes === null ? "unknown duration" : formatMinutes(added.duration_minutes)}, effort ${String(added.effort)}/10.`,
+        `Saved ${name}${day}: ${savedDuration(added.duration_minutes, formatMinutes)}, effort ${String(added.effort)}/10.`,
         sessionId,
       );
     },
@@ -562,7 +576,7 @@ function WaterPoloCorrection({
     onSuccess: (answer) => {
       const fact = answer.fact;
       onClose(
-        `Saved ${describeWaterPolo(session, formatDay)}: ${fact.duration_minutes === null ? "unknown duration" : formatMinutes(fact.duration_minutes)}, effort ${String(fact.effort)}/10.`,
+        `Saved ${describeWaterPolo(session, formatDay)}: ${savedDuration(fact.duration_minutes, formatMinutes)}, effort ${String(fact.effort)}/10.`,
       );
     },
     onSettled: readAgain,

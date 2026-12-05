@@ -72,6 +72,7 @@ afterEach(() => {
   sessionStorage.clear();
   localStorage.clear();
   cleanup();
+  document.documentElement.lang = "";
 });
 
 afterAll(() => {
