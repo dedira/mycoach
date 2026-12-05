@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from mycoach.athlete_sports import AthleteSports
 from mycoach.constraints import AthleteConstraints, Slot
 from mycoach.facts import Sport
 from mycoach.guardrail_report import Check, GuardrailReport, History, WeekSoFar
@@ -12,6 +13,7 @@ from mycoach.guardrails import check_week
 from mycoach.planning_rules import PlanningRules
 from mycoach.rules import RunningSessionSpike
 from mycoach.run_spikes import DatedRun
+from mycoach.sport_guardrails import not_practised
 from mycoach.week_plan import EnergySystem, PlannedSession, WeekGoal, WeekPlan
 from tests.fixtures.planning import constraints_document, day_of_week, session, week
 
@@ -575,3 +577,30 @@ def test_a_running_commitment_still_to_come_today_is_a_notice() -> None:
     [notice] = [n for n in report.notices if "Club run" in n.reason]
     assert notice.check is Check.WEEKLY_VOLUME
     assert notice.day == day_of_week(1)
+
+
+def test_a_session_in_a_sport_not_practised_is_refused() -> None:
+    """A coached ride is refused once the athlete said they do not ride; runs still pass."""
+    constraints = _constraints()
+    ride = session(2, sport=Sport.ROAD_CYCLING, km=None, title="Endurance ride")
+    plan = week(constraints, [session(0), ride, STRENGTH])
+
+    report = check_week(plan, constraints, RULES, SPIKE, QUIET_HISTORY, [Sport.ROAD_CYCLING])
+
+    assert [(f.check, f.subject) for f in report.violations] == [(Check.SPORTS, "Endurance ride")]
+
+
+def test_the_sports_not_practised_are_read_from_their_role() -> None:
+    """Only the sports said not practised are refused; nothing said refuses none."""
+    sports = AthleteSports.model_validate(
+        {
+            "schema_version": 1,
+            "sports": [
+                {"sport": "trail_running", "role": "goal", "level": "advanced"},
+                {"sport": "road_cycling", "role": "not_practised", "level": None},
+            ],
+        }
+    )
+
+    assert not_practised(sports) == [Sport.ROAD_CYCLING]
+    assert not_practised(None) == []

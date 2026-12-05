@@ -10,12 +10,13 @@ on them, never with what was planned.
 import datetime as dt
 from collections.abc import Sequence
 
-from mycoach.activities import METRES_PER_KILOMETRE, Activity, SportFamily
+from mycoach.activities import Activity, SportFamily
 from mycoach.facts import Sport
 from mycoach.guardrail_report import History, WeekSoFar
 from mycoach.guardrails import commitment_is_hard, session_is_hard
 from mycoach.load import SessionLoad
 from mycoach.planning_rules import PlanningRules, at_least
+from mycoach.recorded_runs import history_start, recorded_runs
 from mycoach.report_matching import FACT_SPORT_FAMILIES
 from mycoach.rules import RpeCategoryAnchors, RunningSessionSpike
 from mycoach.run_spikes import DatedRun
@@ -92,17 +93,7 @@ def history_before(
         band = anchors.band_of(session.effort)
         if band is not None and at_least(band, rules.hard_cap.hard_from_band):
             hard_days.append(session.day)
-    runs = [
-        DatedRun(
-            day=a.start_local.date(),
-            distance_km=a.distance_m / METRES_PER_KILOMETRE,
-            label=a.source_id,
-        )
-        for a in activities
-        if a.sport_family is SportFamily.RUNNING
-        and a.distance_m
-        and runs_from <= a.start_local.date() <= min(today, week_end)
-    ]
+    runs = recorded_runs(activities, until=min(today, week_end), since=runs_from)
     done_today = {s.sport_family for s in done if s.day == today}
 
     def still_planned(day: dt.date, sport: Sport) -> bool:
@@ -139,12 +130,11 @@ def history_before(
         still_today = [
             s for s in this_week.sessions if s.day >= week_start and still_planned(s.day, s.sport)
         ]
-    first_days = [a.start_local.date() for a in activities if a.start_local.date() <= today]
     return History(
         hard_days=hard_days,
         unrated_sessions=unrated,
         runs=runs,
-        data_since=min(first_days) if first_days else None,
+        data_since=history_start(activities, today),
         unavailable_days=list(unavailable_days),
         week_so_far=_week_so_far(week_start, plans_from, done, still_today, commitments_still),
     )

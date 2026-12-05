@@ -21,6 +21,7 @@ class Check(StrEnum):
 
     COMMITMENTS = "constraints/commitments"
     AVAILABILITY = "constraints/availability"
+    SPORTS = "constraints/sports"
     HARD_SESSIONS = "rules/hard-session-cap"
     MATCH_RECOVERY = "rules/water-polo-match-recovery"
     RUN_SPIKE = "rules/running-session-spike"

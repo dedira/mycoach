@@ -22,6 +22,7 @@ from mycoach.planning_rules import PlanningRules, at_least
 from mycoach.report_matching import FACT_SPORT_FAMILIES
 from mycoach.rules import RunningSessionSpike
 from mycoach.running_guardrails import run_spikes, weekly_volume
+from mycoach.sport_guardrails import in_sports_not_practised
 from mycoach.week_plan import PlannedCommitment, PlannedSession, WeekPlan, commitments_on
 
 
@@ -61,6 +62,7 @@ def check_week(
     rules: PlanningRules,
     spike: RunningSessionSpike,
     history: History,
+    refused_sports: Sequence[Sport] = (),
 ) -> GuardrailReport:
     """Check a planned week against the athlete's constraints and the coaching rules.
 
@@ -75,6 +77,7 @@ def check_week(
         rules: The planning rules.
         spike: The run spike rule.
         history: Hard sessions and runs of the days before the week.
+        refused_sports: The sports the athlete said they do not practise.
 
     Returns:
         The violations and the notices, by day.
@@ -87,6 +90,7 @@ def check_week(
     violations.extend(_commitments_changed(planned, constraints, days))
     violations.extend(_over_availability(planned, constraints))
     violations.extend(_on_unavailable_days(planned, history))
+    violations.extend(in_sports_not_practised(planned, refused_sports))
     hard = _hard_sessions(planned, rules, history, days)
     violations.extend(hard.violations)
     notices.extend(hard.notices)

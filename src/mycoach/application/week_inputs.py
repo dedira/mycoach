@@ -15,9 +15,11 @@ from mycoach.application.settings import (
     constraints_path,
     data_directory,
     rules_directory,
+    sports_path,
     write_lock,
 )
 from mycoach.application.training import current_summary, recorded_activities
+from mycoach.athlete_sports import AthleteSports
 from mycoach.constraints import AthleteConstraints
 from mycoach.days import DAYS_IN_WEEK
 from mycoach.errors import PlanRestoredError, WeekStartedError
@@ -30,6 +32,7 @@ from mycoach.plan_store import LocalPlanStore, PlanAuthor, StoredPlan
 from mycoach.planning_history import first_day_to_plan, history_before
 from mycoach.planning_rules import PlanningRules
 from mycoach.rules import RpeCategoryAnchors, RunningSessionSpike
+from mycoach.sport_guardrails import not_practised
 from mycoach.week_plan import WeekPlan, commitments_on, week_days, week_start_of
 
 
@@ -47,6 +50,7 @@ class ChangedInput(StrEnum):
     FACTS = "facts"
     ACTIVITIES = "activities"
     PLAN = "plan"
+    SPORTS = "sports"
 
 
 class CheckedPlan(BaseModel):
@@ -105,6 +109,7 @@ class WeekInputs:
         plans_from: First day a new version of the week decides; the days before are
             past, and so is today once a session is done.
         constraints: The athlete's constraints.
+        sports: The sports the athlete said, None when not saved.
         rules: The planning rules.
         spike: The run spike rule.
         summary: The load up to today.
@@ -131,6 +136,7 @@ class WeekInputs:
         self.week_start = week_start(week, self.today)
         rules_dir = rules_directory()
         self.constraints = AthleteConstraints.load(constraints_path())
+        self.sports = AthleteSports.load(sports_path())
         self.rules = PlanningRules.load(rules_dir)
         self.spike = RunningSessionSpike.load(rules_dir)
         self.summary: LoadSummary = current_summary()
@@ -183,6 +189,7 @@ class WeekInputs:
             ChangedInput.FACTS: self.facts != earlier.facts,
             ChangedInput.ACTIVITIES: self.activities != earlier.activities,
             ChangedInput.PLAN: self.this_week_version != earlier.this_week_version,
+            ChangedInput.SPORTS: self.sports != earlier.sports,
         }
         return tuple(kind for kind in ChangedInput if is_changed[kind])
 
@@ -195,7 +202,14 @@ class WeekInputs:
         Returns:
             The report.
         """
-        return check_week(plan, self.constraints, self.rules, self.spike, self.history)
+        return check_week(
+            plan,
+            self.constraints,
+            self.rules,
+            self.spike,
+            self.history,
+            not_practised(self.sports),
+        )
 
 
 def store_if_still_passing(

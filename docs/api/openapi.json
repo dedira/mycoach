@@ -3197,7 +3197,8 @@
           "memory",
           "facts",
           "activities",
-          "plan"
+          "plan",
+          "sports"
         ],
         "title": "ChangedInput",
         "description": "An input of the week that changed while a version of it was asked for."
@@ -3207,6 +3208,7 @@
         "enum": [
           "constraints/commitments",
           "constraints/availability",
+          "constraints/sports",
           "rules/hard-session-cap",
           "rules/water-polo-match-recovery",
           "rules/running-session-spike",
