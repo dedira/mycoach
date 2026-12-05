@@ -22,7 +22,7 @@ import { ProblemMessage } from "@/components/ProblemMessage";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
-import { formatDay, formatKilometres, formatMinutes, formatShortDay } from "@/format";
+import { type Formats, useFormat } from "@/format";
 import { cn } from "@/lib/utils";
 
 import { type Removed, RemoveActivity, UndoRemoval } from "./ActivityRemoval";
@@ -146,6 +146,7 @@ export function ActivitiesPanel({
  * @returns The list.
  */
 export function ActivitiesTable() {
+  const { formatDay } = useFormat();
   const [page, setPage] = useState(1);
   const [openId, setOpenId] = useState<string | null>(null);
   const [saved, setSaved] = useState<Saved | null>(null);
@@ -301,7 +302,7 @@ export function ActivitiesTable() {
                     onSaved={(effort) => {
                       setOpenId((open) => (open === activity.activity_id ? null : open));
                       lines.clear();
-                      setSaved({ activity: describe(activity), effort });
+                      setSaved({ activity: describe(activity, formatDay), effort });
                     }}
                   />
                 ),
@@ -427,6 +428,7 @@ function ActivityRow({
   readonly onRemoved: (removed: Removed) => void;
   readonly onSaved: (effort: number) => void;
 }) {
+  const { formatDay, formatKilometres, formatMinutes, formatShortDay } = useFormat();
   const day = activity.start_local.slice(0, 10);
   const { effort } = activity;
   const band = effort === null ? undefined : bandOf(effort, ranges);
@@ -463,7 +465,7 @@ function ActivityRow({
           {activity.rateable ? (
             <button
               type="button"
-              aria-label={`${describe(activity)}: ${said}. ${isKnown ? "Change it" : "Rate it"}`}
+              aria-label={`${describe(activity, formatDay)}: ${said}. ${isKnown ? "Change it" : "Rate it"}`}
               aria-expanded={isOpen}
               disabled={isWriting}
               onClick={onToggle}
@@ -494,7 +496,7 @@ function ActivityRow({
         <span role="cell">
           <RemoveActivity
             activityId={activity.activity_id}
-            label={describe(activity)}
+            label={describe(activity, formatDay)}
             disabled={isWriting}
             onRemoved={onRemoved}
           />
@@ -667,9 +669,10 @@ function EffortScale({
  * Describe an activity in a few words: its name and its day.
  *
  * @param activity - The activity.
+ * @param formatDay - How the app's language writes a day.
  * @returns The description, such as "Indoor ride, Thursday 26 November".
  */
-function describe(activity: ListedActivity): string {
+function describe(activity: ListedActivity, formatDay: Formats["formatDay"]): string {
   return `${nameOf(activity)}, ${formatDay(activity.start_local.slice(0, 10))}`;
 }
 

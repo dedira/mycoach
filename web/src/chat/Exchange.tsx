@@ -18,6 +18,7 @@ import { FAILED, freshUntilFinished, isFinished, pollUntilFinished, SUCCEEDED } 
 import type { components } from "../api/schema";
 import { ProblemMessage } from "../components/ProblemMessage";
 import { describeFact } from "./describeFact";
+import { useFormat } from "../format";
 
 type MessageJob = components["schemas"]["MessageJobAnswer"];
 type MessageReply = components["schemas"]["MessageReply"];
@@ -145,6 +146,7 @@ function JobView({ job, isStopped }: { readonly job: MessageJob; readonly isStop
  * @returns The reply.
  */
 function ReplyView({ reply }: { readonly reply: MessageReply }) {
+  const formats = useFormat();
   const { outcome } = reply;
   const isUnderstood = outcome === UNDERSTOOD;
   if (!isUnderstood) {
@@ -159,7 +161,7 @@ function ReplyView({ reply }: { readonly reply: MessageReply }) {
           <p>Recorded from your message:</p>
           <ul>
             {reply.facts.map((fact, position) => (
-              <li key={position}>{describeFact(fact)}</li>
+              <li key={position}>{describeFact(fact, formats)}</li>
             ))}
           </ul>
         </>

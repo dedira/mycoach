@@ -8,7 +8,7 @@ import { useState } from "react";
 import { api, PROFILE_CONSTRAINTS_PATH, PROFILE_PATH } from "@/api/client";
 import type { components } from "@/api/schema";
 import { ProblemMessage } from "@/components/ProblemMessage";
-import { formatWeekdays } from "@/format";
+import { useFormat } from "@/format";
 
 import { DatedCommitmentsFields, WeeklyCommitmentsFields } from "./CommitmentsFields";
 import {
@@ -112,6 +112,7 @@ export function ConstraintsForm({
   readonly section: ConstraintsSection;
   readonly onClose: () => void;
 }) {
+  const { formatWeekdays } = useFormat();
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState<ConstraintsDraft>(() => draftOf(section.constraints));
   const [nextKey, setNextKey] = useState(() => draft.weekly.length + draft.dated.length);

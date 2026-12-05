@@ -96,6 +96,19 @@ Every day the app writes in words, on every screen, carries its year when it is 
 
 The back end returns typed records, built by the application layer, so the app formats and never computes: what is due today carries the efforts each level covers, and a planned week the level of each zone, so the app can colour an effort or a session by its level as the coach counts it (Planned: no screen reads them yet). Built so far: the reads (what is due today, the load, a week and its checks, the memory, the recorded facts), accepting or rejecting a memory proposal by its whole identifier, removing facts sent back as listed (their `index` and `fact`), and the slow operations as jobs the app polls until they succeed or fail, and finds again with `.../latest` when the screen is reopened: proposing next week, fetching the activities of a window of days (the last 28 when none is given, up to today and a year at most; asking again for the same days while they are fetched answers that fetch, other days are refused with a conflict until it ends; `/fetches/latest` answers the last fetch whatever its days, and the view names them), and sending a message, which is saved at once under an identifier the app gives it and processed after the ones before it; each write is safe to send twice, as a double tap or a retry does: a decision made again the same way changes nothing, and a fact no longer where it was listed stops the removal with a conflict; an error answers with a `kind` the app can act on (`not_found`, `conflict`, `busy`, `unavailable`, `budget_spent`, `upstream`, `invalid`, `configuration`, `internal`) and a `detail` to show; every error, a request the contract refuses and a bug included, has that shape, and a configuration problem or a bug keeps its message in the server log.
 
+## Language (partly Built)
+
+The app's own texts, dates and numbers are in French or English, French by default ([ADR 0029](../decisions/0029-the-app-in-french-or-english.md)).
+- **Built:**
+  - The choice in the header, kept in the browser and read when the app opens. The page's `lang` follows it.
+  - Dates and numbers written in the locale of the language, through one set of formats.
+  - The typed catalogues and the header's texts.
+- **Planned:**
+  - The texts of every screen, moved into one catalogue per feature folder.
+  - The sentences the API writes, turned into typed codes that the app words.
+
+The coach's words, written by the model, stay in French whatever the language.
+
 ## Left to decide
 
 - How fetches are scheduled.

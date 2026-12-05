@@ -1,6 +1,7 @@
 /**
- * Set up every test: DOM assertions, and a simulated API server that fails any
- * request a test did not expect, so no test reaches a real server.
+ * Set up every test: DOM assertions, a simulated API server that fails any request a
+ * test did not expect, so no test reaches a real server, and the app in English, so the
+ * tests assert behaviour and not language (ADR 0029).
  */
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
@@ -8,6 +9,7 @@ import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, beforeEach, vi } from "vitest";
 
+import { LANGUAGE_STORAGE_KEY } from "../i18n/language";
 import {
   activityPage,
   dueToday,
@@ -59,6 +61,7 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
+  localStorage.setItem(LANGUAGE_STORAGE_KEY, "en");
   vi.useFakeTimers({ toFake: ["Date"], now: TEST_NOW, shouldAdvanceTime: true });
 });
 
@@ -67,6 +70,7 @@ afterEach(() => {
   apiServer.resetHandlers();
   apiServer.events.removeAllListeners();
   sessionStorage.clear();
+  localStorage.clear();
   cleanup();
 });
 

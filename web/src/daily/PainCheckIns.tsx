@@ -5,7 +5,7 @@
 import { Link } from "react-router";
 
 import type { components } from "@/api/schema";
-import { formatDay } from "@/format";
+import { useFormat } from "@/format";
 import { BODY_AREA_NAMES } from "@/profile/labels";
 
 type PainCheckIn = components["schemas"]["PainCheckIn"];
@@ -18,6 +18,7 @@ type PainCheckIn = components["schemas"]["PainCheckIn"];
  * @returns The lines, or nothing when none is due.
  */
 export function PainCheckIns({ checkIns }: { checkIns: readonly PainCheckIn[] }) {
+  const { formatDay } = useFormat();
   if (checkIns.length === 0) {
     return null;
   }

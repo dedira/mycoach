@@ -17,7 +17,7 @@ import { ReadProblem } from "@/components/ReadProblem";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { formatClock, formatDay, formatKilometres, formatMinutes } from "@/format";
+import { formatClock, useFormat } from "@/format";
 import { SPORT_NAMES, sportName } from "@/sports";
 
 import { effortsOf } from "./effortBands";
@@ -43,6 +43,7 @@ export const INSTEAD_WORDS = "Today, instead: ";
  * @returns The card.
  */
 export function TodayBrief() {
+  const { formatDay } = useFormat();
   const due = api.useQuery("get", TODAY_PATH);
   const brief = due.data?.brief ?? null;
   return (
@@ -80,6 +81,7 @@ function BriefBody({
   readonly brief: Brief;
   readonly ranges: readonly EffortRange[];
 }) {
+  const { formatMinutes } = useFormat();
   const isRestDay = brief.sessions.length === 0 && brief.commitments.length === 0;
   return (
     <div className="flex flex-col gap-3">
@@ -155,6 +157,7 @@ function SessionBrief({
   readonly version: number;
   readonly ranges: readonly EffortRange[];
 }) {
+  const { formatKilometres, formatMinutes } = useFormat();
   const readChangesAgain = useReadAgain();
   const { ask } = useChatPrompt();
   const [tapId, setTapId] = useState<string | null>(null);

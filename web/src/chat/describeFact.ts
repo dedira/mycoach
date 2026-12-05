@@ -4,7 +4,7 @@
  */
 import { UnreadableRecord } from "../api/errors";
 import type { components } from "../api/schema";
-import { formatDay, formatMinutes } from "../format";
+import type { Formats } from "../format";
 
 type Fact = components["schemas"]["MessageReply"]["facts"][number];
 type SessionFact = components["schemas"]["SessionFact"];
@@ -31,19 +31,20 @@ const UNKNOWN = "unknown";
  * Describe one fact on a line.
  *
  * @param fact - The fact.
+ * @param formats - The formats of the app's language.
  * @returns The description, such as "reported session, Thursday 26 November: cycling, 45 min".
  * The details that follow are named the same way.
  */
-export function describeFact(fact: Fact): string {
+export function describeFact(fact: Fact, formats: Formats): string {
   switch (fact.kind) {
     case SESSION_FACT:
-      return describeSession(fact);
+      return describeSession(fact, formats);
     case CHECK_IN_FACT:
-      return describeCheckIn(fact);
+      return describeCheckIn(fact, formats);
     case UNAVAILABILITY_FACT:
-      return `unavailable, ${dayText(fact.day)}`;
+      return `unavailable, ${dayText(fact.day, formats)}`;
     case SKIPPED_SESSION_FACT:
-      return `skipped session, ${dayText(fact.day)}: ${fact.sport}`;
+      return `skipped session, ${dayText(fact.day, formats)}: ${fact.sport}`;
     default:
       throw new UnreadableRecord(
         `The coach sent a fact the app cannot read: ${JSON.stringify(fact)}`,
@@ -55,33 +56,37 @@ export function describeFact(fact: Fact): string {
  * Describe a session the athlete announced or reported.
  *
  * @param fact - The session.
+ * @param formats - The formats of the app's language.
  * @returns The description.
  */
-function describeSession(fact: SessionFact): string {
+function describeSession(fact: SessionFact, formats: Formats): string {
   const details = [
     value(fact.sport, "sport"),
-    fact.duration_minutes === null ? `duration ${UNKNOWN}` : formatMinutes(fact.duration_minutes),
+    fact.duration_minutes === null
+      ? `duration ${UNKNOWN}`
+      : formats.formatMinutes(fact.duration_minutes),
     value(fact.intensity, "intensity", " intensity"),
     value(fact.effort, "effort", "/10 effort"),
     value(fact.in_group, "group"),
   ];
   const hasLabel = fact.label !== null;
   const label = hasLabel ? ` (${fact.label ?? ""})` : "";
-  return `${fact.status} session${label}, ${dayText(fact.day)}: ${details.join(", ")}`;
+  return `${fact.status} session${label}, ${dayText(fact.day, formats)}: ${details.join(", ")}`;
 }
 
 /**
  * Describe how the athlete feels.
  *
  * @param fact - The check-in.
+ * @param formats - The formats of the app's language.
  * @returns The description.
  */
-function describeCheckIn(fact: CheckInFact): string {
+function describeCheckIn(fact: CheckInFact, formats: Formats): string {
   const details = [
     value(fact.sleep_quality, "sleep", " sleep"),
     value(fact.heavy_legs, "heavy legs"),
   ];
-  return `check-in, ${dayText(fact.day)}: ${details.join(", ")}`;
+  return `check-in, ${dayText(fact.day, formats)}: ${details.join(", ")}`;
 }
 
 /**
@@ -106,8 +111,9 @@ function value(detail: string | number | boolean | null, name: string, suffix = 
  * Show a day, or say it is unknown.
  *
  * @param day - The day, `null` when unknown.
+ * @param formats - The formats of the app's language.
  * @returns The day as shown.
  */
-function dayText(day: string | null): string {
-  return day === null ? `day ${UNKNOWN}` : formatDay(day);
+function dayText(day: string | null, formats: Formats): string {
+  return day === null ? `day ${UNKNOWN}` : formats.formatDay(day);
 }
