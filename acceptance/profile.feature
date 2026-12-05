@@ -123,3 +123,21 @@ Feature: The athlete's profile
     Given the athlete's profile, performance references, races and constraints are stored
     When the athlete adds a weekly commitment of 0 minutes and saves the Constraints and availability section
     Then the Constraints and availability section is refused for its duration, and nothing is saved
+
+  @AC-1103 @N-01 @N-12 @poc @deterministic
+  Scenario: The athlete sets the role of each sport in the Profile section
+    Given the week's plan is stored and today is its Wednesday
+    When the athlete makes trail running the goal at an intermediate level, cycling and strength cross-training and water-polo a fixed commitment, and saves the Profile section
+    Then the profile holds each sport with its role, and the level of the goal sport
+    And the coach plans the rest of the week again by itself
+
+  @AC-1104 @N-01 @deprecated @deterministic
+  Scenario: A running volume that cannot be true is refused
+    The usual running volume is no longer typed: the coach computes it from the runs
+    recorded (ADR 0027), so there is nothing to refuse.
+
+  @AC-1124 @N-01 @poc @deterministic
+  Scenario: A goal sport without a level is refused
+    Given the athlete's profile, performance references, races and constraints are stored
+    When the athlete makes running a goal sport without a level and saves the Profile section
+    Then the Profile section is refused for its level, and nothing is saved

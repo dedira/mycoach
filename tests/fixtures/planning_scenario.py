@@ -21,6 +21,7 @@ from mycoach.application.settings import (
     RACES_ENV,
     REFERENCES_ENV,
     RULES_DIR_ENV,
+    SPORTS_ENV,
 )
 from mycoach.privacy import PersonalIdentifiers
 from mycoach.sources.garmin_personal_api import SOURCE_NAME, parse_activity
@@ -112,6 +113,7 @@ def prepare(root: Path) -> dict[str, str]:
         REFERENCES_ENV: str(root / "training-references.json"),
         IDENTIFIERS_ENV: str(root / "identifiers.json"),
         HEART_RATE_ENV: str(root / "no_heart_rate.json"),
+        SPORTS_ENV: str(root / "sports.json"),
     }
 
 
