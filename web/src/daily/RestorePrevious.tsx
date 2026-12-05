@@ -1,16 +1,18 @@
 /**
  * The button that brings the previous version of this week back, as the athlete's own
  * decision: the days to come of that version return, the days past stay as they are. A
- * version that breaks a rule now is refused, and the rules it breaks are listed.
+ * version that breaks a rule now is refused, and the rules it breaks are listed, each with
+ * the session and the day concerned, without the figures the server gives.
  */
 import { useQueryClient } from "@tanstack/react-query";
 
 import { api, CURRENT_WEEK, WEEK_PATH, WEEK_RESTORE_PATH } from "@/api/client";
 import { ProblemMessage } from "@/components/ProblemMessage";
 import { Button } from "@/components/ui/button";
+import { useFormat } from "@/format";
 import { useMessages } from "@/i18n/LanguageProvider";
 
-import { PLANNING_MESSAGES } from "./messages/week";
+import { CHECK_NAMES, PLANNING_MESSAGES } from "./messages/week";
 
 /**
  * Restore the previous version of this week.
@@ -30,6 +32,8 @@ export function RestorePrevious({
   readonly onRestored: () => void;
 }) {
   const messages = useMessages(PLANNING_MESSAGES);
+  const checkNames = useMessages(CHECK_NAMES);
+  const { formatDay } = useFormat();
   const queryClient = useQueryClient();
   const restore = api.useMutation("post", WEEK_RESTORE_PATH, {
     onSuccess: tellRestored,
@@ -65,7 +69,17 @@ export function RestorePrevious({
       )}
       {refused !== null && (
         <span role="alert" className="text-xs text-maximal-ink">
-          {messages.restoreRefused(refused.violations.map((finding) => finding.reason).join("; "))}
+          {messages.restoreRefused(
+            refused.violations
+              .map((finding) =>
+                messages.ruleBroken(
+                  checkNames[finding.check],
+                  finding.subject ?? null,
+                  finding.day === null ? null : formatDay(finding.day),
+                ),
+              )
+              .join("; "),
+          )}
         </span>
       )}
       {restore.isError && <ProblemMessage error={restore.error} />}

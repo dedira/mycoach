@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict
 
 from mycoach.activities import Activity
 from mycoach.errors import (
+    ErrorValues,
     FutureDayError,
     JournalChangedError,
     RemovalNotFoundError,
@@ -101,7 +102,10 @@ def is_new_report(
         raise TapReusedError(f"the report of the request {fact.message_id} was removed")
     is_future_day = fact.day is not None and fact.day > today
     if is_future_day:
-        raise FutureDayError(f"a session reported done cannot be after today: {fact.day}")
+        raise FutureDayError(
+            f"a session reported done cannot be after today: {fact.day}",
+            values=ErrorValues(first=fact.day),
+        )
     is_unlisted_target = joins is not None and not places_of(activities(), facts, joins)
     if is_unlisted_target:
         raise ReportedSessionNotFoundError(f"no water-polo session is listed for {joins}")

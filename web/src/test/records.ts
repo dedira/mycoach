@@ -466,21 +466,23 @@ export function weekAtVersion(version: number, author: "coach" | "athlete"): Pla
 /**
  * Build the answer to restoring the previous version of the week of 23 November.
  *
- * @param refusedReasons - Why the previous version is refused now; restored when left out.
+ * @param refusedSubjects - The sessions the previous version breaks a rule for now; restored
+ * when left out.
  * @returns The answer: version 1 restored as version 3, or refused.
  */
-export function restoredWeek(refusedReasons?: string[]): RestoredWeek {
+export function restoredWeek(refusedSubjects?: string[]): RestoredWeek {
   const restored = weekAtVersion(3, "athlete").checked;
-  if (refusedReasons !== undefined) {
+  if (refusedSubjects !== undefined) {
     return {
       restored_version: 1,
       checked: null,
       changed_days: [],
       refused: {
-        violations: refusedReasons.map((reason) => ({
+        violations: refusedSubjects.map((subject) => ({
           check: "constraints/availability",
           day: "2026-11-26",
-          reason,
+          reason: "90 min planned for 60 min available",
+          subject,
         })),
         notices: [],
       },

@@ -393,7 +393,9 @@ def common_fields(job: TypedJob[Any]) -> dict[str, Any]:
         The fields shared by every job answer.
     """
     failure = (
-        None if job.failure is None else job_problem(job.failure.error_type, job.failure.detail)
+        None
+        if job.failure is None
+        else job_problem(job.failure.error_type, job.failure.detail, job.failure.values)
     )
     return {
         "job_id": job.job_id,

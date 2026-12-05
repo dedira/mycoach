@@ -6,6 +6,7 @@ import { render, screen } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
+import { problem, wordsOf } from "../test/problems";
 import { App } from "../App";
 import type { Problem } from "../api/errors";
 import { seasonOutline } from "../test/records";
@@ -114,11 +115,11 @@ describe("SeasonHeader", () => {
   });
 
   it("says why the season cannot be read", async () => {
-    const broken: Problem = { kind: "configuration", detail: "Invalid races file." };
+    const broken: Problem = problem("configuration", "configuration");
     apiServer.use(http.get("/api/v1/season", () => HttpResponse.json(broken, { status: 500 })));
 
     openDaily();
 
-    expect(await screen.findByText(broken.detail)).toBeInTheDocument();
+    expect(await screen.findByText(wordsOf(broken))).toBeInTheDocument();
   });
 });

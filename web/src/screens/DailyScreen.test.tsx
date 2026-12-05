@@ -12,6 +12,7 @@ import type { components } from "../api/schema";
 import type { Problem } from "../api/errors";
 import { apiServer } from "../test/setup";
 import { showTab } from "../test/tabs";
+import { problem, wordsOf } from "../test/problems";
 import {
   activityPage,
   dueToday,
@@ -26,7 +27,7 @@ import {
 type FactRemoval = components["schemas"]["FactRemoval"];
 
 /** The answer when the week was never planned again. */
-const NEVER_REPLANNED = { kind: "not_found", detail: "No week replan job was asked for yet." };
+const NEVER_REPLANNED = problem("not_found", "job_unknown");
 
 /** The memory's tab, named with the count of changes waiting. */
 const MEMORY_TAB = /^Memory/;
@@ -374,7 +375,7 @@ describe("DailyScreen", () => {
   });
 
   it("reads the activities again when a tap finds the activity out of reach", async () => {
-    const gone: Problem = { kind: "not_found", detail: "No recorded activity a rating can reach." };
+    const gone: Problem = problem("not_found", "debrief_activity_unknown");
     let activityReads = 0;
     apiServer.use(
       http.get("/api/v1/activities", () => {
@@ -388,14 +389,14 @@ describe("DailyScreen", () => {
     fireEvent.click(await screen.findByRole("button", { name: /^Indoor ride/ }));
     fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, Moderate" }));
 
-    expect(await screen.findByText(gone.detail)).toBeInTheDocument();
+    expect(await screen.findByText(wordsOf(gone))).toBeInTheDocument();
     await waitFor(() => {
       expect(activityReads).toBeGreaterThan(1);
     });
   });
 
   it("draws a new tap after a refused one, even for the same effort", async () => {
-    const removed: Problem = { kind: "conflict", detail: "The effort of this tap was removed." };
+    const removed: Problem = problem("conflict", "tap_reused");
     const tapIds: string[] = [];
     apiServer.use(
       http.get("/api/v1/activities", () => HttpResponse.json(activityPage([listedActivity()]))),
@@ -412,7 +413,7 @@ describe("DailyScreen", () => {
     openDaily();
     fireEvent.click(await screen.findByRole("button", { name: /^Indoor ride/ }));
     fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, Moderate" }));
-    expect(await screen.findByText(removed.detail)).toBeInTheDocument();
+    expect(await screen.findByText(wordsOf(removed))).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Effort 5 of 10, Moderate" })).toHaveAttribute(
       "aria-pressed",
       "false",
@@ -425,7 +426,7 @@ describe("DailyScreen", () => {
   });
 
   it("sends the same tap again under the same identifier after a failed send", async () => {
-    const busy: Problem = { kind: "busy", detail: "Another write held the lock too long." };
+    const busy: Problem = problem("busy", "busy");
     const tapIds: string[] = [];
     apiServer.use(
       http.get("/api/v1/activities", () => HttpResponse.json(activityPage([listedActivity()]))),
@@ -442,7 +443,7 @@ describe("DailyScreen", () => {
     openDaily();
     fireEvent.click(await screen.findByRole("button", { name: /^Indoor ride/ }));
     fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, Moderate" }));
-    expect(await screen.findByText(busy.detail)).toBeInTheDocument();
+    expect(await screen.findByText(wordsOf(busy))).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, Moderate" }));
 
     expect(await screen.findByText(/Saved for Indoor ride, .*: 5\/10/)).toBeInTheDocument();
@@ -451,7 +452,7 @@ describe("DailyScreen", () => {
   });
 
   it("sends the same tap again under the same identifier after its scale was closed and opened", async () => {
-    const busy: Problem = { kind: "busy", detail: "Another write held the lock too long." };
+    const busy: Problem = problem("busy", "busy");
     const tapIds: string[] = [];
     apiServer.use(
       http.get("/api/v1/activities", () => HttpResponse.json(activityPage([listedActivity()]))),
@@ -469,7 +470,7 @@ describe("DailyScreen", () => {
     const badge = await screen.findByRole("button", { name: /^Indoor ride/ });
     fireEvent.click(badge);
     fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, Moderate" }));
-    expect(await screen.findByText(busy.detail)).toBeInTheDocument();
+    expect(await screen.findByText(wordsOf(busy))).toBeInTheDocument();
     fireEvent.click(badge);
     expect(screen.queryByRole("button", { name: "Effort 5 of 10, Moderate" })).toBeNull();
     fireEvent.click(badge);
@@ -481,7 +482,7 @@ describe("DailyScreen", () => {
   });
 
   it("forgets a tap left unanswered once a tap of its activity is saved", async () => {
-    const busy: Problem = { kind: "busy", detail: "Another write held the lock too long." };
+    const busy: Problem = problem("busy", "busy");
     const tapIds: string[] = [];
     apiServer.use(
       http.get("/api/v1/activities", () => HttpResponse.json(activityPage([listedActivity()]))),
@@ -498,7 +499,7 @@ describe("DailyScreen", () => {
     openDaily();
     fireEvent.click(await screen.findByRole("button", { name: /^Indoor ride/ }));
     fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, Moderate" }));
-    expect(await screen.findByText(busy.detail)).toBeInTheDocument();
+    expect(await screen.findByText(wordsOf(busy))).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, Moderate" }));
     expect(await screen.findByText(/Saved for Indoor ride, .*: 5\/10/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /^Indoor ride/ }));
@@ -512,7 +513,7 @@ describe("DailyScreen", () => {
   });
 
   it("sends an unanswered tap again under its identifier after a page turned", async () => {
-    const busy: Problem = { kind: "busy", detail: "Another write held the lock too long." };
+    const busy: Problem = problem("busy", "busy");
     const tapIds: string[] = [];
     apiServer.use(
       http.get("/api/v1/activities", ({ request }) => {
@@ -537,7 +538,7 @@ describe("DailyScreen", () => {
     openDaily();
     fireEvent.click(await screen.findByRole("button", { name: /^Indoor ride/ }));
     fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, Moderate" }));
-    expect(await screen.findByText(busy.detail)).toBeInTheDocument();
+    expect(await screen.findByText(wordsOf(busy))).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     await screen.findByText("Older run");
     fireEvent.click(screen.getByRole("button", { name: "Previous" }));
@@ -550,7 +551,7 @@ describe("DailyScreen", () => {
   });
 
   it("draws a new tap once its activity was rated otherwise since the unanswered one", async () => {
-    const busy: Problem = { kind: "busy", detail: "Another write held the lock too long." };
+    const busy: Problem = problem("busy", "busy");
     const tapIds: string[] = [];
     let isRatedInChat = false;
     apiServer.use(
@@ -577,7 +578,7 @@ describe("DailyScreen", () => {
     openDaily();
     fireEvent.click(await screen.findByRole("button", { name: /^Indoor ride/ }));
     fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, Moderate" }));
-    expect(await screen.findByText(busy.detail)).toBeInTheDocument();
+    expect(await screen.findByText(wordsOf(busy))).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /^Indoor ride/ }));
     isRatedInChat = true;
     sendMessage("RPE 7 for the ride");
@@ -592,7 +593,7 @@ describe("DailyScreen", () => {
   });
 
   it("sends an unanswered tap again once its activity is listed with the effort it sent", async () => {
-    const busy: Problem = { kind: "busy", detail: "Another write held the lock too long." };
+    const busy: Problem = problem("busy", "busy");
     const tapIds: string[] = [];
     let isListedAgain = false;
     apiServer.use(
@@ -619,7 +620,7 @@ describe("DailyScreen", () => {
     openDaily();
     fireEvent.click(await screen.findByRole("button", { name: /^Indoor ride/ }));
     fireEvent.click(screen.getByRole("button", { name: "Effort 5 of 10, Moderate" }));
-    expect(await screen.findByText(busy.detail)).toBeInTheDocument();
+    expect(await screen.findByText(wordsOf(busy))).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /^Indoor ride/ }));
     isListedAgain = true;
     sendMessage("Slept well");
@@ -934,7 +935,7 @@ describe("DailyScreen", () => {
   it("signs a memory that could not be read on its tab, and moves between tabs by keyboard", async () => {
     apiServer.use(
       http.get("/api/v1/memory", () =>
-        HttpResponse.json({ kind: "internal", detail: "The server failed." } satisfies Problem, {
+        HttpResponse.json(problem("internal", "internal") satisfies Problem, {
           status: 500,
         }),
       ),
@@ -971,10 +972,9 @@ describe("DailyScreen", () => {
         return HttpResponse.json(memoryView({ pending: isFirst ? [proposal] : [] }));
       }),
       http.post("/api/v1/memory/proposals/:id/reject", () =>
-        HttpResponse.json(
-          { kind: "conflict", detail: "This proposal was already decided." } satisfies Problem,
-          { status: 409 },
-        ),
+        HttpResponse.json(problem("conflict", "proposal_decided") satisfies Problem, {
+          status: 409,
+        }),
       ),
     );
 
@@ -1044,7 +1044,7 @@ describe("DailyScreen", () => {
         ),
       ),
       http.get("/api/v1/week-proposals/w-3", () =>
-        HttpResponse.json({ kind: "busy", detail: "Busy." } satisfies Problem, { status: 503 }),
+        HttpResponse.json(problem("busy", "busy") satisfies Problem, { status: 503 }),
       ),
     );
 

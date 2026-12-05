@@ -3917,6 +3917,100 @@
         "title": "ErrorKind",
         "description": "What went wrong, so a client knows what the athlete can do about it."
       },
+      "ErrorValues": {
+        "properties": {
+          "names": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Names",
+            "default": []
+          },
+          "first": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First"
+          },
+          "last": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last"
+          },
+          "today": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Today"
+          },
+          "count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SourceStep"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "ErrorValues",
+        "description": "What an error names, typed, so a client words it in its own language.\n\nEach error class says in its docstring which values it gives; the others stay empty.\n\nAttributes:\n    names: The things concerned: a file, or the fields of a profile section refused.\n    first: The first day concerned.\n    last: The last day concerned.\n    today: The day the error was met on.\n    count: A count, such as the days of a window or the tokens spent.\n    limit: The limit the count breaks.\n    source: The name of the activity source.\n    step: The step of a fetch it failed at."
+      },
       "Facilities": {
         "properties": {
           "indoor_trainer": {
@@ -5910,18 +6004,78 @@
           "kind": {
             "$ref": "#/components/schemas/ErrorKind"
           },
+          "code": {
+            "$ref": "#/components/schemas/ProblemCode"
+          },
           "detail": {
             "type": "string",
             "title": "Detail"
+          },
+          "values": {
+            "$ref": "#/components/schemas/ErrorValues",
+            "default": {
+              "names": []
+            }
           }
         },
         "type": "object",
         "required": [
           "kind",
+          "code",
           "detail"
         ],
         "title": "Problem",
-        "description": "Body of every error answer.\n\nAttributes:\n    kind: What went wrong.\n    detail: The error, in words, for the athlete."
+        "description": "Body of every error answer.\n\nAttributes:\n    kind: What went wrong, so a client knows what the athlete can do about it.\n    code: What exactly went wrong, for a client to word in its own language.\n    detail: The error, in English, for a developer and the log.\n    values: What the error names, typed, for the client's words."
+      },
+      "ProblemCode": {
+        "type": "string",
+        "enum": [
+          "activity_unknown",
+          "brief_session_unknown",
+          "busy",
+          "configuration",
+          "constraints_changed",
+          "debrief_activity_unknown",
+          "fact_reference_unknown",
+          "fetch_after_today",
+          "fetch_window_invalid",
+          "fetch_window_reversed",
+          "fetch_window_too_long",
+          "future_day",
+          "internal",
+          "job_identifier_taken",
+          "job_interrupted",
+          "job_pending",
+          "job_unknown",
+          "journal_changed",
+          "memory_conflict",
+          "memory_reference_unknown",
+          "message_processed",
+          "model_answer_invalid",
+          "model_budget_spent",
+          "model_failed",
+          "model_key_refused",
+          "model_rate_limited",
+          "model_unavailable",
+          "no_earlier_version",
+          "past_race",
+          "plan_restored",
+          "profile_file_unreadable",
+          "proposal_decided",
+          "removal_unknown",
+          "reported_session_unknown",
+          "request_invalid",
+          "source_failed",
+          "source_key_refused",
+          "source_rate_limited",
+          "tap_reused",
+          "version_changed",
+          "version_unknown",
+          "week_over",
+          "week_started"
+        ],
+        "title": "ProblemCode",
+        "description": "What exactly went wrong, one code per error the athlete may meet.\n\nA client words each code in its own language, with the values the problem gives."
       },
       "ProcessingOutcome": {
         "type": "string",
@@ -7037,6 +7191,16 @@
         ],
         "title": "Slot",
         "description": "Part of the day when the athlete can train."
+      },
+      "SourceStep": {
+        "type": "string",
+        "enum": [
+          "key_exchange",
+          "activity_search",
+          "activity_download"
+        ],
+        "title": "SourceStep",
+        "description": "A step of a fetch from the activity source."
       },
       "Spike": {
         "properties": {

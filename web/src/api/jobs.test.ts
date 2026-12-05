@@ -3,14 +3,15 @@
  */
 import { describe, expect, it } from "vitest";
 
+import { problem } from "../test/problems";
 import { ServerFailure, Unreachable, type Problem } from "./errors";
 import { lastingError, retryWhilePassing } from "./jobs";
 
 /** A failure that passes by itself. */
-const BUSY: Problem = { kind: "busy", detail: "The server is busy." };
+const BUSY: Problem = problem("busy", "busy");
 
 /** A failure that will not pass by itself. */
-const GONE: Problem = { kind: "not_found", detail: "No such job." };
+const GONE: Problem = problem("not_found", "job_unknown");
 
 /** Wait given to the retry policy under test. */
 const INTERVAL_MS = 2_000;

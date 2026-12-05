@@ -4,12 +4,13 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { problem, wordsOf } from "../test/problems";
 import type { Problem } from "../api/errors";
 import { LanguageProvider } from "../i18n/LanguageProvider";
 import { ReadProblem } from "./ReadProblem";
 
 /** What the read failed with. */
-const AWAY: Problem = { kind: "unavailable", detail: "A service is away." };
+const AWAY: Problem = problem("unavailable", "model_unavailable");
 
 /** What a refresh that failed says. */
 const STALE = "Could not refresh: this may be out of date.";
@@ -24,7 +25,7 @@ describe("ReadProblem", () => {
       IN_LANGUAGE,
     );
 
-    expect(screen.getByRole("alert")).toHaveTextContent(AWAY.detail);
+    expect(screen.getByRole("alert")).toHaveTextContent(wordsOf(AWAY));
   });
 
   it("says what is shown may be out of date when a refresh failed", () => {
@@ -34,7 +35,7 @@ describe("ReadProblem", () => {
     );
 
     expect(screen.getByRole("status")).toHaveTextContent(STALE);
-    expect(screen.queryByText(AWAY.detail)).toBeNull();
+    expect(screen.queryByText(wordsOf(AWAY))).toBeNull();
   });
 
   it("says nothing when the read did not fail", () => {

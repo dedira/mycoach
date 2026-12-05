@@ -133,8 +133,15 @@ export function isProblem(value: unknown): value is Problem {
     value !== null &&
     "kind" in value &&
     typeof value.kind === "string" &&
+    "code" in value &&
+    typeof value.code === "string" &&
     "detail" in value &&
-    typeof value.detail === "string"
+    typeof value.detail === "string" &&
+    "values" in value &&
+    typeof value.values === "object" &&
+    value.values !== null &&
+    "names" in value.values &&
+    Array.isArray(value.values.names)
   );
 }
 

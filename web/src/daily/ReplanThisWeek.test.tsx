@@ -10,6 +10,7 @@ import { App } from "../App";
 import type { Problem } from "../api/errors";
 import { apiServer, NEVER_REPLANNED } from "../test/setup";
 import { showTab } from "../test/tabs";
+import { problem, wordsOf } from "../test/problems";
 import {
   fetchJob,
   memoryView,
@@ -167,7 +168,7 @@ describe("ReplanThisWeek", () => {
 
   it("hides the changes of an earlier replanning once the athlete asks again", async () => {
     let asked = 0;
-    const busy: Problem = { kind: "busy", detail: "The coach is already replanning." };
+    const busy: Problem = problem("busy", "busy");
     apiServer.use(
       http.post("/api/v1/week-replans", () => {
         asked += 1;
@@ -183,12 +184,12 @@ describe("ReplanThisWeek", () => {
     expect(await screen.findByText(REASON)).toBeInTheDocument();
     fireEvent.click(await replanButton());
 
-    expect(await screen.findByText(busy.detail)).toBeInTheDocument();
+    expect(await screen.findByText(wordsOf(busy))).toBeInTheDocument();
     expect(screen.queryByText(REASON)).toBeNull();
   });
 
   it("says why the coach could not replan, and lets the athlete ask again", async () => {
-    const over: Problem = { kind: "conflict", detail: "No day of this week is left to plan." };
+    const over: Problem = problem("conflict", "week_over");
     apiServer.use(
       http.post("/api/v1/week-replans", () => HttpResponse.json(weekReplanJob(), { status: 202 })),
       http.get("/api/v1/week-replans/r-1", () =>
@@ -199,7 +200,7 @@ describe("ReplanThisWeek", () => {
     openDaily();
     fireEvent.click(await replanButton());
 
-    expect(await screen.findByText(over.detail)).toBeInTheDocument();
+    expect(await screen.findByText(wordsOf(over))).toBeInTheDocument();
     await waitFor(async () => {
       expect(await replanButton()).toBeEnabled();
     });
@@ -323,7 +324,7 @@ describe("ReplanThisWeek", () => {
   });
 
   it("follows the athlete's own job even while an older one still reads as pending", async () => {
-    const gone: Problem = { kind: "not_found", detail: "No week replan job has this identifier." };
+    const gone: Problem = problem("not_found", "job_unknown");
     const polled: string[] = [];
     apiServer.use(
       http.get("/api/v1/week-replans/latest", () =>
@@ -343,7 +344,7 @@ describe("ReplanThisWeek", () => {
     );
 
     openDaily();
-    expect(await screen.findByText(gone.detail)).toBeInTheDocument();
+    expect(await screen.findByText(wordsOf(gone))).toBeInTheDocument();
     fireEvent.click(await replanButton());
 
     expect(await screen.findByText(REPLANNING)).toBeInTheDocument();

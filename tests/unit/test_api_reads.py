@@ -2,6 +2,7 @@
 
 import datetime as dt
 import inspect
+import json
 from http import HTTPStatus
 from pathlib import Path
 
@@ -11,7 +12,15 @@ from fastapi.testclient import TestClient
 
 from mycoach import errors
 from mycoach.api.app import API_PREFIX, create_app
-from mycoach.api.errors import ANSWERS, HIDDEN_DETAIL, ErrorKind, answer_for
+from mycoach.api.errors import (
+    ANSWERS,
+    HIDDEN_DETAIL,
+    ErrorKind,
+    Problem,
+    ProblemCode,
+    answer_for,
+    problem_response,
+)
 from mycoach.application.memory import propose_changes
 from mycoach.application.settings import CONSTRAINTS_ENV
 from mycoach.constraints import AthleteConstraints
@@ -142,10 +151,11 @@ def test_a_file_that_cannot_be_read_is_logged_not_sent(
     response = client.get(f"{API_PREFIX}/memory")
 
     assert response.status_code == HTTPStatus.INTERNAL_SERVER_ERROR
-    assert response.json() == {
-        "kind": ErrorKind.CONFIGURATION,
-        "detail": HIDDEN_DETAIL[ErrorKind.CONFIGURATION],
-    }
+    assert response.json() == Problem(
+        kind=ErrorKind.CONFIGURATION,
+        code=ProblemCode.CONFIGURATION,
+        detail=HIDDEN_DETAIL[ErrorKind.CONFIGURATION],
+    ).model_dump(mode="json")
     assert "missing.json" in caplog.text
 
 
@@ -168,10 +178,9 @@ def test_a_bug_answers_with_the_shape_of_any_error(
     response = client.get(f"{API_PREFIX}/today")
 
     assert response.status_code == HTTPStatus.INTERNAL_SERVER_ERROR
-    assert response.json() == {
-        "kind": ErrorKind.INTERNAL,
-        "detail": HIDDEN_DETAIL[ErrorKind.INTERNAL],
-    }
+    assert response.json() == Problem(
+        kind=ErrorKind.INTERNAL, code=ProblemCode.INTERNAL, detail=HIDDEN_DETAIL[ErrorKind.INTERNAL]
+    ).model_dump(mode="json")
     assert "secret detail" in caplog.text
 
 
@@ -184,6 +193,21 @@ def test_every_domain_error_is_answered_on_purpose() -> None:
     }
 
     assert domain_errors == set(ANSWERS)
+
+
+def test_a_domain_error_answers_its_code_and_what_it_names() -> None:
+    """The body gives the error's own code and its typed values, for the app to word."""
+    values = errors.ErrorValues(names=("athlete.yaml",))
+    error = errors.ProfileFileUnreadableError("unreadable", values=values)
+
+    response = problem_response(answer_for(error), error)
+
+    assert json.loads(bytes(response.body)) == Problem(
+        kind=ErrorKind.CONFLICT,
+        code=ProblemCode.PROFILE_FILE_UNREADABLE,
+        detail="unreadable",
+        values=values,
+    ).model_dump(mode="json")
 
 
 @pytest.mark.parametrize(

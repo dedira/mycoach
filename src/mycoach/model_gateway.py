@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 
 from pydantic import BaseModel, ValidationError
 
-from mycoach.errors import LanguageModelAnswerError, LanguageModelBudgetError
+from mycoach.errors import ErrorValues, LanguageModelAnswerError, LanguageModelBudgetError
 from mycoach.language_model import (
     ChatMessage,
     LanguageModel,
@@ -151,7 +151,8 @@ class ModelGateway:
         spent = self._usage_log.tokens_in_month(self._clock())
         if spent >= self._monthly_token_budget:
             raise LanguageModelBudgetError(
-                f"Monthly token budget spent: {spent} of {self._monthly_token_budget} tokens"
+                f"Monthly token budget spent: {spent} of {self._monthly_token_budget} tokens",
+                values=ErrorValues(count=spent, limit=self._monthly_token_budget),
             )
 
     def _protect(self, message: ChatMessage) -> ChatMessage:

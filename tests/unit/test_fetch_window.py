@@ -11,7 +11,7 @@ from mycoach.application.fetching import (
     FetchWindow,
     fetch_window,
 )
-from mycoach.errors import FetchWindowError
+from mycoach.errors import ErrorValues, FetchWindowError, FetchWindowTooLongError
 
 TODAY = date(2026, 3, 15)
 """Day the tests run on."""
@@ -57,8 +57,15 @@ def test_a_window_of_the_longest_length_is_read() -> None:
 @time_machine.travel(TODAY, tick=False)
 def test_a_window_longer_than_the_longest_is_refused() -> None:
     """A window one day too long is an error that says to fetch it in parts."""
-    with pytest.raises(FetchWindowError, match="in parts"):
+    with pytest.raises(FetchWindowTooLongError, match="in parts") as refused:
         fetch_window(date(2025, 3, 14), TODAY)
+
+    assert refused.value.values == ErrorValues(
+        first=date(2025, 3, 14),
+        last=TODAY,
+        count=LONGEST_WINDOW_DAYS + 1,
+        limit=LONGEST_WINDOW_DAYS,
+    )
 
 
 @time_machine.travel(TODAY, tick=False)

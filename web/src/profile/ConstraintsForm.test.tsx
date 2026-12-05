@@ -8,6 +8,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
+import { problem } from "../test/problems";
 import { App } from "../App";
 import { athleteConstraints, athleteProfile } from "../test/records";
 import { apiServer } from "../test/setup";
@@ -178,7 +179,7 @@ describe("ConstraintsForm", () => {
       http.get("/api/v1/profile", () => HttpResponse.json(athleteProfile())),
       http.put("/api/v1/profile/constraints", () =>
         HttpResponse.json(
-          { kind: "invalid", detail: "body.preferences: a day cannot be both" },
+          problem("invalid", "request_invalid", {}, "body.preferences: a day cannot be both"),
           { status: 422 },
         ),
       ),

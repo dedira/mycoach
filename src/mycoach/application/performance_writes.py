@@ -18,7 +18,7 @@ from mycoach.application.profile_writes import (
 from mycoach.application.settings import heart_rate_path, references_path, write_lock
 from mycoach.athlete_profile import AthleteProfile
 from mycoach.disk import replace_private
-from mycoach.errors import ConfigurationError, FutureDayError
+from mycoach.errors import ConfigurationError, ErrorValues, FutureDayError
 from mycoach.heart_rate import HeartRateProfile
 from mycoach.profile_edits import PerformanceEdit, heart_rate_of, with_performance
 
@@ -49,7 +49,10 @@ def save_performance(edit: PerformanceEdit) -> AthleteProfile:
     """
     future = edit.tested_after(dt.datetime.now().astimezone().date())
     if future:
-        raise FutureDayError(f"{', '.join(future)}: a test day cannot be after today")
+        raise FutureDayError(
+            f"{', '.join(future)}: a test day cannot be after today",
+            values=ErrorValues(names=tuple(future)),
+        )
     with write_lock().held():
         references = read_object(references_path())
         beats_path = heart_rate_path()

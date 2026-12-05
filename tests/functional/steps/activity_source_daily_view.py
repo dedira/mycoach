@@ -229,14 +229,14 @@ def says_failure(page: Page) -> None:
 
 @then("the daily view says the activity source refused the key and that a new one is needed")
 def says_key_refused(page: Page) -> None:
-    """An alert of the view names Garmin, the token exchange and the personal key.
+    """An alert of the view names Garmin, the key exchange and the personal key.
 
     Args:
         page: The athlete's browser tab.
     """
     alert = page.get_by_role("alert").filter(has_text=SOURCE_LABEL)
     expect(alert).to_contain_text(REFUSED_KEY, timeout=OUTCOME_TIMEOUT_MS)
-    expect(alert).to_contain_text("token exchange")
+    expect(alert).to_contain_text("key exchange")
 
 
 @then("the athlete can ask for the latest activities again")

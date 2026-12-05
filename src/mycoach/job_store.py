@@ -23,7 +23,7 @@ from pydantic import (
     model_validator,
 )
 
-from mycoach.errors import ConfigurationError, JobNotFoundError
+from mycoach.errors import ConfigurationError, ErrorValues, JobNotFoundError
 from mycoach.write_lock import WriteLock
 
 JOBS_DIR = "jobs"
@@ -67,6 +67,7 @@ class StoredJob(BaseModel):
         result: What the operation returned, as JSON, once it succeeded.
         error_type: The name of the domain error it failed with, once it failed.
         error: That error, in words.
+        error_values: What that error names, typed; None in the files of earlier versions.
         inputs: What it was asked for with, as JSON, such as the days of a fetch; None
             for an operation that takes nothing, and in the files of earlier versions.
     """
@@ -81,6 +82,7 @@ class StoredJob(BaseModel):
     result: JsonValue | None
     error_type: str | None
     error: str | None
+    error_values: ErrorValues | None = None
     inputs: JsonValue | None = None
 
     @model_validator(mode="after")
