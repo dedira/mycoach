@@ -96,18 +96,6 @@ export type DisagreementSentences = Pick<
   "timeWithoutParts" | "skippedOffItsDays" | "longRunAndRest"
 >;
 
-/** Said in English, the language of the tests, when a day's minutes and parts of the day disagree. */
-export const TIME_WITHOUT_PARTS = CONSTRAINTS_FORM_MESSAGES.en.timeWithoutParts;
-
-/**
- * Said in English, the language of the tests, when a weekly commitment is skipped on a
- * date off its weekdays, or on one twice.
- */
-export const SKIPPED_OFF_ITS_DAYS = CONSTRAINTS_FORM_MESSAGES.en.skippedOffItsDays;
-
-/** Said in English, the language of the tests, when a day is both a long-run and a rest day. */
-export const LONG_RUN_AND_REST = CONSTRAINTS_FORM_MESSAGES.en.longRunAndRest;
-
 /** Days from Monday of a date's weekday as `Date.getDay` counts it, Sunday first. */
 const DAYS_FROM_MONDAY = 6;
 
@@ -326,13 +314,12 @@ interface Disagreement {
  * Say what in the section disagrees with itself, before the API would refuse it.
  *
  * @param draft - The section as typed.
- * @param sentences - How the form says each kind, in the app's language; English, the
- *   language of the tests, when not given.
+ * @param sentences - How the form says each kind, in the app's language.
  * @returns A sentence for each kind of disagreement found, none when it may be saved.
  */
 export function disagreementsOf(
   draft: ConstraintsDraft,
-  sentences: DisagreementSentences = CONSTRAINTS_FORM_MESSAGES.en,
+  sentences: DisagreementSentences,
 ): readonly string[] {
   const kinds: readonly Disagreement[] = [
     {
