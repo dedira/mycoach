@@ -119,3 +119,17 @@ def test_references_that_cannot_be_true_are_refused_naming_them(
     """A heart rate out of order, a reference out of bounds or without its date is refused."""
     with pytest.raises(ValidationError, match=named):
         _edit(**changes)
+
+
+def test_a_reference_tested_after_today_is_named() -> None:
+    """Only the references dated after today are named, in the order of the section."""
+    edit = _edit(
+        resting_heart_rate={"bpm": 50, "tested_on": "2030-03-05"},
+        threshold_power={"watts": 250, "tested_on": "2030-03-06"},
+    )
+
+    assert edit.tested_after(TESTED) == [
+        "resting_heart_rate",
+        "threshold_power",
+        "maximal_aerobic_speed",
+    ]

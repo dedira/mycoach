@@ -17,12 +17,12 @@ from mycoach.load import EffortSource, LoadOrigin, SessionLoad
 from mycoach.model_gateway import ModelGateway
 from mycoach.planning import (
     MAX_PROPOSALS,
-    PlanningContext,
     ProposedWeek,
     build_context,
     propose_week,
     to_plan,
 )
+from mycoach.planning_context import PlanningContext
 from mycoach.planning_rules import PlanningRules
 from mycoach.privacy import PersonalIdentifiers
 from mycoach.races import RacePriority, TargetRace

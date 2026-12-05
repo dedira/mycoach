@@ -11,7 +11,8 @@ from mycoach.facts import Fact, Intensity, SessionFact, SessionStatus, SkippedSe
 from mycoach.guardrail_report import Check, History, WeekSoFar
 from mycoach.guardrails import check_week
 from mycoach.model_gateway import ModelGateway
-from mycoach.planning import PlanningContext, Proposal, build_context
+from mycoach.planning import Proposal, build_context
+from mycoach.planning_context import PlanningContext
 from mycoach.planning_rules import PlanningRules
 from mycoach.privacy import PersonalIdentifiers
 from mycoach.replanning import (

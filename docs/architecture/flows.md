@@ -108,13 +108,14 @@ flowchart LR
     change["A message processed, a fetch,<br/>an effort tapped, a memory change"] --> before["Deviations of the week<br/>before and after it"]
     before -- "a new one, or a coach's<br/>version stored in between" --> queue["Replanning queued after<br/>the one running, or joined"]
     before -- "none new" --> done["Nothing asked"]
+    save["A profile section the plan<br/>is built from, saved"] -- "the week has a plan<br/>and a day left" --> queue
     queue --> replan["Replan this week,<br/>as above"]
     restore["POST /weeks/{week}/restore"] --> check{"Previous version for the<br/>days to come, guardrails"}
     check -- "passes" --> stored[("New version,<br/>athlete as author")]
     check -- "breaks a rule" --> refused["Refused, with the reasons"]
 ```
 
-The triggers are a day said unavailable that holds a session to come, a session the plan does not hold, an effort the athlete gave outside the planned band, and a rule the plan breaks after a memory change (ADR 0022). A change already accounted for never asks again; a rule broken again on a day counts as new only when another session or commitment breaks it. When the coach stores a version between the two reads, as a replanning running meanwhile does, the reads cannot tell what the change brought, so the replanning that follows is asked for, at the cost of a model call when the running one had already read the change. When the athlete restored one meanwhile, the restored version is read again on the inputs before the change: only a deviation the change brought to it asks for a replanning, which stores over the restore; what the restore brought alone asks for nothing. A restore sent again after its answer was lost gets the restore already made, nothing stored.
+The triggers are a day said unavailable that holds a session to come, a session the plan does not hold, an effort the athlete gave outside the planned band, a rule the plan breaks after a memory change, a session skipped from the brief, and a profile section the plan is built from saved (ADR 0022). A profile save skips the comparison of deviations: it asks for a replanning whenever the week has a plan and a day left, as the references the whole plan rests on changed. A change already accounted for never asks again; a rule broken again on a day counts as new only when another session or commitment breaks it. When the coach stores a version between the two reads, as a replanning running meanwhile does, the reads cannot tell what the change brought, so the replanning that follows is asked for, at the cost of a model call when the running one had already read the change. When the athlete restored one meanwhile, the restored version is read again on the inputs before the change: only a deviation the change brought to it asks for a replanning, which stores over the restore; what the restore brought alone asks for nothing. A restore sent again after its answer was lost gets the restore already made, nothing stored.
 
 ## Edit the profile (Built for Morphology and Performance)
 

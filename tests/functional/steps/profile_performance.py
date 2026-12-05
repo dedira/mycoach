@@ -35,26 +35,31 @@ PERFORMANCE_PATH = "/profile/performance"
 DATED_HEART_RATE = {
     **HEART_RATE,
     "lactate_threshold_bpm": 170,
-    "max_bpm_tested_on": "2029-10-12",
-    "resting_bpm_tested_on": "2029-11-01",
-    "lactate_threshold_bpm_tested_on": "2029-10-13",
+    "max_bpm_tested_on": "2025-10-12",
+    "resting_bpm_tested_on": "2025-11-01",
+    "lactate_threshold_bpm_tested_on": "2025-10-13",
 }
-"""Invented heart rate file, each reference with the day it was tested."""
+"""Invented heart rate file, each reference with the day it was tested, before today
+whatever the day the scenario runs."""
 
 DATED_REFERENCES = {
     "ftp_w": 230,
-    "ftp_tested_on": "2029-11-02",
+    "ftp_tested_on": "2025-11-02",
     "vma_kmh": 16.0,
-    "vma_tested_on": "2029-09-20",
+    "vma_tested_on": "2025-09-20",
 }
 """Invented training references, each with the day it was tested."""
 
+PAST_REFERENCES = {**ZONE_REFERENCES, "tested_on": "2025-12-01"}
+"""Invented training references with one date of all the tests, before today whatever the
+day the scenario runs, as the form never saves a test day after today."""
+
 TESTED_DAYS = {
-    "190 bpm": "Friday 12 October",
-    "50 bpm": "Thursday 1 November",
-    "170 bpm": "Saturday 13 October",
-    "230 W": "Friday 2 November",
-    "16.0 km/h": "Thursday 20 September",
+    "190 bpm": "Sunday 12 October",
+    "50 bpm": "Saturday 1 November",
+    "170 bpm": "Monday 13 October",
+    "230 W": "Sunday 2 November",
+    "16.0 km/h": "Saturday 20 September",
 }
 """Each reference the page shows, with how it writes the day it was tested."""
 
@@ -101,14 +106,14 @@ def _sets(page: Page, profile_view: str, label: str, value: int) -> None:
     )
 )
 def threshold_power_recorded(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, watts: int) -> None:
-    """Store the invented athlete, with the threshold power named.
+    """Store the invented athlete, with the threshold power named and dated heart rates.
 
     Args:
         tmp_path: Temporary directory of the test.
         monkeypatch: Pytest helper to change the environment.
         watts: The threshold power.
     """
-    store_profile(tmp_path, monkeypatch, HEART_RATE, {**ZONE_REFERENCES, "ftp_w": watts})
+    store_profile(tmp_path, monkeypatch, DATED_HEART_RATE, {**PAST_REFERENCES, "ftp_w": watts})
 
 
 @given(
@@ -117,14 +122,14 @@ def threshold_power_recorded(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, wa
     )
 )
 def max_heart_rate_recorded(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, bpm: int) -> None:
-    """Store the invented athlete, with the maximal heart rate named.
+    """Store the invented athlete, with the maximal heart rate named and dated heart rates.
 
     Args:
         tmp_path: Temporary directory of the test.
         monkeypatch: Pytest helper to change the environment.
         bpm: The maximal heart rate.
     """
-    store_profile(tmp_path, monkeypatch, {**HEART_RATE, "max_bpm": bpm}, ZONE_REFERENCES)
+    store_profile(tmp_path, monkeypatch, {**DATED_HEART_RATE, "max_bpm": bpm}, PAST_REFERENCES)
 
 
 @given("the athlete's performance references are recorded, each with the day it was tested")

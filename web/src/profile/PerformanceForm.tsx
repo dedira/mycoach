@@ -52,21 +52,47 @@ const REFERENCES: readonly {
   { key: "maximal_aerobic_speed", name: "Maximal aerobic speed", unit: "km/h", step: 0.1 },
 ];
 
-/** The coefficient sets offered, after the choice of none. */
-const COEFFICIENT_SETS: readonly CoefficientSet[] = ["male", "female"];
+/** Said when the heart rates and the coefficient set are not given together. */
+const HEART_RATES_TOGETHER =
+  "The maximal and resting heart rates and the coefficient set are saved together, and a lactate threshold needs them.";
+
+/**
+ * Tell whether a value of the select names a coefficient set.
+ *
+ * @param value - The value chosen.
+ * @returns True for a coefficient set, false for none.
+ */
+function isCoefficientSet(value: string): value is CoefficientSet {
+  return Object.hasOwn(COEFFICIENT_SET_NAMES, value);
+}
+
+/**
+ * Tell whether a reference is typed.
+ *
+ * @param reference - The reference as typed.
+ * @returns True when a number is typed, even an invalid one.
+ */
+function isTyped(reference: Typed): boolean {
+  return reference.value.trim() !== "";
+}
 
 /** The choice of no coefficient set, which goes with no heart rate. */
 const NO_SET = "";
 
 /**
- * Start a reference from the section, dated today when it has no date.
+ * Start a reference from the section. A reference not recorded is dated today, ready to
+ * be typed; one recorded without its day starts with no day, so the athlete types it
+ * rather than saving today in its place.
  *
  * @param value - The reference as the API gives it.
  * @param testedOn - The day it was tested, as the API gives it.
  * @returns The reference as typed.
  */
 function typed(value: number | null, testedOn: string | null): Typed {
-  return { value: value === null ? "" : String(value), testedOn: testedOn ?? isoDay(new Date()) };
+  if (value === null) {
+    return { value: "", testedOn: isoDay(new Date()) };
+  }
+  return { value: String(value), testedOn: testedOn ?? "" };
 }
 
 /**
@@ -128,7 +154,8 @@ function edit(
 }
 
 /**
- * Edit the performance references.
+ * Edit the performance references. The threshold power and the aerobic speed recorded
+ * without a day of their own start from the one day the athlete wrote for all the tests.
  *
  * @param props - What the form starts from.
  * @param props.section - The section as the API gives it.
@@ -150,10 +177,13 @@ export function PerformanceForm({
       section.lactate_threshold_bpm,
       section.lactate_threshold_tested_on,
     ),
-    threshold_power: typed(section.threshold_power_w, section.threshold_power_tested_on),
+    threshold_power: typed(
+      section.threshold_power_w,
+      section.threshold_power_tested_on ?? section.tested_on,
+    ),
     maximal_aerobic_speed: typed(
       section.maximal_aerobic_speed_kmh,
-      section.maximal_aerobic_speed_tested_on,
+      section.maximal_aerobic_speed_tested_on ?? section.tested_on,
     ),
   });
   const [coefficientSet, setCoefficientSet] = useState<CoefficientSet | typeof NO_SET>(
@@ -179,7 +209,12 @@ export function PerformanceForm({
   const change = (key: Reference, part: Partial<Typed>) => {
     setReferences((current) => ({ ...current, [key]: { ...current[key], ...part } }));
   };
-  const canSave = Object.values(references).every(isComplete);
+  const hasSet = coefficientSet !== NO_SET;
+  const isHeartRateTogether =
+    isTyped(references.max_heart_rate) === hasSet &&
+    isTyped(references.resting_heart_rate) === hasSet &&
+    (hasSet || !isTyped(references.lactate_threshold_heart_rate));
+  const canSave = Object.values(references).every(isComplete) && isHeartRateTogether;
   return (
     <form
       aria-label="Performance"
@@ -226,18 +261,21 @@ export function PerformanceForm({
           disabled={save.isPending}
           onChange={(event) => {
             const chosen = event.target.value;
-            setCoefficientSet(COEFFICIENT_SETS.find((set) => set === chosen) ?? NO_SET);
+            setCoefficientSet(isCoefficientSet(chosen) ? chosen : NO_SET);
           }}
           className="h-8 rounded-md border border-border bg-card px-2 text-sm"
         >
           <option value={NO_SET}>none</option>
-          {COEFFICIENT_SETS.map((set) => (
+          {Object.entries(COEFFICIENT_SET_NAMES).map(([set, name]) => (
             <option key={set} value={set}>
-              {COEFFICIENT_SET_NAMES[set]}
+              {name}
             </option>
           ))}
         </select>
       </label>
+      {!isHeartRateTogether && (
+        <p className="m-0 text-sm text-muted-foreground">{HEART_RATES_TOGETHER}</p>
+      )}
       <SaveOrCancel canSave={canSave} isSaving={save.isPending} onCancel={onClose} />
       {save.isError && <ProblemMessage error={save.error} />}
     </form>

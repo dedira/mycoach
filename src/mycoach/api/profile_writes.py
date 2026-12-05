@@ -34,7 +34,8 @@ PERFORMANCE_ERRORS = problems(
     UNREADABLE_FILE,
     (
         HTTPStatus.UNPROCESSABLE_ENTITY,
-        "A reference is not plausible, or the heart rates cannot be true together",
+        "A reference is not plausible or tested after today, "
+        "or the heart rates cannot be true together",
     ),
     BUSY,
     FAILED,

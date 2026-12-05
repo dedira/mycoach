@@ -42,11 +42,12 @@ def replan_when_planned[ResultT](
         return result
     if not is_planned:
         return result
-    LOGGER.info("Week planned again by itself after a profile save")
     try:
         start_replan()
     except MyCoachError:
         LOGGER.exception("The replanning asked for after a profile save could not be queued")
+        return result
+    LOGGER.info("Week to be planned again by itself after a profile save")
     return result
 
 

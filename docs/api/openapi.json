@@ -1427,7 +1427,7 @@
             }
           },
           "422": {
-            "description": "A reference is not plausible, or the heart rates cannot be true together",
+            "description": "A reference is not plausible or tested after today, or the heart rates cannot be true together",
             "content": {
               "application/json": {
                 "schema": {

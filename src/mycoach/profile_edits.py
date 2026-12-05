@@ -190,6 +190,28 @@ class PerformanceEdit(BaseModel):
             )
         return self
 
+    def tested_after(self, today: dt.date) -> list[str]:
+        """Name the references said tested after today, which cannot be true.
+
+        Args:
+            today: The athlete's today.
+
+        Returns:
+            Their names, in the order of the section.
+        """
+        dated = {
+            "max_heart_rate": self.max_heart_rate,
+            "resting_heart_rate": self.resting_heart_rate,
+            "lactate_threshold_heart_rate": self.lactate_threshold_heart_rate,
+            "threshold_power": self.threshold_power,
+            "maximal_aerobic_speed": self.maximal_aerobic_speed,
+        }
+        return [
+            name
+            for name, reference in dated.items()
+            if reference is not None and reference.tested_on > today
+        ]
+
 
 def heart_rate_of(edit: PerformanceEdit) -> HeartRateProfile | None:
     """Give the heart rate file as the Performance section saves it.

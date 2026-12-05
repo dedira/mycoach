@@ -139,4 +139,39 @@ describe("PerformanceForm", () => {
 
     expect(within(form).getByRole("button", { name: "Save" })).toBeDisabled();
   });
+
+  it("keeps the recorded day of a reference instead of today, and asks for a missing one", async () => {
+    const profile = athleteProfile();
+    apiServer.use(
+      http.get("/api/v1/profile", () =>
+        HttpResponse.json(
+          athleteProfile({
+            performance: {
+              ...profile.performance,
+              tested_on: "2026-11-02",
+              max_heart_rate_tested_on: null,
+              threshold_power_tested_on: null,
+            },
+          }),
+        ),
+      ),
+    );
+    const form = await openPerformanceForm();
+
+    expect(within(form).getByLabelText("Threshold power tested on")).toHaveValue("2026-11-02");
+    expect(within(form).getByLabelText("Maximal heart rate tested on")).toHaveValue("");
+    expect(within(form).getByRole("button", { name: "Save" })).toBeDisabled();
+  });
+
+  it("cannot save heart rates without their coefficient set", async () => {
+    apiServer.use(http.get("/api/v1/profile", () => HttpResponse.json(athleteProfile())));
+    const form = await openPerformanceForm();
+
+    fireEvent.change(within(form).getByLabelText("Heart rate impulse coefficients"), {
+      target: { value: "" },
+    });
+
+    expect(within(form).getByRole("button", { name: "Save" })).toBeDisabled();
+    expect(within(form).getByText(/saved together/)).toBeVisible();
+  });
 });

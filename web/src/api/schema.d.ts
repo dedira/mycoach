@@ -4916,7 +4916,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description A reference is not plausible, or the heart rates cannot be true together */
+            /** @description A reference is not plausible or tested after today, or the heart rates cannot be true together */
             422: {
                 headers: {
                     [name: string]: unknown;
