@@ -49,7 +49,7 @@ Storage cannot be decided alone. Proactive messages (N-09) require something run
 
 ## Decision
 
-Not taken yet. [ADR 0030](0030-mvp-hosting-on-the-home-nas.md), proposed on 2026-12-15, answers option 5 for the MVP: the coach runs on the home NAS, which holds categories B and C, with an encrypted copy off the NAS. It also answers the third step below as far as public sources allow, and lists what is left to check on the NAS. This record is accepted with it.
+Not taken yet. [ADR 0030](0030-mvp-hosting-on-the-home-nas.md), proposed on 2026-12-15, answers option 5 for the MVP: the coach runs on the home NAS, which holds categories B and C, with an encrypted copy off the NAS. It also answers the third step below as far as public sources allow, and lists what is left to check on the NAS. This record will be accepted together with ADR 0030, if that one is decided.
 
 Next steps, as first written:
 1. Decide where the coach runs (home vs cloud), within the < 10 €/month budget.

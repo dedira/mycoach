@@ -108,7 +108,7 @@ Deferred by the athlete on 2026-11-26: during the POC the web app is used in the
 
 ## Revisited for the MVP (2026-12-15)
 
-[ADR 0030](0030-mvp-hosting-on-the-home-nas.md) proposes to host the MVP on the home NAS, reached from the phone at home and away. The recommendation above holds, with the NAS in place of the computer: Tailscale and `tailscale serve` run on the NAS, the API keeps the device token. The NAS vendor's own remote access service was considered and ruled out there: it does not relay third-party applications. This record stays deferred until ADR 0030 is decided.
+[ADR 0030](0030-mvp-hosting-on-the-home-nas.md) proposes to host the MVP on the home NAS, reached from the phone at home and away. The recommendation above holds, with the NAS in place of the computer: Tailscale and `tailscale serve` run on the NAS, the API checks a device token, still to build. The NAS vendor's own remote access service was considered and ruled out there: it does not relay third-party applications. This record stays deferred until ADR 0030 is decided.
 
 ## Consequences (of the recommendation)
 
