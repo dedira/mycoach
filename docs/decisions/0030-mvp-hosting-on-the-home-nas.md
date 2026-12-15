@@ -8,7 +8,7 @@
 > **TL;DR**
 > - The goal: keep the coach's data off a single computer, and use the app from the phone, at home and away. The athlete stays the only user.
 > - Proposed: the same Docker image runs on the athlete's NAS, which already runs around the clock, and keeps its data there, as files (A1, B1, D1). An encrypted copy goes off the NAS. The phone reaches it through a private overlay network with a device token, as ADR 0009 recommends, now with the NAS as host (C2). The computer keeps its own data for development and tests.
-> - Ruled out: the NAS vendor's own remote access service, which does not relay third-party applications, and the NAS's login, which cannot protect one.
+> - Ruled out: the NAS vendor's own remote access service, which does not relay third-party applications, and the NAS's login, not shown to protect one and costly to wire into the API.
 > - Not settled until checked on the NAS: the container package, the exact operating system version, the overlay network's package, the disk layout. See the [checklist](#checklist-on-the-nas).
 > - The weak point: the NAS is an older model whose operating system will stop getting security updates within a few years. Nothing is exposed to the internet, and leaving the NAS costs little.
 
@@ -23,12 +23,11 @@ The athlete wants an MVP that fixes both: the data in one central place, and the
 ### The NAS
 
 The athlete owns a two-bay Synology NAS, lightly loaded today: it mainly receives backups. The exact model is kept out of this public record. What matters here, from the vendor's data sheet:
-- an x86-64 processor, two cores, the same architecture as the image built today (`amd64`);
-- 2 GB of memory, expandable;
-- the vendor's virtual machine package among its packages.
+- an x86-64 processor, the same architecture as the image built today (`amd64`);
+- 2 GB of memory.
 
 What could not be confirmed from the vendor's pages:
-- **Container Manager** (the vendor's Docker package) on this model. The x86-64 processor and the virtual machine package make it likely; to check in the NAS's Package Center.
+- **Container Manager** (the vendor's Docker package) on this model. The x86-64 processor makes it likely; to check in the NAS's Package Center.
 - **The last version of its operating system, DSM.** Release notes list the model among those that get no further major version, as the last upgradable one: 7.3 or 7.4, sources disagree. The vendor's life cycle policy, updated in October 2026, gives approximate dates that "may be extended" ([policy](https://global.download.synology.com/download/Document/Software/WhitePaper/Os/DSM/All/enu/Software_Life_Cycle_Policy_enu.pdf)):
 
 | Version | General availability | End of maintenance | End of extended life |
@@ -89,7 +88,7 @@ ADR 0009 split this into four parts: the network path, the certificate, the proo
 
 1. **QuickConnect, the NAS vendor's remote access service.**
    - Pros: nothing to install.
-   - Cons: Synology states that it supports its own packages and mobile applications, and excludes "all third-party services and applications", services that need an IP address or a domain name, and web services run by Web Station ([Synology Knowledge Center](https://kb.synology.com/en-us/DSM/tutorial/Which_services_support_QuickConnect)). A MyCoach container is a third-party application: QuickConnect cannot reach it. The NAS's login does not protect it either: DSM's reverse proxy filters by address, and does not check who the caller is.
+   - Cons: Synology states that it supports its own packages and mobile applications, and excludes "all third-party services and applications", services that need an IP address or a domain name, and web services run by Web Station ([Synology Knowledge Center](https://kb.synology.com/en-us/DSM/tutorial/Which_services_support_QuickConnect)). A MyCoach container is a third-party application: QuickConnect cannot reach it. The NAS's login does not protect it by itself either: DSM's reverse proxy filters by address, and does not check who the caller is (see C4).
 2. **The overlay network of ADR 0009 (Tailscale), installed on the NAS.** The NAS joins the athlete's private network; `tailscale serve` on the NAS gives HTTPS with a certificate for its `ts.net` name and forwards to the container, published on the NAS's loopback address only; the API checks a device token on every request.
    - Pros: everything ADR 0009 gave: nothing open on the router, the same address at home and away, a certificate every phone trusts, so the app installs on Android; free personal plan; the API protects itself whatever the network.
    - Cons: those of ADR 0009 (a third party coordinates the network and sees which devices join, never the traffic; the machine name appears in public certificate logs, so it is neutral). Tailscale offers a package for Synology; whether it runs on this DSM version and whether `tailscale serve` works there are to check.
@@ -128,8 +127,8 @@ The athlete's question was where the data live, not how they are stored: central
 **A1, the data on the NAS with an encrypted copy off the NAS; B1, the same image in Container Manager on the NAS; C2, the overlay network and its certificate on the NAS, with the device token of ADR 0009; D1, the files stay.**
 
 - It meets both goals: the data are no longer on the computer only, and the phone reaches the app at home and away, with nothing open on the router.
-- It costs nothing more: the NAS is owned, the overlay network's personal plan is free, an encrypted copy of a few megabytes fits a free cloud tier.
-- It changes almost no code: the image, the Compose file and the stores stay; the device token, already planned by ADR 0009, is the one addition.
+- It costs nothing more: the NAS is owned, the overlay network's personal plan is free, and the encrypted copy is expected to fit a free cloud tier (the size of `data/`, which grows with each activity fetched, is to measure).
+- It changes almost no code: the image, the Compose file and the stores stay, with an override file on the NAS; the device token, already planned by ADR 0009, is the one addition.
 - It keeps the NAS off the internet, which matters for an operating system near the end of its updates (E).
 - It keeps every way out open: the image runs on any x86-64 host with Docker, and the files move as they are.
 
@@ -142,10 +141,11 @@ To check before this record is accepted:
 2. The exact DSM version (7.3 or 7.4), and the memory installed.
 3. Package Center, or Tailscale's site, offers a Tailscale package for this DSM version, and `tailscale serve` gives HTTPS to a container published on the loopback address.
 4. Hyper Backup, or another tool, makes an encrypted copy of a shared folder to a target off the NAS.
-5. The volume holding the shared folder is mirrored across the two disks.
+5. The volume holding the shared folder is mirrored across the two disks, and the encrypted copy's size fits its target.
 6. The image built on the computer, carried to the NAS, starts from the Compose project there without a build context, with every bind mount present (the time zone file of the host included).
-7. The image, started on the NAS with a copy of the real data, answers its routes and proposes a week; its memory then stays well under what the NAS has free.
-8. On the phone, away from home's Wi-Fi, the app opens on the `ts.net` address and Chrome offers to install it.
+7. The container, run with `MYCOACH_UID` and `MYCOACH_GID`, creates, locks and rewrites files in the mounted `data/` and `private/` folders, whose access the NAS controls with its own lists.
+8. The image, started on the NAS with a copy of the real data, answers its routes and proposes a week; its memory then stays well under what the NAS has free.
+9. On the phone, away from home's Wi-Fi, the app opens on the `ts.net` address and Chrome offers to install it.
 
 ## Decision
 
@@ -156,7 +156,7 @@ Not taken yet. Proposed on 2026-12-15 for the athlete to decide, after the check
 - ADR 0003's D-5 (the runtime is the athlete's computer) is superseded for the MVP; the computer stays the development and test host.
 - ADR 0002 gets its answer for categories B and C: the NAS, with an encrypted copy off it. Category A stays read from the watch platform; category E, the secrets in `.env`, lives on the NAS beside the Compose project, readable by its owner only, never in the image.
 - ADR 0009's recommendation is kept, with the NAS in place of the computer: Tailscale and `tailscale serve` on the NAS, the device token in the API.
-- The image is built on the computer, where `mise run ci` checks it, and carried to the NAS; a mise task wraps the transfer and the restart, and the docs describe the setup on the NAS once.
+- The image is built on the computer, where `mise run ci` checks it, and carried to the NAS; a mise task wraps the transfer and the restart, and the docs describe the setup on the NAS once. The NAS has no source tree, so a Compose override file there starts the carried image instead of building it; `compose.yaml` itself stays as it is.
 - The Compose file keeps publishing the API on the loopback address only; on the NAS, `MYCOACH_UID` and `MYCOACH_GID` name the owner of the shared folder.
 - One server per data folder, as today: the computer never runs against the NAS's folders.
 - To revisit: before the end of the NAS's security updates, and when a future feature needs more than the NAS gives. Activities fetched on a schedule and proactive messages (N-09) fit this host, which runs around the clock; how they are scheduled and how notifications reach the phone are decided with those features.
