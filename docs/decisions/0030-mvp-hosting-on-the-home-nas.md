@@ -120,7 +120,7 @@ The athlete's question was where the data live, not how they are stored: central
 ### E. How long the NAS can last
 
 - **Operating system:** no further major version; security fixes end between October 2027 and October 2028, depending on the last version, dates the vendor calls approximate.
-- **Memory:** 2 GB, expandable to 6 GB; the app took about 83 MiB at its peak in the measurement above.
+- **Memory:** 2 GB, expandable; the app took about 83 MiB at its peak in the measurement above.
 - **Leaving it:** the app is one image and two folders of files; the overlay network and the token do not depend on the host. Moving to another machine means copying the folders, starting the same Compose project and joining the new machine to the overlay network.
 
 ## Recommendation (to decide)
