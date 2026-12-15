@@ -4,7 +4,7 @@
 
 | ID | Question | Impacts | Status |
 | --- | --- | --- | --- |
-| Q-07 | Where should data live: home NAS, personal cloud account, the device platform, or a mix? See [ADR 0002](../decisions/0002-data-storage-location.md) | NFR-P2 | In discussion |
+| Q-07 | Where should data live: home NAS, personal cloud account, the device platform, or a mix? See [ADR 0002](../decisions/0002-data-storage-location.md); for the MVP, [ADR 0030](../decisions/0030-mvp-hosting-on-the-home-nas.md) proposes the home NAS | NFR-P2 | In discussion |
 | Q-15 | What hills or elevation are accessible for training (~1,500 m D+ race)? Is a treadmill with incline available? | N-05, N-19 | Open |
 | Q-16 | What concrete targets express the ranking ambition (estimated times from past results on comparable races)? Details private | N-01, N-16 | Open |
 | Q-17 | Race B segment: elevation, terrain, start time, aid stations, relay hand-over rules? Details private | N-16, N-19 | Open |
