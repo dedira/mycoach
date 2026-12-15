@@ -5,8 +5,8 @@ What runs where, today and in the planned web app.
 > **TL;DR**
 > - Today: one Docker image and one long-running Compose service, `app`: the API, which also serves the built web app, reachable from this computer only (`http://127.0.0.1:8000`). `mise run start` builds the image and starts it, `mise run stop` stops it ([ADR 0014](../decisions/0014-api-only-entry-point.md)).
 > - The API answers the read routes (today, load, weeks, memory, facts), the quick writes (decide a memory proposal, remove facts), and the slow operations as jobs it polls: proposing next week, fetching the activities of a window of days, the last 28 by default, sending a message. The daily view calls them.
-> - Planned: the API serves the operations and the web app to the athlete's phone over the home network, once access is decided.
-> - Where the data finally lives is still open ([ADR 0002](../decisions/0002-data-storage-location.md)).
+> - Planned: the API serves the operations and the web app to the athlete's phone once access is decided: over the home network in the POC's plan, at home and away in the MVP's proposal below.
+> - Proposed for the MVP: the same image runs on the home NAS, which keeps the data, reached from the phone at home and away through a private overlay network ([ADR 0030](../decisions/0030-mvp-hosting-on-the-home-nas.md)). Where the data finally lives stays open until it is decided ([ADR 0002](../decisions/0002-data-storage-location.md)).
 
 ## Today (Built)
 
@@ -75,6 +75,41 @@ flowchart LR
   - access on the home network: authentication and HTTPS, which block the first use from the phone and the installation on Android; deferred until after the POC ([ADR 0009](../decisions/0009-phone-access.md)), the app being used on the computer meanwhile;
   - the final data location (ADR 0002);
   - scheduled fetches, today run by hand.
+
+## Planned: the MVP on the home NAS
+
+Proposed in [ADR 0030](../decisions/0030-mvp-hosting-on-the-home-nas.md), not decided; nothing below is built.
+
+```mermaid
+flowchart LR
+    subgraph phoneside["Phone, at home or away"]
+        web["Web app in the browser,<br/>installed"]
+    end
+    subgraph nas["Home NAS, always on"]
+        ts["Tailscale, tailscale serve<br/>HTTPS for the ts.net name"]
+        subgraph cm["Container Manager, image mycoach"]
+            api["API and web app<br/>loopback address only, device token"]
+        end
+        files[("private/ and data/<br/>shared folder")]
+    end
+    computer["Athlete's computer<br/>development, tests, image build,<br/>its own data"]
+    offsite[("Encrypted copy<br/>off the NAS")]
+    garmin["Garmin"]
+    mistral["Mistral, EU"]
+
+    web -- "overlay network" --> ts
+    ts --> api
+    api --> files
+    files -. "encrypted backup" .-> offsite
+    computer -. "built image" .-> cm
+    api --> garmin
+    api --> mistral
+```
+
+- **Runtime:** the same Docker image and Compose project, run by the NAS's container package; the image is built and checked on the computer, then carried to the NAS.
+- **Data:** `private/` and `data/` in a shared folder of the NAS, still files; an encrypted copy goes off the NAS, the NAS being today the target of the athlete's other backups. The computer keeps its own folders for development and tests and never mounts the NAS's.
+- **Access:** the recommendation of [ADR 0009](../decisions/0009-phone-access.md), with the NAS as host: nothing open on the router, a device token checked by the API.
+- **Open:** what the NAS offers, to check on it (container package, operating system version, overlay network package, disk layout); the end of its security updates.
 
 ## See also
 

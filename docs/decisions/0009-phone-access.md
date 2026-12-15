@@ -106,6 +106,10 @@ Fallback if a third party for the network is refused: **1.1 + 2.2 + 3.2 + 4.2**,
 
 Deferred by the athlete on 2026-11-26: during the POC the web app is used in the browser of the athlete's computer, on `127.0.0.1`, so no access from the network is needed. This record is decided after the POC, when the app moves to the phone; the recommendation above is the starting point.
 
+## Revisited for the MVP (2026-12-15)
+
+[ADR 0030](0030-mvp-hosting-on-the-home-nas.md) proposes to host the MVP on the home NAS, reached from the phone at home and away. The recommendation above holds, with the NAS in place of the computer: Tailscale and `tailscale serve` run on the NAS, the API checks a device token, still to build. The NAS vendor's own remote access service was considered and ruled out there: it does not relay third-party applications. This record stays deferred until ADR 0030 is decided.
+
 ## Consequences (of the recommendation)
 
 - The athlete installs Tailscale on the computer and the phone, enables HTTPS certificates for the tailnet, names the computer neutrally, and runs `tailscale serve` to forward HTTPS to `127.0.0.1:8000`; a mise task wraps the command and the docs describe the steps for Linux, macOS and Windows.
