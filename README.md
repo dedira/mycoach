@@ -23,6 +23,7 @@ MyCoach should do what a good human coach does. It plans training toward a targe
 | [Architecture](docs/architecture/README.md) | What runs where, the modules, the Mistral calls, the data, the flows and the planned web app, with diagrams |
 | [Responsibilities](docs/architecture/responsibilities.md) | Separation of concerns: what code does, what models do |
 | [Knowledge base](knowledge/README.md) | Curated, sourced coaching knowledge the coach reasons from |
+| [NAS setup](docs/operations/nas-setup.md) | How the home NAS is prepared to host the MVP: what is installed, why, and how |
 | [POC definition](docs/poc/poc-definition.md) | Hypotheses, scope and success criteria of the proof of concept |
 | [Acceptance criteria](acceptance/README.md) | Living specification of behaviour, executed by functional tests |
 | [Practices](docs/practices/README.md) | How we develop and write |

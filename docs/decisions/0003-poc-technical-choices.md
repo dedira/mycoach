@@ -12,7 +12,7 @@ ADR 0001 kept the project solution-agnostic during discovery. To validate the co
 
 | ID | Topic | Choice | Status |
 | --- | --- | --- | --- |
-| D-1 | Build phase | Opened **for the POC only** | Proposed |
+| D-1 | Build phase | Opened **for the POC**; for the MVP's hosting, by [ADR 0031](0031-open-the-build-phase-for-the-mvp-hosting.md) | Proposed; for the MVP's hosting, accepted by ADR 0031 |
 | D-3 | Language | **Python** | Accepted |
 | D-4 | AI model | **Mistral API, hosted in the EU**, behind a model-provider boundary (was: local model first) | Accepted, revised 2026-11-23 by ADR 0005 |
 | D-5 | Runtime | The **athlete's own computer**, reached from the phone over the home network | Accepted; for the MVP, the home NAS, by [ADR 0030](0030-mvp-hosting-on-the-home-nas.md) |

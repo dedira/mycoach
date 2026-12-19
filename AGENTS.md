@@ -4,7 +4,7 @@ Guidance for every contributor working in this repository, human or AI agent, wh
 
 ## Project phase
 
-Discovery is done. The build phase is open **for the POC only** (ADR 0003). Do not build beyond [the POC scope](docs/poc/poc-definition.md) without a decision record.
+Discovery is done. The build phase is open **for the POC** (ADR 0003) **and the MVP's hosting** (ADR 0031). Do not build beyond [the POC scope](docs/poc/poc-definition.md) or that hosting without a decision record.
 
 ## Product principles
 

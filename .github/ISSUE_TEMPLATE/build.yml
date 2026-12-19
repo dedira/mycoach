@@ -1,5 +1,5 @@
 name: Build
-description: A capability the athlete gains, inside the POC scope.
+description: A capability the athlete gains, inside the POC scope or the MVP's hosting.
 labels: [build]
 body:
   - type: markdown
@@ -48,11 +48,12 @@ body:
   - type: dropdown
     id: scope
     attributes:
-      label: POC scope
-      description: See `docs/poc/poc-definition.md`.
+      label: Scope
+      description: See `docs/poc/poc-definition.md` and ADR 0031.
       options:
         - Inside the POC definition
-        - Outside it, needs a decision record first
+        - Inside the MVP's hosting (ADR 0031)
+        - Outside both, needs a decision record first
     validations:
       required: true
   - type: textarea
