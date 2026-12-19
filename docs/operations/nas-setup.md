@@ -46,7 +46,7 @@ sequenceDiagram
     participant T as Tailscale on the NAS
     participant A as MyCoach container
     participant F as Shared folder
-    P->>T: https://MACHINE.TAILNET.ts.net, over the private network
+    P->>T: https://#lt;machine#gt;.#lt;tailnet#gt;.ts.net, over the private network
     Note over T: Ends HTTPS with a certificate the phone trusts
     T->>A: Forwards to the app, on the NAS's loopback address only
     Note over A: Checks the device token (Planned)
@@ -60,7 +60,7 @@ How the coach's data are protected, each layer against a different loss:
 | --- | --- | --- | --- |
 | Two mirrored disks (RAID 1) | One disk dying | A deletion, a bad write, ransomware, theft, fire: both disks change together | In place |
 | Daily snapshots | A deletion or a bad write, undone by going back to a past day | Losing the NAS itself: snapshots live on the same disks | In place |
-| Encrypted copy off the NAS | Losing the NAS (theft, fire, failure of both disks) | Nothing in this list | To do, before the data move |
+| Encrypted copy off the NAS, with versions kept | Losing the NAS (theft, fire, failure of both disks) | A bad write or ransomware noticed after the oldest version kept | To do, before the data move |
 
 ## Each piece, and why
 
@@ -73,7 +73,7 @@ How the coach's data are protected, each layer against a different loss:
 | Snapshot Replication | The package that takes snapshots of a shared folder | Lets the athlete go back to yesterday's data after a mistake or a bug | Daily, at night, the last 14 kept; on the app's folder only |
 | SSH | A remote command line on the NAS | Needed to read the account's ids, run Tailscale's commands and, later, load the image | On, never forwarded on the internet box |
 | Tailscale | A private network joining only the athlete's devices, end-to-end encrypted | Reaches the app from the phone at home and away, with nothing open on the internet box; gives HTTPS with a certificate the phone trusts, so the app can be installed | A neutral machine name (it appears in public certificate logs); MagicDNS and HTTPS certificates on; `serve`, never `funnel` |
-| Hyper Backup | The vendor's backup package | Makes the encrypted copy off the NAS | To do: client-side encryption, daily, the key kept outside the NAS |
+| Hyper Backup | The vendor's backup package | Makes the encrypted copy off the NAS | To do: client-side encryption, daily, several versions kept (rotation), the key kept outside the NAS |
 
 What was considered and not used:
 - **QuickConnect**, the vendor's remote access service: it relays the vendor's own applications only, not a third-party container such as MyCoach. It also refuses to open the Tailscale package's page.
@@ -108,7 +108,7 @@ Do not upgrade DSM beyond the version the vendor offers on the device without re
 3. Keep the recycle bin, restricted to administrators.
 4. Do not encrypt the folder for now: an encrypted shared folder must be unlocked after each restart, or the app starts without its data. The copy off the NAS is the one encrypted.
 5. Turn data checksums on if offered: they detect silent corruption on the disks.
-6. Permissions: read and write for the administrator account, no access for every other account and for guests.
+6. Permissions: read and write for `<nas-user>`, the account used over SSH in step 6, whose ids the container will run with; no access for every other account and for guests.
 7. Inside the folder, create two empty sub-folders, `data` and `private`. They stay empty until the data move.
 
 ### 5. Take daily snapshots
@@ -129,7 +129,7 @@ If SSH does not answer, check that the computer is on the same network as the NA
 
 ### 7. Join the NAS to the private network
 
-1. **Package Center**: install Tailscale. Open its page from the NAS's local address (`http://<nas-local-address>:5000`), not through QuickConnect, which refuses it. Or, over SSH: `sudo /var/packages/Tailscale/target/bin/tailscale up` and open the link it prints.
+1. **Package Center**: install Tailscale. Open its page from the NAS's local address (`https://<nas-local-address>:5001`, accepting the NAS's own certificate warning once), not through QuickConnect, which refuses it. Or, over SSH: `sudo /var/packages/Tailscale/target/bin/tailscale up` and open the link it prints.
 2. Sign in to a Tailscale account (free personal plan).
 3. In Tailscale's admin console, **Machines**: rename the NAS with a neutral name. It will appear in public certificate logs.
 4. **DNS**: MagicDNS on, then HTTPS Certificates on.

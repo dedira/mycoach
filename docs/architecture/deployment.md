@@ -110,7 +110,7 @@ flowchart LR
 - **Data:** `private/` and `data/` in a shared folder of the NAS, still files; an encrypted copy goes off the NAS, the NAS being today the target of the athlete's other backups. The computer keeps its own folders for development and tests and never mounts the NAS's.
 - **Access:** the recommendation of [ADR 0009](../decisions/0009-phone-access.md), with the NAS as host: nothing open on the router, a device token checked by the API.
 - **The NAS's own setup** (Built, outside the repository): packages, shared folder, snapshots, overlay network, described step by step in [NAS setup](../operations/nas-setup.md). The repository's part is open for building by [ADR 0031](../decisions/0031-open-the-build-phase-for-the-mvp-hosting.md).
-- **Open:** the encrypted copy off the NAS (issue #206), and the checks that need the app running on the NAS ([ADR 0030 checklist](../decisions/0030-mvp-hosting-on-the-home-nas.md#checklist-on-the-nas), 6 to 9); the day the NAS's operating system stops getting security fixes.
+- **Open:** the encrypted copy off the NAS and its size (issue #206, checks 4 and 5), and the checks that need the app running on the NAS, HTTPS to the container included ([ADR 0030 checklist](../decisions/0030-mvp-hosting-on-the-home-nas.md#checklist-on-the-nas), 3 and 6 to 9); the day the NAS's operating system stops getting security fixes.
 
 ## See also
 
