@@ -98,7 +98,7 @@ ADR 0009 split this into four parts: the network path, the certificate, the proo
    - Cons: those of ADR 0009 (a third party coordinates the network and sees which devices join, never the traffic; the machine name appears in public certificate logs, so it is neutral). The NAS's Package Center offers a Tailscale package; whether `tailscale serve` works there is checked during the setup.
 3. **DSM's reverse proxy with a domain name and a port open on the router.** DSM obtains a public certificate (Let's Encrypt) for a domain or a Synology DDNS name and forwards to the container; the device token protects the API.
    - Pros: no extra network product; no app on the phone besides the browser.
-   - Cons: the NAS, which holds the athlete's backups, is exposed to the internet, on an operating system near the end of its security updates; the health data API is protected by the token alone; the router's configuration depends on the athlete's internet box.
+   - Cons: the NAS, which holds the athlete's backups, is exposed to the internet, on an operating system version whose official maintenance is over and whose security fixes may stop at any time; the health data API is protected by the token alone; the router's configuration depends on the athlete's internet box.
 4. **DSM's login reused through a single sign-on server** (Synology's SSO Server package, if it fits).
    - Pros: one login, already known.
    - Cons: not checked: whether it can protect a third-party container, and how; the API would need a sign-on flow and sessions, several days of work for one user; ties the API's security to one vendor (NFR-A1); still needs one of the network paths above for access away from home.
@@ -122,7 +122,7 @@ The athlete's question was where the data live, not how they are stored: central
 
 ### E. How long the NAS can last
 
-- **Operating system:** no further major version; security fixes end between October 2027 and October 2028, depending on the last version, dates the vendor calls approximate.
+- **Operating system:** the NAS stays on DSM 7.2.2, the version the vendor keeps the model on; its official maintenance ended in December 2025, and security fixes still ship with no end date announced. The date to watch is when they stop: then the NAS moves to DSM 7.4, the model's last version, maintained until about June 2028, or the app leaves the NAS.
 - **Memory:** 2 GB, expandable; the app took about 83 MiB at its peak in the measurement above.
 - **Leaving it:** the app is one image and two folders of files; the overlay network and the token do not depend on the host. Moving to another machine means copying the folders, starting the same Compose project and joining the new machine to the overlay network.
 
@@ -133,11 +133,12 @@ The athlete's question was where the data live, not how they are stored: central
 - It meets both goals: the data are no longer on the computer only, and the phone reaches the app at home and away, with nothing open on the router.
 - It costs nothing more: the NAS is owned, the overlay network's personal plan is free, and the encrypted copy is expected to fit a free cloud tier (the size of `data/`, which grows with each activity fetched, is to measure).
 - It changes almost no code: the image, the Compose file and the stores stay, with an override file on the NAS; the device token, already planned by ADR 0009, is the one addition.
-- It keeps the NAS off the internet, which matters for an operating system near the end of its updates (E).
+- It keeps the NAS off the internet, which matters for an operating system version whose security fixes may stop at any time (E).
 - It keeps every way out open: the image runs on any x86-64 host with Docker, and the files move as they are.
 
 Fallbacks, for each check of the [checklist](#checklist-on-the-nas) that fails (B2 stays rejected, since the computer would have to stay on):
-- Container Manager missing or without Compose projects (1, 6): the containers are started with the `docker` command from the same image and settings, written in a script beside the project; if no container runtime is available, B3 (a virtual machine) runs the image, at the price of more memory and an operating system to maintain, then B4.
+- Container Manager missing or without Compose projects (1): the containers are started with the `docker` command from the same image and settings, written in a script beside the project; if no container runtime is available, B3 (a virtual machine) runs the image, at the price of more memory and an operating system to maintain, then B4.
+- The image does not start from the Compose project on the NAS (6): a missing time zone file is replaced by the `TZ` variable set to the athlete's zone; a missing folder is created by its owner before the start, as `mise run start` does on the computer.
 - Too little memory (2, 8): the NAS's memory is expanded, then B4.
 - `tailscale serve` gives no HTTPS on the NAS (3, 9): Tailscale's certificate is served by a reverse proxy in front of the container (DSM's own, or a Caddy container), still reached through the overlay network only; C3 is the last resort, with the token and one port open on the router, a risk to weigh against the end of the NAS's security fixes.
 - No encrypted copy off the NAS (4), or a copy too large for its target: the copy is encrypted before it leaves the NAS by another tool, or kept on an external disk stored elsewhere; the coach's data never live without a copy.
@@ -147,7 +148,7 @@ Fallbacks, for each check of the [checklist](#checklist-on-the-nas) that fails (
 ## Checklist on the NAS
 
 Done before acceptance:
-- The NAS runs a DSM version that still gets security fixes, and the vendor keeps the model on it.
+- The NAS runs DSM 7.2.2 (seen on 2026-12-18), the version the vendor keeps the model on, with its latest security update.
 - Package Center offers a Tailscale package and Hyper Backup.
 
 Checked during the setup; a failed check falls back as the recommendation says:
@@ -163,7 +164,7 @@ Checked during the setup; a failed check falls back as the recommendation says:
 
 ## Decision
 
-Accepted by the athlete on 2026-12-19: the recommendation, A1, B1, C2 and D1. The checks left in the checklist are done during the setup. Accepting it does not open the MVP's build by itself: the build phase is open for the POC only (ADR 0003, D-1); setting up the NAS needs no code, the device token does.
+Accepted by the athlete on 2026-12-19: the recommendation, A1, B1, C2 and D1. The checks left in the checklist are done during the setup. Accepting it does not open the MVP's build by itself: the build phase is open for the POC only (ADR 0003, D-1); the NAS's own settings (packages, shared folder, Tailscale, backup) need no change to the repository, but what the setup adds to it (the device token, the Compose override file, the mise task carrying the image) is MVP build work and waits for the build phase to be opened.
 
 ## Consequences
 

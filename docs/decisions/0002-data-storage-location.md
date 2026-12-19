@@ -1,7 +1,7 @@
 # 0002: Data storage location
 
 - **Status:** Accepted for the MVP by ADR 0030 (2026-12-19)
-- **Date:** 2026-11-20
+- **Date:** 2026-11-20, accepted for the MVP 2026-12-19
 - **Related needs:** N-06, N-08, N-14, N-15, NFR-P1-P4, NFR-C1
 
 ## Context

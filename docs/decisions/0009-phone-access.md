@@ -1,13 +1,13 @@
 # 0009: Access from the phone
 
 - **Status:** Accepted for the MVP by ADR 0030 (2026-12-19), with the NAS as host; deferred for the POC
-- **Date:** 2026-11-26, deferred the same day
+- **Date:** 2026-11-26, deferred the same day, accepted for the MVP 2026-12-19
 - **Related needs:** N-08, N-09, N-20
 - **Related:** ADR 0003 (D-5), ADR 0006 (installable web app), ADR 0007 (the API, bound to `127.0.0.1` until this record), ADR 0002 (final data location), [Deployment](../architecture/deployment.md), NFR-P1, NFR-P5, NFR-C1, NFR-A1, NFR-U1
 
 > **TL;DR**
 > - The API is reachable from the athlete's computer only. The phone needs four things, decided separately: a network path to the computer (1), a certificate the phone trusts (2), a proof that the caller is the athlete (3), and a place where HTTPS ends (4).
-> - Accepted for the MVP, with the home NAS as host (ADR 0030): a private overlay network (Tailscale, free personal plan) joining the computer and the phone (1.2), its certificate for a `ts.net` name (2.4), served by `tailscale serve` on the computer in front of the API, which stays bound to `127.0.0.1` (4.3), and a secret device token checked by the API on every request (3.2), beside the overlay's own device check.
+> - Accepted for the MVP, with the home NAS as host (ADR 0030): a private overlay network (Tailscale, free personal plan) joining the host and the phone (1.2), its certificate for a `ts.net` name (2.4), served by `tailscale serve` on the host (the NAS, for the MVP) in front of the API, which stays bound to `127.0.0.1` (4.3), and a secret device token checked by the API on every request (3.2), beside the overlay's own device check.
 > - Why: it works at home and away with nothing open on the router, gives a certificate every phone trusts without installing anything, so the app installs on Android, and runs on Linux, macOS and Windows hosts alike. The price: a third party coordinates the network (it never sees the traffic), and the machine name appears in public certificate logs.
 > - The fully self-hosted alternative, home Wi-Fi only with a private certificate authority installed on the phone, is kept as the fallback.
 

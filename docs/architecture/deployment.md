@@ -72,8 +72,8 @@ flowchart LR
 - **Runtime:** the athlete's own computer, reached from the phone over the home network ([ADR 0003](../decisions/0003-poc-technical-choices.md), D-5). Remote access is out of the POC.
 - **Core reuse:** the back end calls the application layer (Built), over the domain modules, as decided in [ADR 0007](../decisions/0007-back-end-api.md) (see [Back-end modules](backend-modules.md)); the back end serves the built web app (Built).
 - **Open:**
-  - access on the home network: authentication and HTTPS, which block the first use from the phone and the installation on Android; deferred until after the POC ([ADR 0009](../decisions/0009-phone-access.md)), the app being used on the computer meanwhile;
-  - the final data location (ADR 0002);
+  - access on the home network: authentication and HTTPS, which block the first use from the phone and the installation on Android; deferred for the POC ([ADR 0009](../decisions/0009-phone-access.md)), the app being used on the computer meanwhile, and decided for the MVP on the NAS below;
+  - the data location: the computer for the POC, the NAS for the MVP ([ADR 0002](../decisions/0002-data-storage-location.md), [ADR 0030](../decisions/0030-mvp-hosting-on-the-home-nas.md));
   - scheduled fetches, today run by hand.
 
 ## Planned: the MVP on the home NAS
@@ -109,7 +109,7 @@ flowchart LR
 - **Runtime:** the same Docker image and Compose project, run by the NAS's container package; the image is built and checked on the computer, then carried to the NAS.
 - **Data:** `private/` and `data/` in a shared folder of the NAS, still files; an encrypted copy goes off the NAS, the NAS being today the target of the athlete's other backups. The computer keeps its own folders for development and tests and never mounts the NAS's.
 - **Access:** the recommendation of [ADR 0009](../decisions/0009-phone-access.md), with the NAS as host: nothing open on the router, a device token checked by the API.
-- **Open:** the checks left for the setup (disk layout, memory, `tailscale serve`, the encrypted copy); the day the NAS's operating system stops getting security fixes.
+- **Open:** the checks left for the setup, Container Manager first ([ADR 0030 checklist](../decisions/0030-mvp-hosting-on-the-home-nas.md#checklist-on-the-nas)); the day the NAS's operating system stops getting security fixes.
 
 ## See also
 
