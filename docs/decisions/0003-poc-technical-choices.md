@@ -15,7 +15,7 @@ ADR 0001 kept the project solution-agnostic during discovery. To validate the co
 | D-1 | Build phase | Opened **for the POC only** | Proposed |
 | D-3 | Language | **Python** | Accepted |
 | D-4 | AI model | **Mistral API, hosted in the EU**, behind a model-provider boundary (was: local model first) | Accepted, revised 2026-11-23 by ADR 0005 |
-| D-5 | Runtime | The **athlete's own computer**, reached from the phone over the home network | Accepted; for the MVP, [ADR 0030](0030-mvp-hosting-on-the-home-nas.md) proposes the home NAS |
+| D-5 | Runtime | The **athlete's own computer**, reached from the phone over the home network | Accepted; for the MVP, the home NAS, by [ADR 0030](0030-mvp-hosting-on-the-home-nas.md) |
 | D-2 | Activity data | **Garmin Connect Personal API** (official, read-only). Fallback: manual FIT/GPX export and import | Accepted |
 | D-6 | POC storage | **JSON and JSON Lines files** under the ignored `data/` directory: raw activities, the athlete's messages and the facts recorded from them, token usage. Open, readable, no dependency (was: local files or an embedded database) | Accepted 2026-11-23 |
 
@@ -39,4 +39,4 @@ First choice: a local model, compared with a hosted model on the scenario set. R
 
 - The Python version, 3.14, is pinned in ADR 0004.
 - Credentials (platform keys, account tokens) live outside the repository (NFR-P4).
-- ADR 0002 (final storage location) stays open. The POC data is local and disposable.
+- ADR 0002 (final storage location) stays open for the POC, whose data is local and disposable; for the MVP, it is decided by [ADR 0030](0030-mvp-hosting-on-the-home-nas.md).

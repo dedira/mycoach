@@ -1,8 +1,9 @@
 # 0002: Data storage location
 
-- **Status:** Proposed (in discussion)
-- **Date:** 2026-11-20
+- **Status:** Accepted for the MVP by ADR 0030 (2026-12-19)
+- **Date:** 2026-11-20, accepted for the MVP 2026-12-19
 - **Related needs:** N-06, N-08, N-14, N-15, NFR-P1-P4, NFR-C1
+- **Related:** [ADR 0030](0030-mvp-hosting-on-the-home-nas.md) (hosting the MVP on the home NAS, which accepts this record)
 
 ## Context
 
@@ -35,7 +36,7 @@ Not all data is the same. The question must be answered **per data category**:
 - Cons: health data sits with a third party, with API quotas and some lock-in. Without encryption, privacy is weaker.
 - **Verdict:** good as an **off-site encrypted backup**, or as primary store if the NAS is too hard to reach.
 
-### 4. Hybrid (proposed direction)
+### 4. Hybrid (the direction taken)
 - Category A: read from the watch platform. A local copy may be kept for history and portability.
 - Categories B and C: stored in **open formats** behind a storage boundary, so the location can change without touching the rest (NFR-A1). Primary location is the NAS or the cloud, depending on option 5.
 - Category D: in the repository.
@@ -49,14 +50,14 @@ Storage cannot be decided alone. Proactive messages (N-09) require something run
 
 ## Decision
 
-Not taken yet. [ADR 0030](0030-mvp-hosting-on-the-home-nas.md), proposed on 2026-12-15, answers option 5 for the MVP: the coach runs on the home NAS, which holds categories B and C, with an encrypted copy off the NAS. It also answers the third step below as far as public sources allow, and lists what is left to check on the NAS. This record will be accepted together with ADR 0030, if that one is decided.
+Taken for the MVP on 2026-12-19 by [ADR 0030](0030-mvp-hosting-on-the-home-nas.md), which answers option 5: the coach runs on the home NAS, which holds categories B and C, with an encrypted copy off the NAS. Category A stays read from the watch platform, category E lives beside the app on the NAS in a `.env` file readable by its owner only, the MVP's secret store, category D in the repository. What is left to check on the NAS is listed there.
 
-Next steps, as first written:
-1. Decide where the coach runs (home vs cloud), within the < 10 €/month budget.
-2. Check the watch platform's access conditions for reading activities and pushing workouts.
-3. Confirm the NAS capabilities (container support, available RAM) and the acceptable remote-access approach.
+Next steps, as first written, and where they stand:
+1. Decide where the coach runs (home vs cloud), within the < 10 €/month budget. Done: at home, on the NAS (ADR 0030).
+2. Check the watch platform's access conditions for reading activities and pushing workouts. Reading done (ADR 0003, D-2); pushing workouts open (N-15).
+3. Confirm the NAS capabilities (container support, available RAM) and the acceptable remote-access approach. Remote access decided (ADR 0009, through ADR 0030); container support and memory checked during the setup (ADR 0030).
 
-## Consequences (of the proposed direction)
+## Consequences
 
 - A storage boundary and open formats are required whatever the choice.
-- The privacy posture must be documented once the location is chosen (NFR-P2).
+- The privacy posture must be documented once the location is chosen (NFR-P2): chosen for the MVP, to document in issue #205.

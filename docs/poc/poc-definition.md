@@ -23,7 +23,7 @@ The first race is in early April 2027, about 19 weeks away. A POC usable within 
 ## POC scope
 
 ### In
-- **A web app**, responsive, single user, used in the browser of the athlete's computer during the POC. Using it from the phone is decided after the POC ([ADR 0009](../decisions/0009-phone-access.md), deferred on 2026-11-26).
+- **A web app**, responsive, single user, used in the browser of the athlete's computer during the POC. Using it from the phone is out of the POC ([ADR 0009](../decisions/0009-phone-access.md), deferred on 2026-11-26), and decided for the MVP ([ADR 0030](../decisions/0030-mvp-hosting-on-the-home-nas.md)).
 - **Chat** in text. Voice will use the phone keyboard's dictation once the app runs on the phone, so no voice feature needs building.
 - **Onboarding** (J-01): athlete profile, goals, constraints and health notes, confirmed by the athlete.
 - **Season outline plus the current week**, displayed in the chat and in a minimal week view.
@@ -40,7 +40,7 @@ The first race is in early April 2027, about 19 weeks away. A POC usable within 
 - Push notifications and real proactive delivery (N-09 delivery part).
 - Structured workouts pushed to the watch (N-15). The POC gives workouts as text.
 - Native mobile app, multi-user, sharing.
-- Production hosting, remote access and final storage location (ADR 0002 stays open).
+- Production hosting, remote access and final storage location, decided for the MVP in [ADR 0030](../decisions/0030-mvp-hosting-on-the-home-nas.md).
 - Race-week module (N-16) and learning reviews (N-17).
 
 ## Success criteria and timebox
