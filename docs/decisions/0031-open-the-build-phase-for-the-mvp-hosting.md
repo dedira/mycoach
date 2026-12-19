@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-19
-- **Related needs:** N-08, N-09, N-14, N-20
+- **Related needs:** N-08, N-09, N-13, N-14, N-20
 - **Related:** ADR 0001 (a build phase needs a decision record), ADR 0003 (D-1, the build phase opened for the POC only), ADR 0009 (access from the phone), ADR 0030 (hosting the MVP on the home NAS), [POC definition](../poc/poc-definition.md), [NAS setup](../operations/nas-setup.md)
 
 > **TL;DR**
@@ -41,7 +41,7 @@ Option 3, decided by the athlete on 2026-12-19. The build phase is open for the 
 - the move of the data from the computer to the NAS, once the encrypted copy off the NAS exists;
 - the app installed on the phone.
 
-Acceptance scenarios for this work are tagged `@active`, the product's scope.
+Acceptance scenarios for the behaviour the repository can test, such as the device token and what the web app needs to be installed, are tagged `@active`, the product's scope, and run by functional tests. The steps on the NAS (the first start, the data move, the app installed on the phone) cannot run in the test's process: they are checked by hand against ADR 0030's checklist, and their results recorded there.
 
 ## Consequences
 

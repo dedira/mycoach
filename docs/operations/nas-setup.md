@@ -87,7 +87,7 @@ Each step names the DSM screen to open. Labels are those of DSM 7.2 in English; 
 ### 1. Check the NAS
 
 1. **Control Panel > Info Center**: note the DSM version and the memory. Container Manager needs DSM 7.2 or later.
-2. **Storage Manager**: the volume should be RAID 1 or SHR across both disks, so one dying disk loses nothing.
+2. **Storage Manager**: the volume should be RAID 1 or SHR across both disks, so one dying disk loses nothing, and formatted in **Btrfs**. Snapshots (step 5) and data checksums (step 4) exist only on Btrfs; an ext4 volume cannot be converted in place, so without Btrfs the snapshot layer is missing and the copy off the NAS must be more frequent.
 
 ### 2. Keep DSM safe
 
@@ -134,6 +134,7 @@ If SSH does not answer, check that the computer is on the same network as the NA
 3. In Tailscale's admin console, **Machines**: rename the NAS with a neutral name. It will appear in public certificate logs.
 4. **DNS**: MagicDNS on, then HTTPS Certificates on.
 5. On the phone: install the Tailscale app, sign in to the same account.
+6. **Access controls**: Tailscale's default policy lets every device of the tailnet reach every other. That is what ADR 0009 asks while the tailnet holds only the athlete's own devices, signed in to their account. Before inviting anyone, sharing a machine or adding a device that is not the athlete's, write an access rule that lets only the athlete's devices reach the NAS.
 
 ### 8. Check the private network and HTTPS from the phone
 
@@ -148,10 +149,11 @@ All on the NAS, over SSH:
 | Step | Needs | Tracked in |
 | --- | --- | --- |
 | The encrypted copy off the NAS, with Hyper Backup | A target off the NAS with room for a few megabytes | Issue #206 |
-| The device token, the Compose override file for the NAS, the task that carries the image | The repository's part, open by ADR 0031 | Build issues |
-| The first start of the app on the NAS, behind `tailscale serve` | The above | Build issues |
-| The move of the data from the computer | The encrypted copy | Build issues |
-| The app installed on the phone | The first start | Build issues |
+| The device token, checked by the API and entered once in the app | The repository's part, open by ADR 0031 | Issue #208 |
+| The Compose override file for the NAS and the task that carries the image | The repository's part, open by ADR 0031 | Issue #209 |
+| The first start of the app on the NAS, behind `tailscale serve` | #208, #209 | Issue #210 |
+| The move of the data from the computer | The encrypted copy, the first start | Issue #211 |
+| The app installed on the phone | The first start | Issue #212 |
 
 ## Keeping it healthy
 
