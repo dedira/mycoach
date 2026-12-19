@@ -3,6 +3,7 @@
 - **Status:** Accepted for the MVP by ADR 0030 (2026-12-19)
 - **Date:** 2026-11-20, accepted for the MVP 2026-12-19
 - **Related needs:** N-06, N-08, N-14, N-15, NFR-P1-P4, NFR-C1
+- **Related:** [ADR 0030](0030-mvp-hosting-on-the-home-nas.md) (hosting the MVP on the home NAS, which accepts this record)
 
 ## Context
 
@@ -49,7 +50,7 @@ Storage cannot be decided alone. Proactive messages (N-09) require something run
 
 ## Decision
 
-Taken for the MVP on 2026-12-19 by [ADR 0030](0030-mvp-hosting-on-the-home-nas.md), which answers option 5: the coach runs on the home NAS, which holds categories B and C, with an encrypted copy off the NAS. Category A stays read from the watch platform, category E lives beside the app on the NAS, category D in the repository. What is left to check on the NAS is listed there.
+Taken for the MVP on 2026-12-19 by [ADR 0030](0030-mvp-hosting-on-the-home-nas.md), which answers option 5: the coach runs on the home NAS, which holds categories B and C, with an encrypted copy off the NAS. Category A stays read from the watch platform, category E lives beside the app on the NAS in a `.env` file readable by its owner only, the MVP's secret store, category D in the repository. What is left to check on the NAS is listed there.
 
 Next steps, as first written, and where they stand:
 1. Decide where the coach runs (home vs cloud), within the < 10 €/month budget. Done: at home, on the NAS (ADR 0030).
@@ -59,4 +60,4 @@ Next steps, as first written, and where they stand:
 ## Consequences
 
 - A storage boundary and open formats are required whatever the choice.
-- The privacy posture must be documented once the location is chosen (NFR-P2).
+- The privacy posture must be documented once the location is chosen (NFR-P2): chosen for the MVP, to document in issue #205.

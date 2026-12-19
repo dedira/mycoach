@@ -98,7 +98,7 @@ Facts are matched to activities when the load is computed, not stored together: 
 
 - The repository holds no personal data; public docs describe the athlete generically (NFR-P4).
 - What leaves the computer is described in [Language model](language-model.md) and [Context](context.md).
-- Where the data finally lives, beyond the athlete's computer, is open ([ADR 0002](../decisions/0002-data-storage-location.md)). Full export is a copy of the two folders (NFR-P3).
+- Where the data live: the athlete's computer during the POC; for the MVP, a shared folder of the home NAS, with an encrypted copy off it ([ADR 0002](../decisions/0002-data-storage-location.md), [ADR 0030](../decisions/0030-mvp-hosting-on-the-home-nas.md)); not built yet. Full export is a copy of the two folders (NFR-P3).
 
 ## Planned
 

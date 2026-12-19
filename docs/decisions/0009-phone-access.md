@@ -3,7 +3,7 @@
 - **Status:** Accepted for the MVP by ADR 0030 (2026-12-19), with the NAS as host; deferred for the POC
 - **Date:** 2026-11-26, deferred the same day, accepted for the MVP 2026-12-19
 - **Related needs:** N-08, N-09, N-20
-- **Related:** ADR 0003 (D-5), ADR 0006 (installable web app), ADR 0007 (the API, bound to `127.0.0.1` until this record), ADR 0002 (final data location), [Deployment](../architecture/deployment.md), NFR-P1, NFR-P5, NFR-C1, NFR-A1, NFR-U1
+- **Related:** ADR 0003 (D-5), ADR 0006 (installable web app), ADR 0007 (the API, bound to `127.0.0.1` until this record), ADR 0002 (data location), [ADR 0030](0030-mvp-hosting-on-the-home-nas.md) (hosting the MVP on the home NAS, which accepts this record), [Deployment](../architecture/deployment.md), NFR-P1, NFR-P5, NFR-C1, NFR-A1, NFR-U1
 
 > **TL;DR**
 > - The API is reachable from the athlete's computer only. The phone needs four things, decided separately: a network path to the computer (1), a certificate the phone trusts (2), a proof that the caller is the athlete (3), and a place where HTTPS ends (4).

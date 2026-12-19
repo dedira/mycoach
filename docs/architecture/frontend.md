@@ -3,7 +3,7 @@
 What the web app must offer, and what is left to decide. Its toolchain, its serving by the API and the daily view on the computer are built, the phone screens and onboarding are not; the contract with the back end is partly built.
 
 > **TL;DR**
-> - **Planned:** a web app served from the athlete's own computer: used in its browser during the POC, from the phone after it ([ADR 0009](../decisions/0009-phone-access.md)).
+> - **Planned:** a web app served from the athlete's own computer and used in its browser during the POC; for the MVP, served from the home NAS and used from the phone, at home and away ([ADR 0009](../decisions/0009-phone-access.md), [ADR 0030](../decisions/0030-mvp-hosting-on-the-home-nas.md)).
 > - Its technology is decided in [ADR 0006](../decisions/0006-web-app-technology.md): a single-page app in TypeScript with React, installable on the phone; its router and data fetching in [ADR 0010](../decisions/0010-web-routing-and-data-fetching.md): React Router and TanStack Query; its components and styling in [ADR 0011](../decisions/0011-web-ui-components.md): shadcn/ui with Tailwind CSS. The API it calls, a versioned JSON API built with FastAPI, is decided in [ADR 0007](../decisions/0007-back-end-api.md).
 > - It adds no coaching logic: it calls the API, the product's only entry point ([ADR 0014](../decisions/0014-api-only-entry-point.md)).
 > - **Built:** the app's folder `web/` with its toolchain and typed API client, built into the image and served by the API at the root; the router, the query client, the components, and the daily view on the computer (the week with each session's brief, the activities and their efforts, fetching activities, and the coach's tabs: chat, memory, recorded facts). The phone screens and onboarding are Planned.
@@ -114,8 +114,8 @@ The coach's words, written by the model, stay in French whatever the language.
 ## Left to decide
 
 - How fetches are scheduled.
-- Access on the home network: authentication, HTTPS, and what happens away from home; it blocks the first use from the phone. Deferred until after the POC ([ADR 0009](../decisions/0009-phone-access.md)): during the POC the app runs in the computer's browser.
-- The final data location ([ADR 0002](../decisions/0002-data-storage-location.md)).
+- Access from the phone: deferred for the POC, during which the app runs in the computer's browser; decided for the MVP, through a private overlay network with a device token, not built yet ([ADR 0009](../decisions/0009-phone-access.md), [ADR 0030](../decisions/0030-mvp-hosting-on-the-home-nas.md)).
+- The data location: the computer for the POC, the home NAS for the MVP ([ADR 0002](../decisions/0002-data-storage-location.md), [ADR 0030](../decisions/0030-mvp-hosting-on-the-home-nas.md)).
 
 ## See also
 

@@ -39,4 +39,4 @@ First choice: a local model, compared with a hosted model on the scenario set. R
 
 - The Python version, 3.14, is pinned in ADR 0004.
 - Credentials (platform keys, account tokens) live outside the repository (NFR-P4).
-- ADR 0002 (final storage location) stays open. The POC data is local and disposable.
+- ADR 0002 (final storage location) stays open for the POC, whose data is local and disposable; for the MVP, it is decided by [ADR 0030](0030-mvp-hosting-on-the-home-nas.md).
