@@ -1,6 +1,6 @@
 # 0002: Data storage location
 
-- **Status:** Proposed (in discussion)
+- **Status:** Accepted for the MVP by ADR 0030 (2026-12-19)
 - **Date:** 2026-11-20
 - **Related needs:** N-06, N-08, N-14, N-15, NFR-P1-P4, NFR-C1
 
@@ -49,7 +49,7 @@ Storage cannot be decided alone. Proactive messages (N-09) require something run
 
 ## Decision
 
-Not taken yet. [ADR 0030](0030-mvp-hosting-on-the-home-nas.md), proposed on 2026-12-15, answers option 5 for the MVP: the coach runs on the home NAS, which holds categories B and C, with an encrypted copy off the NAS. It also answers the third step below as far as public sources allow, and lists what is left to check on the NAS. This record will be accepted together with ADR 0030, if that one is decided.
+Taken for the MVP on 2026-12-19 by [ADR 0030](0030-mvp-hosting-on-the-home-nas.md), which answers option 5: the coach runs on the home NAS, which holds categories B and C, with an encrypted copy off the NAS. Category A stays read from the watch platform, category E lives beside the app on the NAS, category D in the repository. What is left to check on the NAS is listed there.
 
 Next steps, as first written:
 1. Decide where the coach runs (home vs cloud), within the < 10 €/month budget.
