@@ -46,7 +46,7 @@ sequenceDiagram
     participant T as Tailscale on the NAS
     participant A as MyCoach container
     participant F as Shared folder
-    P->>T: https://<machine>.<tailnet>.ts.net, over the private network
+    P->>T: https://MACHINE.TAILNET.ts.net, over the private network
     Note over T: Ends HTTPS with a certificate the phone trusts
     T->>A: Forwards to the app, on the NAS's loopback address only
     Note over A: Checks the device token (Planned)
@@ -133,12 +133,13 @@ If SSH does not answer, check that the computer is on the same network as the NA
 2. Sign in to a Tailscale account (free personal plan).
 3. In Tailscale's admin console, **Machines**: rename the NAS with a neutral name. It will appear in public certificate logs.
 4. **DNS**: MagicDNS on, then HTTPS Certificates on.
-5. On the phone: install the Tailscale app, sign in to the same account.
-6. **Access controls**: Tailscale's default policy lets every device of the tailnet reach every other. That is what ADR 0009 asks while the tailnet holds only the athlete's own devices, signed in to their account. Before inviting anyone, sharing a machine or adding a device that is not the athlete's, write an access rule that lets only the athlete's devices reach the NAS.
+5. **Machines**, the NAS's menu: **Disable key expiry**. Otherwise Tailscale signs the NAS out after some months by default, and the phone loses the app away from home until someone signs it in again.
+6. On the phone: install the Tailscale app, sign in to the same account.
+7. **Access controls**: Tailscale's default policy lets every device of the tailnet reach every other. That is what ADR 0009 asks while the tailnet holds only the athlete's own devices, signed in to their account. Before inviting anyone, sharing a machine or adding a device that is not the athlete's, write an access rule that lets only the athlete's devices reach the NAS.
 
 ### 8. Check the private network and HTTPS from the phone
 
-All on the NAS, over SSH:
+On the NAS over SSH, except item 3, done on the phone:
 1. `sudo /var/packages/Tailscale/target/bin/tailscale status` lists the NAS and the phone. The full name is `<machine>.<tailnet>.ts.net`, the tailnet's name being shown in the admin console's **DNS** page.
 2. Serve DSM's page for a moment, as a stand-in for the app: `sudo /var/packages/Tailscale/target/bin/tailscale serve --bg 5000`
 3. On the phone, Wi-Fi off, Tailscale on: open `https://<machine>.<tailnet>.ts.net`. DSM's sign-in page with a valid padlock means the private network, the name and the certificate all work.
@@ -158,7 +159,7 @@ All on the NAS, over SSH:
 ## Keeping it healthy
 
 - **Security fixes:** DSM installs important updates by itself. Once in a while, check that the version still gets fixes: when they stop, the NAS moves to its last DSM version, or the app moves elsewhere ([ADR 0030](../decisions/0030-mvp-hosting-on-the-home-nas.md), E).
-- **The private network's key:** Tailscale makes a machine sign in again after some months by default. For the NAS, which nobody watches, turn key expiry off in the admin console (**Machines**, the NAS's menu), or plan to sign it in again.
+- **The private network's key:** check once in a while that the NAS still shows key expiry disabled in the admin console (step 7); a NAS signed out loses the phone's access away from home.
 - **Snapshots:** the Snapshot Replication overview shows the last snapshot of the folder; a day without one means the schedule stopped.
 - **Disk health:** DSM's notifications (**Control Panel > Notification**) can send an email when a disk fails, so a mirrored disk is replaced before the second one goes.
 

@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-19
-- **Related needs:** N-08, N-09, N-13, N-14, N-20
+- **Related needs:** N-07, N-13, N-14
 - **Related:** ADR 0001 (a build phase needs a decision record), ADR 0003 (D-1, the build phase opened for the POC only), ADR 0009 (access from the phone), ADR 0030 (hosting the MVP on the home NAS), [POC definition](../poc/poc-definition.md), [NAS setup](../operations/nas-setup.md)
 
 > **TL;DR**
@@ -46,6 +46,6 @@ Acceptance scenarios for the behaviour the repository can test, such as the devi
 ## Consequences
 
 - AGENTS.md's project phase names this record beside ADR 0003.
-- ADR 0003's D-1 points here for the MVP's hosting.
+- ADR 0003's D-1 points here for the MVP's hosting, and ADR 0030's decision names this record as the one that opens its build.
 - The build issue template offers this scope beside the POC's.
 - Building any other MVP feature starts with its own decision record.

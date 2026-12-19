@@ -164,7 +164,7 @@ Checked during the setup; a failed check falls back as the recommendation says. 
 
 ## Decision
 
-Accepted by the athlete on 2026-12-19: the recommendation, A1, B1, C2 and D1. The checks left in the checklist are done during the setup. Accepting it does not open the MVP's build by itself: the build phase is open for the POC only (ADR 0003, D-1); the NAS's own settings (packages, shared folder, Tailscale, backup) need no change to the repository, but what the setup adds to it (the device token, the Compose override file, the mise task carrying the image) is MVP build work and waits for the build phase to be opened.
+Accepted by the athlete on 2026-12-19: the recommendation, A1, B1, C2 and D1. The checks left in the checklist are done during the setup. Accepting it does not open the MVP's build by itself: the build phase is open for the POC only (ADR 0003, D-1); the NAS's own settings (packages, shared folder, Tailscale, backup) need no change to the repository, but what the setup adds to it (the device token, the Compose override file, the mise task carrying the image) is MVP build work, opened on 2026-12-19 by [ADR 0031](0031-open-the-build-phase-for-the-mvp-hosting.md).
 
 ## Consequences
 
