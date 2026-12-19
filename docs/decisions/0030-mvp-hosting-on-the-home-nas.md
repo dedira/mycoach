@@ -151,12 +151,12 @@ Done before acceptance:
 - The NAS runs DSM 7.2.2 (seen on 2026-12-18), the version the vendor keeps the model on, with its latest security update.
 - Package Center offers a Tailscale package and Hyper Backup.
 
-Checked during the setup; a failed check falls back as the recommendation says:
-1. Container Manager installs and runs Compose projects.
-2. The memory installed leaves room for the app.
-3. `tailscale serve` on the NAS gives HTTPS to a container published on the loopback address.
-4. Hyper Backup makes an encrypted copy of the shared folder to a target off the NAS.
-5. The volume holding the shared folder is mirrored across the two disks, and the encrypted copy's size fits its target.
+Checked during the setup; a failed check falls back as the recommendation says. Results of the NAS setup on 2026-12-19 ([NAS setup](../operations/nas-setup.md)):
+1. Container Manager installs and runs Compose projects. Done: installed, with its Project view.
+2. The memory installed leaves room for the app. Done: 2 GB installed, against about 83 MiB used by the app at its peak; the free memory is read again at the first start (8).
+3. `tailscale serve` on the NAS gives HTTPS to a container published on the loopback address. Done for a service of the NAS: the phone, on the mobile network, opened it over HTTPS with a valid certificate; the container is checked at the first start.
+4. Hyper Backup makes an encrypted copy of the shared folder to a target off the NAS. Postponed (issue #206), to be done before the data move.
+5. The volume holding the shared folder is mirrored across the two disks, and the encrypted copy's size fits its target. Mirrored: done; the copy's size with 4.
 6. The image built on the computer, carried to the NAS, starts from the Compose project there without a build context, with every bind mount present (the time zone file of the host included).
 7. The container, run with `MYCOACH_UID` and `MYCOACH_GID`, creates, locks and rewrites files in the mounted `data/` and `private/` folders, whose access the NAS controls with its own lists.
 8. The image, started on the NAS with a copy of the real data, answers its routes and proposes a week; its memory then stays well under what the NAS has free.
