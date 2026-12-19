@@ -9,8 +9,8 @@
 > - The goal: keep the coach's data off a single computer, and use the app from the phone, at home and away. The athlete stays the only user.
 > - Decided: the same Docker image runs on the athlete's NAS, which already runs around the clock, and keeps its data there, as files (A1, B1, D1). An encrypted copy goes off the NAS. The phone reaches it through a private overlay network with a device token, as ADR 0009 recommends, now with the NAS as host (C2). The computer keeps its own data for development and tests.
 > - Ruled out: the NAS vendor's own remote access service, which does not relay third-party applications, and the NAS's login, not shown to protect one and costly to wire into the API.
-> - Confirmed on the NAS: the container, overlay network and backup packages are offered, and its operating system still gets security fixes. Left for the setup: the disk layout, the memory, and the checks that need the app running. See the [checklist](#checklist-on-the-nas).
-> - The weak point: the NAS is an older model whose operating system will stop getting security updates within a few years. Nothing is exposed to the internet, and leaving the NAS costs little.
+> - Confirmed on the NAS: the Tailscale and backup packages are offered, and its operating system still gets security fixes. Left for the setup: Container Manager, the disk layout, the memory, and the checks that need the app running. See the [checklist](#checklist-on-the-nas).
+> - The weak point: the NAS is an older model; the official maintenance of the operating system version it runs is over, and security fixes still ship with no end date announced. The date to watch is when they stop. Nothing is exposed to the internet, and leaving the NAS costs little.
 
 ## Context
 
@@ -26,8 +26,8 @@ The athlete owns a two-bay Synology NAS, lightly loaded today: it mainly receive
 - an x86-64 processor, the same architecture as the image built today (`amd64`);
 - 2 GB of memory.
 
-What could not be confirmed from the vendor's pages:
-- **Container Manager** (the vendor's Docker package) on this model. It requires DSM 7.2 or later; the NAS's Package Center offers the vendor's Docker package.
+What was checked on the NAS and in the vendor's release notes:
+- **Container Manager** (the vendor's Docker package, under that name from DSM 7.2) on this model. Package Center offered the older Docker package under a previous DSM version; whether it offers Container Manager, which runs Compose projects, on the current version is the first check of the setup.
 - **The last version of its operating system, DSM.** The vendor's release notes for the model name DSM 7.4 as its last upgradable version, and keep the model on DSM 7.2.2 as its "most suitable version", for "optimal stability": 7.4 is not offered on the device, only as a manual download, and an upgrade cannot be undone ([DSM release notes](https://www.synology.com/en-global/releaseNote/DSM)). DSM 7.2.2 still receives security fixes: its update of November 2026 fixes the same advisories as the latest 7.4.1 update. The NAS stays on the version the vendor keeps it on, upgraded only if those fixes stop.
 - The vendor's life cycle policy, updated in October 2026, gives approximate dates that "may be extended" ([policy](https://global.download.synology.com/download/Document/Software/WhitePaper/Os/DSM/All/enu/Software_Life_Cycle_Policy_enu.pdf)):
 
@@ -136,13 +136,19 @@ The athlete's question was where the data live, not how they are stored: central
 - It keeps the NAS off the internet, which matters for an operating system near the end of its updates (E).
 - It keeps every way out open: the image runs on any x86-64 host with Docker, and the files move as they are.
 
-Fallbacks: B2 is rejected, since the computer would have to stay on. If Container Manager is not available on this model, B3 (a virtual machine) runs the same image at the price of more memory and an operating system to maintain, and B4 is the next step if the NAS cannot host it. If the overlay network's package does not run on this DSM version, C3 is possible only with the token and with the router open on one port, a risk to weigh against the end of the NAS's security updates.
+Fallbacks, for each check of the [checklist](#checklist-on-the-nas) that fails (B2 stays rejected, since the computer would have to stay on):
+- Container Manager missing or without Compose projects (1, 6): the containers are started with the `docker` command from the same image and settings, written in a script beside the project; if no container runtime is available, B3 (a virtual machine) runs the image, at the price of more memory and an operating system to maintain, then B4.
+- Too little memory (2, 8): the NAS's memory is expanded, then B4.
+- `tailscale serve` gives no HTTPS on the NAS (3, 9): Tailscale's certificate is served by a reverse proxy in front of the container (DSM's own, or a Caddy container), still reached through the overlay network only; C3 is the last resort, with the token and one port open on the router, a risk to weigh against the end of the NAS's security fixes.
+- No encrypted copy off the NAS (4), or a copy too large for its target: the copy is encrypted before it leaves the NAS by another tool, or kept on an external disk stored elsewhere; the coach's data never live without a copy.
+- A volume not mirrored (5): the copy off the NAS becomes daily, and mirroring is planned with the next disk change.
+- No write access for the container (7): the shared folder gets a dedicated owner whose ids the container uses.
 
 ## Checklist on the NAS
 
 Done before acceptance:
 - The NAS runs a DSM version that still gets security fixes, and the vendor keeps the model on it.
-- Package Center offers the container package, a Tailscale package and Hyper Backup.
+- Package Center offers a Tailscale package and Hyper Backup.
 
 Checked during the setup; a failed check falls back as the recommendation says:
 1. Container Manager installs and runs Compose projects.

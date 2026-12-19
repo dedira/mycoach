@@ -1,13 +1,13 @@
 # 0009: Access from the phone
 
-- **Status:** Accepted for the MVP by ADR 0030 (2026-12-19), with the NAS as host; deferred until then
+- **Status:** Accepted for the MVP by ADR 0030 (2026-12-19), with the NAS as host; deferred for the POC
 - **Date:** 2026-11-26, deferred the same day
 - **Related needs:** N-08, N-09, N-20
 - **Related:** ADR 0003 (D-5), ADR 0006 (installable web app), ADR 0007 (the API, bound to `127.0.0.1` until this record), ADR 0002 (final data location), [Deployment](../architecture/deployment.md), NFR-P1, NFR-P5, NFR-C1, NFR-A1, NFR-U1
 
 > **TL;DR**
 > - The API is reachable from the athlete's computer only. The phone needs four things, decided separately: a network path to the computer (1), a certificate the phone trusts (2), a proof that the caller is the athlete (3), and a place where HTTPS ends (4).
-> - Proposed: a private overlay network (Tailscale, free personal plan) joining the computer and the phone (1.2), its certificate for a `ts.net` name (2.4), served by `tailscale serve` on the computer in front of the API, which stays bound to `127.0.0.1` (4.3), and a secret device token checked by the API on every request (3.2), beside the overlay's own device check.
+> - Accepted for the MVP, with the home NAS as host (ADR 0030): a private overlay network (Tailscale, free personal plan) joining the computer and the phone (1.2), its certificate for a `ts.net` name (2.4), served by `tailscale serve` on the computer in front of the API, which stays bound to `127.0.0.1` (4.3), and a secret device token checked by the API on every request (3.2), beside the overlay's own device check.
 > - Why: it works at home and away with nothing open on the router, gives a certificate every phone trusts without installing anything, so the app installs on Android, and runs on Linux, macOS and Windows hosts alike. The price: a third party coordinates the network (it never sees the traffic), and the machine name appears in public certificate logs.
 > - The fully self-hosted alternative, home Wi-Fi only with a private certificate authority installed on the phone, is kept as the fallback.
 
@@ -104,7 +104,9 @@ Fallback if a third party for the network is refused: **1.1 + 2.2 + 3.2 + 4.2**,
 
 ## Decision
 
-Deferred by the athlete on 2026-11-26: during the POC the web app is used in the browser of the athlete's computer, on `127.0.0.1`, so no access from the network is needed. This record is decided after the POC, when the app moves to the phone; the recommendation above is the starting point.
+Deferred by the athlete on 2026-11-26: during the POC the web app is used in the browser of the athlete's computer, on `127.0.0.1`, so no access from the network is needed.
+
+Accepted for the MVP on 2026-12-19 with [ADR 0030](0030-mvp-hosting-on-the-home-nas.md): the recommendation above, 1.2, 2.4, 4.3 and 3.2, with the home NAS in place of the computer.
 
 ## Revisited for the MVP (2026-12-15)
 
