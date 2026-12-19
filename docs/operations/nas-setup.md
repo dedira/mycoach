@@ -125,7 +125,7 @@ Do not upgrade DSM beyond the version the vendor offers on the device without re
 2. From the computer, on the home network: `ssh <nas-user>@<nas-local-address>`
 3. On the NAS: `id`. The `uid` and `gid` it prints are those the container will use to write in the shared folder (`MYCOACH_UID`, `MYCOACH_GID`). They are not the computer's.
 
-If SSH does not answer, check that the computer is on the same network as the NAS, and that no VPN client on the computer sends local traffic into its tunnel (most have an option such as "LAN discovery" or "allow local network").
+If SSH does not answer, check that the computer is on the same network as the NAS, and that no VPN client on the computer sends local traffic into its tunnel (most have an option such as "LAN discovery" or "allow local network"). That option was not always enough: with it, the NAS's page answered but not every SSH command worked, until the VPN was disconnected for the time of the administration.
 
 ### 7. Join the NAS to the private network
 
@@ -168,6 +168,7 @@ On the NAS over SSH, except item 3, done on the phone:
 
 - **The Tailscale package will not open:** DSM was opened through QuickConnect. Open it from the NAS's local address, or use the `tailscale up` command over SSH.
 - **SSH or the NAS's page does not answer from the computer:** the computer is on another network (a guest Wi-Fi, a work VPN), or a VPN client routes local traffic into its tunnel.
+- **The NAS's page answers but SSH commands misbehave:** disconnect the computer's VPN client for the time of the administration, even with its local network option on.
 - **The phone shows a certificate warning:** HTTPS Certificates is off in the admin console's DNS page, or the name typed is not the full `<machine>.<tailnet>.ts.net`.
 - **The padlock is valid but the page does not load:** the Tailscale package may run in a restricted network mode on DSM 7; Tailscale documents a `configure-host` step for it.
 
